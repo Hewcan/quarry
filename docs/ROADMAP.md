@@ -513,6 +513,9 @@ Criterios: tamaño de los paquetes dentro del presupuesto; instalación y arranq
 - **Tests:** `tst_structure_controller::thePropertiesHaveTheTableTypeAndTheColumnDetails` y `aTableWithHundredsOfColumns`; QML `tst_structure::test_theDataTabHasAPropertiesPage` (pestañas, cabecera, secciones con teclado, DDL, `walker.problems`). El QML solo se ejecuta en la CI (`tst_controls`).
 - **Sin probar:** PostgreSQL real, la pasada con lectores de pantalla y el aspecto en una ventana real.
 
+## Auditoría de menús y diálogos (tarjeta QUA-32, 2026-11-28)
+- Solo documental, sin cambios de código: `docs/AUDIT-menus-dialogs.md` (inventario, 24 hallazgos con severidad, `archivo:línea`, corrección y esfuerzo). Las correcciones se abren como tarjetas aparte (QUA-36, QUA-37, QUA-38 y las propuestas de su sección 7). Sin pasada con lectores de pantalla.
+
 ## Pausas
 - **macOS en pausa en la CI (2026-11-24, pedido por el usuario).** El nivel completo solo construye Windows y Linux (con servidores y Flatpak); macOS arm64, macOS x64, el `.dmg` universal y su prueba en Intel se activan a demanda (`workflow_dispatch` con la casilla `macos`, o `[macos-ci]`). Motivo: centrar los esfuerzos en Windows y Linux; el `.dmg` superó los 60 MB con QUA-23 (la CI de la PR #5 falló solo ahí). **Hay que volver a decidir** si se sube el presupuesto, se recorta el bundle o se retoma macOS, y reactivarlo por defecto (`scripts/ci-plan.sh`, `inputs.macos`). Detalle en `SETUP.md` (CI).
 
