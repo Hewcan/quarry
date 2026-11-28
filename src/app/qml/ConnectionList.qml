@@ -1015,6 +1015,13 @@ Item {
 
                     TableView.onReused: detailsOpen = false
 
+                    // The wrapped texts only know their height once the row has its width; TableView
+                    // keeps the height it measured first, so rows overlapped or left gaps. Re-measure.
+                    onImplicitHeightChanged: Qt.callLater(() => {
+                        if (node.treeView)
+                            node.treeView.forceLayout();
+                    })
+
                     Accessible.role: Accessible.TreeItem
                     Accessible.name: isConnection ? [name, providerName, colorName, production ? qsTr("production") : ""].filter(s => s !== "").join(", ") : name
                     Accessible.description: describe()
