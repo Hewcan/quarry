@@ -254,6 +254,12 @@ Item {
         }
     }
 
+    // Runs a pass after rows changed height; the tree can be gone by then (its last connection removed).
+    function relayoutTree() {
+        if (tree && tree.rows > 0)
+            tree.forceLayout();
+    }
+
     // A reset of the model (a new search, or the tree changing under one) has collapsed the view.
     function afterReset() {
         if (!tree) { // the tree went with its last connection: nothing to give back
@@ -1017,10 +1023,9 @@ Item {
 
                     // The wrapped texts only know their height once the row has its width; TableView
                     // keeps the height it measured first, so rows overlapped or left gaps. Re-measure.
-                    onImplicitHeightChanged: Qt.callLater(() => {
-                        if (node.treeView)
-                            node.treeView.forceLayout();
-                    })
+                    // Qt.callLater only coalesces calls with the same function, so it gets root's own
+                    // relayoutTree(): a burst of rows measuring themselves costs one forceLayout().
+                    onImplicitHeightChanged: Qt.callLater(root.relayoutTree)
 
                     Accessible.role: Accessible.TreeItem
                     Accessible.name: isConnection ? [name, providerName, colorName, production ? qsTr("production") : ""].filter(s => s !== "").join(", ") : name
@@ -1066,6 +1071,9 @@ Item {
                         id: content
 
                         anchors.fill: parent
+                        // The same margin above and below: implicitHeight counts Theme.spacing * 2 for it.
+                        anchors.topMargin: Theme.spacing
+                        anchors.bottomMargin: Theme.spacing
                         anchors.leftMargin: Theme.spacing + node.depth * Theme.spacing * 4
                         anchors.rightMargin: Theme.spacing * 2
                         spacing: Theme.spacing

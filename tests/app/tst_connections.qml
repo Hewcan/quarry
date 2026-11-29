@@ -223,6 +223,32 @@ TestCase {
             compare(CommandRegistry.find(id).enabled, true, id);
     }
 
+    // Regression (QUA-57): rows with wrapped texts must neither overlap nor leave gaps.
+    function test_rowsWithLongNamesDoNotOverlapOrLeaveGaps() {
+        addProduction("A very long connection name that has to wrap onto several lines in the narrow sidebar of the window", newFile());
+        addProduction("Short", newFile());
+        tryCompare(model(), "count", 2);
+        const tree = shell.sidebar.tree;
+        tryVerify(() => tree.rows >= 2 && tree.itemAtIndex(tree.index(1, 0)) !== null);
+        const check = () => {
+            let prev = null;
+            for (let r = 0; r < tree.rows; ++r) {
+                const item = tree.itemAtIndex(tree.index(r, 0));
+                if (item === null)
+                    return false;
+                if (Math.abs(item.height - item.implicitHeight) > 1)
+                    return false;
+                if (prev !== null && Math.abs(item.y - (prev.y + prev.height)) > 1)
+                    return false;
+                prev = item;
+            }
+            return true;
+        };
+        tryVerify(check, 5000, "rows overlap or leave gaps");
+        // Both rows are production connections, so only the long name can make the first taller.
+        verify(tree.itemAtIndex(tree.index(0, 0)).height > tree.itemAtIndex(tree.index(1, 0)).height);
+    }
+
     function test_arrowKeysMoveTheSelection() {
         addSqlite(newFile());
         addSqlite(newFile());
