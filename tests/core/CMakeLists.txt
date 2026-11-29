@@ -30,6 +30,11 @@ add_dependencies(tst_connection_tester quarry_provider_sqlite quarry_provider_sl
 quarry_add_test(tst_schema_children SOURCES tst_schema_children.cpp LIBS quarry_core unofficial::sqlite3::sqlite3)
 target_compile_definitions(tst_schema_children PRIVATE QUARRY_PLUGIN_DIR="${QUARRY_PLUGIN_OUTPUT_DIR}")
 add_dependencies(tst_schema_children quarry_provider_sqlite)
+# tst_data_editing (tests/app) failed only when it ran next to these two heavy tests (~22 s each).
+# Each has its own lock that tst_data_editing also takes, so they still run in parallel with each
+# other. tst_cell_formatter loads no plugin: it is here for its CPU load, not for a plugin theory.
+set_tests_properties(tst_cell_formatter PROPERTIES RESOURCE_LOCK quarry_heavy_cell_formatter)
+set_tests_properties(tst_schema_children PROPERTIES RESOURCE_LOCK quarry_heavy_schema_children)
 quarry_add_test(tst_session_describe SOURCES tst_session_describe.cpp LIBS quarry_core unofficial::sqlite3::sqlite3)
 target_compile_definitions(tst_session_describe PRIVATE QUARRY_PLUGIN_DIR="${QUARRY_PLUGIN_OUTPUT_DIR}")
 add_dependencies(tst_session_describe quarry_provider_sqlite)
