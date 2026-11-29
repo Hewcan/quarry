@@ -770,6 +770,12 @@ QDialog {
                     visible: root.phase === 1
                     spacing: Theme.spacing * 2
 
+                Heading {
+                    Layout.fillWidth: true
+                    level: 3
+                    text: qsTr("Connection")
+                }
+
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: Theme.spacing
@@ -833,27 +839,6 @@ QDialog {
                         delegate: FieldDelegate {}
                     }
 
-                    QButton {
-                        id: advancedToggle
-
-                        Layout.columnSpan: 2
-                        visible: root.connections.form.hasAdvanced
-                        variant: "flat"
-                        text: qsTr("Advanced options")
-                        iconGlyph: root.advancedOpen ? Icons.chevronDown : Icons.chevronRight
-                        onClicked: root.advancedOpen = !root.advancedOpen
-
-                        Accessible.expandable: true
-                        Accessible.expanded: root.advancedOpen
-                    }
-
-                    Repeater {
-                        model: root.connections.form
-
-                        delegate: FieldDelegate {
-                            advancedSection: true
-                        }
-                    }
                 }
 
                 // Password: only for engines that have a secret field.
@@ -917,6 +902,37 @@ QDialog {
                         font.pointSize: Theme.fontSize
                         color: Theme.fgMuted
                         wrapMode: Text.WordWrap
+                    }
+                }
+
+                // After Password so the secret is not buried below the rarely used fields.
+                GridLayout {
+                    Layout.fillWidth: true
+                    visible: root.connections.form.hasAdvanced
+                    columns: 2
+                    columnSpacing: Theme.spacing * 2
+                    rowSpacing: Theme.spacing * 2
+
+                    QButton {
+                        id: advancedToggle
+
+                        Layout.columnSpan: 2
+                        visible: root.connections.form.hasAdvanced
+                        variant: "flat"
+                        text: qsTr("Advanced options")
+                        iconGlyph: root.advancedOpen ? Icons.chevronDown : Icons.chevronRight
+                        onClicked: root.advancedOpen = !root.advancedOpen
+
+                        Accessible.expandable: true
+                        Accessible.expanded: root.advancedOpen
+                    }
+
+                    Repeater {
+                        model: root.connections.form
+
+                        delegate: FieldDelegate {
+                            advancedSection: true
+                        }
                     }
                 }
 
@@ -1153,6 +1169,12 @@ QDialog {
                     Layout.fillWidth: true
                     spacing: Theme.spacing
 
+                    Heading {
+                        Layout.fillWidth: true
+                        level: 3
+                        text: qsTr("Production")
+                    }
+
                     QCheckBox {
                         id: productionBox
 
@@ -1174,6 +1196,12 @@ QDialog {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: Theme.spacing
+
+                    Heading {
+                        Layout.fillWidth: true
+                        level: 3
+                        text: qsTr("Privacy")
+                    }
 
                     QCheckBox {
                         id: noHistoryBox
@@ -1204,11 +1232,10 @@ QDialog {
                     visible: root.migrationsShown
                     spacing: Theme.spacing
 
-                    Text {
+                    Heading {
                         Layout.fillWidth: true
+                        level: 3
                         text: qsTr("Project migrations")
-                        font.pointSize: Theme.fontSize
-                        color: Theme.fgDefault
                     }
 
                     MigrationSettingsForm {
