@@ -75,7 +75,7 @@ if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
 if (-not $SkipTests) {
     Step 'ctest (without tst_controls)'
-    ctest --preset $Preset -j 1 --timeout 120 -E '^tst_controls$'
+    ctest --preset $Preset -j 1 --timeout 120 --output-on-failure -E '^tst_controls$'
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
 }
 

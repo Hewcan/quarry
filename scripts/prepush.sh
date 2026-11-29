@@ -38,7 +38,7 @@ cmake --build --preset "$preset"
 
 if [ "$skip_tests" = false ]; then
     step "ctest (without tst_controls)"
-    ctest --preset "$preset" -j 1 --timeout 120 -E '^tst_controls$'
+    ctest --preset "$preset" -j 1 --timeout 120 --output-on-failure -E '^tst_controls$'
 fi
 
 if [ "$skip_tidy" = false ]; then
