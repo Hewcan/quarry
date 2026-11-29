@@ -746,6 +746,18 @@
 <context>
     <name>ConnectionDialog</name>
     <message>
+        <source>Connection</source>
+        <translation>Conexión</translation>
+    </message>
+    <message>
+        <source>Production</source>
+        <translation>Producción</translation>
+    </message>
+    <message>
+        <source>Privacy</source>
+        <translation>Privacidad</translation>
+    </message>
+    <message>
         <source>No database engine is available.</source>
         <translation>No hay ningún motor de base de datos disponible.</translation>
     </message>
