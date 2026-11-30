@@ -21,9 +21,12 @@ import Quarry.Controls
 // "Deleted") is a chip in the first column and a changed cell has a pencil: text and icon, never
 // colour alone. Insert, delete, set NULL, undo and redo are functions the commands call.
 //
-// Sorting from the header (data tabs, H11 phase 2): with `sortable` a click on a column title, or
-// Enter / Space on the header (one tab stop before the grid; Left / Right choose the column) asks
-// for `sortRequested(columnName)`; the owner cycles ascending -> descending -> none on the server
+// Row numbers sit on the left: a click selects the row (Shift extends), and the corner above them
+// selects everything. A click on a column title (or Enter / Space on the header, one tab stop before
+// the grid; Left / Right choose the column) selects the column; it never sorts.
+//
+// Sorting (data tabs, H11 phase 2): with `sortable`, `requestSort(column)` (the column menu calls it)
+// asks for `sortRequested(columnName)`; the owner cycles ascending -> descending -> none on the server
 // and tells the grid which column is sorted (`sortColumnName`, `sortDescending`). The indicator is
 // an arrow icon and the header cell says "sorted ascending / descending" in its description: never
 // the icon alone. A drag on the edge of a header resizes and never sorts.
@@ -57,6 +60,8 @@ FocusScope {
     readonly property var editor: editorLoader.item
     // The first column carries the row status chip in a data tab.
     readonly property real gutterWidth: edits ? Math.max(mModified.advanceWidth, mNew.advanceWidth, mDeleted.advanceWidth) + mIcon.advanceWidth + Theme.spacing * 3 : 0
+    // Row numbers on the left (outside the table, so they do not scroll sideways); its corner selects all.
+    readonly property real rowNumberWidth: Math.ceil(String(Math.max(rowCount, 1)).length * metrics.advanceWidth) + Theme.spacing * 3
     // The statement is still running: no "no rows" message yet.
     property bool running: false
     // The table is being read again and the rows on show are the old ones (they stay, dimmed and
@@ -126,6 +131,8 @@ FocusScope {
     readonly property alias lineMarks: lineRepeater
     readonly property alias headerFiller: headerFiller
     readonly property alias header: headerRow
+    readonly property alias rowNumbers: rowNumbers
+    readonly property alias corner: corner
     readonly property alias headerFocus: headerFocus
     readonly property string counterText: {
         const n = results.rows;
@@ -292,6 +299,19 @@ FocusScope {
         anchorRow = currentRow;
         anchorColumn = 0;
         setSelection(currentRow, 0, currentRow, results.columns - 1);
+        announceTimer.restart();
+    }
+
+    // A whole row picked by its number; `extend` grows the selection from the anchor row.
+    function selectRowAt(row, extend) {
+        if (rowCount === 0 || results.columns === 0)
+            return;
+        currentRow = clamp(row, 0, rowCount - 1);
+        if (!extend)
+            anchorRow = currentRow;
+        anchorColumn = 0;
+        setSelection(Math.min(anchorRow, currentRow), 0, Math.max(anchorRow, currentRow), results.columns - 1);
+        table.positionViewAtRow(currentRow, TableView.Contain);
         announceTimer.restart();
     }
 
@@ -779,7 +799,7 @@ FocusScope {
                             case Qt.Key_Return:
                             case Qt.Key_Enter:
                             case Qt.Key_Space:
-                                root.requestSort(root.headerColumn);
+                                root.selectColumn(root.headerColumn);
                                 break;
                             case Qt.Key_Menu:
                                 root.columnMenuRequested(root.headerColumn, headerRepeater.itemAt(root.headerColumn));
@@ -793,6 +813,41 @@ FocusScope {
                             default:
                                 event.accepted = false;
                             }
+                        }
+                    }
+
+                    // The corner between the row numbers and the column names: selects everything.
+                    Rectangle {
+                        id: corner
+
+                        z: 3
+                        width: root.rowNumberWidth
+                        height: root.rowHeight
+                        color: root.rowCount > 0 && root.selectedCells === root.rowCount * root.results.columns ? Theme.selectionBg : Theme.bgRaised
+                        Accessible.ignored: true
+
+                        Icon {
+                            anchors.centerIn: parent
+                            Accessible.ignored: true
+                            text: Icons.table
+                            color: parent.color === Theme.selectionBg ? Theme.selectionFg : Theme.fgMuted
+                        }
+
+                        TapHandler {
+                            onTapped: {
+                                body.forceActiveFocus(Qt.MouseFocusReason);
+                                root.selectAll();
+                            }
+                        }
+
+                        HoverHandler {
+                            id: cornerHover
+                        }
+
+                        QToolTip {
+                            visible: cornerHover.hovered
+                            delay: 700
+                            text: qsTr("Select all")
                         }
                     }
 
@@ -814,7 +869,7 @@ FocusScope {
 
                         spacing: 1
 
-                        x: -table.contentX
+                        x: root.rowNumberWidth - table.contentX
 
                         Repeater {
                             id: headerRepeater
@@ -954,13 +1009,9 @@ FocusScope {
                                     onTapped: {
                                         body.forceActiveFocus(Qt.MouseFocusReason);
                                         // A press or a drag on the edge resizes the column: it is not a click on the title.
-                                        const resized = Date.now() - root.lastResizeAt < 400;
-                                        if (root.sortable) {
-                                            if (!resized)
-                                                root.requestSort(head.index);
-                                        } else {
+                                        // Sorting lives in the column menu: a click selects the column.
+                                        if (Date.now() - root.lastResizeAt >= 400)
                                             root.selectColumn(head.index);
-                                        }
                                     }
                                 }
 
@@ -1054,7 +1105,7 @@ FocusScope {
                         readonly property real areaWidth: Math.max(0, body.width - vbar.width)
                         readonly property real areaHeight: Math.max(0, body.height - hbar.height)
                         // Where the real columns and rows end, in the viewport.
-                        readonly property real endX: (edges.length > 0 ? edges[edges.length - 1] : 0) - table.contentX
+                        readonly property real endX: (edges.length > 0 ? edges[edges.length - 1] : 0) - table.contentX + root.rowNumberWidth
                         readonly property real endY: root.rowCount * stride - table.contentY
                         readonly property int screenRows: Math.ceil(areaHeight / stride) + 1
                         // Empty rows under the last one, and the real rows that have an empty column beside
@@ -1079,7 +1130,7 @@ FocusScope {
                             if (belowCount === 0)
                                 return 0;
                             let n = 0;
-                            while (firstLine + n < edges.length && edges[firstLine + n] - table.columnSpacing - table.contentX < areaWidth)
+                            while (firstLine + n < edges.length && edges[firstLine + n] - table.columnSpacing - table.contentX + root.rowNumberWidth < areaWidth)
                                 ++n;
                             return n;
                         }
@@ -1130,7 +1181,7 @@ FocusScope {
                             delegate: Rectangle {
                                 required property int index
 
-                                x: filler.edges[filler.firstLine + index] - table.columnSpacing - table.contentX
+                                x: filler.edges[filler.firstLine + index] - table.columnSpacing - table.contentX + root.rowNumberWidth
                                 y: Math.max(0, filler.endY)
                                 width: table.columnSpacing
                                 height: filler.areaHeight - y
@@ -1144,6 +1195,7 @@ FocusScope {
                         id: table
 
                         anchors.fill: parent
+                        anchors.leftMargin: root.rowNumberWidth
                         model: root.edits ? root.edits : root.results
                         clip: true
                         // The rows on show while the table is read again: dimmed (the words "Reloading…"
@@ -1279,6 +1331,71 @@ FocusScope {
                         }
                     }
 
+                    // Row numbers: they follow the vertical scroll only; a click selects the whole row.
+                    Item {
+                        id: rowNumbers
+
+                        readonly property alias repeater: numberRepeater
+
+                        width: root.rowNumberWidth
+                        height: filler.areaHeight
+                        clip: true
+                        Accessible.ignored: true
+
+                        Rectangle {
+                            anchors.fill: parent
+                            color: Theme.borderDefault
+                        }
+
+                        Repeater {
+                            id: numberRepeater
+
+                            model: Math.max(0, Math.min(filler.screenRows, root.rowCount - filler.firstRow))
+
+                            delegate: Rectangle {
+                                id: numberCell
+
+                                required property int index
+                                readonly property int row: filler.firstRow + index
+                                readonly property bool picked: row >= root.selection.top && row <= root.selection.bottom && root.selection.left === 0 && root.selection.right === root.results.columns - 1
+
+                                y: row * filler.stride - table.contentY
+                                width: rowNumbers.width - table.columnSpacing
+                                height: root.rowHeight
+                                color: picked ? Theme.selectionBg : Theme.bgRaised
+                                Accessible.ignored: true
+
+                                Text {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: Theme.spacing
+                                    anchors.rightMargin: Theme.spacing
+                                    Accessible.ignored: true
+                                    horizontalAlignment: Text.AlignRight
+                                    verticalAlignment: Text.AlignVCenter
+                                    text: String(numberCell.row + 1)
+                                    font.pointSize: Theme.fontSize
+                                    color: numberCell.picked ? Theme.selectionFg : Theme.fgMuted
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton
+                            preventStealing: true
+                            onPressed: mouse => {
+                                body.forceActiveFocus(Qt.MouseFocusReason);
+                                const row = Math.floor((mouse.y + table.contentY) / filler.stride);
+                                if (row >= 0 && row < root.rowCount)
+                                    root.selectRowAt(row, (mouse.modifiers & Qt.ShiftModifier) !== 0);
+                            }
+                            onPositionChanged: mouse => {
+                                if (pressed)
+                                    root.selectRowAt(root.clamp(Math.floor((mouse.y + table.contentY) / filler.stride), 0, root.rowCount - 1), true);
+                            }
+                        }
+                    }
+
                     // The empty state is said in words over the empty rows, on a plate so the stripes do
                     // not get in the way of reading it. Only when the read has ended with no rows: while
                     // it runs the empty rows alone are the placeholder.
@@ -1318,7 +1435,7 @@ FocusScope {
                             let sum = 0;
                             for (let i = 0; i < root.editColumn; ++i)
                                 sum += root.widthOf(i) + table.columnSpacing;
-                            return sum - table.contentX;
+                            return sum - table.contentX + root.rowNumberWidth;
                         }
                         y: root.editRow * (root.rowHeight + table.rowSpacing) - table.contentY
                         width: root.widthOf(root.editColumn)
