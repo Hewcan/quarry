@@ -9,6 +9,7 @@
 #include <QQuickWindow>
 #include <QStyleHints>
 #include <QTimer>
+#include <QtSystemDetection>
 
 #include <cstdio>
 
@@ -16,6 +17,13 @@ int main(int argc, char *argv[])
 {
     QElapsedTimer sinceStart; // for --bench-startup; started before anything else
     sinceStart.start();
+#ifdef Q_OS_LINUX
+    // Open/save dialogs come from the desktop (xdg-desktop-portal: GTK, KDE...) instead of Qt's own
+    // QML fallback. The user's QT_QPA_PLATFORMTHEME wins; Qt falls back to its own dialog only when
+    // no portal is running.
+    if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORMTHEME"))
+        qputenv("QT_QPA_PLATFORMTHEME", "xdgdesktopportal");
+#endif
     QGuiApplication app(argc, argv);
     // --bench-startup also prints where the time goes, to stderr.
     const bool bench = app.arguments().contains(QStringLiteral("--bench-startup"));
