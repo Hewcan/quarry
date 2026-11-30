@@ -422,8 +422,8 @@ QUrl StructureController::defaultPropertiesUrl(const QString &tabId, const QStri
         if (folder.isEmpty())
             folder = QDir::homePath();
     }
-    return QUrl::fromLocalFile(QDir(folder).filePath(name + QLatin1Char('.')
-                                                     + properties_export::extensionOf(f)));
+    return QUrl::fromLocalFile(
+        QDir(folder).filePath(name + QLatin1Char('.') + properties_export::extensionOf(f)));
 }
 
 // NOLINTBEGIN(clang-analyzer-cplusplus.NewDelete): QPointer false positive
