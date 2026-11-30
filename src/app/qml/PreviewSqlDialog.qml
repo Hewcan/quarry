@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import Quarry.Controls
 
 // Preview SQL (H2): every statement exactly as the builder made it, with its numbered parameter
@@ -60,6 +61,10 @@ QDialog {
             activeFocusOnTab: true
             boundsBehavior: Flickable.StopAtBounds
 
+            T.ScrollBar.vertical: QScrollBar {
+                id: listBar
+            }
+
             Accessible.role: Accessible.List
             Accessible.name: qsTr("Statements to run")
             Accessible.focusable: true
@@ -69,7 +74,7 @@ QDialog {
 
                 required property var modelData
 
-                width: statementList.width
+                width: Math.max(0, statementList.width - listBar.width)
                 spacing: Theme.spacing
 
                 Accessible.role: Accessible.ListItem

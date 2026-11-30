@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import Quarry.Controls
 
 // Every change applies at once (Theme persists its own settings). Esc closes it.
@@ -267,17 +268,22 @@ QDialog {
             id: flick
 
             Layout.fillWidth: true
-            Layout.preferredWidth: form.implicitWidth
+            Layout.preferredWidth: form.implicitWidth + formBar.width
             Layout.preferredHeight: Math.min(form.implicitHeight, Math.max(Theme.controlHeight * 6, (dialog.parent ? dialog.parent.height : 600) - Theme.controlHeight * 8))
             contentWidth: width
             contentHeight: form.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
 
+            // The track is always there, so the form keeps its width whether it scrolls or not.
+            T.ScrollBar.vertical: QScrollBar {
+                id: formBar
+            }
+
             ColumnLayout {
                 id: form
 
-                width: flick.width
+                width: flick.width - formBar.width
                 spacing: Theme.spacing * 3
 
                 GridLayout {
