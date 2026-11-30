@@ -370,6 +370,22 @@ TestCase {
         verify(selectionIs(0, 1, 99, 1), JSON.stringify(g.selection));
     }
 
+    // Row numbers on the left select the row; the corner selects everything.
+    function test_rowNumbersAndCorner() {
+        runSql(sqlRows(100));
+        tryCompare(results(), "rows", 100);
+        const g = grid();
+        tryVerify(() => g.rowNumbers.repeater.count > 0);
+        compare(g.rowNumbers.repeater.itemAt(2).children[0].text, "3");
+        const n = g.rowNumbers.repeater.itemAt(2);
+        const np = n.mapToItem(g, n.width / 2, n.height / 2);
+        mouseClick(g, np.x, np.y);
+        verify(selectionIs(2, 0, 2, 2), JSON.stringify(g.selection));
+        const c = g.corner.mapToItem(g, g.corner.width / 2, g.corner.height / 2);
+        mouseClick(g, c.x, c.y);
+        verify(selectionIs(0, 0, 99, 2), JSON.stringify(g.selection));
+    }
+
     // ---- copy ----------------------------------------------------------------------------------
 
     function test_copyAsTsv() {
