@@ -9,8 +9,11 @@
 #include <quarry/ddl_builder.h>
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QPointer>
 #include <QSaveFile>
+#include <QSettings>
+#include <QStandardPaths>
 #include <QThreadPool>
 #include <QUrl>
 #include <QUuid>
@@ -400,6 +403,27 @@ const ForeignKeyDef *StructureController::foreignKeyOf(const Entry &e, const QSt
         if (fk.columns.contains(column, Qt::CaseSensitive) && !fk.referencedColumns.isEmpty())
             return &fk;
     return nullptr;
+}
+
+QUrl StructureController::defaultPropertiesUrl(const QString &tabId, const QString &format) const
+{
+    properties_export::Format f {};
+    if (!properties_export::parseFormat(format, &f))
+        return {};
+    QString name = infoOf(tabId).value(QStringLiteral("name")).toString();
+    for (const QChar bad : QStringLiteral("\\/:*?\"<>|"))
+        name.replace(bad, QLatin1Char('_'));
+    name = name.trimmed();
+    if (name.isEmpty())
+        name = QStringLiteral("properties");
+    QString folder = QSettings().value(QStringLiteral("export/directory")).toString();
+    if (folder.isEmpty() || !QDir(folder).exists()) {
+        folder = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+        if (folder.isEmpty())
+            folder = QDir::homePath();
+    }
+    return QUrl::fromLocalFile(QDir(folder).filePath(name + QLatin1Char('.')
+                                                     + properties_export::extensionOf(f)));
 }
 
 // NOLINTBEGIN(clang-analyzer-cplusplus.NewDelete): QPointer false positive

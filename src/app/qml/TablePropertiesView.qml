@@ -270,6 +270,8 @@ FocusScope {
         const ext = format === "markdown" ? "md" : format;
         dialog.nameFilters = [qsTr("%1 files (*.%2)").arg(format.toUpperCase()).arg(ext)];
         dialog.defaultSuffix = ext;
+        if (root.structure)
+            dialog.selectedFile = root.structure.defaultPropertiesUrl(root.tabId, format);
         dialog.open();
     }
 

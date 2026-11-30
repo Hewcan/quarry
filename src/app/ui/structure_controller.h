@@ -95,6 +95,8 @@ public:
     // format, no path). The file is written off the UI thread; the end is propertiesExported().
     Q_INVOKABLE QVariantMap exportProperties(const QString &tabId, const QString &format,
                                              const QString &path);
+    // "<last export folder>/<table>.<ext>" as a file: URL, the name the save dialog proposes.
+    Q_INVOKABLE QUrl defaultPropertiesUrl(const QString &tabId, const QString &format) const;
     // Drops what is cached for tabs that are gone.
     void prune();
 
