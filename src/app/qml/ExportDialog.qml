@@ -260,7 +260,7 @@ QDialog {
             id: flick
 
             Layout.fillWidth: true
-            Layout.preferredWidth: Theme.controlHeight * 22
+            Layout.preferredWidth: Theme.controlHeight * 22 + formBar.width
             Layout.preferredHeight: Math.min(form.implicitHeight, Math.max(Theme.controlHeight * 6, (root.parent ? root.parent.height : 600) - Theme.controlHeight * 8))
             visible: root.formShown
             contentWidth: width
@@ -268,10 +268,15 @@ QDialog {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
 
+            // The track is always there, so the form keeps its width whether it scrolls or not.
+            T.ScrollBar.vertical: QScrollBar {
+                id: formBar
+            }
+
             ColumnLayout {
                 id: form
 
-                width: flick.width
+                width: flick.width - formBar.width
                 spacing: Theme.spacing * 2
 
                 Text {

@@ -756,12 +756,14 @@ QDialog {
             boundsBehavior: Flickable.StopAtBounds
 
             // Without it the fields below the fold look like they do not exist.
-            T.ScrollBar.vertical: QScrollBar {}
+            T.ScrollBar.vertical: QScrollBar {
+                id: formBar
+            }
 
             ColumnLayout {
                 id: form
 
-                width: flick.width
+                width: flick.width - formBar.width
                 spacing: Theme.spacing * 2
 
                 // Phase 1: what the engine needs to connect.

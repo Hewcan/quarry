@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import Quarry.Controls
 
 // Asks before a plan runs when SqlSafety flagged some of its statements: one dialog lists all of
@@ -80,6 +81,10 @@ QDialog {
             activeFocusOnTab: true
             boundsBehavior: Flickable.StopAtBounds
 
+            T.ScrollBar.vertical: QScrollBar {
+                id: listBar
+            }
+
             Accessible.role: Accessible.List
             Accessible.name: qsTr("Statements to confirm")
             Accessible.focusable: true
@@ -89,7 +94,7 @@ QDialog {
 
                 required property var modelData
 
-                width: statements.width
+                width: Math.max(0, statements.width - listBar.width)
                 spacing: 0
 
                 Accessible.role: Accessible.ListItem

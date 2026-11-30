@@ -328,7 +328,7 @@ QDialog {
             id: flick
 
             Layout.fillWidth: true
-            Layout.preferredWidth: Theme.controlHeight * 24
+            Layout.preferredWidth: Theme.controlHeight * 24 + formBar.width
             Layout.preferredHeight: Math.min(form.implicitHeight, Math.max(Theme.controlHeight * 6, (root.parent ? root.parent.height : 600) - Theme.controlHeight * 8))
             visible: root.formShown
             contentWidth: width
@@ -336,10 +336,15 @@ QDialog {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
 
+            // The track is always there, so the form keeps its width whether it scrolls or not.
+            T.ScrollBar.vertical: QScrollBar {
+                id: formBar
+            }
+
             ColumnLayout {
                 id: form
 
-                width: flick.width
+                width: flick.width - formBar.width
                 spacing: Theme.spacing * 2
 
                 Text {
@@ -548,6 +553,9 @@ QDialog {
                             focusPolicy: Qt.StrongFocus
                             keyNavigationEnabled: true
                             boundsBehavior: Flickable.StopAtBounds
+                            T.ScrollBar.vertical: QScrollBar {
+                                id: tableBar
+                            }
                             Keys.onSpacePressed: {
                                 if (currentIndex >= 0)
                                     root.toggleRow(root.visibleRows[currentIndex]);
@@ -565,7 +573,7 @@ QDialog {
                                 readonly property bool ticked: root.selection[modelData] === true
                                 readonly property bool pulled: !ticked && root.effectiveRows.includes(modelData)
 
-                                width: ListView.view.width
+                                width: Math.max(0, tableList.width - tableBar.width)
                                 height: Theme.controlHeight
                                 color: ListView.isCurrentItem && tableList.activeFocus ? Theme.selectionBg : Qt.alpha(Theme.bgRaised, 0)
 
@@ -915,6 +923,9 @@ QDialog {
                 focusPolicy: Qt.StrongFocus
                 keyNavigationEnabled: true
                 boundsBehavior: Flickable.StopAtBounds
+                T.ScrollBar.vertical: QScrollBar {
+                    id: logBar
+                }
                 onCountChanged: {
                     if (atYEnd || count <= 1)
                         Qt.callLater(() => logList.positionViewAtEnd());
@@ -927,7 +938,7 @@ QDialog {
                 delegate: Text {
                     required property string modelData
 
-                    width: ListView.view.width
+                    width: Math.max(0, logList.width - logBar.width)
                     text: modelData
                     font.family: Theme.monoFontFamily
                     font.pointSize: Theme.fontSize

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import Quarry.Controls
 
 // Shows the complete SQL statement currently executing (or last executed) for a data tab,
@@ -50,10 +51,14 @@ QDialog {
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
 
+                T.ScrollBar.vertical: QScrollBar {
+                    id: sqlBar
+                }
+
                 TextEdit {
                     id: sqlEdit
 
-                    width: sqlFlick.width
+                    width: sqlFlick.width - sqlBar.width
                     text: root.sqlText !== "" ? root.sqlText : qsTr("No SQL statement available yet.")
                     readOnly: true
                     selectByMouse: true
