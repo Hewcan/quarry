@@ -1067,7 +1067,9 @@ void QueryController::failPlan(Tab &t, const Error &error)
         text += QLatin1Char(' ') + tr("Error at line %1, column %2").arg(line).arg(column);
     announce(t.id, text, true);
     if (badView)
-        emit viewFailed(t.id, error.message);
+        emit viewFailed(t.id,
+                        error.detail.isEmpty() ? error.message
+                                               : error.message + QLatin1Char(' ') + error.detail);
     if (explaining) // the Plan tab says it; the results stay in front
         t.state->plan()->setFailure(error.message, error.detail, {});
     else
