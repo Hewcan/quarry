@@ -67,13 +67,13 @@ add_dependencies(tst_schema_tree_model quarry_provider_fake_tree)
 set_tests_properties(tst_schema_tree_model PROPERTIES TIMEOUT 180)
 # About 10 s alone, but it went over the default 60 s when the whole suite runs in parallel.
 set_tests_properties(tst_data_editing PROPERTIES TIMEOUT 180)
-# tst_data_editing failed reproducibly (~85 s, never recovered by a longer wait) only next to
-# tst_cell_formatter and tst_schema_children (~22 s each). The cause is unconfirmed (not reproduced
-# on a 79-test parallel run): this only keeps it from running alongside them. If it still fails
-# alone, --output-on-failure will show the assertion. The core tests take one lock each, in
-# tests/core/CMakeLists.txt (test properties are per directory).
-set_tests_properties(tst_data_editing PROPERTIES
-    RESOURCE_LOCK "quarry_heavy_cell_formatter;quarry_heavy_schema_children")
+# tst_data_editing failed reproducibly (~85 s, never recovered by a longer wait) when it ran next to
+# the heavy core tests (tst_cell_formatter, tst_schema_children, ~22 s each) and passes alone in ~10 s.
+# The cause is unconfirmed (not reproduced on a 79-test parallel run), so it runs by itself instead
+# of next to a hand-picked list of tests: other heavy tests could trigger it too. If it still fails
+# alone, --output-on-failure (already in scripts/prepush.* and runner/dbm.ps1) shows the assertion.
+# shortcut: serial run costs ~10 s of lost parallelism; drop it once the cause is found.
+set_tests_properties(tst_data_editing PROPERTIES RUN_SERIAL TRUE)
 # The PostgreSQL variants of tst_data_editing load the real plugin (they skip without the URL).
 add_dependencies(tst_data_editing quarry_provider_postgres)
 add_dependencies(tst_completion_controller quarry_provider_postgres)
