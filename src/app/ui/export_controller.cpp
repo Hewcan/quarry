@@ -418,10 +418,9 @@ QVariantMap ExportController::infoFor(const QString &tabId)
         // "export_<table>"; a filtered, conditioned or sorted view says so, as the file holds
         // only part of the table.
         const bool filtered = isData && m_queries->hasDataView(tabId);
-        out[QStringLiteral("baseName")] = safeFileName(QStringLiteral("export_")
-                                                       + object->parts.last()
-                                                       + (filtered ? QStringLiteral("_filtered")
-                                                                   : QString()));
+        out[QStringLiteral("baseName")]
+            = safeFileName(QStringLiteral("export_") + object->parts.last()
+                           + (filtered ? QStringLiteral("_filtered") : QString()));
     } else {
         out[QStringLiteral("baseName")] = safeFileName(QStringLiteral("export_") + title);
     }
