@@ -21,8 +21,11 @@ import Quarry.Controls
 // "Deleted") is a chip in the first column and a changed cell has a pencil: text and icon, never
 // colour alone. Insert, delete, set NULL, undo and redo are functions the commands call.
 //
-// Sorting from the header (data tabs, H11 phase 2): with `sortable` a click on a column title, or
-// Enter / Space on the header (one tab stop before the grid; Left / Right choose the column) asks
+// Selecting from the headers: a click on a column title selects the column, a click on a row number
+// selects the row, a click on the corner (top left) selects everything.
+//
+// Sorting from the header (data tabs, H11 phase 2): with `sortable` Enter / Space on the header
+// (one tab stop before the grid; Left / Right choose the column) or the column menu asks
 // for `sortRequested(columnName)`; the owner cycles ascending -> descending -> none on the server
 // and tells the grid which column is sorted (`sortColumnName`, `sortDescending`). The indicator is
 // an arrow icon and the header cell says "sorted ascending / descending" in its description: never
@@ -109,7 +112,11 @@ FocusScope {
     // A short message in place of the counter (copy refused); cleared when the selection changes.
     property string notice: ""
     readonly property int rowHeight: Theme.controlHeight
-    readonly property int minColumnWidth: Theme.controlHeight * 2
+    // Width of the row-number column on the left (digits of the largest number plus padding).
+    readonly property real rowNumberWidth: Math.max(Theme.controlHeight, Math.ceil(String(Math.max(1, rowCount)).length * metrics.advanceWidth) + Theme.spacing * 3)
+    readonly property alias rowNumbers: rowNumberRepeater
+    readonly property alias cornerCell: corner
+    readonly property int minColumnWidth:Theme.controlHeight * 2
     readonly property int maxSampleWidth: Theme.controlHeight * 10
     readonly property int loadAheadRows: 100
     readonly property alias body: body
@@ -292,6 +299,18 @@ FocusScope {
         anchorRow = currentRow;
         anchorColumn = 0;
         setSelection(currentRow, 0, currentRow, results.columns - 1);
+        announceTimer.restart();
+    }
+
+    // A click on a row number: the whole row; Shift extends from the anchor row.
+    function selectRowAt(row, extend) {
+        if (rowCount === 0 || results.columns === 0)
+            return;
+        currentRow = clamp(row, 0, rowCount - 1);
+        if (!extend)
+            anchorRow = currentRow;
+        anchorColumn = 0;
+        setSelection(Math.min(anchorRow, currentRow), 0, Math.max(anchorRow, currentRow), results.columns - 1);
         announceTimer.restart();
     }
 
@@ -719,6 +738,7 @@ FocusScope {
                     color: Theme.borderDefault
 
                     Layout.fillWidth: true
+                    Layout.leftMargin: root.rowNumberWidth + 1
                     implicitHeight: root.rowHeight
                     clip: true
                     visible: root.results.columns > 0
@@ -954,13 +974,10 @@ FocusScope {
                                     onTapped: {
                                         body.forceActiveFocus(Qt.MouseFocusReason);
                                         // A press or a drag on the edge resizes the column: it is not a click on the title.
+                                        // A click selects the whole column; sorting is in the column menu or Enter on the header.
                                         const resized = Date.now() - root.lastResizeAt < 400;
-                                        if (root.sortable) {
-                                            if (!resized)
-                                                root.requestSort(head.index);
-                                        } else {
+                                        if (!resized)
                                             root.selectColumn(head.index);
-                                        }
                                     }
                                 }
 
@@ -1006,6 +1023,7 @@ FocusScope {
 
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    Layout.leftMargin: root.rowNumberWidth + 1
                     Layout.minimumHeight: root.rowHeight
                     focus: true
                     activeFocusOnTab: true
@@ -1352,6 +1370,90 @@ FocusScope {
                     FocusRing {
                         shown: body.activeFocus
                         inset: true
+                    }
+                }
+            }
+
+            // The row-number column: the corner (select everything) and one number per visible row
+            // (select the row). Like the filler cells it only creates what is in the viewport.
+            Item {
+                id: gutter
+
+                width: root.rowNumberWidth
+                height: parent.height
+                visible: !root.transposed && root.results.columns > 0
+                Accessible.ignored: true
+
+                Rectangle {
+                    id: corner
+
+                    readonly property bool allSelected: root.rowCount > 0 && root.selection.top === 0 && root.selection.left === 0 && root.selection.bottom === root.rowCount - 1 && root.selection.right === root.results.columns - 1
+
+                    width: parent.width
+                    height: root.rowHeight
+                    color: allSelected ? Theme.selectionBg : Theme.bgRaised
+                    Accessible.ignored: true
+
+                    Icon {
+                        anchors.centerIn: parent
+                        Accessible.ignored: true
+                        text: Icons.triangle
+                        rotation: 135
+                        font.pointSize: Math.max(7, Theme.fontSize * 0.62)
+                        color: corner.allSelected ? Theme.selectionFg : Theme.fgMuted
+                    }
+
+                    TapHandler {
+                        onTapped: {
+                            body.forceActiveFocus(Qt.MouseFocusReason);
+                            root.selectAll();
+                        }
+                    }
+                }
+
+                Item {
+                    y: root.rowHeight
+                    width: parent.width
+                    height: Math.max(0, body.height - hbar.height)
+                    clip: true
+                    Accessible.ignored: true
+
+                    Repeater {
+                        id: rowNumberRepeater
+
+                        model: Math.min(filler.screenRows, Math.max(0, root.rowCount - filler.firstRow))
+
+                        delegate: Rectangle {
+                            id: numberCell
+
+                            required property int index
+                            readonly property int row: filler.firstRow + index
+                            readonly property bool inRow: row >= root.selection.top && row <= root.selection.bottom && root.selection.left === 0 && root.selection.right === root.results.columns - 1
+
+                            y: row * filler.stride - table.contentY
+                            width: root.rowNumberWidth
+                            height: root.rowHeight
+                            color: inRow ? Theme.selectionBg : Theme.bgRaised
+                            Accessible.ignored: true
+
+                            Text {
+                                anchors.fill: parent
+                                anchors.rightMargin: Theme.spacing
+                                Accessible.ignored: true
+                                horizontalAlignment: Text.AlignRight
+                                verticalAlignment: Text.AlignVCenter
+                                text: String(numberCell.row + 1)
+                                font.pointSize: Theme.fontSize
+                                color: numberCell.inRow ? Theme.selectionFg : Theme.fgMuted
+                            }
+
+                            TapHandler {
+                                onTapped: {
+                                    body.forceActiveFocus(Qt.MouseFocusReason);
+                                    root.selectRowAt(numberCell.row, false);
+                                }
+                            }
+                        }
                     }
                 }
             }

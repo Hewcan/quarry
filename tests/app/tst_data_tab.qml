@@ -1483,8 +1483,8 @@ TestCase {
         verify(!hasMark(1, Icons.arrowUp) || !find(headerCell(1), i => i.text === Icons.arrowUp).visible);
         const named = name => find(view().viewBar, i => i.accessibleName === name);
 
-        // Ascending: the arrow, the words and the rows follow.
-        clickHeader(1);
+        // Ascending: the arrow, the words and the rows follow. (A click on the title selects the column.)
+        g.requestSort(1);
         tryVerify(() => view().currentView.sortColumn === "name" && !view().currentView.descending, 10000);
         waitRows(3);
         compare(cellText(0, 1), "a");
@@ -1494,7 +1494,7 @@ TestCase {
         verify(said.some(s => s === "Sorted by name, ascending"), JSON.stringify(said));
 
         // Descending.
-        clickHeader(1);
+        g.requestSort(1);
         tryVerify(() => view().currentView.descending === true, 10000);
         waitRows(3);
         compare(cellText(0, 1), "c");
@@ -1502,12 +1502,12 @@ TestCase {
         verify(find(headerCell(1), i => i.text === Icons.arrowDown && i.visible) !== undefined, "a down arrow");
 
         // No order: back to the table as it was, and the sort of another column starts ascending.
-        clickHeader(1);
+        g.requestSort(1);
         tryVerify(() => view().currentView.sortColumn === "", 10000);
         waitRows(3);
         compare(cellText(0, 1), "a");
         tryVerify(() => headerCell(1).Accessible.description === "not sorted");
-        clickHeader(2);
+        g.requestSort(2);
         tryVerify(() => view().currentView.sortColumn === "note" && !view().currentView.descending, 10000);
         waitRows(3);
 
@@ -1521,6 +1521,39 @@ TestCase {
         waitRows(3);
         tryVerify(() => headerCell(1).Accessible.description === "sorted ascending");
         tryVerify(() => headerCell(2).Accessible.description === "sorted ascending");
+    }
+
+    function test_headersSelectColumnRowAndEverything() {
+        peopleDb();
+        openFromTree("people");
+        tryCompare(view(), "columnNames", ["id", "name", "note"]);
+        const g = grid();
+        waitRows(3);
+        tryVerify(() => headerCell(1).height > 0);
+        tryCompare(g.rowNumbers, "count", 3);
+        compare(g.rowNumbers.itemAt(0).children[0].text, "1");
+
+        // A click on the title selects the column and does not sort.
+        clickHeader(1);
+        compare(g.selection.left, 1);
+        compare(g.selection.right, 1);
+        compare(g.selection.top, 0);
+        compare(g.selection.bottom, 2);
+        compare(view().currentView.sortColumn, "");
+
+        // A click on a row number selects the whole row.
+        mouseClick(g.rowNumbers.itemAt(1));
+        compare(g.selection.top, 1);
+        compare(g.selection.bottom, 1);
+        compare(g.selection.left, 0);
+        compare(g.selection.right, 2);
+
+        // The corner selects everything.
+        mouseClick(g.cornerCell);
+        compare(g.selection.top, 0);
+        compare(g.selection.left, 0);
+        compare(g.selection.bottom, 2);
+        compare(g.selection.right, 2);
     }
 
     function test_theHeaderSortsFromTheKeyboardAndDragsDoNotSort() {
