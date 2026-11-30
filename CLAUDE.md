@@ -18,6 +18,8 @@ cmake --preset windows-debug
 cmake --build --preset windows-debug
 ctest --preset windows-debug
 ```
+Si tu `CMakeUserPresets.json` local (no se commitea) define `windows-debug-cc` (el mismo preset con ccache y `/Z7`, build en `build/windows-debug-cc`), úsalo en lugar de `windows-debug`: `cmake --preset windows-debug-cc`, `cmake --build --preset windows-debug-cc`, `ctest --preset windows-debug-cc`. Mientras desarrollas ejecuta solo los tests que tocas (`ctest ... -R <test>`); nunca `tst_controls` entero (cuelga hasta 720 s, ver SETUP). Pasa `clang-format` 18 antes de commitear.
+
 Linux/macOS: `linux-debug` / `macos-debug` (y `*-release`). Linux sin pantalla: `QT_QPA_PLATFORM=offscreen`. Instalar o reparar el entorno: `scripts/setup.ps1` o `scripts/setup.sh`. La versión de Qt solo se cambia en `.qt-version`.
 
 ## Estructura
