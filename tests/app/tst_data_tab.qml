@@ -1483,8 +1483,15 @@ TestCase {
         verify(!hasMark(1, Icons.arrowUp) || !find(headerCell(1), i => i.text === Icons.arrowUp).visible);
         const named = name => find(view().viewBar, i => i.accessibleName === name);
 
-        // Ascending: the arrow, the words and the rows follow.
+        // A click on a title selects the column and does not sort.
         clickHeader(1);
+        wait(100);
+        compare(g.selection.left, 1);
+        compare(g.selection.right, 1);
+        compare(view().currentView.sortColumn, "");
+
+        // Ascending (what the column menu asks for): the arrow, the words and the rows follow.
+        g.requestSort(1);
         tryVerify(() => view().currentView.sortColumn === "name" && !view().currentView.descending, 10000);
         waitRows(3);
         compare(cellText(0, 1), "a");
@@ -1494,7 +1501,7 @@ TestCase {
         verify(said.some(s => s === "Sorted by name, ascending"), JSON.stringify(said));
 
         // Descending.
-        clickHeader(1);
+        g.requestSort(1);
         tryVerify(() => view().currentView.descending === true, 10000);
         waitRows(3);
         compare(cellText(0, 1), "c");
@@ -1502,12 +1509,12 @@ TestCase {
         verify(find(headerCell(1), i => i.text === Icons.arrowDown && i.visible) !== undefined, "a down arrow");
 
         // No order: back to the table as it was, and the sort of another column starts ascending.
-        clickHeader(1);
+        g.requestSort(1);
         tryVerify(() => view().currentView.sortColumn === "", 10000);
         waitRows(3);
         compare(cellText(0, 1), "a");
         tryVerify(() => headerCell(1).Accessible.description === "not sorted");
-        clickHeader(2);
+        g.requestSort(2);
         tryVerify(() => view().currentView.sortColumn === "note" && !view().currentView.descending, 10000);
         waitRows(3);
 
@@ -1539,15 +1546,15 @@ TestCase {
         keyClick(Qt.Key_Right);
         compare(g.headerColumn, 1);
         compare(g.lastAnnouncement, "Column name, not sorted");
+        // Enter or Space select the column; they do not sort.
         keyClick(Qt.Key_Return);
-        tryVerify(() => view().currentView.sortColumn === "name" && !view().currentView.descending, 10000);
-        waitRows(3);
-        tryVerify(() => g.headerFocus.activeFocus, 5000, "the header keeps the focus");
-        compare(g.headerColumn, 1);
+        compare(g.selection.left, 1);
+        compare(g.selection.right, 1);
+        compare(view().currentView.sortColumn, "");
         keyClick(Qt.Key_Space);
-        tryVerify(() => view().currentView.descending === true, 10000);
-        waitRows(3);
-        compare(cellText(0, 1), "c");
+        compare(g.selection.left, 1);
+        compare(view().currentView.sortColumn, "");
+        compare(g.headerColumn, 1);
         keyClick(Qt.Key_End);
         compare(g.headerColumn, 2);
         keyClick(Qt.Key_Home);
