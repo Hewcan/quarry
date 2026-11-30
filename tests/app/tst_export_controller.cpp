@@ -226,7 +226,7 @@ private slots:
         QCOMPARE(info.value(QStringLiteral("defaultTable")).toString(),
                  QStringLiteral("export_table"));
         QCOMPARE(info.value(QStringLiteral("baseName")).toString(),
-                 e.tabs->titleOf(e.tabs->currentIndex()));
+                 QStringLiteral("export_") + e.tabs->titleOf(e.tabs->currentIndex()));
     }
 
     // The statement of the grid is not a row-returning one: only the loaded rows can be exported.
@@ -474,7 +474,8 @@ private slots:
         QVERIFY(info.value(QStringLiteral("available")).toBool());
         QVERIFY(info.value(QStringLiteral("queryAllowed")).toBool());
         QCOMPARE(info.value(QStringLiteral("defaultTable")).toString(), QStringLiteral("people"));
-        QCOMPARE(info.value(QStringLiteral("baseName")).toString(), QStringLiteral("people"));
+        QCOMPARE(info.value(QStringLiteral("baseName")).toString(),
+                 QStringLiteral("export_people"));
 
         QVariantMap r
             = request(id, outFile(QStringLiteral("people.sql")), QStringLiteral("query"), 4);

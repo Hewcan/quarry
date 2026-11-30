@@ -415,9 +415,15 @@ QVariantMap ExportController::infoFor(const QString &tabId)
     }
     if (object && !object->parts.isEmpty()) {
         out[QStringLiteral("defaultTable")] = object->parts.last();
-        out[QStringLiteral("baseName")] = safeFileName(object->parts.last());
+        // "export_<table>"; a filtered, conditioned or sorted view says so, as the file holds
+        // only part of the table.
+        const bool filtered = isData && m_queries->hasDataView(tabId);
+        out[QStringLiteral("baseName")] = safeFileName(QStringLiteral("export_")
+                                                       + object->parts.last()
+                                                       + (filtered ? QStringLiteral("_filtered")
+                                                                   : QString()));
     } else {
-        out[QStringLiteral("baseName")] = safeFileName(title);
+        out[QStringLiteral("baseName")] = safeFileName(QStringLiteral("export_") + title);
     }
     if (ConnectionController *conns = connections(); conns != nullptr && !connectionId.isEmpty()) {
         if (const auto profile = conns->model()->profile(QUuid::fromString(connectionId)))
