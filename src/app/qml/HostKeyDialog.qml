@@ -205,6 +205,7 @@ QDialog {
 
                 visible: !root.mismatch
                 text: qsTr("Cancel")
+                Accessible.description: root.message
                 onClicked: root.close()
             }
 
@@ -229,6 +230,7 @@ QDialog {
 
                 visible: root.mismatch
                 text: qsTr("Close")
+                Accessible.description: root.message
                 onClicked: root.close()
             }
         }

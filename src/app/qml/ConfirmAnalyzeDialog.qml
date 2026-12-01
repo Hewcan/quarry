@@ -89,6 +89,7 @@ QDialog {
                 id: cancelBtn
 
                 text: qsTr("Cancel")
+                Accessible.description: root.summary
                 onClicked: root.close()
             }
 
