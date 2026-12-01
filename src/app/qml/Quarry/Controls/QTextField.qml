@@ -25,7 +25,13 @@ T.TextField {
     opacity: enabled ? 1 : 0.6
 
     Accessible.role: Accessible.EditableText
-    Accessible.name: accessibleName !== "" ? accessibleName : placeholderText
+    Accessible.name: effectiveName
+    // Qt returns no Accessible.name for a password edit (the reader says only "password, editable"),
+    // so there the name travels in the description, followed by the usage hint.
+    property string accessibleDescription: ""
+    // Not read back from Accessible.name: Qt returns "" there for a password edit.
+    readonly property string effectiveName: accessibleName !== "" ? accessibleName : placeholderText
+    Accessible.description: [echoMode === TextInput.Password ? effectiveName : "", accessibleDescription].filter(s => s !== "").join(". ")
     Accessible.editable: !readOnly
     Accessible.readOnly: readOnly
     Accessible.passwordEdit: echoMode === TextInput.Password

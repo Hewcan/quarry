@@ -280,6 +280,37 @@ TestCase {
         compare(handles[0].Accessible.name, "Resize left pane");
     }
 
+    function test_passwordFieldDescriptionCarriesName() {
+        const pw = createTemporaryObject(pwComp, testCase);
+        compare(pw.Accessible.description, "Secret. Never saved");
+        // Back to normal echo: only the usage hint remains.
+        pw.echoMode = TextInput.Normal;
+        compare(pw.Accessible.description, "Never saved");
+        // And forward again: the name returns.
+        pw.echoMode = TextInput.Password;
+        compare(pw.Accessible.description, "Secret. Never saved");
+        pw.accessibleDescription = "";
+        compare(pw.Accessible.description, "Secret");
+        // Without accessibleName the placeholder is the name.
+        pw.accessibleName = "";
+        pw.placeholderText = "Token";
+        compare(pw.Accessible.description, "Token");
+        // The a11y walker accepts a labelled password field and flags an unlabelled one.
+        compare(a11yProblems(pw), []);
+        pw.placeholderText = "";
+        compare(a11yProblems(pw).length, 1);
+    }
+
+    Component {
+        id: pwComp
+
+        QTextField {
+            accessibleName: "Secret"
+            accessibleDescription: "Never saved"
+            echoMode: TextInput.Password
+        }
+    }
+
     function test_comboExpandedState() {
         const page = createTemporaryObject(sampleComp, testCase);
         page.combo.popup.open();
