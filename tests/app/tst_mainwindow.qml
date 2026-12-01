@@ -196,6 +196,75 @@ TestCase {
         compare(walker.problems(overlay()), []);
     }
 
+    // N+2 presses of Tab (then Shift+Tab) walk the whole ring of the dialog and wrap around once:
+    // the focus never reaches the window behind it, even when the dialog scrolls its content.
+    // A dialog with a single tab stop (the palette keeps its list on the arrow keys) keeps the focus there.
+    function checkFocusStaysIn(dialog, modifier) {
+        const root = dialog.contentItem.parent;
+        const stops = walker.findAll(root, i => i.visible && i.enabled && i.activeFocusOnTab).length;
+        verify(stops >= 1, "dialog has no tab stops");
+        const seen = [];
+        for (let i = 0; i < stops + 2; ++i) {
+            keyClick(Qt.Key_Tab, modifier);
+            const f = focused();
+            verify(f !== null, "no active focus item");
+            verify(walker.isInside(f, root), "focus left the dialog on press " + (i + 1) + ": " + f);
+            seen.push(f);
+            // A control reached by Tab inside a scrolling area has been scrolled into view right away.
+            for (let p = f.parent; p && p !== root; p = p.parent) {
+                if (p.contentY !== undefined && p.contentItem !== undefined && p.height > 0) {
+                    const y = f.mapToItem(p, 0, 0).y;
+                    verify(y + f.height > -1 && y < p.height + 1, "focused control is outside the viewport: " + f);
+                    break;
+                }
+            }
+        }
+        if (stops === 1) {
+            verify(new Set(seen).size === 1, "focus left the only tab stop");
+            return;
+        }
+        // The ring is walked, not stuck on one control, and it wraps: a stop comes back.
+        verify(new Set(seen).size >= 2, "focus never moved");
+        verify(seen.indexOf(seen[0], 1) > 0, "focus never wrapped around the dialog");
+    }
+
+    // The dialog has opened and its focus is already inside it.
+    function waitForFocusIn(dialog) {
+        const root = dialog.contentItem.parent;
+        tryVerify(() => focused() !== null && walker.isInside(focused(), root));
+    }
+
+    function checkTabTrap(dialog) {
+        checkFocusStaysIn(dialog, Qt.NoModifier);
+        checkFocusStaysIn(dialog, Qt.ShiftModifier);
+    }
+
+    function test_tabTrapInSettings() {
+        openSettings();
+        waitForFocusIn(shell.settingsDialog);
+        checkTabTrap(shell.settingsDialog);
+    }
+
+    function test_tabTrapInConnectionDialog() {
+        CommandRegistry.trigger("connection.new");
+        tryVerify(() => shell.connectionDialog?.opened);
+        waitForFocusIn(shell.connectionDialog);
+        checkTabTrap(shell.connectionDialog);
+    }
+
+    function test_tabTrapInAbout() {
+        CommandRegistry.trigger("about.open");
+        tryVerify(() => shell.aboutDialog?.opened);
+        waitForFocusIn(shell.aboutDialog);
+        checkTabTrap(shell.aboutDialog);
+    }
+
+    function test_tabTrapInPalette() {
+        openPalette();
+        waitForFocusIn(shell.paletteDialog);
+        checkTabTrap(shell.paletteDialog);
+    }
+
     function test_regionsAreLandmarks() {
         compare(shell.regions.length, 4);
         for (const r of shell.regions) {
