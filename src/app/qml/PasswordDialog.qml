@@ -102,8 +102,6 @@ QDialog {
             Layout.fillWidth: true
             echoMode: TextInput.Password
             accessibleName: root.fieldLabel
-            // Qt returns no Accessible.name for a password edit; the description carries the label.
-            Accessible.description: root.fieldLabel
             Keys.onReturnPressed: root.submit()
             Keys.onEnterPressed: root.submit()
         }
