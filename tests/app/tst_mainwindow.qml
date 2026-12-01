@@ -198,10 +198,11 @@ TestCase {
 
     // N+2 presses of Tab (then Shift+Tab) walk the whole ring of the dialog and wrap around once:
     // the focus never reaches the window behind it, even when the dialog scrolls its content.
+    // A dialog with a single tab stop (the palette keeps its list on the arrow keys) keeps the focus there.
     function checkFocusStaysIn(dialog, modifier) {
         const root = dialog.contentItem.parent;
         const stops = walker.findAll(root, i => i.visible && i.enabled && i.activeFocusOnTab).length;
-        verify(stops >= 2, "dialog has only " + stops + " tab stops");
+        verify(stops >= 1, "dialog has no tab stops");
         const seen = [];
         for (let i = 0; i < stops + 2; ++i) {
             keyClick(Qt.Key_Tab, modifier);
@@ -209,12 +210,7 @@ TestCase {
             verify(f !== null, "no active focus item");
             verify(walker.isInside(f, root), "focus left the dialog on press " + (i + 1) + ": " + f);
             seen.push(f);
-        }
-        // The ring is walked, not stuck on one control, and it wraps: a stop comes back.
-        verify(new Set(seen).size >= 2, "focus never moved");
-        verify(seen.indexOf(seen[0], 1) > 0, "focus never wrapped around the dialog");
-        // A control reached by Tab inside a scrolling area has been scrolled into view.
-        for (const f of seen) {
+            // A control reached by Tab inside a scrolling area has been scrolled into view right away.
             for (let p = f.parent; p && p !== root; p = p.parent) {
                 if (p.contentY !== undefined && p.contentItem !== undefined && p.height > 0) {
                     const y = f.mapToItem(p, 0, 0).y;
@@ -223,6 +219,13 @@ TestCase {
                 }
             }
         }
+        if (stops === 1) {
+            verify(new Set(seen).size === 1, "focus left the only tab stop");
+            return;
+        }
+        // The ring is walked, not stuck on one control, and it wraps: a stop comes back.
+        verify(new Set(seen).size >= 2, "focus never moved");
+        verify(seen.indexOf(seen[0], 1) > 0, "focus never wrapped around the dialog");
     }
 
     // The dialog has opened and its focus is already inside it.
