@@ -33,7 +33,8 @@ class Command : public QObject
     Q_PROPERTY(bool enabled READ isEnabled WRITE setEnabled NOTIFY changed FINAL)
     // Why the command is not available right now; shown next to it and read with it. Only
     // meaningful while `enabled` is false.
-    Q_PROPERTY(QString disabledReason READ disabledReason WRITE setDisabledReason NOTIFY changed FINAL)
+    Q_PROPERTY(QString disabledReason READ disabledReason WRITE setDisabledReason NOTIFY
+                   changed FINAL)
     Q_PROPERTY(bool checkable READ isCheckable WRITE setCheckable NOTIFY changed FINAL)
     Q_PROPERTY(bool checked READ isChecked WRITE setChecked NOTIFY changed FINAL)
     // False for commands that must not enter the recent list (the one that opens the palette).
