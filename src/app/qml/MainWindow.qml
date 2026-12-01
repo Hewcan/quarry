@@ -754,6 +754,10 @@ Item {
         id: dumpCtl
 
         connections: connectionsCtl
+        onPasswordRequested: (id, name, retry) => {
+            dumpPasswordLoader.active = true;
+            dumpPasswordLoader.item.openFor(id, name, retry);
+        }
     }
 
     ConnectionController {
@@ -2251,6 +2255,16 @@ Item {
         sourceComponent: PasswordDialog {
             onSubmitted: (id, password) => queryCtl.providePassword(id, password)
             onDismissed: id => queryCtl.cancelPassword(id)
+        }
+    }
+
+    // The password of an "Ask every time" connection, asked by the dump and restore dialog.
+    Loader {
+        id: dumpPasswordLoader
+
+        active: false
+        sourceComponent: PasswordDialog {
+            onSubmitted: (id, password) => dumpCtl.providePassword(id, password)
         }
     }
 

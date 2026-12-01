@@ -2007,6 +2007,18 @@
         <translation>Restaurar</translation>
     </message>
     <message>
+        <source>Enter the password of the connection first.</source>
+        <translation>Escribe antes la contraseña de la conexión.</translation>
+    </message>
+    <message>
+        <source>This connection asks for its password every time. Enter it to continue.</source>
+        <translation>Esta conexión pide la contraseña cada vez. Escríbela para continuar.</translation>
+    </message>
+    <message>
+        <source>Enter password…</source>
+        <translation>Escribir contraseña…</translation>
+    </message>
+    <message>
         <source>Choose a file and at least one table.</source>
         <translation>Elige un archivo y al menos una tabla.</translation>
     </message>
@@ -5309,8 +5321,8 @@
         <translation>La confirmación no coincide. No se restauró nada.</translation>
     </message>
     <message>
-        <source>Connect first: open the connection in the tree, then try again. This connection asks for its password every time and it is not known yet.</source>
-        <translation>Conecta primero: abre la conexión en el árbol y vuelve a intentarlo. Esta conexión pide la contraseña cada vez y aún no se conoce.</translation>
+        <source>This connection asks for its password every time. Enter it and try again.</source>
+        <translation>Esta conexión pide la contraseña cada vez. Escríbela y vuelve a intentarlo.</translation>
     </message>
     <message>
         <source>Preparing the dump</source>
