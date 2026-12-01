@@ -62,6 +62,7 @@ QDialog {
     }
 
     title: mismatch ? qsTr("The server's host key has changed") : qsTr("Unknown SSH server")
+    accessibleDescription: message
     width: Math.min(implicitWidth, parent.width - Theme.controlHeight)
 
     onAboutToShow: answered = false
@@ -204,7 +205,6 @@ QDialog {
 
                 visible: !root.mismatch
                 text: qsTr("Cancel")
-                Accessible.description: root.message
                 onClicked: root.close()
             }
 
@@ -229,7 +229,6 @@ QDialog {
 
                 visible: root.mismatch
                 text: qsTr("Close")
-                Accessible.description: root.message
                 onClicked: root.close()
             }
         }

@@ -40,6 +40,7 @@ QDialog {
     }
 
     title: kind === "sshPassword" ? qsTr("SSH password required") : kind === "sshPassphrase" ? qsTr("Key passphrase required") : qsTr("Password required")
+    accessibleDescription: retry ? retryText + " " + explanation : explanation
     width: Math.min(implicitWidth, parent.width - Theme.controlHeight)
 
     onAboutToShow: {
