@@ -401,8 +401,11 @@ TestCase {
         d.phraseField.text = "";
         typeText("RESTOR");
         verify(!d.actionButton.enabled);
+        verify(find(d.contentItem, i => i.text?.startsWith("Restore stays disabled until the phrase")) !== undefined);
+        verify(find(d.contentItem, i => i.text === "The phrase matches.") === undefined);
         typeText("E");
         verify(d.actionButton.enabled);
+        verify(find(d.contentItem, i => i.text === "The phrase matches.") !== undefined);
         compare(d.actionButton.Accessible.description, "");
         // No file, no restore.
         d.pathField.text = "";
@@ -431,6 +434,11 @@ TestCase {
         verify(!d.actionButton.enabled);
         typeText(d.info.database.slice(-1));
         verify(d.actionButton.enabled);
+        d.nameField.text = d.info.database + " "; // trimmed, like the controller
+        verify(d.actionButton.enabled);
+        d.nameField.text = d.info.database.toUpperCase() + "x";
+        verify(!d.actionButton.enabled);
+        d.nameField.text = d.info.database;
         // Changing the phrase takes it back.
         d.phraseField.text = "RESTORE ";
         verify(d.actionButton.enabled); // surrounding blanks are ignored

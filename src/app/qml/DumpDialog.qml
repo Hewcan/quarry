@@ -48,8 +48,8 @@ QDialog {
     readonly property alias clearButton: clearBtn
     readonly property alias pathField: pathField
     readonly property alias browseButton: browseBtn
-    readonly property alias phraseField: phraseField
-    readonly property alias nameField: nameField
+    readonly property alias phraseField: phraseInput.field
+    readonly property alias nameField: nameInput.field
     readonly property alias actionButton: actionBtn
     readonly property alias cancelButton: cancelBtn
     readonly property alias stopButton: stopBtn
@@ -741,11 +741,15 @@ QDialog {
                         wrapMode: Text.WordWrap
                     }
 
-                    QTextField {
-                        id: phraseField
+                    TypeToConfirm {
+                        id: phraseInput
 
                         Layout.fillWidth: true
+                        expected: root.controller.restorePhrase()
+                        trimmed: true
                         accessibleName: phraseLabel.text
+                        pendingText: qsTr("Restore stays disabled until the phrase matches exactly, capitals included.")
+                        matchText: qsTr("The phrase matches.")
                         onAccepted: root.submit()
                     }
 
@@ -761,12 +765,15 @@ QDialog {
                         wrapMode: Text.WordWrap
                     }
 
-                    QTextField {
-                        id: nameField
+                    TypeToConfirm {
+                        id: nameInput
 
                         Layout.fillWidth: true
                         visible: root.info.production === true
+                        expected: root.info.database ?? ""
+                        trimmed: true
                         accessibleName: qsTr("Database name")
+                        pendingText: qsTr("Restore stays disabled until the name matches exactly, capitals included.")
                         onAccepted: root.submit()
                     }
                 }

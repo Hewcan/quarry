@@ -11,7 +11,8 @@ QDialog {
     property string connectionId: ""
     property string connectionName: ""
     property bool production: false
-    readonly property bool confirmed: !production || nameField.text === connectionName
+    readonly property alias nameField: nameInput.field
+    readonly property bool confirmed: !production || nameInput.matches
 
     signal deleteConfirmed(string id)
 
@@ -25,9 +26,9 @@ QDialog {
     title: qsTr("Delete connection")
     width: Math.min(implicitWidth, parent.width - Theme.controlHeight)
 
-    onAboutToShow: nameField.text = ""
+    onAboutToShow: nameInput.clear()
     // Production: the field is the next step. Otherwise the safe button gets the focus.
-    onOpened: (production ? nameField : cancelButton).forceActiveFocus(Qt.TabFocusReason)
+    onOpened: (production ? nameInput.field : cancelButton).forceActiveFocus(Qt.TabFocusReason)
 
     contentItem: ColumnLayout {
         spacing: Theme.spacing * 3
@@ -56,13 +57,14 @@ QDialog {
             wrapMode: Text.WordWrap
         }
 
-        QTextField {
-            id: nameField
+        TypeToConfirm {
+            id: nameInput
 
             Layout.fillWidth: true
             visible: root.production
+            expected: root.connectionName
             accessibleName: qsTr("Type the connection name to confirm")
-            placeholderText: root.connectionName
+            pendingText: qsTr("Delete stays disabled until the name matches exactly, capitals included.")
         }
 
         RowLayout {
