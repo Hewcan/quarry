@@ -537,10 +537,22 @@ private slots:
         const QString id = saveDraft(*e.connections, QStringLiteral("postgres"),
                                      QStringLiteral("Ask"), false, 2);
         QVERIFY(!id.isEmpty());
+        QVERIFY(e.dump->infoFor(id).value(QStringLiteral("needsPassword")).toBool());
+        QSignalSpy asked(e.dump.get(), &DumpController::passwordRequested);
         const QString problem = e.dump->startDump(dumpRequest(id, path(QStringLiteral("a.sql"))));
         QVERIFY(!problem.isEmpty());
+        QCOMPARE(asked.count(), 1); // the safety net asks too
         QCOMPARE(e.dump->state(), QStringLiteral("idle"));
         QVERIFY(!e.keychain->calls.contains(QStringLiteral("read")));
+
+        e.dump->requestPassword(id);
+        QCOMPARE(asked.count(), 2);
+        QCOMPARE(asked.last().at(0).toString(), id);
+        QSignalSpy given(e.dump.get(), &DumpController::passwordProvided);
+        e.dump->providePassword(id, QStringLiteral("secret"));
+        QCOMPARE(given.count(), 1);
+        QVERIFY(!e.dump->infoFor(id).value(QStringLiteral("needsPassword")).toBool());
+        QCOMPARE(e.dump->startDump(dumpRequest(id, path(QStringLiteral("a.sql")))), QString());
     }
 
     void aToolThatFailsEndsFailedWithItsText()

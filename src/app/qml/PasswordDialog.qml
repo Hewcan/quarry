@@ -40,6 +40,7 @@ QDialog {
     }
 
     title: kind === "sshPassword" ? qsTr("SSH password required") : kind === "sshPassphrase" ? qsTr("Key passphrase required") : qsTr("Password required")
+    accessibleDescription: retry ? retryText + " " + explanation : explanation
     width: Math.min(implicitWidth, parent.width - Theme.controlHeight)
 
     onAboutToShow: {
@@ -101,8 +102,6 @@ QDialog {
             Layout.fillWidth: true
             echoMode: TextInput.Password
             accessibleName: root.fieldLabel
-            // Qt returns no Accessible.name for a password edit; the description carries the label.
-            Accessible.description: root.fieldLabel
             Keys.onReturnPressed: root.submit()
             Keys.onEnterPressed: root.submit()
         }

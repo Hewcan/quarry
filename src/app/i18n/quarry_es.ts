@@ -538,6 +538,10 @@
 <context>
     <name>ApplyConfirmDialog</name>
     <message>
+        <source>Type the connection name to enable Save to production</source>
+        <translation>Escribe el nombre de la conexión para activar Guardar en producción</translation>
+    </message>
+    <message>
         <source>Save changes to production?</source>
         <translation>¿Guardar los cambios en producción?</translation>
     </message>
@@ -745,6 +749,10 @@
 </context>
 <context>
     <name>ConnectionDialog</name>
+    <message>
+        <source>Fill in the connection details, then test or save the connection.</source>
+        <translation>Rellena los datos de la conexión y luego pruébala o guárdala.</translation>
+    </message>
     <message>
         <source>Connection</source>
         <translation>Conexión</translation>
@@ -2007,6 +2015,18 @@
         <translation>Restaurar</translation>
     </message>
     <message>
+        <source>Enter the password of the connection first.</source>
+        <translation>Escribe antes la contraseña de la conexión.</translation>
+    </message>
+    <message>
+        <source>This connection asks for its password every time. Enter it to continue.</source>
+        <translation>Esta conexión pide la contraseña cada vez. Escríbela para continuar.</translation>
+    </message>
+    <message>
+        <source>Enter password…</source>
+        <translation>Escribir contraseña…</translation>
+    </message>
+    <message>
         <source>Choose a file and at least one table.</source>
         <translation>Elige un archivo y al menos una tabla.</translation>
     </message>
@@ -2997,6 +3017,10 @@
 </context>
 <context>
     <name>MigrationConfirmDialog</name>
+    <message>
+        <source>Migration: %1. Connection: %2. Database: %3.</source>
+        <translation>Migración: %1. Conexión: %2. Base de datos: %3.</translation>
+    </message>
     <message>
         <source>Migration: %1</source>
         <translation>Migración: %1</translation>
@@ -4201,6 +4225,10 @@
 <context>
     <name>SettingsDialog</name>
     <message>
+        <source>Appearance, language and application preferences.</source>
+        <translation>Apariencia, idioma y preferencias de la aplicación.</translation>
+    </message>
+    <message>
         <source>Settings</source>
         <translation>Ajustes</translation>
     </message>
@@ -5309,8 +5337,8 @@
         <translation>La confirmación no coincide. No se restauró nada.</translation>
     </message>
     <message>
-        <source>Connect first: open the connection in the tree, then try again. This connection asks for its password every time and it is not known yet.</source>
-        <translation>Conecta primero: abre la conexión en el árbol y vuelve a intentarlo. Esta conexión pide la contraseña cada vez y aún no se conoce.</translation>
+        <source>This connection asks for its password every time. Enter it and try again.</source>
+        <translation>Esta conexión pide la contraseña cada vez. Escríbela y vuelve a intentarlo.</translation>
     </message>
     <message>
         <source>Preparing the dump</source>

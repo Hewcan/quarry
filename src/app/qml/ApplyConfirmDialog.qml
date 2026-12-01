@@ -38,6 +38,7 @@ QDialog {
     }
 
     title: qsTr("Save changes to production?")
+    accessibleDescription: (count === 1 ? qsTr("1 change will be written to the production database “%1”.") : qsTr("%1 changes will be written to the production database “%2”.").arg(count)).arg(connectionName) + " " + qsTr("Type the connection name to confirm.")
     width: Math.min(implicitWidth, parent.width - Theme.controlHeight)
 
     onAboutToShow: {
@@ -102,7 +103,7 @@ QDialog {
                 text: qsTr("Save to production")
                 variant: "danger"
                 enabled: root.matches
-                Accessible.description: root.matches ? "" : qsTr("Type the connection name to confirm.")
+                Accessible.description: root.matches ? "" : qsTr("Type the connection name to enable Save to production")
                 onClicked: root.confirm()
             }
         }

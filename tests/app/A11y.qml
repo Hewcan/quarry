@@ -8,8 +8,8 @@ QtObject {
         const walk = item => {
             if (item.visible && item.activeFocusOnTab) {
                 // Qt hides the Accessible.name of a password edit (qquickaccessibleattached_p.h), so
-                // the label we gave it is checked through its own properties instead.
-                const name = item.Accessible.passwordEdit ? (item.accessibleName || item.Accessible.description) : item.Accessible.name;
+                // QTextField carries the label in Accessible.description there instead.
+                const name = item.Accessible.passwordEdit ? item.Accessible.description : item.Accessible.name;
                 if (!name)
                     found.push(item + " has no Accessible.name");
                 if (item.Accessible.role === Accessible.NoRole)
@@ -19,6 +19,16 @@ QtObject {
                 walk(item.children[i]);
         };
         walk(root);
+        return found;
+    }
+
+    // A dialog must be announced as one: Dialog role and a name (its title).
+    function dialogProblems(dlg) {
+        const found = [];
+        if (dlg.Accessible.role !== Accessible.Dialog)
+            found.push(dlg + " has no Accessible.Dialog role");
+        if (!dlg.Accessible.name)
+            found.push(dlg + " has no Accessible.name");
         return found;
     }
 

@@ -33,6 +33,7 @@ QDialog {
     }
 
     title: qsTr("Run risky statements?")
+    accessibleDescription: summary
     width: Math.min(implicitWidth, parent.width - Theme.controlHeight)
 
     onAboutToShow: answered = false

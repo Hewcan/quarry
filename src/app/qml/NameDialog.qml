@@ -35,6 +35,7 @@ QDialog {
         named(value);
     }
 
+    accessibleDescription: fieldLabel
     width: Math.min(implicitWidth, parent.width - Theme.controlHeight)
 
     onOpened: {

@@ -18,6 +18,7 @@ QDialog {
 
     signal confirmed
 
+    accessibleDescription: message
     width: Math.min(implicitWidth, parent.width - Theme.controlHeight)
 
     onOpened: cancelBtn.forceActiveFocus(Qt.TabFocusReason)
