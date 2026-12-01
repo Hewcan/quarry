@@ -101,6 +101,7 @@ QDialog {
                 text: root.confirmText
                 variant: "primary"
                 enabled: root.valid
+                Accessible.description: root.valid ? "" : qsTr("Enter a name to continue.")
                 onClicked: root.submit()
             }
         }

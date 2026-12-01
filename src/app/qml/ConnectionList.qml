@@ -1443,6 +1443,7 @@ Item {
         QMenuItem {
             text: qsTr("Disconnect")
             enabled: root.connections.tree.connectedIds.includes(actionMenu.targetId)
+            disabledReason: qsTr("Not connected")
             onTriggered: actionMenu.action = "disconnect"
         }
 

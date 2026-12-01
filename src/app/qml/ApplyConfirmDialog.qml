@@ -102,6 +102,7 @@ QDialog {
                 text: qsTr("Save to production")
                 variant: "danger"
                 enabled: root.matches
+                Accessible.description: root.matches ? "" : qsTr("Type the connection name to confirm.")
                 onClicked: root.confirm()
             }
         }

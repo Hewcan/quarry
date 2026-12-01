@@ -1041,6 +1041,10 @@ FocusScope {
         property bool hasClip: false
         property string clipValue: ""
         property bool hasColumnFilter: false
+        // Why an item is unavailable, in the order the conditions are checked.
+        readonly property string savingReason: qsTr("Unavailable while changes are being saved.")
+        readonly property string cellReason: root.saving ? savingReason : qsTr("Open this menu on a cell to filter by its value.")
+        readonly property string clipReason: root.saving ? savingReason : qsTr("The clipboard has no text.")
 
         title: columnName !== "" ? qsTr("Column %1").arg(columnName) : qsTr("Column options")
 
@@ -1048,6 +1052,7 @@ FocusScope {
             text: qsTr("Sort ascending (ASC)")
             iconGlyph: Icons.arrowUpNarrowWide
             enabled: !root.saving && columnMenu.columnName !== ""
+            disabledReason: columnMenu.savingReason
             onTriggered: {
                 if (root.queries && root.tabId !== "")
                     root.queries.setColumnSort(root.tabId, columnMenu.columnName, false);
@@ -1058,6 +1063,7 @@ FocusScope {
             text: qsTr("Sort descending (DESC)")
             iconGlyph: Icons.arrowDownWideNarrow
             enabled: !root.saving && columnMenu.columnName !== ""
+            disabledReason: columnMenu.savingReason
             onTriggered: {
                 if (root.queries && root.tabId !== "")
                     root.queries.setColumnSort(root.tabId, columnMenu.columnName, true);
@@ -1066,15 +1072,15 @@ FocusScope {
 
         QMenuSeparator {}
 
-        QMenuItem {
+        QMenuHeading {
             text: qsTr("Cell value")
-            enabled: false
         }
 
         QMenuItem {
             text: columnMenu.cellIsNull ? qsTr("= NULL") : columnMenu.hasCell ? qsTr("= '%1'").arg(root.previewValue(columnMenu.cellValue)) : qsTr("= (no cell)")
             iconGlyph: Icons.equal
             enabled: !root.saving && columnMenu.hasCell
+            disabledReason: columnMenu.cellReason
             onTriggered: {
                 if (root.queries && root.tabId !== "")
                     root.queries.addColumnFilter(root.tabId, columnMenu.columnName, columnMenu.cellIsNull ? "isNull" : "equals", columnMenu.cellIsNull ? "" : columnMenu.cellValue);
@@ -1085,6 +1091,7 @@ FocusScope {
             text: columnMenu.cellIsNull ? qsTr("<> NULL") : columnMenu.hasCell ? qsTr("<> '%1'").arg(root.previewValue(columnMenu.cellValue)) : qsTr("<> (no cell)")
             iconGlyph: Icons.equalNot
             enabled: !root.saving && columnMenu.hasCell
+            disabledReason: columnMenu.cellReason
             onTriggered: {
                 if (root.queries && root.tabId !== "")
                     root.queries.addColumnFilter(root.tabId, columnMenu.columnName, columnMenu.cellIsNull ? "isNotNull" : "notEquals", columnMenu.cellIsNull ? "" : columnMenu.cellValue);
@@ -1095,6 +1102,7 @@ FocusScope {
             text: !columnMenu.cellIsNull && columnMenu.hasCell ? qsTr("LIKE '%%1%'").arg(root.previewValue(columnMenu.cellValue)) : qsTr("LIKE '%…%'")
             iconGlyph: Icons.search
             enabled: !root.saving && columnMenu.hasCell && !columnMenu.cellIsNull
+            disabledReason: columnMenu.hasCell && !root.saving ? qsTr("NULL has no text to match.") : columnMenu.cellReason
             onTriggered: {
                 if (root.queries && root.tabId !== "")
                     root.queries.addColumnFilter(root.tabId, columnMenu.columnName, "contains", columnMenu.cellValue);
@@ -1103,16 +1111,15 @@ FocusScope {
 
         QMenuSeparator {}
 
-        QMenuItem {
+        QMenuHeading {
             text: qsTr("Clipboard")
-            iconGlyph: Icons.clipboard
-            enabled: false
         }
 
         QMenuItem {
             text: columnMenu.hasClip ? qsTr("= '%1'").arg(root.previewValue(columnMenu.clipValue)) : qsTr("= (empty)")
             iconGlyph: Icons.equal
             enabled: !root.saving && columnMenu.hasClip
+            disabledReason: columnMenu.clipReason
             onTriggered: {
                 if (root.queries && root.tabId !== "")
                     root.queries.addColumnFilter(root.tabId, columnMenu.columnName, "equals", columnMenu.clipValue);
@@ -1123,6 +1130,7 @@ FocusScope {
             text: columnMenu.hasClip ? qsTr("<> '%1'").arg(root.previewValue(columnMenu.clipValue)) : qsTr("<> (empty)")
             iconGlyph: Icons.equalNot
             enabled: !root.saving && columnMenu.hasClip
+            disabledReason: columnMenu.clipReason
             onTriggered: {
                 if (root.queries && root.tabId !== "")
                     root.queries.addColumnFilter(root.tabId, columnMenu.columnName, "notEquals", columnMenu.clipValue);
@@ -1133,6 +1141,7 @@ FocusScope {
             text: columnMenu.hasClip ? qsTr("LIKE '%%1%'").arg(root.previewValue(columnMenu.clipValue)) : qsTr("LIKE '%…%'")
             iconGlyph: Icons.search
             enabled: !root.saving && columnMenu.hasClip
+            disabledReason: columnMenu.clipReason
             onTriggered: {
                 if (root.queries && root.tabId !== "")
                     root.queries.addColumnFilter(root.tabId, columnMenu.columnName, "contains", columnMenu.clipValue);
@@ -1145,6 +1154,7 @@ FocusScope {
             text: qsTr("Clear column")
             iconGlyph: Icons.filterX
             enabled: !root.saving && columnMenu.hasColumnFilter
+            disabledReason: root.saving ? columnMenu.savingReason : qsTr("This column has no filter.")
             onTriggered: {
                 if (root.queries && root.tabId !== "")
                     root.queries.clearColumnFilters(root.tabId, columnMenu.columnName);

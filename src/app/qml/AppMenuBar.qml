@@ -256,6 +256,7 @@ QMenuBar {
             text: command.title
             shortcutText: command.shortcutText
             enabled: command.enabled
+            disabledReason: command.disabledReason
             checkable: command.checkable
             checked: command.checked
             onTriggered: bar.pendingId = command.commandId

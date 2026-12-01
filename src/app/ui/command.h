@@ -31,6 +31,9 @@ class Command : public QObject
     Q_PROPERTY(QString alternateShortcut READ alternateShortcut WRITE setAlternateShortcut NOTIFY
                    changed FINAL)
     Q_PROPERTY(bool enabled READ isEnabled WRITE setEnabled NOTIFY changed FINAL)
+    // Why the command is not available right now; shown next to it and read with it. Only
+    // meaningful while `enabled` is false.
+    Q_PROPERTY(QString disabledReason READ disabledReason WRITE setDisabledReason NOTIFY changed FINAL)
     Q_PROPERTY(bool checkable READ isCheckable WRITE setCheckable NOTIFY changed FINAL)
     Q_PROPERTY(bool checked READ isChecked WRITE setChecked NOTIFY changed FINAL)
     // False for commands that must not enter the recent list (the one that opens the palette).
@@ -57,6 +60,8 @@ public:
     void setAlternateShortcut(const QString &v) { assign(m_alternate, v); }
     bool isEnabled() const { return m_enabled; }
     void setEnabled(bool v) { assign(m_enabled, v); }
+    QString disabledReason() const { return m_disabledReason; }
+    void setDisabledReason(const QString &v) { assign(m_disabledReason, v); }
     bool isCheckable() const { return m_checkable; }
     void setCheckable(bool v) { assign(m_checkable, v); }
     bool isChecked() const { return m_checked; }
@@ -93,6 +98,7 @@ private:
     QString m_category;
     QString m_shortcut;
     QString m_alternate;
+    QString m_disabledReason;
     bool m_enabled = true;
     bool m_checkable = false;
     bool m_checked = false;

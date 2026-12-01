@@ -1661,7 +1661,7 @@ Item {
                             accessibleName: qsTr("Connection of %1").arg(editorArea.currentView?.tabTitle ?? "")
                             // A data tab belongs to the table it was opened from, a migration tab to its project.
                             enabled: editorArea.currentData === null && editorArea.currentMigration === null && editorArea.currentStructure === null
-                            Accessible.description: editorArea.currentData !== null ? qsTr("The connection of a data tab cannot be changed.") : editorArea.currentStructure !== null ? qsTr("The connection of a structure tab cannot be changed.") : editorArea.currentMigration !== null ? qsTr("The connection of a migration tab cannot be changed.") : ""
+                            disabledReason: editorArea.currentData !== null ? qsTr("The connection of a data tab cannot be changed.") : editorArea.currentStructure !== null ? qsTr("The connection of a structure tab cannot be changed.") : editorArea.currentMigration !== null ? qsTr("The connection of a migration tab cannot be changed.") : ""
                             model: connectionsCtl.model
                             textRole: "name"
                             displayText: currentIndex < 0 ? qsTr("Choose a connection") : currentText

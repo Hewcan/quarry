@@ -30,6 +30,7 @@ public:
         EnabledRole,
         CheckableRole,
         CheckedRole,
+        DisabledReasonRole,
     };
 
     static constexpr int kMaxRecents = 10;
