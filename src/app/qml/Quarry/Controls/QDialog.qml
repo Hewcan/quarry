@@ -8,6 +8,12 @@ T.Dialog {
 
     property var opener: null
     property bool openerKeyboardFocus: false
+    // Main text of the dialog; read on open so a dialog that starts in a field still explains itself.
+    property string accessibleDescription: ""
+
+    Accessible.role: Accessible.Dialog
+    Accessible.name: title
+    Accessible.description: accessibleDescription
 
     parent: T.Overlay.overlay
     anchors.centerIn: T.Overlay.overlay
@@ -23,6 +29,11 @@ T.Dialog {
     onAboutToShow: {
         opener = parent ? parent.Window.activeFocusItem : null;
         openerKeyboardFocus = opener !== null && opener.visualFocus === true;
+    }
+    onOpened: {
+        const text = accessibleDescription !== "" ? title + ". " + accessibleDescription : title;
+        if (text !== "")
+            control.Accessible.announce(text, Accessible.Polite);
     }
     onClosed: {
         if (opener) {

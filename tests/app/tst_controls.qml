@@ -396,6 +396,16 @@ TestCase {
         verify(page.openDialog.visualFocus);
     }
 
+    function test_dialogRoleNameAndDescription() {
+        const page = createTemporaryObject(sampleComp, testCase);
+        compare(page.dialog.Accessible.role, Accessible.Dialog);
+        compare(page.dialog.Accessible.name, "Confirm");
+        compare(page.dialog.Accessible.description, "");
+        page.dialog.accessibleDescription = "Nothing will be deleted.";
+        compare(page.dialog.Accessible.description, "Nothing will be deleted.");
+        compare(walker.dialogProblems(page.dialog), []);
+    }
+
     function test_tabsArrowKeysAndClose() {
         const page = createTemporaryObject(sampleComp, testCase);
         page.tabs.itemAt(0).forceActiveFocus(Qt.TabFocusReason);

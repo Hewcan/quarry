@@ -22,6 +22,16 @@ QtObject {
         return found;
     }
 
+    // A dialog must be announced as one: Dialog role and a name (its title).
+    function dialogProblems(dlg) {
+        const found = [];
+        if (dlg.Accessible.role !== Accessible.Dialog)
+            found.push(dlg + " has no Accessible.Dialog role");
+        if (!dlg.Accessible.name)
+            found.push(dlg + " has no Accessible.name");
+        return found;
+    }
+
     function findAll(root, pred) {
         const out = [];
         const walk = item => {

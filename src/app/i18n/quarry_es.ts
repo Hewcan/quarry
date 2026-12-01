@@ -538,6 +538,10 @@
 <context>
     <name>ApplyConfirmDialog</name>
     <message>
+        <source>Type the connection name to enable Save to production</source>
+        <translation>Escribe el nombre de la conexión para activar Guardar en producción</translation>
+    </message>
+    <message>
         <source>Save changes to production?</source>
         <translation>¿Guardar los cambios en producción?</translation>
     </message>
@@ -745,6 +749,10 @@
 </context>
 <context>
     <name>ConnectionDialog</name>
+    <message>
+        <source>Fill in the connection details, then test or save the connection.</source>
+        <translation>Rellena los datos de la conexión y luego pruébala o guárdala.</translation>
+    </message>
     <message>
         <source>Connection</source>
         <translation>Conexión</translation>
@@ -2998,6 +3006,10 @@
 <context>
     <name>MigrationConfirmDialog</name>
     <message>
+        <source>Migration: %1. Connection: %2. Database: %3.</source>
+        <translation>Migración: %1. Conexión: %2. Base de datos: %3.</translation>
+    </message>
+    <message>
         <source>Migration: %1</source>
         <translation>Migración: %1</translation>
     </message>
@@ -4200,6 +4212,10 @@
 </context>
 <context>
     <name>SettingsDialog</name>
+    <message>
+        <source>Appearance, language and application preferences.</source>
+        <translation>Apariencia, idioma y preferencias de la aplicación.</translation>
+    </message>
     <message>
         <source>Settings</source>
         <translation>Ajustes</translation>

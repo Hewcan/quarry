@@ -482,6 +482,7 @@ QDialog {
     }
 
     title: root.phaseTitle
+    accessibleDescription: qsTr("Fill in the connection details, then test or save the connection.")
     // One size for every phase and engine, so the modal never jumps around.
     width: Math.min(Theme.controlHeight * 26, parent.width - Theme.controlHeight)
     height: Math.min(Theme.controlHeight * 21, parent.height - Theme.controlHeight * 2)

@@ -22,6 +22,7 @@ QDialog {
     }
 
     title: qsTr("Close query")
+    accessibleDescription: qsTr("Close “%1”? Its text is deleted and cannot be recovered.").arg(tabTitle)
     width: Math.min(implicitWidth, parent.width - Theme.controlHeight)
 
     onOpened: cancelBtn.forceActiveFocus(Qt.TabFocusReason)
