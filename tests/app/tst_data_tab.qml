@@ -1306,9 +1306,19 @@ TestCase {
         compare(walker.problems(shell.overlayItem), []);
         typeText("Prod");
         verify(!dialog.saveButton.enabled);
+        compare(dialog.saveButton.Accessible.description, "Type the connection name to enable Save to production");
+        verify(find(dialog.contentItem, i => i.text?.startsWith("Save stays disabled")) !== undefined, "the dialog says why Save is off");
         keyClick(Qt.Key_Return); // not the name yet: nothing happens
         verify(dialog.visible);
         typeText(" shop");
+        verify(dialog.saveButton.enabled);
+        compare(dialog.saveButton.Accessible.description, "");
+        verify(find(dialog.contentItem, i => i.text === "The name matches.") !== undefined, "the dialog says the name matches");
+        dialog.nameField.text = "prod shop"; // the case matters
+        verify(!dialog.saveButton.enabled);
+        dialog.nameField.text = "Prod shop "; // so do trailing spaces
+        verify(!dialog.saveButton.enabled);
+        dialog.nameField.text = "Prod shop";
         verify(dialog.saveButton.enabled);
         // Esc cancels: nothing is sent, the changes stay.
         keyClick(Qt.Key_Escape);

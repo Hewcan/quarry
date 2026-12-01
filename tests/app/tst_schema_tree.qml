@@ -1410,8 +1410,10 @@ TestCase {
         typeText("Laravel.db");
         compare(d.confirmButton.enabled, false);
         d.nameField.text = "";
+        verify(find(d.contentItem, i => i.text?.startsWith("The button stays disabled until the database name")) !== undefined);
         typeText("laravel.db");
         compare(d.confirmButton.enabled, true);
+        verify(find(d.contentItem, i => i.text === "The database name matches.") !== undefined);
         verify(!fakeLines().includes("migrate")); // nothing ran while it was being typed
         keyClick(Qt.Key_Return);
         tryVerify(() => tab.run.state === "done", 15000);

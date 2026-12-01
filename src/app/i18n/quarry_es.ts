@@ -538,6 +538,10 @@
 <context>
     <name>ApplyConfirmDialog</name>
     <message>
+        <source>Save stays disabled until the name matches exactly, capitals included.</source>
+        <translation>Guardar sigue desactivado hasta que el nombre coincida exactamente, mayúsculas incluidas.</translation>
+    </message>
+    <message>
         <source>Type the connection name to enable Save to production</source>
         <translation>Escribe el nombre de la conexión para activar Guardar en producción</translation>
     </message>
@@ -1661,6 +1665,10 @@
 <context>
     <name>DeleteConnectionDialog</name>
     <message>
+        <source>Delete stays disabled until the name matches exactly, capitals included.</source>
+        <translation>Eliminar sigue desactivado hasta que el nombre coincida exactamente, mayúsculas incluidas.</translation>
+    </message>
+    <message>
         <source>Delete connection</source>
         <translation>Eliminar conexión</translation>
     </message>
@@ -1722,6 +1730,18 @@
 </context>
 <context>
     <name>DumpDialog</name>
+    <message>
+        <source>Restore stays disabled until the phrase matches exactly, capitals included.</source>
+        <translation>Restaurar sigue desactivado hasta que la frase coincida exactamente, mayúsculas incluidas.</translation>
+    </message>
+    <message>
+        <source>The phrase matches.</source>
+        <translation>La frase coincide.</translation>
+    </message>
+    <message>
+        <source>Restore stays disabled until the name matches exactly, capitals included.</source>
+        <translation>Restaurar sigue desactivado hasta que el nombre coincida exactamente, mayúsculas incluidas.</translation>
+    </message>
     <message>
         <source>“%1” already exists. The old file is only replaced when the dump finishes without errors.</source>
         <translation>“%1” ya existe. El archivo anterior solo se reemplaza cuando el volcado termina sin errores.</translation>
@@ -3017,6 +3037,14 @@
 </context>
 <context>
     <name>MigrationConfirmDialog</name>
+    <message>
+        <source>The button stays disabled until the database name matches exactly, capitals included.</source>
+        <translation>El botón sigue desactivado hasta que el nombre de la base de datos coincida exactamente, mayúsculas incluidas.</translation>
+    </message>
+    <message>
+        <source>The database name matches.</source>
+        <translation>El nombre de la base de datos coincide.</translation>
+    </message>
     <message>
         <source>Migration: %1. Connection: %2. Database: %3.</source>
         <translation>Migración: %1. Conexión: %2. Base de datos: %3.</translation>
@@ -6846,6 +6874,17 @@
     <message>
         <source>Try again</source>
         <translation>Reintentar</translation>
+    </message>
+</context>
+<context>
+    <name>TypeToConfirm</name>
+    <message>
+        <source>The button stays enabled only when the text matches exactly, capitals included.</source>
+        <translation>El botón solo se activa cuando el texto coincide exactamente, mayúsculas incluidas.</translation>
+    </message>
+    <message>
+        <source>The name matches.</source>
+        <translation>El nombre coincide.</translation>
     </message>
 </context>
 <context>

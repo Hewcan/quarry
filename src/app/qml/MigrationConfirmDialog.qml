@@ -23,10 +23,10 @@ QDialog {
     property bool answered: false
     readonly property alias cancelButton: cancelBtn
     readonly property alias confirmButton: confirmBtn
-    readonly property alias nameField: nameInput
+    readonly property alias nameField: nameInput.field
     readonly property alias commandField: commandInput
     readonly property bool production: info.production === true
-    readonly property bool matches: !production || (nameInput.text === info.typeToConfirm && nameInput.text !== "")
+    readonly property bool matches: !production || nameInput.matches
 
     signal confirmed(string connectionId, string database, string name)
     signal declined(string connectionId, string database, string name)
@@ -53,7 +53,7 @@ QDialog {
 
     onAboutToShow: {
         answered = false;
-        nameInput.text = "";
+        nameInput.clear();
     }
     onOpened: cancelBtn.forceActiveFocus(Qt.TabFocusReason)
     onClosed: {
@@ -185,13 +185,15 @@ QDialog {
             wrapMode: Text.WordWrap
         }
 
-        QTextField {
+        TypeToConfirm {
             id: nameInput
 
             Layout.fillWidth: true
             visible: root.production
+            expected: root.info.typeToConfirm ?? ""
             accessibleName: qsTr("Type the database name “%1” to confirm").arg(root.info.typeToConfirm ?? "")
-            placeholderText: root.info.typeToConfirm ?? ""
+            pendingText: qsTr("The button stays disabled until the database name matches exactly, capitals included.")
+            matchText: qsTr("The database name matches.")
             onAccepted: root.confirm()
         }
 

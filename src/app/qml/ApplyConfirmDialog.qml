@@ -14,10 +14,10 @@ QDialog {
     property int count: 0
     // Set when the user confirmed, so closing does not count as declining.
     property bool answered: false
-    readonly property alias nameField: nameInput
+    readonly property alias nameField: nameInput.field
     readonly property alias cancelButton: cancelBtn
     readonly property alias saveButton: saveBtn
-    readonly property bool matches: nameInput.text === connectionName && connectionName !== ""
+    readonly property bool matches: nameInput.matches
 
     signal confirmed(string tabId, string typedName)
     signal declined(string tabId)
@@ -45,7 +45,7 @@ QDialog {
         answered = false;
         nameInput.text = "";
     }
-    onOpened: nameInput.forceActiveFocus(Qt.TabFocusReason)
+    onOpened: nameInput.field.forceActiveFocus(Qt.TabFocusReason)
     onClosed: {
         if (!answered)
             declined(tabId);
@@ -77,12 +77,13 @@ QDialog {
             wrapMode: Text.WordWrap
         }
 
-        QTextField {
+        TypeToConfirm {
             id: nameInput
 
             Layout.fillWidth: true
+            expected: root.connectionName
             accessibleName: qsTr("Type the connection name “%1” to confirm").arg(root.connectionName)
-            placeholderText: root.connectionName
+            pendingText: qsTr("Save stays disabled until the name matches exactly, capitals included.")
             onAccepted: root.confirm()
         }
 
