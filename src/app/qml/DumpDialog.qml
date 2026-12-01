@@ -35,7 +35,8 @@ QDialog {
     readonly property var effectiveRows: !root.chooseTables ? [] : refsBox.checked ? root.controller.closureOf(root.selectedRows) : root.selectedRows
     readonly property var visibleRows: root.filterRows(root.controller.tables, searchField.text)
     readonly property bool confirmOk: root.isDump || root.controller.restoreConfirmed(root.connectionId, root.database, phraseField.text, nameField.text)
-    readonly property bool canSubmit: root.formShown && root.info.supported === true && pathField.text.trim() !== "" && (root.isDump ? (!root.chooseTables || root.selectedRows.length > 0) : root.confirmOk)
+    readonly property bool canSubmit: root.formShown && root.info.supported === true && root.info.needsPassword !== true && pathField.text.trim() !== "" && (root.isDump ? (!root.chooseTables || root.selectedRows.length > 0) : root.confirmOk)
+    readonly property alias passwordButton: passwordBtn
     readonly property alias contentCombo: contentCombo
     readonly property alias formatCombo: formatCombo
     readonly property alias schemasField: schemasField
@@ -80,6 +81,16 @@ QDialog {
         body.Accessible.announce(text, assertive ? Accessible.Assertive : Accessible.Polite);
     }
 
+    Connections {
+        target: root.controller
+
+        // The password is in memory now: Dump is possible.
+        function onPasswordProvided(id) {
+            if (id === root.connectionId)
+                root.info = root.controller.infoFor(root.connectionId, root.database);
+        }
+    }
+
     // Opens the form for a connection (and database, "" = its own). `what`: "dump" or "restore".
     function openFor(what, id, db) {
         if (controller.busy) {
@@ -110,6 +121,9 @@ QDialog {
         else
             controller.clearTables();
         open();
+        // Ask now, not after the form is filled; the notice and its button stay if it is dismissed.
+        if (info.supported === true && info.needsPassword === true)
+            controller.requestPassword(id);
     }
 
     function toggleRow(row) {
@@ -382,6 +396,40 @@ QDialog {
 
                         Accessible.role: Accessible.StaticText
                         Accessible.name: text
+                    }
+                }
+
+                // "Ask every time" and the password is not in memory yet: say so, and ask for it.
+                RowLayout {
+                    id: passwordNotice
+
+                    Layout.fillWidth: true
+                    visible: root.info.supported === true && root.info.needsPassword === true
+                    spacing: Theme.spacing
+
+                    Icon {
+                        Layout.alignment: Qt.AlignTop
+                        text: Icons.circleAlert
+                        color: Theme.danger
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: qsTr("This connection asks for its password every time. Enter it to continue.")
+                        font.pointSize: Theme.fontSize
+                        font.bold: true
+                        color: Theme.danger
+                        wrapMode: Text.WordWrap
+
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: text
+                    }
+
+                    QButton {
+                        id: passwordBtn
+
+                        text: qsTr("Enter password…")
+                        onClicked: root.controller.requestPassword(root.connectionId)
                     }
                 }
 
@@ -993,7 +1041,7 @@ QDialog {
                 text: root.isDump ? qsTr("Dump") : qsTr("Restore")
                 variant: root.isDump ? "primary" : "danger"
                 enabled: root.canSubmit
-                Accessible.description: enabled ? "" : (root.isDump ? qsTr("Choose a file and at least one table.") : qsTr("Choose a file and type the confirmation."))
+                Accessible.description: enabled ? "" : root.info.needsPassword === true ? qsTr("Enter the password of the connection first.") : (root.isDump ?qsTr("Choose a file and at least one table.") : qsTr("Choose a file and type the confirmation."))
                 onClicked: root.submit()
             }
 

@@ -32,8 +32,8 @@ namespace quarry::ui {
 //
 // The password comes from the keychain like ExportController does: a "Saved" one is read
 // asynchronously through ConnectionController::readPassword(); an "Ask every time" connection must
-// already have it in memory (a query ran on it). It only travels inside DumpRunner's temporary
-// password file.
+// have it in memory: the dialog asks for it (requestPassword) before Dump is enabled. It only
+// travels inside DumpRunner's temporary password file.
 //
 // The list of tables of the selector comes from the connection's metadata session (the one of the
 // schema tree) through AiSchemaAdapter, structure only. Without that session, or for a database
@@ -153,6 +153,10 @@ public:
     // not, in plain language; nothing changes then. The caller asks before replacing a file.
     Q_INVOKABLE QString startDump(const QVariantMap &request);
     Q_INVOKABLE QString startRestore(const QVariantMap &request);
+    // "Ask every time" connections: asks the shell for the password (passwordRequested) and keeps
+    // the answer in memory like the tree and the tabs do. providePassword answers the request.
+    Q_INVOKABLE void requestPassword(const QString &connectionId);
+    Q_INVOKABLE void providePassword(const QString &connectionId, const QString &password);
     // Ends a running job with state "cancelled" (the end arrives asynchronously).
     Q_INVOKABLE void cancel();
     // Back to idle after done, failed or cancelled. Does nothing while busy.
@@ -185,6 +189,9 @@ signals:
     void tablesChanged();
     // For the screen reader, without moving the focus: start, cancel, end and error only.
     void announcement(const QString &text, bool assertive);
+    void passwordRequested(const QString &connectionId, const QString &name, bool retry);
+    // The password of this connection is now in memory (the dialog re-reads infoFor()).
+    void passwordProvided(const QString &connectionId);
 
 private:
     struct Job

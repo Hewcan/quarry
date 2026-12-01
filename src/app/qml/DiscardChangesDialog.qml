@@ -33,6 +33,7 @@ QDialog {
     }
 
     title: qsTr("Discard unsaved changes?")
+    accessibleDescription: message
     width: Math.min(implicitWidth, parent.width - Theme.controlHeight)
 
     onOpened: cancelBtn.forceActiveFocus(Qt.TabFocusReason)

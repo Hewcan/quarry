@@ -24,6 +24,7 @@ QDialog {
     }
 
     title: qsTr("Delete connection")
+    accessibleDescription: qsTr("Delete the connection “%1”? Its saved password is removed too. The database itself is not touched.").arg(connectionName)
     width: Math.min(implicitWidth, parent.width - Theme.controlHeight)
 
     onAboutToShow: nameInput.clear()

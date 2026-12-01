@@ -166,7 +166,7 @@ QVariantMap DumpController::infoFor(const QString &connectionId, const QString &
         { QStringLiteral("database"), QString() },   { QStringLiteral("isPostgres"), false },
         { QStringLiteral("production"), false },     { QStringLiteral("connected"), false },
         { QStringLiteral("supported"), false },      { QStringLiteral("reason"), QString() },
-        { QStringLiteral("canPickTables"), false }
+        { QStringLiteral("canPickTables"), false },  { QStringLiteral("needsPassword"), false }
     };
     const auto profile = profileOf(connectionId);
     if (!profile) {
@@ -183,6 +183,9 @@ QVariantMap DumpController::infoFor(const QString &connectionId, const QString &
     out[QStringLiteral("isPostgres")] = isPostgres;
     out[QStringLiteral("production")] = profile->production;
     out[QStringLiteral("connected")] = m_connections->tree()->isConnected(connectionId);
+    out[QStringLiteral("needsPassword")] = profile->providerId != QLatin1String("sqlite")
+        && profile->passwordMode == PasswordMode::AskEveryTime
+        && !m_connections->sessionPassword(profile->id);
     const QString problem = checkTarget(profile, target);
     out[QStringLiteral("supported")] = problem.isEmpty();
     out[QStringLiteral("reason")] = problem;
@@ -562,12 +565,12 @@ QString DumpController::begin(Job job)
     QString password;
     const bool needsPassword = profile->providerId != QLatin1String("sqlite");
     if (needsPassword && profile->passwordMode == PasswordMode::AskEveryTime) {
-        // shortcut: the dialog never asks for the password; the connection must have been used
-        // (opened) once so it is in memory. Ask here when a prompt is wanted.
+        // The dialog asks before enabling Dump; this is the safety net when it did not.
         const auto remembered = m_connections->sessionPassword(profile->id);
-        if (!remembered)
-            return tr("Connect first: open the connection in the tree, then try again. This "
-                      "connection asks for its password every time and it is not known yet.");
+        if (!remembered) {
+            emit passwordRequested(job.connectionId, profile->name, false);
+            return tr("This connection asks for its password every time. Enter it and try again.");
+        }
         password = *remembered;
     }
     m_isDump = job.isDump;
@@ -586,6 +589,21 @@ QString DumpController::begin(Job job)
         launch(password);
     }
     return {};
+}
+
+void DumpController::requestPassword(const QString &connectionId)
+{
+    if (const auto profile = profileOf(connectionId))
+        emit passwordRequested(connectionId, profile->name, false);
+}
+
+void DumpController::providePassword(const QString &connectionId, const QString &password)
+{
+    const auto profile = profileOf(connectionId);
+    if (!profile)
+        return;
+    m_connections->rememberPassword(profile->id, password);
+    emit passwordProvided(connectionId);
 }
 
 void DumpController::onPasswordAvailable(QUuid id, const QString &password)

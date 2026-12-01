@@ -204,6 +204,7 @@ QDialog {
     }
 
     title: qsTr("Settings")
+    accessibleDescription: qsTr("Appearance, language and application preferences.")
     width: Math.min(implicitWidth, parent.width - Theme.controlHeight)
 
     onOpened: themeCombo.forceActiveFocus(Qt.TabFocusReason)

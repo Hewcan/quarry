@@ -48,6 +48,7 @@ QDialog {
     }
 
     title: info.title ?? ""
+    accessibleDescription: qsTr("Migration: %1. Connection: %2. Database: %3.").arg(info.name ?? "").arg(info.connectionName ?? "").arg(info.database ?? "")
     width: Math.min(implicitWidth, parent.width - Theme.controlHeight)
 
     onAboutToShow: {
