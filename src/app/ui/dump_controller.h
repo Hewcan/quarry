@@ -32,8 +32,8 @@ namespace quarry::ui {
 //
 // The password comes from the keychain like ExportController does: a "Saved" one is read
 // asynchronously through ConnectionController::readPassword(); an "Ask every time" connection must
-// have it in memory: the dialog asks for it (requestPassword) before Dump is enabled. It only travels inside DumpRunner's temporary
-// password file.
+// have it in memory: the dialog asks for it (requestPassword) before Dump is enabled. It only
+// travels inside DumpRunner's temporary password file.
 //
 // The list of tables of the selector comes from the connection's metadata session (the one of the
 // schema tree) through AiSchemaAdapter, structure only. Without that session, or for a database

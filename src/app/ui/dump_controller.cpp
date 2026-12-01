@@ -183,8 +183,7 @@ QVariantMap DumpController::infoFor(const QString &connectionId, const QString &
     out[QStringLiteral("isPostgres")] = isPostgres;
     out[QStringLiteral("production")] = profile->production;
     out[QStringLiteral("connected")] = m_connections->tree()->isConnected(connectionId);
-    out[QStringLiteral("needsPassword")]
-        = profile->providerId != QLatin1String("sqlite")
+    out[QStringLiteral("needsPassword")] = profile->providerId != QLatin1String("sqlite")
         && profile->passwordMode == PasswordMode::AskEveryTime
         && !m_connections->sessionPassword(profile->id);
     const QString problem = checkTarget(profile, target);
