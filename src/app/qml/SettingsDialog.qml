@@ -151,6 +151,11 @@ QDialog {
     readonly property alias pgRestoreRow: pgRestoreRow
     readonly property alias psqlRow: psqlRow
 
+    function announce(text, assertive) {
+        lastAnnouncement = text;
+        form.Accessible.announce(text, assertive ? Accessible.Assertive : Accessible.Polite);
+    }
+
     // What is typed in the field is the path (trimmed by the controller) before anything runs.
     function applyCliPath() {
         if (ai && ai.cliPath !== cliPathField.text.trim())
@@ -308,7 +313,12 @@ QDialog {
                         accessibleName: themeLabel.text
                         model: [qsTr("System"), qsTr("Light"), qsTr("Dark"), qsTr("High contrast")]
                         value: Theme.mode
-                        onPicked: index => Theme.mode = index
+                        onPicked: index => {
+                            if (Theme.mode === index)
+                                return;
+                            Theme.mode = index;
+                            dialog.announce(qsTr("Theme: %1").arg(themeCombo.textAt(index)), false);
+                        }
                     }
 
                     Text {
@@ -381,10 +391,17 @@ QDialog {
                     }
 
                     OptionCombo {
+                        id: animationsCombo
+
                         accessibleName: animationsLabel.text
                         model: [qsTr("System"), qsTr("On"), qsTr("Off")]
                         value: Theme.animations
-                        onPicked: index => Theme.animations = index
+                        onPicked: index => {
+                            if (Theme.animations === index)
+                                return;
+                            Theme.animations = index;
+                            dialog.announce(qsTr("Animations: %1").arg(animationsCombo.textAt(index)), false);
+                        }
                     }
 
                     Text {
@@ -398,10 +415,17 @@ QDialog {
                     }
 
                     OptionCombo {
+                        id: languageCombo
+
                         accessibleName: languageLabel.text
                         model: [qsTr("System"), "English", "Español"]
                         value: Language.choice
-                        onPicked: index => Language.choice = index
+                        onPicked: index => {
+                            if (Language.choice === index)
+                                return;
+                            Language.choice = index;
+                            dialog.announce(qsTr("Language: %1").arg(languageCombo.textAt(index)), false);
+                        }
                     }
 
                     QCheckBox {

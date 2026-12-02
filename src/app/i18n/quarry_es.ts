@@ -4265,6 +4265,10 @@
         <translation>Tema</translation>
     </message>
     <message>
+        <source>Theme: %1</source>
+        <translation>Tema: %1</translation>
+    </message>
+    <message>
         <source>System</source>
         <translation>Sistema</translation>
     </message>
@@ -4317,6 +4321,10 @@
         <translation>Animaciones</translation>
     </message>
     <message>
+        <source>Animations: %1</source>
+        <translation>Animaciones: %1</translation>
+    </message>
+    <message>
         <source>On</source>
         <translation>Activadas</translation>
     </message>
@@ -4327,6 +4335,10 @@
     <message>
         <source>Language</source>
         <translation>Idioma</translation>
+    </message>
+    <message>
+        <source>Language: %1</source>
+        <translation>Idioma: %1</translation>
     </message>
     <message>
         <source>Suggest while typing</source>
