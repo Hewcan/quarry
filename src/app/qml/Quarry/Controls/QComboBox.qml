@@ -10,6 +10,7 @@ T.ComboBox {
     // Why the combo is disabled. A disabled combo takes no focus, so the owner also shows the
     // reason as visible text next to it; this is the reinforcement for the reading cursor.
     property string disabledReason: ""
+    readonly property alias tooltip: disabledTip
     // A colored combo (the connection chooser): the owner passes the fill and a color that reads
     // on it (>= 4.5:1). What is chosen is still said in text, never by the color alone.
     property color tintColor: Qt.alpha(Theme.bgSurface, 0)
@@ -29,7 +30,7 @@ T.ComboBox {
 
     Accessible.role: Accessible.ComboBox
     Accessible.name: accessibleName !== "" ? accessibleName : displayText
-    Accessible.description: !enabled && disabledReason !== "" ? disabledReason + ", " + displayText : displayText
+    Accessible.description: !enabled && disabledReason !== "" ? (displayText !== "" ? disabledReason + ", " + displayText : disabledReason) : (accessibleName !== "" ? displayText : "")
     Accessible.focusable: true
     Accessible.expandable: true
     Accessible.expanded: popup.visible
@@ -116,8 +117,8 @@ T.ComboBox {
             model: control.popup.visible ? control.delegateModel : null
             currentIndex: control.highlightedIndex
 
+            // Do not repeat the combo's name here; the combo itself already carries it.
             Accessible.role: Accessible.List
-            Accessible.name: control.accessibleName
         }
 
         background: Rectangle {
@@ -126,6 +127,14 @@ T.ComboBox {
             border.width: 1
             border.color: Theme.borderStrong
         }
+    }
+
+    QToolTip {
+        id: disabledTip
+
+        visible: !control.enabled && control.disabledReason !== "" && control.hovered
+        delay: 500
+        text: !control.enabled ? control.disabledReason : ""
     }
 
     FocusRing {
