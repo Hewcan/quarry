@@ -2195,6 +2195,18 @@
         <translation>Reemplazar</translation>
     </message>
     <message>
+        <source>Stop the export?</source>
+        <translation>¿Detener la exportación?</translation>
+    </message>
+    <message>
+        <source>The export is cancelled and no file is written.</source>
+        <translation>La exportación se cancela y no se escribe ningún archivo.</translation>
+    </message>
+    <message>
+        <source>Keep running</source>
+        <translation>Seguir</translation>
+    </message>
+    <message>
         <source>Export the result of “%1” (connection %2).</source>
         <translation>Exportar el resultado de “%1” (conexión %2).</translation>
     </message>

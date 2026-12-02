@@ -5,10 +5,11 @@ import QtQuick.Templates as T
 import Quarry.Controls
 
 // "Export..." (H5, UX.md "Exportacion"): format, the options that format has, which rows, and the
-// file. Then the same dialog shows the progress (rows written, Cancel) and the result. Esc cancels
-// a running export and closes the dialog once it has ended. The writing runs on the Exporter's
-// thread; nothing here waits for it. Announcements are only the start, the end, a cancellation and
-// an error: the counter on screen updates all the time but is never announced.
+// file. Then the same dialog shows the progress (rows written, Cancel) and the result. Esc while a
+// job runs asks whether to stop it (the dialog never closes under a running job) and closes the
+// dialog once it has ended. The writing runs on the Exporter's thread; nothing here waits for it.
+// Announcements are only the start, the end, a cancellation and an error: the counter on screen
+// updates all the time but is never announced.
 QDialog {
     id: root
 
@@ -47,6 +48,7 @@ QDialog {
     readonly property alias backButton: backBtn
     readonly property alias folderButton: folderBtn
     readonly property alias replaceDialog: replaceDialog
+    readonly property alias stopDialog: stopDialog
     readonly property alias errorPanel: failure
     readonly property alias progressLabel: progressText
     readonly property alias flick: flick
@@ -132,6 +134,12 @@ QDialog {
             stopBtn.forceActiveFocus(Qt.TabFocusReason);
     }
 
+    // Esc while a job runs: asks, never closes by itself.
+    function askStop() {
+        if (root.busy && !root.controller.cancelling)
+            stopDialog.open();
+    }
+
     // Keeps the focused control inside the scrolled area.
     function reveal(item) {
         if (!item)
@@ -165,7 +173,7 @@ QDialog {
 
     title: qsTr("Export")
     width: Math.min(implicitWidth, parent.width - Theme.controlHeight)
-    // While it runs, Esc is the Cancel key (UX.md: the same key everywhere), not "close".
+    // While it runs, Esc asks to stop it (see body) instead of closing.
     closePolicy: root.busy ? T.Popup.NoAutoClose : T.Popup.CloseOnEscape
 
     onFormatIndexChanged: {
@@ -191,6 +199,10 @@ QDialog {
         }
 
         function onStateChanged() {
+            if (!root.busy && stopDialog.visible) {
+                stopDialog.opener = null;
+                stopDialog.close();
+            }
             if (!root.visible)
                 return;
             Qt.callLater(() => {
@@ -239,15 +251,24 @@ QDialog {
         onConfirmed: root.begin()
     }
 
+    ConfirmActionDialog {
+        id: stopDialog
+
+        title: qsTr("Stop the export?")
+        message: qsTr("The export is cancelled and no file is written.")
+        confirmText: qsTr("Cancel export")
+        cancelText: qsTr("Keep running")
+        onConfirmed: root.controller.cancel()
+    }
+
     contentItem: ColumnLayout {
         id: body
 
         spacing: Theme.spacing * 2
 
         Keys.onEscapePressed: event => {
-            // Cancels what runs; once it has ended the event goes on and the dialog closes.
             if (root.busy) {
-                root.controller.cancel();
+                root.askStop();
                 event.accepted = true;
             } else {
                 event.accepted = false;
