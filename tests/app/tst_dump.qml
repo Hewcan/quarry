@@ -508,8 +508,10 @@ TestCase {
         // Esc asks; "Keep running" has the focus and leaves everything as it was.
         keyClick(Qt.Key_Escape);
         tryVerify(() => d.stopDialog.opened);
+        compare(d.stopDialog.title, "Stop the dump?");
         verify(d.stopDialog.cancelButton.activeFocus);
         compare(d.stopDialog.cancelButton.text, "Keep running");
+        compare(d.stopDialog.confirmButton.text, "Cancel dump");
         compare(walker.problems(d.stopDialog.contentItem), []);
         keyClick(Qt.Key_Space);
         tryVerify(() => !d.stopDialog.visible);
