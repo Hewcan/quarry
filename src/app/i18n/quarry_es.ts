@@ -4517,6 +4517,7 @@
     <message><source>Type: %1</source><translation>Tipo: %1</translation></message>
     <message><source>Description: %1</source><translation>Descripción: %1</translation></message>
     <message><source>Description: none</source><translation>Descripción: ninguna</translation></message>
+    <message><source>Export as</source><translation>Exportar como</translation></message>
     <message><source>Strict typing</source><translation>Tipado estricto</translation></message>
     <message><source>The table is strict</source><translation>La tabla es estricta</translation></message>
     <message><source>The table is not strict</source><translation>La tabla no es estricta</translation></message>
