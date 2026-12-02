@@ -54,6 +54,7 @@ void ConnectionFormModel::setFields(const std::vector<quarry::ConnectionField> &
     m_ssh = {};
     m_sshAvailable = sshAvailable;
     endResetModel();
+    setDirty(false);
     emit fieldsChanged();
     emit sshChanged();
     emit validChanged();
@@ -89,6 +90,7 @@ void ConnectionFormModel::setValues(const QVariantMap &values)
         }
         emit sshChanged();
     }
+    setDirty(false);
     emit validChanged();
 }
 
@@ -147,9 +149,12 @@ void ConnectionFormModel::setValue(int row, const QVariant &value)
     if (row < 0 || row >= rowCount())
         return;
     auto &r = m_rows[static_cast<size_t>(row)];
+    if (r.value == value)
+        return;
     r.value = value;
     emit dataChanged(index(row), index(row), { ValueRole, ErrorRole });
     emit validChanged();
+    setDirty(true);
 }
 
 QString ConnectionFormModel::errorFor(const Row &row) const
@@ -198,6 +203,15 @@ void ConnectionFormModel::sshTouched()
 {
     emit sshChanged();
     emit validChanged();
+    setDirty(true);
+}
+
+void ConnectionFormModel::setDirty(bool dirty)
+{
+    if (m_dirty == dirty)
+        return;
+    m_dirty = dirty;
+    emit dirtyChanged();
 }
 
 void ConnectionFormModel::setSshEnabled(bool enabled)

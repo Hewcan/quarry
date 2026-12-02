@@ -45,7 +45,7 @@ T.Menu {
         clip: true
         currentIndex: control.currentIndex
 
-        Accessible.role: Accessible.List
+        Accessible.role: Accessible.PopupMenu
         Accessible.name: control.title
     }
 

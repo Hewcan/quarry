@@ -219,6 +219,10 @@ TestCase {
         const texts = menuTexts();
         verify(!texts.includes("Dump…"), texts.join("|"));
         verify(!texts.includes("Restore…"), texts.join("|"));
+        compare(texts[texts.length - 1], "Delete");
+        // Even without dump tools, the separator before Delete stays visible.
+        compare(shell.sidebar.menu.itemAt(8).visible, true);
+        compare(shell.sidebar.menu.itemAt(9).text, "Delete");
         shell.sidebar.menu.close();
         tryVerify(() => !shell.sidebar.menu.opened);
     }
@@ -504,8 +508,10 @@ TestCase {
         // Esc asks; "Keep running" has the focus and leaves everything as it was.
         keyClick(Qt.Key_Escape);
         tryVerify(() => d.stopDialog.opened);
+        compare(d.stopDialog.title, "Stop the dump?");
         verify(d.stopDialog.cancelButton.activeFocus);
         compare(d.stopDialog.cancelButton.text, "Keep running");
+        compare(d.stopDialog.confirmButton.text, "Cancel dump");
         compare(walker.problems(d.stopDialog.contentItem), []);
         keyClick(Qt.Key_Space);
         tryVerify(() => !d.stopDialog.visible);

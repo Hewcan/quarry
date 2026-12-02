@@ -467,6 +467,7 @@ Item {
 
         QMenuItem {
             text: qsTr("Copy to editor")
+            shortcutText: CommandRegistry.displayShortcut("Enter")
             onTriggered: actionMenu.action = "copy"
         }
 
@@ -477,11 +478,13 @@ Item {
 
         QMenuItem {
             text: qsTr("Copy SQL")
+            shortcutText: CommandRegistry.displayShortcut("Ctrl+C")
             onTriggered: actionMenu.action = "sql"
         }
 
         QMenuItem {
             text: qsTr("Delete entry")
+            shortcutText: CommandRegistry.displayShortcut("Delete")
             onTriggered: actionMenu.action = "delete"
         }
     }

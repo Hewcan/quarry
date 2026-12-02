@@ -1057,6 +1057,22 @@
         <source>Save</source>
         <translation>Guardar</translation>
     </message>
+    <message>
+        <source>Discard unsaved changes?</source>
+        <translation>¿Descartar los cambios sin guardar?</translation>
+    </message>
+    <message>
+        <source>The changes you made to this connection will be lost.</source>
+        <translation>Se perderán los cambios hechos en esta conexión.</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Descartar</translation>
+    </message>
+    <message>
+        <source>Keep editing</source>
+        <translation>Seguir editando</translation>
+    </message>
 </context>
 <context>
     <name>ConnectionList</name>
@@ -2193,6 +2209,18 @@
     <message>
         <source>Replace</source>
         <translation>Reemplazar</translation>
+    </message>
+    <message>
+        <source>Stop the export?</source>
+        <translation>¿Detener la exportación?</translation>
+    </message>
+    <message>
+        <source>The export is cancelled and no file is written.</source>
+        <translation>La exportación se cancela y no se escribe ningún archivo.</translation>
+    </message>
+    <message>
+        <source>Keep running</source>
+        <translation>Seguir</translation>
     </message>
     <message>
         <source>Export the result of “%1” (connection %2).</source>
@@ -4265,6 +4293,10 @@
         <translation>Tema</translation>
     </message>
     <message>
+        <source>Theme: %1</source>
+        <translation>Tema: %1</translation>
+    </message>
+    <message>
         <source>System</source>
         <translation>Sistema</translation>
     </message>
@@ -4317,6 +4349,10 @@
         <translation>Animaciones</translation>
     </message>
     <message>
+        <source>Animations: %1</source>
+        <translation>Animaciones: %1</translation>
+    </message>
+    <message>
         <source>On</source>
         <translation>Activadas</translation>
     </message>
@@ -4327,6 +4363,10 @@
     <message>
         <source>Language</source>
         <translation>Idioma</translation>
+    </message>
+    <message>
+        <source>Language: %1</source>
+        <translation>Idioma: %1</translation>
     </message>
     <message>
         <source>Suggest while typing</source>
@@ -4517,6 +4557,7 @@
     <message><source>Type: %1</source><translation>Tipo: %1</translation></message>
     <message><source>Description: %1</source><translation>Descripción: %1</translation></message>
     <message><source>Description: none</source><translation>Descripción: ninguna</translation></message>
+    <message><source>Export as</source><translation>Exportar como</translation></message>
     <message><source>Strict typing</source><translation>Tipado estricto</translation></message>
     <message><source>The table is strict</source><translation>La tabla es estricta</translation></message>
     <message><source>The table is not strict</source><translation>La tabla no es estricta</translation></message>

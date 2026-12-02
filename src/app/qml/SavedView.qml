@@ -569,11 +569,13 @@ Item {
 
         QMenuItem {
             text: qsTr("Open")
+            shortcutText: CommandRegistry.displayShortcut("Enter")
             onTriggered: queryActions.action = "open"
         }
 
         QMenuItem {
             text: qsTr("Rename…")
+            shortcutText: CommandRegistry.displayShortcut("F2")
             onTriggered: queryActions.action = "rename"
         }
 
@@ -584,6 +586,7 @@ Item {
 
         QMenuItem {
             text: qsTr("Delete…")
+            shortcutText: CommandRegistry.displayShortcut("Delete")
             onTriggered: queryActions.action = "delete"
         }
     }
@@ -610,16 +613,19 @@ Item {
 
         QMenuItem {
             text: qsTr("Expand or collapse")
+            shortcutText: CommandRegistry.displayShortcut("Enter")
             onTriggered: folderActions.action = "toggle"
         }
 
         QMenuItem {
             text: qsTr("Rename folder…")
+            shortcutText: CommandRegistry.displayShortcut("F2")
             onTriggered: folderActions.action = "rename"
         }
 
         QMenuItem {
             text: qsTr("Delete folder…")
+            shortcutText: CommandRegistry.displayShortcut("Delete")
             onTriggered: folderActions.action = "delete"
         }
     }

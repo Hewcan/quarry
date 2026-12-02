@@ -320,6 +320,37 @@ TestCase {
         tryVerify(() => !page.combo.popup.visible);
     }
 
+    function test_comboAccessibilityAndDisabledReason() {
+        const page = createTemporaryObject(sampleComp, testCase);
+        compare(page.combo.Accessible.role, Accessible.ComboBox);
+        compare(page.combo.Accessible.name, "Engine");
+        compare(page.combo.Accessible.description, "SQLite");
+        page.combo.currentIndex = 1;
+        compare(page.combo.Accessible.description, "PostgreSQL");
+
+        // The popup list does not repeat the combo's name.
+        page.combo.popup.open();
+        tryVerify(() => page.combo.popup.visible);
+        compare(page.combo.popup.contentItem.Accessible.role, Accessible.List);
+        compare(page.combo.popup.contentItem.Accessible.name, "");
+        page.combo.popup.close();
+        tryVerify(() => !page.combo.popup.visible);
+
+        // disabledReason applies only when disabled, to both Accessible.description and tooltip.
+        page.combo.disabledReason = "Locked by active session";
+        compare(page.combo.Accessible.description, "PostgreSQL");
+        compare(page.combo.tooltip.text, "");
+        compare(page.combo.tooltip.visible, false);
+
+        page.combo.enabled = false;
+        compare(page.combo.Accessible.description, "Locked by active session, PostgreSQL");
+        compare(page.combo.tooltip.text, "Locked by active session");
+
+        page.combo.enabled = true;
+        compare(page.combo.Accessible.description, "PostgreSQL");
+        compare(page.combo.tooltip.text, "");
+    }
+
     function test_disabledAndDangerButtons() {
         const page = createTemporaryObject(sampleComp, testCase);
         const buttons = findAll(page, i => i.variant !== undefined && i.text !== undefined);
@@ -504,6 +535,8 @@ TestCase {
         page.menu.parent = page; // a closed popup needs an item to attach to
         page.menu.open();
         tryVerify(() => page.menu.opened);
+        compare(page.menu.contentItem.Accessible.role, Accessible.PopupMenu);
+        compare(page.menu.contentItem.Accessible.name, "Actions");
         const copy = page.menu.itemAt(0);
         compare(copy.Accessible.role, Accessible.MenuItem);
         compare(copy.Accessible.name, "Copy");

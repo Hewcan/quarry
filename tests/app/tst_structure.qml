@@ -286,6 +286,9 @@ TestCase {
         verify(items.length >= 1, "the menu has Show structure");
         verify(items[0].visible);
         verify(items[0].enabled);
+        compare(items[0].shortcutText, CommandRegistry.displayShortcut("Ctrl+Shift+U"));
+        compare(menu.itemAt(menu.count - 1).text, "Delete");
+        compare(menu.itemAt(menu.count - 1).shortcutText, "");
         items[0].triggered();
         menu.close();
         tryVerify(() => view() !== null && view().tabTitle === "orders", 10000);

@@ -259,6 +259,10 @@ QDialog {
         }
 
         function onStateChanged() {
+            if (!root.busy && stopDialog.visible) {
+                stopDialog.opener = null;
+                stopDialog.close();
+            }
             if (!root.visible)
                 return;
             Qt.callLater(() => {

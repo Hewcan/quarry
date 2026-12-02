@@ -442,6 +442,8 @@ FocusScope {
                 QMenu {
                     id: exportMenu
 
+                    title: qsTr("Export as")
+
                     QMenuItem {
                         text: qsTr("CSV")
                         onTriggered: root.chooseExport("csv")

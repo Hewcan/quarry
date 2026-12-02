@@ -116,8 +116,8 @@ TestCase {
     }
 
     function closeDialogs() {
-        const list = [dlg(), dlg()?.replaceDialog, shell.paletteDialog, shell.confirmRunDialog, shell.closeTabDialog];
-        // The replace question first: it sits on top of the export dialog.
+        const list = [dlg(), dlg()?.replaceDialog, dlg()?.stopDialog, shell.paletteDialog, shell.confirmRunDialog, shell.closeTabDialog];
+        // The nested confirmation dialogs first: they sit on top of the export dialog.
         for (const d of list.reverse()) {
             if (d && d.visible) {
                 tryVerify(() => d.opened || !d.visible);
@@ -517,8 +517,8 @@ TestCase {
         compare(note.Accessible.role, Accessible.StaticText);
     }
 
-    // Esc is the Cancel key while it runs; the file is not written.
-    function test_escCancelsARunningExport() {
+    // Esc asks before cancelling a running export (same as DumpDialog); the file is not written.
+    function test_escAsksBeforeCancellingARunningExport() {
         withResult("CREATE TABLE n AS WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x < 2000000) SELECT x FROM c; SELECT x FROM n");
         openExport();
         const d = dlg();
@@ -534,8 +534,23 @@ TestCase {
         compare(d.stopButton.text, "Cancel export");
         verify(d.progressLabel.text.includes("rows written") || d.progressLabel.text.includes("row written") || d.progressLabel.text === "Preparing…");
         compare(d.progressLabel.Accessible.name, "Export progress");
+        // Esc asks; "Keep running" has the focus and leaves the export running.
         keyClick(Qt.Key_Escape);
-        verify(d.visible, "Esc cancels, it does not close the dialog");
+        tryVerify(() => d.stopDialog.opened);
+        verify(d.visible, "Esc asks, it does not close the dialog");
+        compare(d.stopDialog.title, "Stop the export?");
+        verify(d.stopDialog.cancelButton.activeFocus);
+        compare(d.stopDialog.cancelButton.text, "Keep running");
+        compare(d.stopDialog.confirmButton.text, "Cancel export");
+        compare(walker.problems(d.stopDialog.contentItem), []);
+        keyClick(Qt.Key_Space);
+        tryVerify(() => !d.stopDialog.visible);
+        compare(ctl().state, "running");
+        verify(d.visible);
+        // Asking again and confirming cancels it, writes no file and puts the focus on Back.
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => d.stopDialog.opened);
+        d.stopDialog.confirmButton.clicked();
         tryCompare(ctl(), "state", "cancelled", 30000);
         tryVerify(() => d.backButton.activeFocus, 5000);
         verify(d.progressLabel.text.startsWith("Export cancelled"));
@@ -640,6 +655,9 @@ TestCase {
         compare(d.progressLabel.Accessible.name, "Progreso de la exportación");
         compare(d.closeButton.text, "Cerrar");
         compare(d.folderButton.text, "Mostrar en la carpeta");
+        compare(d.stopDialog.title, "¿Detener la exportación?");
+        compare(d.stopDialog.cancelText, "Seguir");
+        compare(d.stopDialog.confirmText, "Cancelar exportación");
         Language.choice = Language.Choice.English;
     }
 }
