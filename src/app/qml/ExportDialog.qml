@@ -30,6 +30,16 @@ QDialog {
     readonly property bool hasHeaderOption: root.isCsv || root.isTsv || root.isMarkdown
     readonly property var scopes: root.buildScopes(root.info)
     readonly property string scope: root.scopes[scopeCombo.currentIndex]?.value ?? "current"
+    // What stops the export right now, checked before the controller is asked; "" when nothing does.
+    readonly property string fieldProblem: {
+        if (pathField.text.trim() === "")
+            return qsTr("Choose a file to write.");
+        if (root.isSql && tableField.text.trim() === "")
+            return qsTr("Type the table name for the INSERT statements.");
+        if (root.isSql && rowsField.text.trim() === "")
+            return qsTr("Type how many rows go in each INSERT (1 to 1000).");
+        return "";
+    }
     readonly property alias formatList: formatList
     readonly property alias delimiterCombo: delimiterCombo
     readonly property alias headerBox: headerBox
@@ -96,6 +106,11 @@ QDialog {
         startError = "";
         if (!root.formShown)
             return;
+        if (root.fieldProblem !== "") {
+            startError = root.fieldProblem;
+            announce(startError, true);
+            return;
+        }
         const path = pathField.text.trim();
         if (controller.fileExists(path)) {
             replaceDialog.message = qsTr("“%1” already exists. The old file is only replaced when the export finishes without errors.").arg(path);
@@ -116,7 +131,7 @@ QDialog {
             header: headerBox.checked,
             bom: bomBox.checked,
             tableName: tableField.text,
-            rowsPerInsert: parseInt(rowsField.text) || 1
+            rowsPerInsert: root.isSql ? parseInt(rowsField.text, 10) : 1
         });
         startError = error;
         if (error !== "") {
@@ -657,7 +672,7 @@ QDialog {
                 text: qsTr("Export")
                 variant: "primary"
                 enabled: root.scopes.length > 0
-                Accessible.description: enabled ? "" : (root.info.reason ?? "")
+                Accessible.description: enabled ? root.fieldProblem : (root.info.reason ?? "")
                 onClicked: root.submit()
             }
 

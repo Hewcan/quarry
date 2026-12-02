@@ -2047,12 +2047,35 @@
         <translation>Escribir contraseña…</translation>
     </message>
     <message>
-        <source>Choose a file and at least one table.</source>
-        <translation>Elige un archivo y al menos una tabla.</translation>
+        <source>Choose a file to write.</source>
+        <translation>Elige un archivo donde escribir.</translation>
     </message>
     <message>
-        <source>Choose a file and type the confirmation.</source>
-        <translation>Elige un archivo y escribe la confirmación.</translation>
+        <source>This connection cannot be used here.</source>
+        <translation>Esta conexión no se puede usar aquí.</translation>
+    </message>
+    <message>
+        <source>Choose the file to restore from.</source>
+        <translation>Elige el archivo desde el que restaurar.</translation>
+    </message>
+    <message>
+        <source>Tick at least one table, or untick “Choose the tables to dump”.</source>
+        <translation>Marca al menos una tabla o desmarca «Elegir las tablas a volcar».</translation>
+    </message>
+    <message>
+        <source>Type the confirmation to restore.</source>
+        <translation>Escribe la confirmación para restaurar.</translation>
+    </message>
+    <message>
+        <source>File changed to %1</source>
+        <translation>Archivo cambiado a %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n table(s) shown</source>
+        <translation>
+            <numerusform>%n tabla mostrada</numerusform>
+            <numerusform>%n tablas mostradas</numerusform>
+        </translation>
     </message>
     <message>
         <source>Copy log</source>
@@ -2166,6 +2189,18 @@
 </context>
 <context>
     <name>ExportDialog</name>
+    <message>
+        <source>Choose a file to write.</source>
+        <translation>Elige un archivo donde escribir.</translation>
+    </message>
+    <message>
+        <source>Type the table name for the INSERT statements.</source>
+        <translation>Escribe el nombre de la tabla para los INSERT.</translation>
+    </message>
+    <message>
+        <source>Type how many rows go in each INSERT (1 to 1000).</source>
+        <translation>Escribe cuántas filas lleva cada INSERT (de 1 a 1000).</translation>
+    </message>
     <message>
         <source>Current result (rows loaded: %1)</source>
         <translation>Resultado actual (filas cargadas: %1)</translation>

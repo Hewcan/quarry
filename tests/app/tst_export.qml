@@ -347,6 +347,10 @@ TestCase {
         keyClick("0");
         keyClick("0");
         compare(d.rowsField.text, "500"); // 5000 is over the limit: the last digit is refused
+        // An empty rows field is reported, not replaced by 1.
+        d.rowsField.text = "";
+        compare(d.fieldProblem, "Type how many rows go in each INSERT (1 to 1000).");
+        d.rowsField.text = "500";
         // Each option is a control that can be reached with the keyboard.
         for (const c of [d.delimiterCombo, d.headerBox, d.bomBox, d.tableField, d.rowsField, d.scopeCombo, d.pathField, d.browseButton]) {
             verify(c.activeFocusOnTab || c.focusPolicy !== Qt.NoFocus, c + " takes the focus");
