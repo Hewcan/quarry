@@ -133,6 +133,7 @@ Item {
 
     function popupMenu(item, index) {
         actionMenu.targetId = connections.tree.connectionIdOf(index);
+        actionMenu.isConnection = connections.tree.data(index, SchemaTreeModel.KindRole) === "connection";
         actionMenu.object = connections.tree.objectOf(index);
         actionMenu.migrationScope = migrations !== null ? connections.tree.migrationScopeOf(index) : ({
                 "valid": false
@@ -1389,6 +1390,7 @@ Item {
         // tree (not the menu) as the place to return the focus to. The actions are about the
         // connection the node belongs to.
         property string targetId: ""
+        property bool isConnection: false
         property string action: ""
         property string database: ""
         property bool dumpAvailable: false
@@ -1455,6 +1457,15 @@ Item {
             onTriggered: actionMenu.action = "migrations"
         }
 
+        // A table, view or materialized view: its columns, indexes, foreign keys and DDL.
+        QMenuItem {
+            text: qsTr("Show structure")
+            shortcutText: CommandRegistry.displayShortcut("Ctrl+Shift+U")
+            visible: actionMenu.object.openable === true
+            height: visible ? implicitHeight : 0
+            onTriggered: actionMenu.action = "structure"
+        }
+
         // The database tools (H14). Flat entries: this menu has no submenus anywhere else.
         QMenuSeparator {
             visible: actionMenu.dumpAvailable
@@ -1475,23 +1486,12 @@ Item {
             onTriggered: actionMenu.action = "restore"
         }
 
-        QMenuSeparator {
-            visible: actionMenu.dumpAvailable
-            height: visible ? implicitHeight : 0
-        }
+        QMenuSeparator {}
 
         QMenuItem {
             text: qsTr("Delete")
+            shortcutText: actionMenu.isConnection ? CommandRegistry.displayShortcut("Delete") : ""
             onTriggered: actionMenu.action = "delete"
-        }
-
-        // A table, view or materialized view: its columns, indexes, foreign keys and DDL. Last, so
-        // the places of the connection's own actions do not move.
-        QMenuItem {
-            text: qsTr("Show structure")
-            visible: actionMenu.object.openable === true
-            height: visible ? implicitHeight : 0
-            onTriggered: actionMenu.action = "structure"
         }
     }
 }
