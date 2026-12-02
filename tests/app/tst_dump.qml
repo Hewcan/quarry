@@ -219,6 +219,10 @@ TestCase {
         const texts = menuTexts();
         verify(!texts.includes("Dump…"), texts.join("|"));
         verify(!texts.includes("Restore…"), texts.join("|"));
+        compare(texts[texts.length - 1], "Delete");
+        // Even without dump tools, the separator before Delete stays visible.
+        compare(shell.sidebar.menu.itemAt(8).visible, true);
+        compare(shell.sidebar.menu.itemAt(9).text, "Delete");
         shell.sidebar.menu.close();
         tryVerify(() => !shell.sidebar.menu.opened);
     }

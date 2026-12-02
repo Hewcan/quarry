@@ -274,13 +274,17 @@ TestCase {
         const menu = shell.sidebar.menu;
         tryVerify(() => menu.opened);
         // "Migrations…" is there for a SQLite connection: its one database holds the settings.
-        // The database tools (H14) go between flat separators, for the engines that have them: SQLite
-        // does. "Show structure" is last, and only for a table or view: a connection has none.
+        // "Show structure" is only for a table or view: a connection has none.
+        // The database tools (H14) go between flat separators, for the engines that have them:
+        // SQLite does. "Delete" is always last, after an always-visible separator.
         compare(menu.count, 10);
-        compare([0, 1, 2, 3, 5, 6, 8, 9].map(i => menu.itemAt(i).text), ["Edit", "Duplicate", "Disconnect", "Migrations…", "Dump…", "Restore…", "Delete", "Show structure"]);
+        compare([0, 1, 2, 3, 4, 6, 7, 9].map(i => menu.itemAt(i).text), ["Edit", "Duplicate", "Disconnect", "Migrations…", "Show structure", "Dump…", "Restore…", "Delete"]);
         compare(menu.itemAt(3).visible, true);
-        compare([4, 5, 6, 7].map(i => menu.itemAt(i).visible), [true, true, true, true]);
-        compare(menu.itemAt(9).visible, false);
+        compare(menu.itemAt(4).visible, false);
+        compare([5, 6, 7, 8].map(i => menu.itemAt(i).visible), [true, true, true, true]);
+        compare(menu.itemAt(4).shortcutText, CommandRegistry.displayShortcut("Ctrl+Shift+U"));
+        compare(menu.itemAt(9).shortcutText, CommandRegistry.displayShortcut("Delete"));
+        compare(menu.itemAt(9).Accessible.description, CommandRegistry.displayShortcut("Delete"));
         compare(menu.itemAt(2).enabled, false, "nothing to disconnect yet");
         keyClick(Qt.Key_Escape);
         tryVerify(() => !menu.visible);
