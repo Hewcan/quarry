@@ -504,6 +504,8 @@ TestCase {
         page.menu.parent = page; // a closed popup needs an item to attach to
         page.menu.open();
         tryVerify(() => page.menu.opened);
+        compare(page.menu.contentItem.Accessible.role, Accessible.PopupMenu);
+        compare(page.menu.contentItem.Accessible.name, "Actions");
         const copy = page.menu.itemAt(0);
         compare(copy.Accessible.role, Accessible.MenuItem);
         compare(copy.Accessible.name, "Copy");
