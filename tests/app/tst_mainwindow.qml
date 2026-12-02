@@ -981,12 +981,15 @@ TestCase {
         theme.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Down); // System -> Light
         compare(Theme.mode, Theme.Mode.Light);
+        compare(shell.settingsDialog.lastAnnouncement, "Theme: Light");
         keyClick(Qt.Key_Down);
         compare(Theme.mode, Theme.Mode.Dark);
         verify(Theme.isDark);
+        compare(shell.settingsDialog.lastAnnouncement, "Theme: Dark");
         keyClick(Qt.Key_Down);
         compare(Theme.mode, Theme.Mode.HighContrast);
         verify(Theme.isHighContrast);
+        compare(shell.settingsDialog.lastAnnouncement, "Theme: High contrast");
 
         const density = combo("Density");
         density.forceActiveFocus(Qt.TabFocusReason);
@@ -999,9 +1002,11 @@ TestCase {
         keyClick(Qt.Key_End);
         compare(Theme.animations, Theme.Animations.Off);
         compare(Theme.animationDuration, 0);
+        compare(shell.settingsDialog.lastAnnouncement, "Animations: Off");
         // The combo follows the setting when it changes elsewhere.
         Theme.mode = Theme.Mode.Light;
         compare(theme.currentIndex, 1);
+        compare(shell.settingsDialog.lastAnnouncement, "Animations: Off");
     }
 
     function test_settingsZoomButtons() {
@@ -1140,13 +1145,17 @@ TestCase {
         combo("Language").forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_End); // Español
         compare(Language.choice, Language.Choice.Spanish);
+        compare(shell.settingsDialog.lastAnnouncement, "Idioma: Español");
         tryCompare(settings, "title", "Ajustes");
         tryCompare(shell.settingsDialog, "title", "Ajustes");
         compare(button("Mostrar u ocultar la barra lateral").Accessible.name, "Mostrar u ocultar la barra lateral");
         compare(shell.regions[0].Accessible.name, "Barra lateral");
         compare(combo("Idioma").currentIndex, 2); // the combo keeps its selection
         compare(walker.problems(shell), []);
-        Language.choice = Language.Choice.English;
+        combo("Idioma").forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Up); // English
+        compare(Language.choice, Language.Choice.English);
+        compare(shell.settingsDialog.lastAnnouncement, "Language: English");
         tryCompare(settings, "title", "Settings");
     }
 
