@@ -52,6 +52,7 @@ private slots:
     void changingTheEngineResetsTheDraft();
     void changesAreAnnounced();
     void databaseFieldsStillDecideValidityWithoutSsh();
+    void dirtyTracksEditsAndResetsOnLoad();
 };
 
 void TstConnectionFormModel::modelPassesTheItemModelTester()
@@ -294,6 +295,47 @@ void TstConnectionFormModel::databaseFieldsStillDecideValidityWithoutSsh()
     QVERIFY(!form.isValid()); // and now the tunnel's host and user too
     form.setSshEnabled(false);
     QVERIFY(form.isValid());
+}
+
+void TstConnectionFormModel::dirtyTracksEditsAndResetsOnLoad()
+{
+    ConnectionFormModel form;
+    QSignalSpy dirtySpy(&form, &ConnectionFormModel::dirtyChanged);
+    QVERIFY(!form.isDirty());
+
+    form.setFields(postgresLikeFields(), true);
+    QVERIFY(!form.isDirty());
+    QCOMPARE(dirtySpy.count(), 0);
+
+    form.setValues({ { QStringLiteral("host"), QStringLiteral("db.internal") } });
+    QVERIFY(!form.isDirty());
+    QCOMPARE(dirtySpy.count(), 0);
+
+    // Setting the same value does not mark the form dirty.
+    form.setValue(0, QStringLiteral("db.internal"));
+    QVERIFY(!form.isDirty());
+    QCOMPARE(dirtySpy.count(), 0);
+
+    // Editing a field marks it dirty once.
+    form.setValue(0, QStringLiteral("db2.internal"));
+    QVERIFY(form.isDirty());
+    QCOMPARE(dirtySpy.count(), 1);
+    form.setValue(0, QStringLiteral("db3.internal"));
+    QCOMPARE(dirtySpy.count(), 1);
+
+    // Loading saved values resets dirty.
+    form.setValues({ { QStringLiteral("host"), QStringLiteral("db.internal") } });
+    QVERIFY(!form.isDirty());
+    QCOMPARE(dirtySpy.count(), 2);
+
+    // Editing an SSH field marks dirty, and changing the engine resets it.
+    form.setSshEnabled(true);
+    QVERIFY(form.isDirty());
+    QCOMPARE(dirtySpy.count(), 3);
+
+    form.setFields(postgresLikeFields(), true);
+    QVERIFY(!form.isDirty());
+    QCOMPARE(dirtySpy.count(), 4);
 }
 
 QTEST_MAIN(TstConnectionFormModel)

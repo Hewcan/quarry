@@ -663,10 +663,139 @@ TestCase {
         panel.detailsText.selectAll();
         compare(panel.detailsText.selectedText, panel.detail);
 
-        // Cancelling the dialog drops the result: the next one starts clean
+        // Cancelling a dirty dialog asks before discarding; confirming drops the result.
         keyClick(Qt.Key_Escape);
+        tryVerify(() => dlg.discardDialog.opened);
+        mouseClick(dlg.discardDialog.confirmButton);
         tryVerify(() => !dlg.visible);
         compare(shell.connections.testState, "idle");
+    }
+
+    function test_cleanDialogClosesImmediatelyOnEscapeAndCancel() {
+        // Phase 0: typing in the search filter does not mark the connection form dirty.
+        const picker = openPicker();
+        compare(picker.dirty, false);
+        typeText("sqli");
+        compare(picker.dirty, false);
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => !picker.visible);
+        compare(picker.discardDialog.visible, false);
+
+        // Phase 1 after picking an engine with no edits: Cancel closes immediately.
+        const dlg = openNew();
+        compare(dlg.dirty, false);
+        mouseClick(dlg.cancelButton);
+        tryVerify(() => !dlg.visible);
+        compare(dlg.discardDialog.visible, false);
+
+        // Editing an existing connection without changes: Esc and Cancel close immediately.
+        const id = addSqlite(newFile());
+        shell.sidebar.selectId(id);
+        shell.openConnectionDialog(id, false);
+        tryVerify(() => shell.connectionDialog.opened);
+        compare(shell.connectionDialog.dirty, false);
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => !shell.connectionDialog.visible);
+        compare(shell.connectionDialog.discardDialog.visible, false);
+
+        shell.openConnectionDialog(id, false);
+        tryVerify(() => shell.connectionDialog.opened);
+        compare(shell.connectionDialog.dirty, false);
+        mouseClick(shell.connectionDialog.cancelButton);
+        tryVerify(() => !shell.connectionDialog.visible);
+        compare(shell.connectionDialog.discardDialog.visible, false);
+    }
+
+    function test_dirtyDialogConfirmsDiscardOnEscapeAndCancel() {
+        // New connection with edits: Esc and Cancel ask, Keep editing / Esc keeps edits, Discard closes.
+        const dlg = openNew();
+        compare(dlg.dirty, false);
+        typeText("Unsaved");
+        compare(dlg.dirty, true);
+
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => dlg.discardDialog.opened);
+        compare(dlg.discardDialog.title, "Discard unsaved changes?");
+        tryVerify(() => focused() === dlg.discardDialog.cancelButton);
+        compare(dlg.discardDialog.cancelButton.text, "Keep editing");
+        compare(dlg.discardDialog.confirmButton.text, "Discard");
+        compare(dlg.discardDialog.confirmButton.variant, "danger");
+        compare(walker.problems(overlay()), []);
+
+        // Pressing Esc in the confirmation keeps ConnectionDialog open with edits intact.
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => !dlg.discardDialog.visible);
+        verify(dlg.visible);
+        compare(dlg.profileName, "Unsaved");
+
+        // Clicking Cancel opens the same confirmation; Keep editing keeps edits intact.
+        mouseClick(dlg.cancelButton);
+        tryVerify(() => dlg.discardDialog.opened);
+        mouseClick(dlg.discardDialog.cancelButton);
+        tryVerify(() => !dlg.discardDialog.visible);
+        verify(dlg.visible);
+        compare(dlg.profileName, "Unsaved");
+
+        // Confirming Discard closes ConnectionDialog and saves nothing.
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => dlg.discardDialog.opened);
+        keyClick(Qt.Key_Tab);
+        compare(focused(), dlg.discardDialog.confirmButton);
+        keyClick(Qt.Key_Return);
+        tryVerify(() => !dlg.visible);
+        compare(model().count, 0);
+
+        // Existing connection opened from the tree: Discard preserves saved name and restores tree focus.
+        const id = addSqlite(newFile());
+        const originalName = model().get(0).name;
+        shell.sidebar.selectId(id);
+        shell.focusRegion(0);
+        tryVerify(() => shell.sidebar.tree.activeFocus);
+        shell.openConnectionDialog(id, false);
+        tryVerify(() => dlg.opened);
+        compare(dlg.dirty, false);
+        dlg.nameField.forceActiveFocus(Qt.TabFocusReason);
+        typeText("-edited");
+        compare(dlg.dirty, true);
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => dlg.discardDialog.opened);
+        mouseClick(dlg.discardDialog.confirmButton);
+        tryVerify(() => !dlg.visible);
+        compare(model().get(0).name, originalName);
+        tryVerify(() => shell.sidebar.tree.activeFocus, 5000, "focus must return to the tree after discarding");
+
+        // Sub-forms and phase 2 controls also mark the dialog dirty.
+        shell.openConnectionDialog(id, false);
+        tryVerify(() => dlg.opened);
+        compare(dlg.dirty, false);
+        dlg.phase = 2;
+        const prod = find(overlay(), i => i.text === "Production connection" && i.checked !== undefined);
+        prod.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Space);
+        compare(dlg.dirty, true);
+        dlg.close();
+        tryVerify(() => !dlg.visible);
+
+        shell.openConnectionDialog(id, false);
+        tryVerify(() => dlg.opened);
+        compare(dlg.dirty, false);
+        dlg.phase = 2;
+        dlg.migrationForm.kindBox.activated(1);
+        compare(dlg.migrationForm.dirty, true);
+        compare(dlg.dirty, true);
+        dlg.close();
+        tryVerify(() => !dlg.visible);
+
+        shell.openConnectionDialog(id, false);
+        tryVerify(() => dlg.opened);
+        compare(dlg.dirty, false);
+        dlg.phase = 2;
+        tabTo(aiBox(dlg.aiForm.enableBox));
+        keyClick(Qt.Key_Space);
+        compare(dlg.aiForm.dirty, true);
+        compare(dlg.dirty, true);
+        dlg.close();
+        tryVerify(() => !dlg.visible);
     }
 
     function test_colorPickerByKeyboard() {
