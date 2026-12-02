@@ -181,6 +181,7 @@ ColumnLayout {
         visible: form.kind !== ""
         text: form.folder
         accessibleName: qsTr("Migrations folder")
+        Accessible.description: migrationStatus.isError ? migrationStatus.text : ""
         placeholderText: form.remote ? qsTr("Full path on the server, for example /var/www/app/database/migrations") : qsTr("Full path, for example …/database/migrations")
         onTextEdited: {
             form.folder = text;
@@ -359,10 +360,19 @@ ColumnLayout {
         visible: form.kind !== "" && text !== ""
         text: form.problem !== "" ? form.problem : form.migrations === null ? "" : form.migrations.folderMessage
         font.pointSize: Theme.fontSize
-        color: form.problem !== "" || (form.migrations !== null && form.migrations.folderState === "failed") ? Theme.danger : Theme.fgMuted
+        readonly property bool isError: form.problem !== "" || (form.migrations !== null && form.migrations.folderState === "failed")
+        color: isError ? Theme.danger : Theme.fgMuted
         wrapMode: Text.WordWrap
         Accessible.role: Accessible.StaticText
-        Accessible.name: color === Theme.danger ? qsTr("Error: %1").arg(text) : text
+        Accessible.name: isError ? qsTr("Error: %1").arg(text) : text
+        // The check runs on a worker while typing: say what it comes to (errors at once).
+        // Deferred: text, isError and the other fields (load() sets kind before folder) settle first.
+        onTextChanged: Qt.callLater(announceStatus)
+        function announceStatus() {
+            // visible: a hidden or closed form (the dialogs share the controller) stays silent.
+            if (visible && text !== "" && form.kind !== "")
+                Accessible.announce(Accessible.name, isError ? Accessible.Assertive : Accessible.Polite);
+        }
     }
 
     Text {

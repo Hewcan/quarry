@@ -843,6 +843,40 @@ TestCase {
         verify(!shell.migrations.isConfiguredAny(id));
     }
 
+    function test_migrationSettingsFolderErrorIsFlaggedAndDescribed() {
+        const id = addSqlite(newFile());
+        shell.openMigrationSettings({
+            "valid": true,
+            "connectionId": id,
+            "database": "shop",
+            "base": "shop"
+        });
+        tryVerify(() => shell.migrationSettingsDialog?.opened);
+        const form = shell.migrationSettingsDialog.form;
+        form.kind = "laravel";
+        form.folder = "";
+        verify(form.problem !== "");
+        verify(form.statusLabel.isError);
+        compare(form.statusLabel.Accessible.name, "Error: " + form.statusLabel.text);
+        compare(form.folderField.Accessible.description, form.statusLabel.text);
+        form.folder = testMigrationsDir;
+        form.checkFolder();
+        tryCompare(shell.migrations, "folderState", "ok");
+        verify(!form.statusLabel.isError);
+        compare(form.statusLabel.Accessible.name, form.statusLabel.text);
+        compare(form.folderField.Accessible.description, "");
+        // The worker's failure (valid input, folder that does not exist).
+        form.folder = testMigrationsDir + "/does-not-exist";
+        form.checkFolder();
+        tryCompare(shell.migrations, "folderState", "failed");
+        compare(form.problem, "");
+        verify(form.statusLabel.isError);
+        compare(form.statusLabel.Accessible.name, "Error: " + form.statusLabel.text);
+        compare(form.folderField.Accessible.description, form.statusLabel.text);
+        shell.migrationSettingsDialog.close();
+        tryVerify(() => !shell.migrationSettingsDialog.visible);
+    }
+
     function test_migrationsInTheContextMenuOpenTheSettingsOfThatNode() {
         const id = addSqlite(newFile());
         shell.focusRegion(0);
