@@ -23,7 +23,7 @@ Cada control interactivo:
 - Expone su estado: `checked`, `expanded`, `selected`, `disabled`, `busy`.
 - Anuncia los cambios asíncronos relevantes con `Accessible.announce()` (Qt 6.8+), con prioridad *polite* salvo para los errores (*assertive*), y sin mover el foco.
 
-Orden de tabulación: sigue el orden visual (de izquierda a derecha y de arriba abajo). Los diálogos atrapan el foco mientras están abiertos y lo devuelven al control que los abrió al cerrarse. En los diálogos con trabajos en curso (`ExportDialog` y `DumpDialog`), **Esc** pide confirmación ("Keep running" con el foco inicial) en lugar de cerrar o cancelar sin avisar, y cierra el diálogo una vez que el trabajo ha terminado; el botón explícito de cancelar detiene el trabajo al instante. **F6 / Shift+F6** recorre las regiones (árbol, editor, resultados, barra de estado).
+Orden de tabulación: sigue el orden visual (de izquierda a derecha y de arriba abajo). Los diálogos atrapan el foco mientras están abiertos y lo devuelven al control que los abrió al cerrarse. En los diálogos con trabajos en curso (`ExportDialog` y `DumpDialog`), **Esc** pide confirmación ("Keep running" con el foco inicial) en lugar de cerrar o cancelar sin avisar, y cierra el diálogo una vez que el trabajo ha terminado; el botón explícito de cancelar detiene el trabajo al instante. En `ConnectionDialog`, si el formulario tiene cambios sin guardar (`dirty`), tanto **Esc** como **Cancel** piden confirmación ("Discard unsaved changes?", con el foco inicial en "Keep editing" y la acción de peligro "Discard"); sin cambios, cierran al instante. **F6 / Shift+F6** recorre las regiones (árbol, editor, resultados, barra de estado).
 
 ## 3. Mapa de pantallas
 
