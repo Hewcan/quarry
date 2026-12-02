@@ -10,6 +10,9 @@ T.MenuItem {
     property string shortcutText: ""
     // Optional Lucide glyph shown before the label.
     property string iconGlyph: ""
+    // Why the item is unavailable. Shown under the title while the item is disabled (a disabled
+    // item takes no focus, so a description alone would never be reached) and read with it.
+    property string disabledReason: ""
     // What the menu needs to size itself to its content: the natural width of the title and of what
     // sits after it (shortcut, submenu arrow), whether or not the item is on screen.
     readonly property real titleWidth: titleLabel.implicitWidth + (iconGlyph !== "" ? glyphIcon.implicitWidth + Theme.spacing : 0)
@@ -27,7 +30,7 @@ T.MenuItem {
 
     Accessible.role: Accessible.MenuItem
     Accessible.name: text
-    Accessible.description: shortcutText
+    Accessible.description: !enabled && disabledReason !== "" ? disabledReason : shortcutText
     Accessible.focusable: true
     Accessible.checkable: checkable
     Accessible.checked: checked
@@ -53,30 +56,48 @@ T.MenuItem {
     contentItem: RowLayout {
         spacing: control.spacing
 
-        RowLayout {
+        ColumnLayout {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
-            spacing: Theme.spacing
+            spacing: 0
 
-            Icon {
-                id: glyphIcon
-
-                visible: control.iconGlyph !== ""
-                text: control.iconGlyph
-                color: control.enabled ? Theme.fgDefault : Theme.fgDisabled
-            }
-
-            Text {
-                id: titleLabel
-
+            RowLayout {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
-                leftPadding: control.checkable && control.iconGlyph === "" ? control.indicator.width + Theme.spacing : 0
-                text: control.text
-                font: control.font
-                color: control.enabled ? Theme.fgDefault : Theme.fgDisabled
-                elide: Text.ElideRight
-                verticalAlignment: Text.AlignVCenter
+                spacing: Theme.spacing
+
+                Icon {
+                    id: glyphIcon
+
+                    visible: control.iconGlyph !== ""
+                    text: control.iconGlyph
+                    color: control.enabled ? Theme.fgDefault : Theme.fgDisabled
+                }
+
+                Text {
+                    id: titleLabel
+
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    leftPadding: control.checkable && control.iconGlyph === "" ? control.indicator.width + Theme.spacing : 0
+                    text: control.text
+                    font: control.font
+                    color: control.enabled ? Theme.fgDefault : Theme.fgDisabled
+                    elide: Text.ElideRight
+                    verticalAlignment: Text.AlignVCenter
+                }
+            }
+
+            // Preferred width 0: the reason wraps to the menu's width, it never widens the menu.
+            Text {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 0
+                Layout.minimumWidth: 0
+                visible: !control.enabled && control.disabledReason !== ""
+                text: control.disabledReason
+                font.pointSize: Theme.fontSize
+                color: Theme.fgMuted
+                wrapMode: Text.WordWrap
             }
         }
 

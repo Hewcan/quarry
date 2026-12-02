@@ -61,6 +61,7 @@ QDialog {
         required property string category
         required property string shortcutText
         required property bool commandEnabled
+        required property string disabledReason
 
         width: ListView.view.width
         height: Math.max(Theme.controlHeight, line.implicitHeight + Theme.spacing * 2)
@@ -68,6 +69,7 @@ QDialog {
 
         Accessible.role: Accessible.ListItem
         Accessible.name: title + ", " + category + (shortcutText !== "" ? ", " + shortcutText : "")
+        Accessible.description: commandEnabled ? "" : disabledReason
         Accessible.selected: ListView.isCurrentItem
 
         Rectangle {
@@ -92,12 +94,27 @@ QDialog {
             anchors.rightMargin: Theme.spacing * 2
             spacing: Theme.spacing * 2
 
-            Text {
+            ColumnLayout {
                 Layout.fillWidth: true
-                text: row.title
-                font.pointSize: Theme.fontSize
-                color: row.commandEnabled ? Theme.fgDefault : Theme.fgDisabled
-                wrapMode: Text.WordWrap
+                spacing: 0
+
+                Text {
+                    Layout.fillWidth: true
+                    text: row.title
+                    font.pointSize: Theme.fontSize
+                    color: row.commandEnabled ? Theme.fgDefault : Theme.fgDisabled
+                    wrapMode: Text.WordWrap
+                }
+
+                // The reason is text, so it shows for everyone and does not rely on the dimming.
+                Text {
+                    Layout.fillWidth: true
+                    visible: !row.commandEnabled && row.disabledReason !== ""
+                    text: row.disabledReason
+                    font.pointSize: Theme.fontSize
+                    color: Theme.fgMuted
+                    wrapMode: Text.WordWrap
+                }
             }
 
             Text {

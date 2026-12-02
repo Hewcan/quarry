@@ -119,6 +119,11 @@ private slots:
         QCOMPARE(reg.data(reg.index(0), CommandRegistry::EnabledRole).toBool(), false);
         QVERIFY(!reg.trigger("a"));
         QCOMPARE(calls, 0);
+        QVERIFY(reg.data(reg.index(0), CommandRegistry::DisabledReasonRole).toString().isEmpty());
+        a->setDisabledReason("Needs a connection");
+        QCOMPARE(reg.data(reg.index(0), CommandRegistry::DisabledReasonRole).toString(),
+                 QString("Needs a connection"));
+        QVERIFY(!reg.trigger("a"));
         QVERIFY(reg.recents().isEmpty()); // a refused command is not a recent one
         a->setEnabled(true);
         QVERIFY(reg.trigger("a"));

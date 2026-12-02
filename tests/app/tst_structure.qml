@@ -498,7 +498,7 @@ TestCase {
         verify(!shell.exporter.info.available);
         verify(shell.exporter.info.reason.indexOf("structure") >= 0, shell.exporter.info.reason);
         verify(!shell.connectionCombo.enabled);
-        compare(shell.connectionCombo.Accessible.description, "The connection of a structure tab cannot be changed.");
+        compare(shell.connectionCombo.Accessible.description, "The connection of a structure tab cannot be changed., " + shell.connectionCombo.displayText);
         // The query bar has no query buttons.
         verify(!shell.editorArea.runButton.visible);
         // The tab says what it is.

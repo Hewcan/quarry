@@ -7,6 +7,9 @@ T.ComboBox {
     id: control
 
     property string accessibleName: ""
+    // Why the combo is disabled. A disabled combo takes no focus, so the owner also shows the
+    // reason as visible text next to it; this is the reinforcement for the reading cursor.
+    property string disabledReason: ""
     // A colored combo (the connection chooser): the owner passes the fill and a color that reads
     // on it (>= 4.5:1). What is chosen is still said in text, never by the color alone.
     property color tintColor: Qt.alpha(Theme.bgSurface, 0)
@@ -26,7 +29,7 @@ T.ComboBox {
 
     Accessible.role: Accessible.ComboBox
     Accessible.name: accessibleName !== "" ? accessibleName : displayText
-    Accessible.description: displayText
+    Accessible.description: !enabled && disabledReason !== "" ? disabledReason + ", " + displayText : displayText
     Accessible.focusable: true
     Accessible.expandable: true
     Accessible.expanded: popup.visible

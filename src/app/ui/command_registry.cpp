@@ -229,6 +229,8 @@ QVariant CommandRegistry::data(const QModelIndex &index, int role) const
         return c->isCheckable();
     case CheckedRole:
         return c->isChecked();
+    case DisabledReasonRole:
+        return c->isEnabled() ? QString() : c->disabledReason();
     default:
         return {};
     }
@@ -239,7 +241,7 @@ QHash<int, QByteArray> CommandRegistry::roleNames() const
     return { { IdRole, "commandId" },           { TitleRole, "title" },
              { CategoryRole, "category" },      { ShortcutRole, "shortcutText" },
              { EnabledRole, "commandEnabled" }, { CheckableRole, "checkable" },
-             { CheckedRole, "checked" } };
+             { CheckedRole, "checked" },        { DisabledReasonRole, "disabledReason" } };
 }
 
 } // namespace quarry::ui
