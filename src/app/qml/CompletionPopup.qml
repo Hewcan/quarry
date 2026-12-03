@@ -20,7 +20,7 @@ Item {
     readonly property alias currentIndex: list.currentIndex
     readonly property int count: list.count
     readonly property int visibleRows: 8
-    readonly property real wanted: (notice !== "" ? noticeText.implicitHeight + Theme.spacing * 2 : 0) + Math.min(list.count, visibleRows) * Theme.controlHeight + 2
+    readonly property real wanted: (notice !== "" ? noticeText.implicitHeight + Theme.spacing * 2 : 0) + Math.min(list.count, visibleRows) * Theme.controlHeight + Theme.borderWidth * 2
     readonly property real below: parent.height - (caret.y + caret.height)
     readonly property real above: caret.y
     readonly property bool flipped: wanted > below && above > below
@@ -50,13 +50,13 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: Theme.bgRaised
-        border.width: 1
+        border.width: Theme.borderWidth
         border.color: Theme.borderStrong
     }
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 1
+        anchors.margins: Theme.borderWidth
         spacing: 0
 
         Text {

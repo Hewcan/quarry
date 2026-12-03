@@ -25,7 +25,7 @@ T.ComboBox {
     font.pointSize: Theme.fontSize
     focusPolicy: Qt.StrongFocus
     hoverEnabled: true
-    opacity: enabled ? 1 : 0.6
+    opacity: enabled ? 1 : Theme.disabledOpacity
 
     Accessible.role: Accessible.ComboBox
     Accessible.name: accessibleName !== "" ? accessibleName : displayText
@@ -92,7 +92,7 @@ T.ComboBox {
         implicitHeight: Theme.controlHeight
         radius: Theme.radius
         color: control.tinted ? control.tintColor : control.down ? Theme.bgPressed : control.hovered ? Theme.bgHover : Theme.bgRaised
-        border.width: control.visualFocus || control.down || control.hovered ? 2 : 1
+        border.width: control.visualFocus || control.down || control.hovered ? Theme.focusRingWidth : Theme.borderWidth
         border.color: control.tinted ? control.tintInk : !control.enabled ? Theme.borderDefault : control.visualFocus ? Theme.focusRing : Theme.borderStrong
 
         // Hover on a colored combo: a veil of the readable color.
@@ -105,10 +105,10 @@ T.ComboBox {
     }
 
     popup: T.Popup {
-        y: control.height + 2
+        y: control.height + Theme.popupGap
         width: control.width
         implicitHeight: Math.min(contentItem.implicitHeight + topPadding + bottomPadding, Theme.controlHeight * 10)
-        padding: 1
+        padding: Theme.borderWidth
 
         contentItem: ListView {
             clip: true
@@ -123,7 +123,7 @@ T.ComboBox {
         background: Rectangle {
             radius: Theme.radius
             color: Theme.bgRaised
-            border.width: 1
+            border.width: Theme.borderWidth
             border.color: Theme.borderStrong
         }
     }

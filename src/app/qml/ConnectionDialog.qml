@@ -682,7 +682,7 @@ QDialog {
                         anchors.margins: Theme.spacing
                         radius: Theme.radius
                         color: hover.hovered ? Theme.bgHover : Theme.bgSurface
-                        border.width: card.modelData.key === root.engineCard ? 2 : 1
+                        border.width: card.modelData.key === root.engineCard ? Theme.focusRingWidth : Theme.borderWidth
                         border.color: card.modelData.key === root.engineCard ? Theme.accent : Theme.borderDefault
 
                         ColumnLayout {
@@ -1306,7 +1306,7 @@ QDialog {
                                 running: spinner.visible && Theme.animationDuration > 0
                                 from: 0
                                 to: 360
-                                duration: 1000
+                                duration: Theme.spinnerDuration
                                 loops: Animation.Infinite
                             }
                         }

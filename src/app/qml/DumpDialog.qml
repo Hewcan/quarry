@@ -904,7 +904,7 @@ QDialog {
                 visible: root.busy
                 radius: Theme.radius
                 color: Theme.bgSurface
-                border.width: 1
+                border.width: Theme.borderWidth
                 border.color: Theme.borderDefault
                 clip: true
 
@@ -1008,7 +1008,7 @@ QDialog {
                     anchors.fill: parent
                     z: -1
                     color: Theme.bgSurface
-                    border.width: 1
+                    border.width: Theme.borderWidth
                     border.color: Theme.borderDefault
                     radius: Theme.radius
                 }

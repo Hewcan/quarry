@@ -201,7 +201,7 @@ FocusScope {
             Rectangle {
                 anchors.bottom: parent.bottom
                 width: parent.width
-                height: 1
+                height: Theme.borderWidth
                 color: Theme.borderDefault
             }
 
@@ -317,7 +317,7 @@ FocusScope {
                 Rectangle {
                     anchors.bottom: parent.bottom
                     width: parent.width
-                    height: 1
+                    height: Theme.borderWidth
                     color: Theme.borderDefault
                 }
 
@@ -554,7 +554,7 @@ FocusScope {
                 Rectangle {
                     anchors.fill: parent
                     color: Theme.bgSurface
-                    border.width: 1
+                    border.width: Theme.borderWidth
                     border.color: Theme.borderStrong
                 }
 
@@ -562,7 +562,7 @@ FocusScope {
                     id: flick
 
                     anchors.fill: parent
-                    anchors.margins: 1
+                    anchors.margins: Theme.borderWidth
                     clip: true
                     contentWidth: root.wrap && root.view.kind !== "blob" ? width : Math.max(width, viewerText.contentWidth + viewerText.leftPadding * 2)
                     contentHeight: Math.max(height, viewerText.contentHeight + viewerText.topPadding * 2)

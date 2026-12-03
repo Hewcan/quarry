@@ -9,7 +9,7 @@ T.ScrollBar {
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
-    padding: 1
+    padding: Theme.borderWidth
     minimumSize: 0.05
     policy: T.ScrollBar.AlwaysOn
 

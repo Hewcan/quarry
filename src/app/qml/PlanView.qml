@@ -547,7 +547,7 @@ FocusScope {
                                             height: Theme.spacing * 2
                                             radius: Theme.radius
                                             color: node.current ? Theme.selectionBg : Theme.bgHover
-                                            border.width: 1
+                                            border.width: Theme.borderWidth
                                             border.color: node.current ? Theme.selectionFg : Theme.borderStrong
 
                                             Rectangle {

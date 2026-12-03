@@ -83,7 +83,7 @@ ColumnLayout {
                     height: width
                     radius: width / 2
                     color: swatch.value < 0 ? Theme.bgSurface : Theme.connectionColor(swatch.value)
-                    border.width: swatch.selected ? Theme.focusRingWidth + 1 : 1
+                    border.width: swatch.selected ? Theme.focusRingWidth + Theme.borderWidth : Theme.borderWidth
                     border.color: swatch.selected ? Theme.fgDefault : Theme.borderStrong
 
                     Icon {

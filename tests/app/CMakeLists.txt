@@ -80,6 +80,8 @@ add_dependencies(tst_completion_controller quarry_provider_postgres)
 quarry_add_test(tst_language_manager SOURCES tst_language_manager.cpp LIBS quarry_ui)
 quarry_add_test(tst_theme_contrast SOURCES tst_theme_contrast.cpp LIBS quarry_ui)
 quarry_add_test(tst_theme_manager SOURCES tst_theme_manager.cpp LIBS quarry_ui)
+quarry_add_test(tst_qml_literals SOURCES tst_qml_literals.cpp LIBS Qt6::Core)
+target_compile_definitions(tst_qml_literals PRIVATE QUARRY_QML_DIR="${PROJECT_SOURCE_DIR}/src/app/qml")
 quarry_add_test(tst_about_info SOURCES tst_about_info.cpp LIBS quarry_ui)
 quarry_add_test(tst_update_checker SOURCES tst_update_checker.cpp LIBS quarry_ui)
 

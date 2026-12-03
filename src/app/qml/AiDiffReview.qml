@@ -442,7 +442,7 @@ FocusScope {
                     height: card.implicitHeight
                     color: Theme.bgSurface
                     radius: Theme.radius
-                    border.width: block.current ? Theme.focusRingWidth : 1
+                    border.width: block.current ? Theme.focusRingWidth : Theme.borderWidth
                     border.color: block.current ? Theme.focusRing : Theme.borderStrong
 
                     ColumnLayout {

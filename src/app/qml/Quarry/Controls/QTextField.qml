@@ -22,7 +22,7 @@ T.TextField {
     verticalAlignment: TextInput.AlignVCenter
     selectByMouse: true
     focusPolicy: Qt.StrongFocus
-    opacity: enabled ? 1 : 0.6
+    opacity: enabled ? 1 : Theme.disabledOpacity
 
     Accessible.role: Accessible.EditableText
     Accessible.name: effectiveName
@@ -41,7 +41,7 @@ T.TextField {
         implicitHeight: Theme.controlHeight
         radius: Theme.radius
         color: control.enabled ? Theme.bgSurface : Theme.bgCanvas
-        border.width: control.activeFocus ? 2 : 1
+        border.width: control.activeFocus ? Theme.focusRingWidth : Theme.borderWidth
         border.color: control.activeFocus ? Theme.focusRing : control.enabled ? Theme.borderStrong : Theme.borderDefault
     }
 
