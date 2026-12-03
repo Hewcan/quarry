@@ -269,6 +269,7 @@ void ResultTableModel::reset(std::vector<ColumnInfo> columns,
     m_more = false;
     m_fetching = false;
     m_fetchAll = false;
+    m_fetchAllLimitReached = false;
     m_truncated = false;
     m_lastFlush.invalidate(); // the first rows are inserted at once
     if (first && first->rowCount > 0 && !m_columns.empty()) {
@@ -440,6 +441,10 @@ void ResultTableModel::finishStream(bool atEnd)
         flush();
     if (atEnd) {
         m_fetchAll = false;
+    } else if (m_fetchAll && m_rows + m_pendingRows >= m_fetchAllCeiling) {
+        m_fetchAll = false;
+        m_fetchAllLimitReached = true;
+        flush();
     } else if (m_fetchAll) {
         requestFetch(kFetchAllRows);
     }
@@ -518,6 +523,8 @@ void ResultTableModel::fetchAll()
     if (!m_more || m_fetchAll)
         return;
     m_fetchAll = true;
+    m_fetchAllLimitReached = false;
+    m_fetchAllCeiling = m_rows + m_pendingRows + m_fetchAllLimit;
     if (m_fetching)
         emit stateChanged(); // the page in flight ends, and finishStream() carries on
     else

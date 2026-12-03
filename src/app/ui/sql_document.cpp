@@ -241,6 +241,93 @@ int SqlDocument::outdent(int position)
     return n;
 }
 
+namespace {
+
+// Characters of indentation one outdent removes from `text`.
+int outdentWidth(const QString &text)
+{
+    if (text.startsWith(QLatin1Char('\t')))
+        return 1;
+    int n = 0;
+    while (n < 4 && n < text.size() && text[n] == QLatin1Char(' '))
+        ++n;
+    return n;
+}
+
+} // namespace
+
+QVariantMap SqlDocument::indentLines(int start, int end)
+{
+    QVariantMap result { { QStringLiteral("start"), start }, { QStringLiteral("end"), end } };
+    if (!m_document || end < start)
+        return result;
+    QTextBlock block = m_document->findBlock(start);
+    if (!block.isValid())
+        return result;
+    // Collect the positions first: every insertion shifts the blocks after it.
+    std::vector<int> positions;
+    for (; block.isValid() && block.position() <= end; block = block.next()) {
+        if (block.position() == end && end > start)
+            break;
+        if (block.length() > 1) // not an empty line
+            positions.push_back(block.position());
+    }
+    if (positions.empty())
+        return result;
+    QTextCursor cursor(m_document);
+    cursor.beginEditBlock();
+    int added = 0;
+    for (const int pos : positions) {
+        cursor.setPosition(pos + added);
+        cursor.insertText(QStringLiteral("\t"));
+        ++added;
+    }
+    cursor.endEditBlock();
+    result[QStringLiteral("start")] = positions.front() <= start ? start + 1 : start;
+    result[QStringLiteral("end")] = end + added;
+    return result;
+}
+
+QVariantMap SqlDocument::outdentLines(int start, int end)
+{
+    QVariantMap result { { QStringLiteral("start"), start }, { QStringLiteral("end"), end } };
+    if (!m_document || end < start)
+        return result;
+    QTextBlock block = m_document->findBlock(start);
+    if (!block.isValid())
+        return result;
+    // Collect the work first: removing text shifts the positions of the blocks after it.
+    struct Cut
+    {
+        int pos;
+        int n;
+    };
+    std::vector<Cut> cuts;
+    for (; block.isValid() && block.position() <= end; block = block.next()) {
+        if (block.position() == end && end > start)
+            break;
+        if (const int n = outdentWidth(block.text()); n > 0)
+            cuts.push_back({ block.position(), n });
+    }
+    if (cuts.empty())
+        return result;
+    QTextCursor cursor(m_document);
+    cursor.beginEditBlock();
+    int removed = 0;
+    for (const Cut &c : cuts) {
+        cursor.setPosition(c.pos - removed);
+        cursor.setPosition(c.pos - removed + c.n, QTextCursor::KeepAnchor);
+        cursor.removeSelectedText();
+        removed += c.n;
+    }
+    cursor.endEditBlock();
+    const Cut &first = cuts.front();
+    const int newStart = first.pos <= start ? std::max(first.pos, start - first.n) : start;
+    result[QStringLiteral("start")] = newStart;
+    result[QStringLiteral("end")] = std::max(newStart, end - removed);
+    return result;
+}
+
 void SqlDocument::replace(int start, int end, const QString &text)
 {
     if (!m_document)

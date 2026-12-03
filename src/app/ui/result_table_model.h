@@ -38,6 +38,8 @@ class ResultTableModel : public QAbstractTableModel
     // Not every row of the result is here and no more can be asked for (a later statement of the
     // plan replaced the stream, or reading failed).
     Q_PROPERTY(bool truncated READ truncated NOTIFY stateChanged FINAL)
+    // Fetch all stopped at the memory limit (ARCHITECTURE §5); fetchAll() again goes on.
+    Q_PROPERTY(bool fetchAllLimitReached READ fetchAllLimitReached NOTIFY stateChanged FINAL)
     Q_PROPERTY(qint64 maxCopyCells READ maxCopyCells CONSTANT FINAL)
     // The rows shown are the previous ones and a new read of the table is replacing them: they
     // stay, untouched, until the first batch of the new read arrives (or the read fails or is
@@ -56,6 +58,7 @@ public:
 
     static constexpr int kPageRows = 500; // what the view asks for when it gets close to the end
     static constexpr int kDataPageRows = 200; // the same for a data tab (H11)
+    static constexpr qsizetype kFetchAllMaxRows = 2'000'000; // ARCHITECTURE §5
     static constexpr int kFetchAllRows = 5000; // "Fetch all" reads in bigger steps
     static constexpr int kGroupMs = 50; // inserts are grouped at most this often
     static constexpr int kSampleRows = 500; // rows that decide the first column widths
@@ -70,6 +73,10 @@ public:
     bool fetching() const { return m_fetching; }
     bool fetchingAll() const { return m_fetchAll; }
     bool truncated() const { return m_truncated; }
+    bool fetchAllLimitReached() const { return m_fetchAllLimitReached; }
+    // shortcut: only the row count is limited, not the 1 GB of ARCHITECTURE §5 (a batch has no
+    // cheap byte size); add it when ResultBatch reports its memory.
+    void setFetchAllLimit(qsizetype rows) { m_fetchAllLimit = rows; }
     bool stale() const { return m_stale; }
     static qint64 maxCopyCells() { return kMaxCopyCells; }
     // What the view asks for when it gets close to the end (QuarryGrid keeps its look-ahead below
@@ -205,6 +212,9 @@ private:
     bool m_fetching = false;
     bool m_fetchAll = false;
     bool m_truncated = false;
+    bool m_fetchAllLimitReached = false;
+    qsizetype m_fetchAllLimit = kFetchAllMaxRows; // rows Fetch all may add per run
+    qsizetype m_fetchAllCeiling = 0; // total rows at which the current run stops
     int m_hidden = 0;
     int m_nextHidden = 0;
     bool m_stale = false;
