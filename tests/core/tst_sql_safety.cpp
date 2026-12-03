@@ -62,10 +62,17 @@ private slots:
         row("unicode", u"DELETE FROM éè /* ü */"_s, false, kDel);
         row("explain-analyze", u"EXPLAIN ANALYZE DELETE FROM t"_s, false, kDel);
         row("explain-options", u"EXPLAIN (ANALYZE, VERBOSE) UPDATE t SET a = 1"_s, false, kUpd);
+        row("explain-analyze-true", u"EXPLAIN (ANALYZE true) DELETE FROM t"_s, false, kDel);
+        row("explain-analyze-on", u"EXPLAIN (ANALYZE ON, VERBOSE) DELETE FROM t"_s, false, kDel);
+        row("explain-analyze-false-then-true", u"EXPLAIN (ANALYZE false, ANALYZE) DELETE FROM t"_s,
+            false, kDel);
         row("with-update-nested-parens",
             u"WITH c AS (SELECT (1)) UPDATE t SET a = (SELECT 1 WHERE x)"_s, false, kUpd);
 
         // Not flagged.
+        row("explain-analyze-false", u"EXPLAIN (ANALYZE false) DELETE FROM t"_s, false, kNone);
+        row("explain-analyze-off", u"EXPLAIN (ANALYZE off, VERBOSE) DELETE FROM t"_s, false, kNone);
+        row("explain-analyze-zero", u"EXPLAIN (ANALYZE 0) UPDATE t SET a = 1"_s, false, kNone);
         row("delete-where", u"DELETE FROM t WHERE id = 1"_s, false, kNone);
         row("delete-where-lower", u"delete from t where id = 1"_s, false, kNone);
         row("update-where", u"UPDATE t SET a = 1 WHERE b"_s, false, kNone);

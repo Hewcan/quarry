@@ -5536,6 +5536,18 @@
         <translation>%1 sentencias</translation>
     </message>
     <message>
+        <source>The selection has no statement to run.</source>
+        <translation>La selección no contiene ninguna sentencia que ejecutar.</translation>
+    </message>
+    <message>
+        <source>1 statement in the selection</source>
+        <translation>1 sentencia en la selección</translation>
+    </message>
+    <message>
+        <source>%1 statements in the selection</source>
+        <translation>%1 sentencias en la selección</translation>
+    </message>
+    <message>
         <source>Statement %1 of %2</source>
         <translation>Sentencia %1 de %2</translation>
     </message>

@@ -53,19 +53,26 @@ Token skipCteToCommand(SqlLexer &lexer)
 }
 
 // EXPLAIN without ANALYZE only plans, so it is None. With ANALYZE (bare or in the PostgreSQL
-// option list) the statement really runs, so the inner command is classified. shortcut: any
-// ANALYZE inside the option list counts, even `ANALYZE false`; a false positive only asks once
-// more.
+// option list) the statement really runs, so the inner command is classified. In the option list
+// the value counts: `ANALYZE false|off|0` only plans.
 Token skipExplainToCommand(SqlLexer &lexer)
 {
     bool analyze = false;
     for (Token t = lexer.next(); t.kind != Kind::End; t = lexer.next()) {
         if (t.kind == Kind::Open) {
             int depth = 1;
+            bool afterAnalyze = false;
             while (depth > 0) {
                 const Token inner = lexer.next();
                 if (inner.kind == Kind::End) {
                     return {};
+                }
+                if (afterAnalyze) {
+                    afterAnalyze = false;
+                    if (isWord(inner, u"false") || isWord(inner, u"off") || inner.text == u"0") {
+                        analyze = false;
+                        continue;
+                    }
                 }
                 if (inner.kind == Kind::Open) {
                     ++depth;
@@ -73,6 +80,7 @@ Token skipExplainToCommand(SqlLexer &lexer)
                     --depth;
                 } else if (isWord(inner, u"analyze") || isWord(inner, u"analyse")) {
                     analyze = true;
+                    afterAnalyze = true;
                 }
             }
         } else if (isWord(t, u"analyze") || isWord(t, u"analyse")) {

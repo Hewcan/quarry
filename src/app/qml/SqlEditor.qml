@@ -526,12 +526,25 @@ FocusScope {
                 if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
                     return;
                 const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+                const selStart = textEdit.selectionStart;
+                const selEnd = textEdit.selectionEnd;
+                const multiLine = selEnd > selStart && doc.lineOf(selStart) !== doc.lineOf(selEnd);
                 if (event.key === Qt.Key_Tab && !shift && !root.readOnly) {
-                    textEdit.remove(textEdit.selectionStart, textEdit.selectionEnd);
-                    textEdit.insert(textEdit.cursorPosition, "\t");
+                    if (multiLine) {
+                        const sel = doc.indentLines(selStart, selEnd);
+                        textEdit.select(sel.start, sel.end);
+                    } else {
+                        textEdit.remove(selStart, selEnd);
+                        textEdit.insert(textEdit.cursorPosition, "\t");
+                    }
                     event.accepted = true;
                 } else if (!root.readOnly && (event.key === Qt.Key_Backtab || (event.key === Qt.Key_Tab && shift))) {
-                    doc.outdent(textEdit.cursorPosition);
+                    if (selEnd > selStart) {
+                        const sel = doc.outdentLines(selStart, selEnd);
+                        textEdit.select(sel.start, sel.end);
+                    } else {
+                        doc.outdent(textEdit.cursorPosition);
+                    }
                     event.accepted = true;
                 } else if (event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp) {
                     root.movePage(event.key === Qt.Key_PageDown, shift);

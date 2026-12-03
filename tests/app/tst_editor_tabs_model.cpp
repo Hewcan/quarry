@@ -588,6 +588,26 @@ private slots:
                  QStringLiteral("1 statement"));
     }
 
+    // Mod+Shift+Enter with a selection runs only the statements it touches.
+    void runAllWithASelectionRunsOnlyThat()
+    {
+        const QString text = QStringLiteral("SELECT 1;\nSELECT 2;\nSELECT 3;\nSELECT 4;");
+        auto e = sqliteTab(text);
+        auto &m = *e.model;
+        const int from = text.indexOf(QLatin1String("SELECT 2")) + 3; // inside the 2nd
+        const int to = text.indexOf(QLatin1String("SELECT 3")) + 3; // inside the 3rd
+        const QVariantMap sel = m.runSelection(0, from, from, to);
+        QVERIFY(sel.value(QStringLiteral("ok")).toBool());
+        QCOMPARE(sel.value(QStringLiteral("kind")).toString(), QStringLiteral("selection"));
+        QCOMPARE(sel.value(QStringLiteral("ranges")).toList().size(), 2);
+        QCOMPARE(sel.value(QStringLiteral("message")).toString(),
+                 QStringLiteral("2 statements in the selection"));
+        // An empty selection is the old behavior: everything runs.
+        QCOMPARE(m.runSelection(0, from, from, from).value(QStringLiteral("kind")).toString(),
+                 QStringLiteral("all"));
+        QCOMPARE(m.run(0, true, from).value(QStringLiteral("count")).toInt(), 4);
+    }
+
     // The split follows the text a little after the last edit; a run never uses a stale one.
     void splitIsDebouncedButRunIsFresh()
     {
