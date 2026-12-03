@@ -130,6 +130,7 @@ QDialog {
                 text: qsTr("Copy SQL")
                 iconGlyph: Icons.copy
                 enabled: root.sqlText !== "" && root.copyAction !== null
+                Accessible.description: root.sqlText === "" ? qsTr("There is no SQL to copy.") : root.copyAction === null ? qsTr("Copying is not available here.") : ""
                 onClicked: {
                     if (root.copyAction)
                         root.copyAction(root.sqlText);

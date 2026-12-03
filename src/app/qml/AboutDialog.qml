@@ -65,7 +65,7 @@ QDialog {
 
                 Heading {
                     Layout.fillWidth: true
-                    level: 1
+                    level: 3
                     text: qsTr("Quarry")
                 }
 

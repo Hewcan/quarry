@@ -619,6 +619,10 @@
         <translation>Buscar comandos</translation>
     </message>
     <message>
+        <source>unavailable</source>
+        <translation>no disponible</translation>
+    </message>
+    <message>
         <source>Connect to search tables and views</source>
         <translation>Conecta para buscar tablas y vistas</translation>
     </message>
@@ -2489,6 +2493,10 @@
     <message>
         <source>Delete entry</source>
         <translation>Eliminar entrada</translation>
+    </message>
+    <message>
+        <source>Entry deleted</source>
+        <translation>Entrada eliminada</translation>
     </message>
     <message>
         <source>Load more</source>
@@ -5911,6 +5919,14 @@
     <message>
         <source>Current SQL</source>
         <translation>SQL actual</translation>
+    </message>
+    <message>
+        <source>There is no SQL to copy.</source>
+        <translation>No hay SQL que copiar.</translation>
+    </message>
+    <message>
+        <source>Copying is not available here.</source>
+        <translation>Aquí no se puede copiar.</translation>
     </message>
     <message>
         <source>No SQL statement available yet.</source>
