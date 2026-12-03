@@ -63,6 +63,10 @@ ConnectionController::ConnectionController(QObject *parent)
     m_backend.removeSecret
         = [this](QUuid id, SecretKind kind) { m_credentials.deleteSecret(id, kind); };
 
+    m_warmPool.setMaxThreadCount(1);
+    connect(&m_model, &ConnectionListModel::countChanged, this, &ConnectionController::warmUp);
+    connect(&m_model, &QAbstractItemModel::dataChanged, this, &ConnectionController::warmUp);
+
     m_registry.setKnownHosts(std::make_shared<KnownHostsStore>(KnownHostsStore::defaultPath()));
     m_preflight.useDefaults(m_credentials, m_registry.knownHosts());
     m_tree.setPreflight(&m_preflight);
@@ -153,6 +157,27 @@ void ConnectionController::ensureRegistry()
                                        { QStringLiteral("name"), e.displayName } });
     qCInfo(lcConnections) << "Providers available:" << m_registry.available().size();
     emit enginesChanged();
+}
+
+void ConnectionController::warmUp()
+{
+    if (!m_scanned)
+        return;
+    for (int row = 0; row < m_model.rowCount(); ++row) {
+        const QString id
+            = m_model.data(m_model.index(row), ConnectionListModel::ProviderIdRole).toString();
+        if (id.isEmpty() || m_warmed.contains(id))
+            continue;
+        m_warmed.insert(id);
+        m_warmPool.start([this, id] {
+            QString error;
+            const bool ok = m_registry.preloadLibrary(id, &error);
+            if (!ok)
+                qCWarning(lcConnections).noquote() << "Warm-up of" << id << "failed:" << error;
+            QMetaObject::invokeMethod(
+                this, [this, id, ok] { emit providerWarmed(id, ok); }, Qt::QueuedConnection);
+        });
+    }
 }
 
 void ConnectionController::connectStore()

@@ -14,6 +14,7 @@
 #include <QObject>
 #include <QSet>
 #include <QString>
+#include <QThreadPool>
 #include <QUrl>
 #include <QUuid>
 #include <QVariantList>
@@ -151,6 +152,8 @@ public slots:
 signals:
     void configChanged();
     void enginesChanged();
+    // An engine's plugin library finished loading off the UI thread (ok = false: it could not).
+    void providerWarmed(const QString &providerId, bool ok);
     void startedChanged();
     void savingChanged();
     void errorChanged();
@@ -182,6 +185,9 @@ private:
     };
 
     void ensureRegistry();
+    // Loads the plugin libraries of the saved connections' engines on a worker thread, once per
+    // engine, so the provider() calls on the UI thread find them loaded.
+    void warmUp();
     void connectStore();
     void storeNow(const QStringList &secretKeys);
     void writeSshSecret();
@@ -206,6 +212,7 @@ private:
     ConnectionListModel m_model;
     ConnectionFormModel m_form;
     quarry::ProviderRegistry m_registry;
+    QThreadPool m_warmPool; // after the registry: it is destroyed first and waits for its workers
     quarry::ConnectionTester m_tester;
     quarry::CredentialStore m_credentials;
     CredentialBackend m_backend;
@@ -213,6 +220,7 @@ private:
     SchemaTreeModel m_tree; // after the registry: the sessions' code lives in its plugins
     QVariantList m_engines;
     bool m_scanned = false;
+    QSet<QString> m_warmed; // engines already handed to a worker
     bool m_started = false;
     bool m_storeConnected = false;
 

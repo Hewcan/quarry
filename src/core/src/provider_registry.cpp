@@ -26,6 +26,9 @@ ProviderRegistry::~ProviderRegistry()
 
 void ProviderRegistry::clear()
 {
+    // A warm-up worker still holds a raw pointer to a loader: wait for it before they die.
+    std::unique_lock lock(m_mutex);
+    m_idle.wait(lock, [this] { return m_preloading == 0; });
     // Instances must die before their loader unloads the library that holds their vtable.
     for (auto &entry : m_slots)
         entry.second.provider.reset();
@@ -85,7 +88,10 @@ void ProviderRegistry::scan(const QString &directory)
 
         const QString version = meta.value(QLatin1String("version")).toString();
         m_available.push_back({ id, name, QVersionNumber::fromString(version), apiVersion, path });
-        m_slots[id].loader = std::move(loader);
+        {
+            std::lock_guard lock(m_mutex);
+            m_slots[id].loader = std::move(loader);
+        }
     }
 
     std::sort(m_available.begin(), m_available.end(),
@@ -112,8 +118,11 @@ IDatabaseProvider *ProviderRegistry::provider(const QString &id, QString *errorM
 
     QObject *instance = slot.loader->instance();
     if (!instance)
+    {
+        std::lock_guard lock(m_mutex); // a warm-up worker may read the same loader's error
         return fail(QStringLiteral("Could not load the provider plugin: %1")
                         .arg(slot.loader->errorString()));
+    }
     auto *plugin = qobject_cast<IProviderPlugin *>(instance);
     if (!plugin)
         return fail(QStringLiteral("The plugin does not implement the provider interface."));
@@ -128,6 +137,36 @@ bool ProviderRegistry::isLoaded(const QString &id) const
 {
     const auto it = m_slots.find(id);
     return it != m_slots.end() && it->second.provider != nullptr;
+}
+
+bool ProviderRegistry::preloadLibrary(const QString &id, QString *errorMessage) const
+{
+    QPluginLoader *loader = nullptr;
+    {
+        std::lock_guard lock(m_mutex);
+        const auto it = m_slots.find(id);
+        if (it != m_slots.end() && it->second.loader) {
+            loader = it->second.loader.get();
+            ++m_preloading; // keeps scan() and the destructor from freeing the loader
+        }
+    }
+    if (!loader) {
+        if (errorMessage)
+            *errorMessage = QStringLiteral("No compatible provider with id \"%1\" is available.")
+                                .arg(id);
+        return false;
+    }
+    // QPluginLoader::load() is internally synchronized, so provider() may run meanwhile.
+    const bool ok = loader->load();
+    {
+        std::lock_guard lock(m_mutex);
+        if (!ok && errorMessage)
+            *errorMessage = QStringLiteral("Could not load the provider plugin: %1")
+                                .arg(loader->errorString());
+        --m_preloading;
+    }
+    m_idle.notify_all();
+    return ok;
 }
 
 Result<std::unique_ptr<IConnection>>

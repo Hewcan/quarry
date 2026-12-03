@@ -8,8 +8,10 @@
 #include <QString>
 #include <QVersionNumber>
 
+#include <condition_variable>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <vector>
 
 namespace quarry {
@@ -49,6 +51,11 @@ public:
     IDatabaseProvider *provider(const QString &id, QString *errorMessage = nullptr);
     bool isLoaded(const QString &id) const;
 
+    // Loads only the plugin's library (the slow part: disk and DLL dependencies), so a later
+    // provider() takes microseconds. Safe from a worker thread while the UI thread calls
+    // provider(); scan() and the destructor wait for running calls. Returns false and fills errorMessage when the library cannot be loaded.
+    bool preloadLibrary(const QString &id, QString *errorMessage = nullptr) const;
+
     // Loads the plugin if needed and creates an unopened connection for the profile. With
     // ssh.enabled in the profile the connection is wrapped so it opens an SSH tunnel first.
     // Errors: NotFound (engine unavailable, detail = loader message), Internal (provider
@@ -78,6 +85,11 @@ private:
     std::vector<ProviderEntry> m_available;
     std::vector<RejectedPlugin> m_rejected;
     std::map<QString, Slot> m_slots;
+    // Guards the shape of m_slots and the warm-up counter against preloadLibrary() workers;
+    // scan() and the destructor wait until no worker is left.
+    mutable std::mutex m_mutex;
+    mutable std::condition_variable m_idle;
+    mutable int m_preloading = 0;
     std::shared_ptr<KnownHostsStore> m_knownHosts;
 };
 

@@ -7,6 +7,9 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include <atomic>
+#include <thread>
+
 using namespace quarry;
 
 class TstProviderRegistry : public QObject
@@ -16,6 +19,9 @@ class TstProviderRegistry : public QObject
 private slots:
     void scanListsWithoutLoading();
     void providerLoadsLazilyAndCaches();
+    void preloadLoadsTheLibraryOffThread();
+    void preloadUnknownIdFails();
+    void scanWaitsForARunningPreload();
     void incompatibleApiIsRejected();
     void unknownIdFails();
     void missingDirectoryIsEmpty();
@@ -48,6 +54,48 @@ void TstProviderRegistry::providerLoadsLazilyAndCaches()
     QCOMPARE(p->info().id, QStringLiteral("dummy"));
     QVERIFY(registry.isLoaded(QStringLiteral("dummy")));
     QCOMPARE(registry.provider(QStringLiteral("dummy")), p);
+}
+
+void TstProviderRegistry::preloadLoadsTheLibraryOffThread()
+{
+    ProviderRegistry registry;
+    registry.scan(QStringLiteral(QUARRY_TEST_PLUGIN_DIR));
+
+    // From a worker, while the UI thread keeps asking for the provider.
+    std::atomic<bool> ok = false;
+    QString error;
+    std::thread worker([&] { ok = registry.preloadLibrary(QStringLiteral("dummy"), &error); });
+    IDatabaseProvider *p = registry.provider(QStringLiteral("dummy"));
+    worker.join();
+    QVERIFY2(ok, qPrintable(error));
+    QVERIFY(p);
+    QCOMPARE(registry.provider(QStringLiteral("dummy")), p);
+    QVERIFY(registry.preloadLibrary(QStringLiteral("dummy"))); // idempotent
+}
+
+void TstProviderRegistry::preloadUnknownIdFails()
+{
+    ProviderRegistry registry;
+    registry.scan(QStringLiteral(QUARRY_TEST_PLUGIN_DIR));
+
+    QString error;
+    QVERIFY(!registry.preloadLibrary(QStringLiteral("nope"), &error));
+    QVERIFY(!error.isEmpty());
+}
+
+void TstProviderRegistry::scanWaitsForARunningPreload()
+{
+    ProviderRegistry registry;
+    registry.scan(QStringLiteral(QUARRY_TEST_PLUGIN_DIR));
+
+    std::thread worker([&] {
+        for (int i = 0; i < 50; ++i)
+            registry.preloadLibrary(QStringLiteral("dummy"));
+    });
+    for (int i = 0; i < 20; ++i)
+        registry.scan(QStringLiteral(QUARRY_TEST_PLUGIN_DIR)); // must not free a loader in use
+    worker.join();
+    QVERIFY(registry.provider(QStringLiteral("dummy")) != nullptr);
 }
 
 void TstProviderRegistry::incompatibleApiIsRejected()
