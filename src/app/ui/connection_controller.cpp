@@ -248,7 +248,7 @@ bool ConnectionController::selectEngine(const QString &providerId)
 }
 
 bool ConnectionController::selectEngineWith(const QString &providerId,
-                                            std::optional<QVariantMap> values)
+                                            const std::optional<QVariantMap> &values)
 {
     ensureRegistry();
     resetTest();

@@ -191,7 +191,7 @@ private:
 
     void ensureRegistry();
     // selectEngine() that also fills the form with `values` once the fields exist.
-    bool selectEngineWith(const QString &providerId, std::optional<QVariantMap> values);
+    bool selectEngineWith(const QString &providerId, const std::optional<QVariantMap> &values);
     void connectStore();
     void storeNow(const QStringList &secretKeys);
     void writeSshSecret();
