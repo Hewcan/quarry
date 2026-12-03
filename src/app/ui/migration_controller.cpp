@@ -489,8 +489,7 @@ void MigrationController::inspect(const QString &connectionId, const QString &da
         pushFeed(connectionId, database);
         return;
     }
-    // shortcut: the first call loads the engine's plugin on the UI thread (it is open already, so
-    // it is loaded), as the completion and the editor tabs do for their dialect.
+    // The plugin is cached by ConnectionController's background preload.
     IDatabaseProvider *provider = m_connections->registry().provider(profile->providerId);
     m_requests.insert(scope,
                       service()->inspect(session, *settings,

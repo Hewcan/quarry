@@ -142,8 +142,9 @@ void ConnectionController::ensureRegistry()
     if (m_scanned)
         return;
     m_scanned = true;
-    // shortcut: synchronous metadata scan on the UI thread (no library is loaded); move it to a
-    // worker when engines are numerous.
+    if (m_preload) // a rescan replaces the slots the worker is loading
+        m_preload->wait();
+    // The scan only reads each file's embedded metadata (no library is loaded): a few small reads.
     m_registry.scan(m_providerDirectory.isEmpty() ? ProviderRegistry::defaultPluginDirectory()
                                                   : m_providerDirectory);
     m_model.setRegistry(&m_registry);
@@ -153,6 +154,36 @@ void ConnectionController::ensureRegistry()
                                        { QStringLiteral("name"), e.displayName } });
     qCInfo(lcConnections) << "Providers available:" << m_registry.available().size();
     emit enginesChanged();
+
+    // Load the plugins once, in the background: the UI then only finds them cached.
+    QStringList ids;
+    for (const auto &e : m_registry.available())
+        ids.append(e.id);
+    if (ids.isEmpty())
+        return;
+    m_preload =QThread::create([this, ids] {
+        for (const QString &id : ids)
+            m_registry.provider(id);
+    });
+    m_preload->setObjectName(QStringLiteral("quarry-plugin-preload"));
+    // Cleared before the deleteLater below runs (queued in connection order); a newer thread
+    // from a rescan is left alone.
+    QThread *thread = m_preload;
+    connect(thread, &QThread::finished, this, [this, thread] {
+        if (m_preload == thread)
+            m_preload = nullptr;
+    });
+    connect(thread, &QThread::finished, thread, &QObject::deleteLater);
+    m_preload->start();
+}
+
+ConnectionController::~ConnectionController()
+{
+    if (m_preload) {
+        m_preload->wait();
+        delete m_preload; // deterministic: no event loop may run again to deleteLater it
+        m_preload = nullptr;
+    }
 }
 
 void ConnectionController::connectStore()

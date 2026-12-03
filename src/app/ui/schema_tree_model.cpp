@@ -926,8 +926,7 @@ void SchemaTreeModel::connectWith(Node *root, const ConnectionProfile &profile,
                                   const Secrets &secrets)
 {
     ConnData &c = *root->conn;
-    // shortcut: loads the provider plugin on the UI thread (a few ms, once per engine), like
-    // ConnectionTester; move it to the session thread when plugins grow heavy.
+    // The plugin is cached by ConnectionController's background preload.
     auto connection = m_registry->createConnection(profile, secrets);
     if (!connection) {
         c.stage = ConnData::Stage::None;

@@ -272,8 +272,7 @@ const ISqlDialect *ExportController::dialectOf(const QString &connectionId) cons
     const auto profile = conns->model()->profile(QUuid::fromString(connectionId));
     if (!profile)
         return nullptr;
-    // shortcut: loads the engine's plugin on the UI thread (a few ms, once per engine), as
-    // QueryController does.
+    // The plugin is cached by ConnectionController's background preload.
     IDatabaseProvider *provider = conns->registry().provider(profile->providerId, nullptr);
     return provider ? &provider->dialect() : nullptr;
 }
@@ -772,8 +771,7 @@ void ExportController::openWith(const ConnectionProfile &profile, const Secrets 
     ConnectionController *conns = connections();
     if (conns == nullptr)
         return;
-    // shortcut: loads the provider plugin on the UI thread (a few ms, once per engine), like
-    // QueryController::proceed().
+    // The plugin is cached by ConnectionController's background preload.
     auto connection = conns->registry().createConnection(profile, secrets);
     if (!connection) {
         m_error = connection.error();

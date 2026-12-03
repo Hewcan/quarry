@@ -10,6 +10,7 @@
 
 #include <map>
 #include <memory>
+#include <mutex>
 #include <vector>
 
 namespace quarry {
@@ -46,6 +47,8 @@ public:
     const std::vector<RejectedPlugin> &rejected() const { return m_rejected; }
 
     // Loads the plugin on first use and caches the provider. Returns nullptr on failure.
+    // Safe to call from several threads (loading is serialised), so a worker can warm the cache
+    // with it; scan() must not run at the same time.
     IDatabaseProvider *provider(const QString &id, QString *errorMessage = nullptr);
     bool isLoaded(const QString &id) const;
 
@@ -78,6 +81,7 @@ private:
     std::vector<ProviderEntry> m_available;
     std::vector<RejectedPlugin> m_rejected;
     std::map<QString, Slot> m_slots;
+    mutable std::recursive_mutex m_loadMutex;
     std::shared_ptr<KnownHostsStore> m_knownHosts;
 };
 

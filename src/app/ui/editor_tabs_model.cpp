@@ -607,8 +607,7 @@ const ISqlDialect *EditorTabsModel::dialectOf(const Tab &tab, QString *error) co
     const auto profile = m_connections->model()->profile(*tab.data.connectionId);
     if (!profile)
         return nullptr;
-    // shortcut: loads the engine's plugin on the UI thread (a few ms, once per engine), as the
-    // schema tree does; move to a worker if plugins get slow to load.
+    // The plugin is cached by ConnectionController's background preload.
     IDatabaseProvider *provider = m_connections->registry().provider(profile->providerId, error);
     return provider ? &provider->dialect() : nullptr;
 }

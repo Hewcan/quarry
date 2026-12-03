@@ -679,8 +679,7 @@ void QueryController::openWith(Tab &t, const ConnectionProfile &profile, const S
     ConnectionController *conns = connections();
     if (conns == nullptr)
         return;
-    // shortcut: loads the provider plugin on the UI thread (a few ms, once per engine), like the
-    // schema tree; move it to the session thread when plugins grow heavy.
+    // The plugin is cached by ConnectionController's background preload.
     auto connection = conns->registry().createConnection(profile, secrets);
     if (!connection) {
         failPlan(t, connection.error());
@@ -1182,8 +1181,7 @@ bool QueryController::supportsExplain(const QString &connectionId)
     const auto profile = conns->model()->profile(QUuid::fromString(connectionId));
     if (!profile)
         return false;
-    // shortcut: loads the engine's plugin on the UI thread (a few ms, once per engine), as
-    // EditorTabsModel does.
+    // The plugin is cached by ConnectionController's background preload.
     IDatabaseProvider *provider = conns->registry().provider(profile->providerId, nullptr);
     return provider != nullptr && provider->info().caps.testFlag(Capability::Explain);
 }
@@ -1498,8 +1496,7 @@ const ISqlDialect *QueryController::dialectOf(const Tab &t) const
     const auto profile = conns->model()->profile(QUuid::fromString(t.connectionId));
     if (!profile)
         return nullptr;
-    // shortcut: loads the engine's plugin on the UI thread (a few ms, once per engine), as
-    // EditorTabsModel does.
+    // The plugin is cached by ConnectionController's background preload.
     IDatabaseProvider *provider = conns->registry().provider(profile->providerId, nullptr);
     return provider ? &provider->dialect() : nullptr;
 }

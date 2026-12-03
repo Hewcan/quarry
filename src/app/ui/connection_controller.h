@@ -14,6 +14,7 @@
 #include <QObject>
 #include <QSet>
 #include <QString>
+#include <QThread>
 #include <QUrl>
 #include <QUuid>
 #include <QVariantList>
@@ -74,6 +75,7 @@ class ConnectionController : public QObject
 
 public:
     explicit ConnectionController(QObject *parent = nullptr);
+    ~ConnectionController() override;
 
     QString databasePath() const { return m_databasePath; }
     void setDatabasePath(const QString &path);
@@ -213,6 +215,8 @@ private:
     SchemaTreeModel m_tree; // after the registry: the sessions' code lives in its plugins
     QVariantList m_engines;
     bool m_scanned = false;
+    // Loads every engine's plugin once, off the UI thread, so later provider() calls hit the cache.
+    QThread *m_preload = nullptr;
     bool m_started = false;
     bool m_storeConnected = false;
 

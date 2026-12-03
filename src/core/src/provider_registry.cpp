@@ -26,6 +26,7 @@ ProviderRegistry::~ProviderRegistry()
 
 void ProviderRegistry::clear()
 {
+    const std::lock_guard lock(m_loadMutex);
     // Instances must die before their loader unloads the library that holds their vtable.
     for (auto &entry : m_slots)
         entry.second.provider.reset();
@@ -36,6 +37,7 @@ void ProviderRegistry::clear()
 
 void ProviderRegistry::scan(const QString &directory)
 {
+    const std::lock_guard lock(m_loadMutex); // recursive: clear() takes it again
     clear();
 
     const QFileInfoList files = QDir(directory).entryInfoList(QDir::Files, QDir::Name);
@@ -102,6 +104,7 @@ IDatabaseProvider *ProviderRegistry::provider(const QString &id, QString *errorM
         return nullptr;
     };
 
+    const std::lock_guard lock(m_loadMutex);
     const auto it = m_slots.find(id);
     if (it == m_slots.end())
         return fail(QStringLiteral("No compatible provider with id \"%1\" is available.").arg(id));
@@ -114,6 +117,11 @@ IDatabaseProvider *ProviderRegistry::provider(const QString &id, QString *errorM
     if (!instance)
         return fail(QStringLiteral("Could not load the provider plugin: %1")
                         .arg(slot.loader->errorString()));
+    // Called from a worker, the plugin's root object would be left in a thread that ends; hand
+    // it to the thread that owns the application (moveToThread must run in the current owner).
+    if (QCoreApplication *app = QCoreApplication::instance();
+        app && instance->thread() != app->thread())
+        instance->moveToThread(app->thread());
     auto *plugin = qobject_cast<IProviderPlugin *>(instance);
     if (!plugin)
         return fail(QStringLiteral("The plugin does not implement the provider interface."));
@@ -126,6 +134,7 @@ IDatabaseProvider *ProviderRegistry::provider(const QString &id, QString *errorM
 
 bool ProviderRegistry::isLoaded(const QString &id) const
 {
+    const std::lock_guard lock(m_loadMutex);
     const auto it = m_slots.find(id);
     return it != m_slots.end() && it->second.provider != nullptr;
 }
