@@ -272,9 +272,8 @@ const ISqlDialect *ExportController::dialectOf(const QString &connectionId) cons
     const auto profile = conns->model()->profile(QUuid::fromString(connectionId));
     if (!profile)
         return nullptr;
-    // shortcut: loads the engine's plugin on the UI thread (a few ms, once per engine), as
-    // QueryController does.
-    IDatabaseProvider *provider = conns->registry().provider(profile->providerId, nullptr);
+    // Not loaded yet: no dialect now; the plugin loads in the background.
+    IDatabaseProvider *provider = conns->providerNow(profile->providerId);
     return provider ? &provider->dialect() : nullptr;
 }
 
@@ -772,19 +771,29 @@ void ExportController::openWith(const ConnectionProfile &profile, const Secrets 
     ConnectionController *conns = connections();
     if (conns == nullptr)
         return;
-    // shortcut: loads the provider plugin on the UI thread (a few ms, once per engine), like
-    // QueryController::proceed().
-    auto connection = conns->registry().createConnection(profile, secrets);
-    if (!connection) {
-        m_error = connection.error();
-        finishWith(State::Failed, m_error.message, true);
-        return;
-    }
-    // No parent: the Exporter takes the session over and closes it.
-    m_session = std::make_unique<Session>(std::move(connection).value());
-    connect(m_session.get(), &Session::opened, this, &ExportController::onSessionOpened);
-    connect(m_session.get(), &Session::failed, this, &ExportController::onSessionFailed);
-    m_session->open();
+    // The plugin loads on a pool thread (once per engine); a cancel in the meantime clears the
+    // serial and the late answer is dropped.
+    const quint64 serial = ++m_nextLoad;
+    m_loadSerial = serial;
+    conns->registry().loadAsync(
+        profile.providerId, this,
+        [this, serial, profile, secrets](quarry::IDatabaseProvider *, const QString &) {
+            ConnectionController *c = connections();
+            if (m_loadSerial != serial || m_state != State::Preparing || c == nullptr)
+                return;
+            m_loadSerial = 0;
+            auto connection = c->registry().createConnection(profile, secrets);
+            if (!connection) {
+                m_error = connection.error();
+                finishWith(State::Failed, m_error.message, true);
+                return;
+            }
+            // No parent: the Exporter takes the session over and closes it.
+            m_session = std::make_unique<Session>(std::move(connection).value());
+            connect(m_session.get(), &Session::opened, this, &ExportController::onSessionOpened);
+            connect(m_session.get(), &Session::failed, this, &ExportController::onSessionFailed);
+            m_session->open();
+        });
 }
 
 void ExportController::onSessionOpened()
@@ -884,6 +893,7 @@ void ExportController::cancel()
     m_cancelRequested = true;
     if (m_state == State::Preparing) {
         m_waitingPassword = QUuid();
+        m_loadSerial = 0; // a plugin load in flight is dropped when it ends
         if (m_preflight != 0) {
             if (ConnectionController *conns = connections())
                 conns->preflight()->cancel(m_preflight);

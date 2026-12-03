@@ -4,12 +4,16 @@
 #include <quarry/provider_api.h>
 #include <quarry/result.h>
 
+#include <QObject>
 #include <QPluginLoader>
 #include <QString>
 #include <QVersionNumber>
 
+#include <atomic>
+#include <functional>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <vector>
 
 namespace quarry {
@@ -49,6 +53,17 @@ public:
     IDatabaseProvider *provider(const QString &id, QString *errorMessage = nullptr);
     bool isLoaded(const QString &id) const;
 
+    // Never waits for a plugin load: the provider when it is already loaded, nullptr otherwise.
+    // For the UI thread, which must not wait for a library.
+    IDatabaseProvider *loadedProvider(const QString &id) const;
+
+    // Loads the plugin on a pool thread (once per engine; cached) and calls `done` on the thread
+    // of `context` through a queued call (not at all if `context` dies first). With the provider
+    // already loaded `done` runs at once, before this returns. `done` receives the provider or
+    // nullptr plus the loader message. The registry must outlive the pending load.
+    using LoadDone = std::function<void(IDatabaseProvider *, const QString &error)>;
+    void loadAsync(const QString &id, QObject *context, LoadDone done);
+
     // Loads the plugin if needed and creates an unopened connection for the profile. With
     // ssh.enabled in the profile the connection is wrapped so it opens an SSH tunnel first.
     // Errors: NotFound (engine unavailable, detail = loader message), Internal (provider
@@ -74,7 +89,14 @@ private:
     };
 
     void clear();
+    IDatabaseProvider *providerLocked(const QString &id, QString *errorMessage);
 
+    // Guards m_slots: plugins are loaded from pool threads (loadAsync) and read from the UI.
+    std::atomic<int> m_pendingLoads { 0 }; // loadAsync() tasks not finished
+    mutable std::mutex m_mutex;
+    // The providers already loaded, behind a lock that is never held while a library loads.
+    mutable std::mutex m_loadedMutex;
+    std::map<QString, IDatabaseProvider *> m_loaded;
     std::vector<ProviderEntry> m_available;
     std::vector<RejectedPlugin> m_rejected;
     std::map<QString, Slot> m_slots;

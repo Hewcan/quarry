@@ -489,9 +489,8 @@ void MigrationController::inspect(const QString &connectionId, const QString &da
         pushFeed(connectionId, database);
         return;
     }
-    // shortcut: the first call loads the engine's plugin on the UI thread (it is open already, so
-    // it is loaded), as the completion and the editor tabs do for their dialect.
-    IDatabaseProvider *provider = m_connections->registry().provider(profile->providerId);
+    // The session is open, so the plugin is loaded; without it the inspection runs without dialect.
+    IDatabaseProvider *provider = m_connections->providerNow(profile->providerId);
     m_requests.insert(scope,
                       service()->inspect(session, *settings,
                                          provider != nullptr ? &provider->dialect() : nullptr,
@@ -691,7 +690,7 @@ void MigrationController::onPreflightReady(int request, const Secrets &secrets)
             pushFeed(pending.connectionId, pending.database);
             return;
         }
-        IDatabaseProvider *provider = m_connections->registry().provider(profile->providerId);
+        IDatabaseProvider *provider = m_connections->providerNow(profile->providerId);
         m_requests.insert(scope,
                           service()->inspect(session, pending.settings,
                                              provider != nullptr ? &provider->dialect() : nullptr,

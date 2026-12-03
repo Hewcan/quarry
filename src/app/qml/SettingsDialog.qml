@@ -40,10 +40,21 @@ QDialog {
 
         function runTest() {
             pathEdited(field.text);
-            result = dialog.dump.testTool(toolName);
-            const text = result.ok ? qsTr("%1 found: %2").arg(toolName).arg(result.message) : result.message;
-            dialog.lastAnnouncement = text;
-            status.Accessible.announce(text, result.ok ? Accessible.Polite : Accessible.Assertive);
+            // The lookup runs off the UI thread; the answer comes back through toolTested.
+            dialog.dump.testTool(toolName);
+        }
+
+        Connections {
+            function onToolTested(name, answer) {
+                if (name !== tool.toolName)
+                    return;
+                tool.result = answer;
+                const text = answer.ok ? qsTr("%1 found: %2").arg(tool.toolName).arg(answer.message) : answer.message;
+                dialog.lastAnnouncement = text;
+                status.Accessible.announce(text, answer.ok ? Accessible.Polite : Accessible.Assertive);
+            }
+
+            target: dialog.dump
         }
 
         Layout.fillWidth: true

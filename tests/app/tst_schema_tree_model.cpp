@@ -55,6 +55,7 @@ private:
     {
         c.setDatabasePath(m_dir.filePath(QStringLiteral("quarry-%1.db").arg(++m_files)));
         c.setProviderDirectory(QStringLiteral(QUARRY_PLUGIN_DIR));
+        c.loadProvidersNow();
         c.start();
         QTRY_VERIFY_WITH_TIMEOUT(!c.model()->loading(), 10000);
     }
@@ -140,6 +141,7 @@ private:
     {
         c.setDatabasePath(m_dir.filePath(QStringLiteral("quarry-%1.db").arg(++m_files)));
         c.setProviderDirectory(QStringLiteral(QUARRY_FAKE_TREE_DIR));
+        c.loadProvidersNow();
         c.start();
         QTRY_VERIFY_WITH_TIMEOUT(!c.model()->loading(), 10000);
     }

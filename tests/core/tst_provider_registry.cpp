@@ -16,6 +16,9 @@ class TstProviderRegistry : public QObject
 private slots:
     void scanListsWithoutLoading();
     void providerLoadsLazilyAndCaches();
+    void loadAsyncLoadsOffTheCallingThread();
+    void loadAsyncReportsAnUnknownEngine();
+    void loadAsyncDropsTheAnswerOfADeadContext();
     void incompatibleApiIsRejected();
     void unknownIdFails();
     void missingDirectoryIsEmpty();
@@ -48,6 +51,71 @@ void TstProviderRegistry::providerLoadsLazilyAndCaches()
     QCOMPARE(p->info().id, QStringLiteral("dummy"));
     QVERIFY(registry.isLoaded(QStringLiteral("dummy")));
     QCOMPARE(registry.provider(QStringLiteral("dummy")), p);
+}
+
+void TstProviderRegistry::loadAsyncLoadsOffTheCallingThread()
+{
+    ProviderRegistry registry;
+    registry.scan(QStringLiteral(QUARRY_TEST_PLUGIN_DIR));
+    const QString id = QStringLiteral("dummy");
+    QVERIFY(registry.loadedProvider(id) == nullptr);
+
+    QObject context;
+    bool called = false;
+    IDatabaseProvider *got = nullptr;
+    QThread *callbackThread = nullptr;
+    registry.loadAsync(id, &context, [&](IDatabaseProvider *p, const QString &) {
+        called = true;
+        got = p;
+        callbackThread = QThread::currentThread();
+    });
+    QVERIFY(!called); // the answer comes from the event loop, not inside the call
+    QTRY_VERIFY_WITH_TIMEOUT(called, 10000);
+    QVERIFY(got != nullptr);
+    QCOMPARE(callbackThread, QThread::currentThread());
+    QCOMPARE(registry.loadedProvider(id), got);
+    QCOMPARE(registry.provider(id), got); // the same cached instance
+
+    // Already loaded: answered at once.
+    bool again = false;
+    registry.loadAsync(id, &context, [&](IDatabaseProvider *p, const QString &) {
+        again = p == got;
+    });
+    QVERIFY(again);
+}
+
+void TstProviderRegistry::loadAsyncReportsAnUnknownEngine()
+{
+    ProviderRegistry registry;
+    registry.scan(QStringLiteral(QUARRY_TEST_PLUGIN_DIR));
+    QObject context;
+    bool called = false;
+    QString message;
+    IDatabaseProvider *got = reinterpret_cast<IDatabaseProvider *>(1);
+    registry.loadAsync(QStringLiteral("nope"), &context, [&](IDatabaseProvider *p, const QString &m) {
+        called = true;
+        got = p;
+        message = m;
+    });
+    QTRY_VERIFY_WITH_TIMEOUT(called, 10000);
+    QVERIFY(got == nullptr);
+    QVERIFY(!message.isEmpty());
+}
+
+void TstProviderRegistry::loadAsyncDropsTheAnswerOfADeadContext()
+{
+    ProviderRegistry registry;
+    registry.scan(QStringLiteral(QUARRY_TEST_PLUGIN_DIR));
+    bool called = false;
+    {
+        QObject context;
+        registry.loadAsync(QStringLiteral("dummy"), &context,
+                           [&](IDatabaseProvider *, const QString &) { called = true; });
+    }
+    // The registry waits for the pending load in its destructor; the library ends up loaded.
+    QTRY_VERIFY_WITH_TIMEOUT(registry.loadedProvider(QStringLiteral("dummy")) != nullptr, 10000);
+    QTest::qWait(20);
+    QVERIFY(!called);
 }
 
 void TstProviderRegistry::incompatibleApiIsRejected()

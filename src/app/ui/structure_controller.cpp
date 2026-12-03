@@ -161,9 +161,8 @@ const ISqlDialect *StructureController::dialectOf(const QString &connectionId) c
     const auto profile = m_connections->model()->profile(QUuid::fromString(connectionId));
     if (!profile)
         return nullptr;
-    // shortcut: loads the engine's plugin on the UI thread (a few ms, once per engine), as
-    // QueryController does.
-    IDatabaseProvider *provider = m_connections->registry().provider(profile->providerId, nullptr);
+    // Not loaded yet: no dialect now; the plugin loads in the background.
+    IDatabaseProvider *provider = m_connections->providerNow(profile->providerId);
     return provider != nullptr ? &provider->dialect() : nullptr;
 }
 

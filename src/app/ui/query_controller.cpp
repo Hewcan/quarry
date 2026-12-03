@@ -679,8 +679,26 @@ void QueryController::openWith(Tab &t, const ConnectionProfile &profile, const S
     ConnectionController *conns = connections();
     if (conns == nullptr)
         return;
-    // shortcut: loads the provider plugin on the UI thread (a few ms, once per engine), like the
-    // schema tree; move it to the session thread when plugins grow heavy.
+    // The plugin loads on a pool thread (once per engine); a cancel or a new plan in the meantime
+    // changes the stage or the plan id, and the late answer is dropped.
+    t.stage = Stage::LoadingPlugin;
+    conns->registry().loadAsync(
+        profile.providerId, this,
+        [this, tabId = t.id, planId = t.planId, profile, secrets](IDatabaseProvider *,
+                                                                  const QString &) {
+            Tab *tab = find(tabId);
+            if (tab == nullptr || tab->stage != Stage::LoadingPlugin || tab->planId != planId)
+                return;
+            tab->stage = Stage::None;
+            openLoaded(*tab, profile, secrets);
+        });
+}
+
+void QueryController::openLoaded(Tab &t, const ConnectionProfile &profile, const Secrets &secrets)
+{
+    ConnectionController *conns = connections();
+    if (conns == nullptr)
+        return;
     auto connection = conns->registry().createConnection(profile, secrets);
     if (!connection) {
         failPlan(t, connection.error());
@@ -1182,9 +1200,9 @@ bool QueryController::supportsExplain(const QString &connectionId)
     const auto profile = conns->model()->profile(QUuid::fromString(connectionId));
     if (!profile)
         return false;
-    // shortcut: loads the engine's plugin on the UI thread (a few ms, once per engine), as
-    // EditorTabsModel does.
-    IDatabaseProvider *provider = conns->registry().provider(profile->providerId, nullptr);
+    // Not loaded yet: false now, and the load that starts in the background ends in
+    // providerLoaded().
+    IDatabaseProvider *provider = conns->providerNow(profile->providerId);
     return provider != nullptr && provider->info().caps.testFlag(Capability::Explain);
 }
 
@@ -1218,9 +1236,9 @@ QVariantMap QueryController::explain(const QString &tabId, bool analyze, int pos
     const auto profile = conns->model()->profile(QUuid::fromString(connectionId));
     if (!profile)
         return say(gone().message);
-    IDatabaseProvider *provider = conns->registry().provider(profile->providerId, nullptr);
+    IDatabaseProvider *provider = conns->providerNow(profile->providerId);
     if (provider == nullptr)
-        return say(tr("The database engine could not be loaded."));
+        return say(tr("The database engine is not ready yet. Try again in a moment."));
     const ProviderInfo info = provider->info();
 
     // The statement under the cursor, split from the text as it is now (like Run).
@@ -1498,9 +1516,9 @@ const ISqlDialect *QueryController::dialectOf(const Tab &t) const
     const auto profile = conns->model()->profile(QUuid::fromString(t.connectionId));
     if (!profile)
         return nullptr;
-    // shortcut: loads the engine's plugin on the UI thread (a few ms, once per engine), as
-    // EditorTabsModel does.
-    IDatabaseProvider *provider = conns->registry().provider(profile->providerId, nullptr);
+    // A connection that is open has its plugin loaded; otherwise it loads in the background and
+    // the caller sees "no dialect" until then.
+    IDatabaseProvider *provider = conns->providerNow(profile->providerId);
     return provider ? &provider->dialect() : nullptr;
 }
 

@@ -9,6 +9,8 @@
 #include <QObject>
 #include <QTimer>
 
+#include <functional>
+
 namespace quarry {
 
 class ProviderRegistry;
@@ -23,8 +25,7 @@ public:
     explicit ConnectionTester(ProviderRegistry &registry, QObject *parent = nullptr);
 
     // Starts a test; a running one is dropped silently (no signal for it). Loads the provider
-    // plugin on the calling thread (QPluginLoader), which is acceptable for a one-off user
-    // action. Result: succeeded | failed (kind Timeout after 15 s, NotFound for an unknown
+    // plugin on a pool thread (ProviderRegistry::loadAsync), never on the calling one. Result: succeeded | failed (kind Timeout after 15 s, NotFound for an unknown
     // provider), always delivered from the event loop, never from inside test().
     void test(const ConnectionProfile &profile, const Secrets &secrets);
     // Aborts the running test -> cancelled(). Does nothing if idle.
@@ -41,6 +42,9 @@ signals:
 private:
     void finishWithError(Error error);
     void reset(); // drops the session and stops the timer
+    // After the plugin is loaded: creates the session and opens it.
+    void open(const ConnectionProfile &profile, const Secrets &secrets,
+              const std::function<void(Error)> &failLater);
 
     ProviderRegistry &m_registry;
     Session *m_session = nullptr; // child of this

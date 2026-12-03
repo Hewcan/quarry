@@ -137,6 +137,7 @@ private:
     {
         c.setDatabasePath(dbPath());
         c.setProviderDirectory(QStringLiteral(QUARRY_PLUGIN_DIR));
+        c.loadProvidersNow();
         c.start();
         QTRY_VERIFY_WITH_TIMEOUT(!c.model()->loading(), 10000);
     }
@@ -175,6 +176,20 @@ private slots:
     }
 
     void startListsEnginesAndLoads();
+    void engineFormFillsWhenThePluginLoadsInTheBackground()
+    {
+        ConnectionController c;
+        c.setDatabasePath(dbPath());
+        c.setProviderDirectory(QStringLiteral(QUARRY_PLUGIN_DIR));
+        c.start(); // scans only: no plugin is loaded yet
+        QVERIFY(!c.registry().isLoaded(QStringLiteral("sqlite")));
+        QVERIFY(c.providerNow(QStringLiteral("sqlite")) == nullptr); // starts the load
+        QSignalSpy loaded(&c, &ConnectionController::providerLoaded);
+        QVERIFY(c.selectEngine(QStringLiteral("sqlite")));
+        QCOMPARE(c.form()->rowCount(), 0); // not inside the call
+        QTRY_VERIFY_WITH_TIMEOUT(c.form()->rowCount() == 3, 10000);
+        QVERIFY(c.providerNow(QStringLiteral("sqlite")) != nullptr); // cached now
+    }
     void createStoresNoPasswordForSqlite();
     void savedPasswordGoesToKeychainFirstAndSecretKeysAreStripped();
     void askEveryTimeNeverPersists();

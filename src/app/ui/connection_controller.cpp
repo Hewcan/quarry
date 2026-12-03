@@ -155,6 +155,28 @@ void ConnectionController::ensureRegistry()
     emit enginesChanged();
 }
 
+IDatabaseProvider *ConnectionController::providerNow(const QString &providerId)
+{
+    if (IDatabaseProvider *loaded = m_registry.loadedProvider(providerId))
+        return loaded;
+    if (m_loadingProviders.contains(providerId))
+        return nullptr;
+    m_loadingProviders.insert(providerId);
+    m_registry.loadAsync(providerId, this, [this, providerId](IDatabaseProvider *found, const QString &) {
+        m_loadingProviders.remove(providerId);
+        if (found != nullptr)
+            emit providerLoaded(providerId);
+    });
+    return nullptr;
+}
+
+void ConnectionController::loadProvidersNow()
+{
+    ensureRegistry();
+    for (const auto &entry : m_registry.available())
+        m_registry.provider(entry.id);
+}
+
 void ConnectionController::connectStore()
 {
     if (m_storeConnected)
@@ -215,23 +237,48 @@ QVariantMap ConnectionController::prepare(const QString &id)
         m_form.setFields({});
         return {};
     }
-    selectEngine(profile->providerId);
-    m_form.setValues(profile->values);
+    selectEngineWith(profile->providerId, profile->values);
     return draftOf(*profile);
 }
 
 bool ConnectionController::selectEngine(const QString &providerId)
 {
+    return selectEngineWith(providerId, std::nullopt);
+}
+
+bool ConnectionController::selectEngineWith(const QString &providerId,
+                                            std::optional<QVariantMap> values)
+{
     ensureRegistry();
     resetTest();
-    QString error;
-    IDatabaseProvider *provider = m_registry.provider(providerId, &error);
-    if (provider == nullptr) {
-        m_form.setFields({});
-        setError(tr("The database engine could not be loaded."), error);
-        return false;
+    auto apply = [this](IDatabaseProvider *provider, const std::optional<QVariantMap> &saved) {
+        m_form.setFields(provider->connectionFields(),
+                         provider->info().caps.testFlag(Capability::Ssh));
+        if (saved)
+            m_form.setValues(*saved);
+    };
+    if (IDatabaseProvider *loaded = m_registry.loadedProvider(providerId)) {
+        m_wantedEngine.clear();
+        apply(loaded, values);
+        return true;
     }
-    m_form.setFields(provider->connectionFields(), provider->info().caps.testFlag(Capability::Ssh));
+    // First use of this engine: the plugin loads on a pool thread and the form fills when it is
+    // ready (a few ms); another choice in the meantime makes this answer stale.
+    m_form.setFields({});
+    m_wantedEngine = providerId;
+    m_registry.loadAsync(providerId, this,
+                         [this, providerId, values, apply](IDatabaseProvider *provider,
+                                                           const QString &error) {
+                             if (m_wantedEngine != providerId)
+                                 return;
+                             m_wantedEngine.clear();
+                             if (provider == nullptr) {
+                                 setError(tr("The database engine could not be loaded."), error);
+                                 return;
+                             }
+                             apply(provider, values);
+                             emit providerLoaded(providerId);
+                         });
     return true;
 }
 
