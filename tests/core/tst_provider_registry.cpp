@@ -78,9 +78,8 @@ void TstProviderRegistry::loadAsyncLoadsOffTheCallingThread()
 
     // Already loaded: answered at once.
     bool again = false;
-    registry.loadAsync(id, &context, [&](IDatabaseProvider *p, const QString &) {
-        again = p == got;
-    });
+    registry.loadAsync(id, &context,
+                       [&](IDatabaseProvider *p, const QString &) { again = p == got; });
     QVERIFY(again);
 }
 
@@ -92,11 +91,12 @@ void TstProviderRegistry::loadAsyncReportsAnUnknownEngine()
     bool called = false;
     QString message;
     IDatabaseProvider *got = reinterpret_cast<IDatabaseProvider *>(1);
-    registry.loadAsync(QStringLiteral("nope"), &context, [&](IDatabaseProvider *p, const QString &m) {
-        called = true;
-        got = p;
-        message = m;
-    });
+    registry.loadAsync(QStringLiteral("nope"), &context,
+                       [&](IDatabaseProvider *p, const QString &m) {
+                           called = true;
+                           got = p;
+                           message = m;
+                       });
     QTRY_VERIFY_WITH_TIMEOUT(called, 10000);
     QVERIFY(got == nullptr);
     QVERIFY(!message.isEmpty());

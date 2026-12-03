@@ -25,8 +25,9 @@ public:
     explicit ConnectionTester(ProviderRegistry &registry, QObject *parent = nullptr);
 
     // Starts a test; a running one is dropped silently (no signal for it). Loads the provider
-    // plugin on a pool thread (ProviderRegistry::loadAsync), never on the calling one. Result: succeeded | failed (kind Timeout after 15 s, NotFound for an unknown
-    // provider), always delivered from the event loop, never from inside test().
+    // plugin on a pool thread (ProviderRegistry::loadAsync), never on the calling one. Result:
+    // succeeded | failed (kind Timeout after 15 s, NotFound for an unknown provider), always
+    // delivered from the event loop, never from inside test().
     void test(const ConnectionProfile &profile, const Secrets &secrets);
     // Aborts the running test -> cancelled(). Does nothing if idle.
     void cancel();

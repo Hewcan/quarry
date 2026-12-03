@@ -682,16 +682,16 @@ void QueryController::openWith(Tab &t, const ConnectionProfile &profile, const S
     // The plugin loads on a pool thread (once per engine); a cancel or a new plan in the meantime
     // changes the stage or the plan id, and the late answer is dropped.
     t.stage = Stage::LoadingPlugin;
-    conns->registry().loadAsync(
-        profile.providerId, this,
-        [this, tabId = t.id, planId = t.planId, profile, secrets](IDatabaseProvider *,
-                                                                  const QString &) {
-            Tab *tab = find(tabId);
-            if (tab == nullptr || tab->stage != Stage::LoadingPlugin || tab->planId != planId)
-                return;
-            tab->stage = Stage::None;
-            openLoaded(*tab, profile, secrets);
-        });
+    conns->registry().loadAsync(profile.providerId, this,
+                                [this, tabId = t.id, planId = t.planId, profile,
+                                 secrets](IDatabaseProvider *, const QString &) {
+                                    Tab *tab = find(tabId);
+                                    if (tab == nullptr || tab->stage != Stage::LoadingPlugin
+                                        || tab->planId != planId)
+                                        return;
+                                    tab->stage = Stage::None;
+                                    openLoaded(*tab, profile, secrets);
+                                });
 }
 
 void QueryController::openLoaded(Tab &t, const ConnectionProfile &profile, const Secrets &secrets)

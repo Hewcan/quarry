@@ -156,26 +156,26 @@ void DumpController::testTool(const QString &tool)
         return;
     }
     // The paths are copied: the lookup (stat calls) must not read members from another thread.
-    QThreadPool::globalInstance()->start([self = QPointer<DumpController>(this), tool, which,
-                                          paths = m_tools] {
-        const Result<QString> found = resolveDumpTool(which, paths);
-        QVariantMap result;
-        if (found)
-            result = { { QStringLiteral("ok"), true },
-                       { QStringLiteral("path"), QDir::toNativeSeparators(found.value()) },
-                       { QStringLiteral("message"), QDir::toNativeSeparators(found.value()) },
-                       { QStringLiteral("detail"), QString() } };
-        else
-            result = { { QStringLiteral("ok"), false },
-                       { QStringLiteral("path"), QString() },
-                       { QStringLiteral("message"), found.error().message },
-                       { QStringLiteral("detail"), found.error().detail } };
-        if (self.isNull())
-            return;
-        QMetaObject::invokeMethod(
-            self.data(), [self, tool, result] { emit self->toolTested(tool, result); },
-            Qt::QueuedConnection);
-    });
+    QThreadPool::globalInstance()->start(
+        [self = QPointer<DumpController>(this), tool, which, paths = m_tools] {
+            const Result<QString> found = resolveDumpTool(which, paths);
+            QVariantMap result;
+            if (found)
+                result = { { QStringLiteral("ok"), true },
+                           { QStringLiteral("path"), QDir::toNativeSeparators(found.value()) },
+                           { QStringLiteral("message"), QDir::toNativeSeparators(found.value()) },
+                           { QStringLiteral("detail"), QString() } };
+            else
+                result = { { QStringLiteral("ok"), false },
+                           { QStringLiteral("path"), QString() },
+                           { QStringLiteral("message"), found.error().message },
+                           { QStringLiteral("detail"), found.error().detail } };
+            if (self.isNull())
+                return;
+            QMetaObject::invokeMethod(
+                self.data(), [self, tool, result] { emit self->toolTested(tool, result); },
+                Qt::QueuedConnection);
+        });
 }
 
 // ---- what a connection offers ------------------------------------------------------------------

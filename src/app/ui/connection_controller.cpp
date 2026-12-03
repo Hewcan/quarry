@@ -162,11 +162,12 @@ IDatabaseProvider *ConnectionController::providerNow(const QString &providerId)
     if (m_loadingProviders.contains(providerId))
         return nullptr;
     m_loadingProviders.insert(providerId);
-    m_registry.loadAsync(providerId, this, [this, providerId](IDatabaseProvider *found, const QString &) {
-        m_loadingProviders.remove(providerId);
-        if (found != nullptr)
-            emit providerLoaded(providerId);
-    });
+    m_registry.loadAsync(providerId, this,
+                         [this, providerId](IDatabaseProvider *found, const QString &) {
+                             m_loadingProviders.remove(providerId);
+                             if (found != nullptr)
+                                 emit providerLoaded(providerId);
+                         });
     return nullptr;
 }
 
@@ -266,19 +267,19 @@ bool ConnectionController::selectEngineWith(const QString &providerId,
     // ready (a few ms); another choice in the meantime makes this answer stale.
     m_form.setFields({});
     m_wantedEngine = providerId;
-    m_registry.loadAsync(providerId, this,
-                         [this, providerId, values, apply](IDatabaseProvider *provider,
-                                                           const QString &error) {
-                             if (m_wantedEngine != providerId)
-                                 return;
-                             m_wantedEngine.clear();
-                             if (provider == nullptr) {
-                                 setError(tr("The database engine could not be loaded."), error);
-                                 return;
-                             }
-                             apply(provider, values);
-                             emit providerLoaded(providerId);
-                         });
+    m_registry.loadAsync(
+        providerId, this,
+        [this, providerId, values, apply](IDatabaseProvider *provider, const QString &error) {
+            if (m_wantedEngine != providerId)
+                return;
+            m_wantedEngine.clear();
+            if (provider == nullptr) {
+                setError(tr("The database engine could not be loaded."), error);
+                return;
+            }
+            apply(provider, values);
+            emit providerLoaded(providerId);
+        });
     return true;
 }
 

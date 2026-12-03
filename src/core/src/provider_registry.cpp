@@ -174,17 +174,16 @@ void ProviderRegistry::loadAsync(const QString &id, QObject *context, LoadDone d
     }
     // QPointer: the context may be destroyed while the library loads.
     ++m_pendingLoads;
-    QThreadPool::globalInstance()->start(
-        [this, id, context = QPointer<QObject>(context), done = std::move(done)]() mutable {
-            QString message;
-            IDatabaseProvider *found = provider(id, &message);
-            if (!context.isNull())
-                QMetaObject::invokeMethod(
-                    context.data(),
-                    [found, message, done = std::move(done)] { done(found, message); },
-                    Qt::QueuedConnection);
-            --m_pendingLoads;
-        });
+    QThreadPool::globalInstance()->start([this, id, context = QPointer<QObject>(context),
+                                          done = std::move(done)]() mutable {
+        QString message;
+        IDatabaseProvider *found = provider(id, &message);
+        if (!context.isNull())
+            QMetaObject::invokeMethod(
+                context.data(), [found, message, done = std::move(done)] { done(found, message); },
+                Qt::QueuedConnection);
+        --m_pendingLoads;
+    });
 }
 
 Result<std::unique_ptr<IConnection>>
