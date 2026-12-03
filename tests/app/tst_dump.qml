@@ -275,6 +275,7 @@ TestCase {
         verify(d.info.reason.length > 0);
         const text = find(d.contentItem, i => i.text !== undefined && i.text === d.info.reason);
         verify(text !== undefined, "the reason is on screen");
+        compare(d.actionButton.Accessible.description, d.info.reason);
         compare(walker.problems(d.contentItem), []);
         // Cancel has the focus: there is nothing to fill in.
         tryVerify(() => d.cancelButton.activeFocus);
@@ -297,11 +298,18 @@ TestCase {
         compare(d.searchField.Accessible.name, "Search tables");
         compare(d.tableList.Accessible.name, "Tables");
         verify(!d.actionButton.enabled, "a selector with nothing chosen cannot dump");
+        compare(d.actionButton.Accessible.description, "Tick at least one table, or untick “Choose the tables to dump”.");
+        // Without a file the file is named first.
+        const keptPath = d.pathField.text;
+        d.pathField.text = "";
+        compare(d.actionButton.Accessible.description, "Choose a file to write.");
+        d.pathField.text = keptPath;
 
-        // The search narrows the list.
+        // The search narrows the list, and says how many are left once typing pauses.
         d.searchField.forceActiveFocus(Qt.TabFocusReason);
         typeText("inv");
         tryCompare(d.tableList, "count", 1);
+        tryCompare(d, "lastAnnouncement", "1 table(s) shown");
         compare(ctl().tables[d.visibleRows[0]].name, "invoices");
 
         // Space ticks the current row; invoices points at customers, which comes along.
@@ -414,7 +422,7 @@ TestCase {
         // No file, no restore.
         d.pathField.text = "";
         verify(!d.actionButton.enabled);
-        compare(d.actionButton.Accessible.description, "Choose a file and type the confirmation.");
+        compare(d.actionButton.Accessible.description, "Choose the file to restore from.");
         compare(walker.problems(d.contentItem), []);
         // Enter in the phrase field does nothing while the button is off.
         d.phraseField.forceActiveFocus(Qt.TabFocusReason);
