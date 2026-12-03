@@ -671,8 +671,8 @@ private slots:
                 },
                 Qt::QueuedConnection);
         };
-        h.cancel = [] { };
-        h.accept = [](const HostKeyInfo &, bool) { };
+        h.cancel = [] {};
+        h.accept = [](const HostKeyInfo &, bool) {};
         pre->setHostKeyBackend(h);
         QSignalSpy asked(pre, &ConnectionPreflight::hostKeyRequested);
 

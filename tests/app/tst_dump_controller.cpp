@@ -55,10 +55,10 @@ struct FakeKeychain
                 },
                 Qt::QueuedConnection);
         };
-        b.remove = [](QUuid) { };
-        b.forget = [](QUuid) { };
-        b.writeSecret = [](QUuid, SecretKind, const QString &) { };
-        b.removeSecret = [](QUuid, SecretKind) { };
+        b.remove = [](QUuid) {};
+        b.forget = [](QUuid) {};
+        b.writeSecret = [](QUuid, SecretKind, const QString &) {};
+        b.removeSecret = [](QUuid, SecretKind) {};
         c.setCredentialBackend(b);
     }
 

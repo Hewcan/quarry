@@ -844,17 +844,17 @@ struct FakeHostKeys
                 },
                 Qt::QueuedConnection);
         };
-        b.cancel = [] { };
+        b.cancel = [] {};
         b.accept = [this](const HostKeyInfo &info, bool remember) {
             accepted << (remember ? QStringLiteral("remember") : QStringLiteral("once"));
             c.preflight()->onHostKeyAccepted(info);
         };
         c.preflight()->setHostKeyBackend(b);
         SshSecretBackend s;
-        s.read = [](QUuid, SecretKind) { };
+        s.read = [](QUuid, SecretKind) {};
         s.session = [](QUuid, SecretKind) { return std::optional<QString>(); };
-        s.remember = [](QUuid, SecretKind, const QString &) { };
-        s.forget = [](QUuid, SecretKind) { };
+        s.remember = [](QUuid, SecretKind, const QString &) {};
+        s.forget = [](QUuid, SecretKind) {};
         c.preflight()->setSecretBackend(s);
     }
 
