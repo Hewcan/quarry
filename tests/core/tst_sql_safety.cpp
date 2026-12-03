@@ -64,8 +64,8 @@ private slots:
         row("explain-options", u"EXPLAIN (ANALYZE, VERBOSE) UPDATE t SET a = 1"_s, false, kUpd);
         row("explain-analyze-true", u"EXPLAIN (ANALYZE true) DELETE FROM t"_s, false, kDel);
         row("explain-analyze-on", u"EXPLAIN (ANALYZE ON, VERBOSE) DELETE FROM t"_s, false, kDel);
-        row("explain-analyze-false-then-true",
-            u"EXPLAIN (ANALYZE false, ANALYZE) DELETE FROM t"_s, false, kDel);
+        row("explain-analyze-false-then-true", u"EXPLAIN (ANALYZE false, ANALYZE) DELETE FROM t"_s,
+            false, kDel);
         row("with-update-nested-parens",
             u"WITH c AS (SELECT (1)) UPDATE t SET a = (SELECT 1 WHERE x)"_s, false, kUpd);
 
