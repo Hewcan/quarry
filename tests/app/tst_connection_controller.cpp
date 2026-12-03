@@ -175,6 +175,7 @@ private slots:
     }
 
     void startListsEnginesAndLoads();
+    void pluginsLoadOffTheUiThread();
     void createStoresNoPasswordForSqlite();
     void savedPasswordGoesToKeychainFirstAndSecretKeysAreStripped();
     void askEveryTimeNeverPersists();
@@ -203,6 +204,32 @@ private slots:
     void testConnectionThroughTheTunnelCarriesOnWhenTheKeyMatches();
     void engineWithoutSshHasNoTunnelSection();
 };
+
+void TstConnectionController::pluginsLoadOffTheUiThread()
+{
+    ConnectionController c;
+    c.setDatabasePath(dbPath());
+    c.setProviderDirectory(QStringLiteral(QUARRY_PLUGIN_DIR));
+    QSignalSpy loaded(&c, &ConnectionController::providersLoaded);
+    c.start();
+    // start() returned without waiting for a library: the answer only comes with the event loop.
+    QVERIFY(!c.providersReady());
+    QCOMPARE(loaded.count(), 0);
+    bool ran = false;
+    c.whenProviderReady(QStringLiteral("sqlite"), &c, [&] { ran = true; });
+    if (c.loadedProvider(QStringLiteral("sqlite")) == nullptr)
+        QVERIFY(!ran); // waits instead of loading on this thread
+    QTRY_VERIFY_WITH_TIMEOUT(c.providersReady(), 10000);
+    QCOMPARE(loaded.count(), 1);
+    QVERIFY(ran);
+    QVERIFY(c.loadedProvider(QStringLiteral("sqlite")) != nullptr);
+    QCOMPARE(c.loadedProvider(QStringLiteral("nope")), nullptr);
+
+    // Ready: the callback runs at once.
+    bool again = false;
+    c.whenProviderReady(QStringLiteral("sqlite"), &c, [&] { again = true; });
+    QVERIFY(again);
+}
 
 void TstConnectionController::startListsEnginesAndLoads()
 {

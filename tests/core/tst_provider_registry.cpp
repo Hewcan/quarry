@@ -7,6 +7,8 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include <thread>
+
 using namespace quarry;
 
 class TstProviderRegistry : public QObject
@@ -16,6 +18,7 @@ class TstProviderRegistry : public QObject
 private slots:
     void scanListsWithoutLoading();
     void providerLoadsLazilyAndCaches();
+    void providerIfLoadedNeverLoads();
     void incompatibleApiIsRejected();
     void unknownIdFails();
     void missingDirectoryIsEmpty();
@@ -48,6 +51,25 @@ void TstProviderRegistry::providerLoadsLazilyAndCaches()
     QCOMPARE(p->info().id, QStringLiteral("dummy"));
     QVERIFY(registry.isLoaded(QStringLiteral("dummy")));
     QCOMPARE(registry.provider(QStringLiteral("dummy")), p);
+}
+
+void TstProviderRegistry::providerIfLoadedNeverLoads()
+{
+    ProviderRegistry registry;
+    registry.scan(QStringLiteral(QUARRY_TEST_PLUGIN_DIR));
+    const QString id = QStringLiteral("dummy");
+    QVERIFY(registry.isAvailable(id));
+    QVERIFY(!registry.isAvailable(QStringLiteral("nope")));
+    QCOMPARE(registry.providerIfLoaded(id), nullptr);
+    QVERIFY(!registry.isLoaded(id)); // asking did not load it
+
+    // Loaded from a worker thread, as the app does; the caller's thread then sees it.
+    IDatabaseProvider *fromWorker = nullptr;
+    std::thread worker([&] { fromWorker = registry.provider(id); });
+    worker.join();
+    QVERIFY(fromWorker != nullptr);
+    QCOMPARE(registry.providerIfLoaded(id), fromWorker);
+    QVERIFY(registry.isLoaded(id));
 }
 
 void TstProviderRegistry::incompatibleApiIsRejected()

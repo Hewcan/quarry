@@ -9,6 +9,8 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QLocale>
+#include <QPointer>
+#include <QThreadPool>
 #include <QSettings>
 #include <QStandardPaths>
 
@@ -133,27 +135,40 @@ void DumpController::setPsqlPath(const QString &path)
     saveTools();
 }
 
-QVariantMap DumpController::testTool(const QString &tool) const
+void DumpController::testTool(const QString &tool)
 {
     DumpTool which = DumpTool::PgDump;
     if (tool == QLatin1String("pg_restore"))
         which = DumpTool::PgRestore;
     else if (tool == QLatin1String("psql"))
         which = DumpTool::Psql;
-    else if (tool != QLatin1String("pg_dump"))
-        return { { QStringLiteral("ok"), false },
-                 { QStringLiteral("message"), tr("Unknown tool.") },
-                 { QStringLiteral("detail"), QString() } };
-    const Result<QString> found = resolveDumpTool(which, m_tools);
-    if (found)
-        return { { QStringLiteral("ok"), true },
-                 { QStringLiteral("path"), QDir::toNativeSeparators(found.value()) },
-                 { QStringLiteral("message"), QDir::toNativeSeparators(found.value()) },
-                 { QStringLiteral("detail"), QString() } };
-    return { { QStringLiteral("ok"), false },
-             { QStringLiteral("path"), QString() },
-             { QStringLiteral("message"), found.error().message },
-             { QStringLiteral("detail"), found.error().detail } };
+    else if (tool != QLatin1String("pg_dump")) {
+        emit toolTested(tool,
+                        { { QStringLiteral("ok"), false },
+                          { QStringLiteral("message"), tr("Unknown tool.") },
+                          { QStringLiteral("detail"), QString() } });
+        return;
+    }
+    // The worker gets a copy of the paths and no pointer to anything the UI thread changes.
+    QThreadPool::globalInstance()->start([self = QPointer<DumpController>(this), tool, which,
+                                          paths = m_tools] {
+        const Result<QString> found = resolveDumpTool(which, paths);
+        QVariantMap result;
+        if (found)
+            result = { { QStringLiteral("ok"), true },
+                       { QStringLiteral("path"), QDir::toNativeSeparators(found.value()) },
+                       { QStringLiteral("message"), QDir::toNativeSeparators(found.value()) },
+                       { QStringLiteral("detail"), QString() } };
+        else
+            result = { { QStringLiteral("ok"), false },
+                       { QStringLiteral("path"), QString() },
+                       { QStringLiteral("message"), found.error().message },
+                       { QStringLiteral("detail"), found.error().detail } };
+        if (self)
+            QMetaObject::invokeMethod(
+                self.data(), [self, tool, result] { emit self->toolTested(tool, result); },
+                Qt::QueuedConnection);
+    });
 }
 
 // ---- what a connection offers ------------------------------------------------------------------

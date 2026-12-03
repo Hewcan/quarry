@@ -14,6 +14,7 @@
 #include <QObject>
 #include <QSet>
 #include <QString>
+#include <QThreadPool>
 #include <QUrl>
 #include <QUuid>
 #include <QVariantList>
@@ -100,6 +101,19 @@ public:
     quarry::ProviderRegistry &registry() { return m_registry; }
     quarry::ConnectionTester &tester() { return m_tester; }
 
+    // The engine's provider if its plugin is already loaded, else nullptr; never loads on the
+    // caller's thread. start() loads every plugin on a worker, so after the first moments this
+    // is the provider. Plugin loading never runs on the UI thread.
+    quarry::IDatabaseProvider *loadedProvider(const QString &providerId) const;
+    // Runs fn (on the caller's thread, once) when the engine's plugin is ready: now if it is, or
+    // when providersLoaded() arrives. Also now if the engine does not exist, so the caller
+    // reports the error. Dropped if ctx is destroyed first.
+    void whenProviderReady(const QString &providerId, QObject *ctx, std::function<void()> fn);
+    // True once the worker finished loading every plugin.
+    bool providersReady() const { return m_providersLoaded; }
+    // Blocks until the plugins are loaded and announces it. For tests and shutdown only.
+    void waitForProviders();
+
     // Scans the engines (metadata only) and starts loading the list. Idempotent. Called after
     // the first frame so neither the scan nor the store thread delays startup.
     Q_INVOKABLE void start();
@@ -161,6 +175,8 @@ signals:
     void historyDisabled(const QString &id, const QString &name);
     void saveFailed(const QString &message, const QString &detail, bool keychain);
     void connectionRemoved(const QString &id);
+    // Every engine's plugin has been loaded (or failed to) by the worker.
+    void providersLoaded();
     void connectionDuplicated(const QString &id);
     void passwordAvailable(QUuid id, const QString &password);
     void passwordUnavailable(QUuid id, const quarry::Error &error);
@@ -182,6 +198,7 @@ private:
     };
 
     void ensureRegistry();
+    void preloadProviders();
     void connectStore();
     void storeNow(const QStringList &secretKeys);
     void writeSshSecret();
@@ -206,6 +223,9 @@ private:
     ConnectionListModel m_model;
     ConnectionFormModel m_form;
     quarry::ProviderRegistry m_registry;
+    // Loads the engines' plugins off the UI thread; after the registry so it is joined first.
+    QThreadPool m_loader;
+    bool m_providersLoaded = false;
     quarry::ConnectionTester m_tester;
     quarry::CredentialStore m_credentials;
     CredentialBackend m_backend;

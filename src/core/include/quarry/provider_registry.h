@@ -8,8 +8,10 @@
 #include <QString>
 #include <QVersionNumber>
 
+#include <atomic>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <vector>
 
 namespace quarry {
@@ -45,9 +47,15 @@ public:
     const std::vector<ProviderEntry> &available() const { return m_available; }
     const std::vector<RejectedPlugin> &rejected() const { return m_rejected; }
 
-    // Loads the plugin on first use and caches the provider. Returns nullptr on failure.
+    // Loads the plugin on first use and caches the provider. Returns nullptr on failure. Safe to
+    // call from a worker thread; it blocks while the library loads, so keep it off the UI thread.
     IDatabaseProvider *provider(const QString &id, QString *errorMessage = nullptr);
     bool isLoaded(const QString &id) const;
+    // The cached provider, or nullptr when the plugin is not loaded yet. Never loads and never
+    // waits for a load in progress, so the UI thread can call it. Safe while provider() runs on
+    // another thread (not while scan() runs).
+    IDatabaseProvider *providerIfLoaded(const QString &id) const;
+    bool isAvailable(const QString &id) const;
 
     // Loads the plugin if needed and creates an unopened connection for the profile. With
     // ssh.enabled in the profile the connection is wrapped so it opens an SSH tunnel first.
@@ -71,6 +79,8 @@ private:
         std::unique_ptr<QPluginLoader> loader;
         // Declared after the loader so it is destroyed first.
         std::unique_ptr<IDatabaseProvider> provider;
+        // Set once the provider is ready, so other threads read it without the load lock.
+        std::atomic<IDatabaseProvider *> ready { nullptr };
     };
 
     void clear();
@@ -78,6 +88,7 @@ private:
     std::vector<ProviderEntry> m_available;
     std::vector<RejectedPlugin> m_rejected;
     std::map<QString, Slot> m_slots;
+    std::mutex m_loadMutex; // one plugin load at a time
     std::shared_ptr<KnownHostsStore> m_knownHosts;
 };
 

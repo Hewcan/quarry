@@ -107,6 +107,9 @@ IDatabaseProvider *ProviderRegistry::provider(const QString &id, QString *errorM
         return fail(QStringLiteral("No compatible provider with id \"%1\" is available.").arg(id));
 
     Slot &slot = it->second;
+    if (IDatabaseProvider *ready = slot.ready.load(std::memory_order_acquire))
+        return ready;
+    const std::lock_guard lock(m_loadMutex);
     if (slot.provider)
         return slot.provider.get();
 
@@ -121,13 +124,25 @@ IDatabaseProvider *ProviderRegistry::provider(const QString &id, QString *errorM
     slot.provider = plugin->createProvider();
     if (!slot.provider)
         return fail(QStringLiteral("The plugin failed to create its provider."));
+    slot.ready.store(slot.provider.get(), std::memory_order_release);
     return slot.provider.get();
+}
+
+IDatabaseProvider *ProviderRegistry::providerIfLoaded(const QString &id) const
+{
+    const auto it = m_slots.find(id);
+    return it == m_slots.end() ? nullptr : it->second.ready.load(std::memory_order_acquire);
+}
+
+bool ProviderRegistry::isAvailable(const QString &id) const
+{
+    return m_slots.count(id) != 0;
 }
 
 bool ProviderRegistry::isLoaded(const QString &id) const
 {
     const auto it = m_slots.find(id);
-    return it != m_slots.end() && it->second.provider != nullptr;
+    return it != m_slots.end() && it->second.ready.load(std::memory_order_acquire) != nullptr;
 }
 
 Result<std::unique_ptr<IConnection>>

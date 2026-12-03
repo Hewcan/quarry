@@ -163,8 +163,9 @@ public:
     Q_INVOKABLE void reset();
 
     // The tools. tool: "pg_dump" | "pg_restore" | "psql". {ok, path (resolved) or message, detail}.
-    // shortcut: looks at the disk on the UI thread (a few stat calls), once per click on Test.
-    Q_INVOKABLE QVariantMap testTool(const QString &tool) const;
+    // The lookup touches the disk, so it runs on a worker and the answer arrives, queued, as
+    // toolTested(tool, {ok, path or message, detail}).
+    Q_INVOKABLE void testTool(const QString &tool);
 
     // Files. The folder of the last job (or Documents) and a suggested name; the same path with the
     // extension of the other format.
@@ -186,6 +187,7 @@ signals:
     void progressChanged();
     void logChanged();
     void toolPathsChanged();
+    void toolTested(const QString &tool, const QVariantMap &result);
     void tablesChanged();
     // For the screen reader, without moving the focus: start, cancel, end and error only.
     void announcement(const QString &text, bool assertive);

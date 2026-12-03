@@ -207,9 +207,8 @@ const ISqlDialect *CompletionController::dialectOf(const QString &connectionId) 
     const auto profile = c->model()->profile(QUuid::fromString(connectionId));
     if (!profile)
         return nullptr;
-    // shortcut: loads the engine's plugin on the UI thread the first time (a few ms), as the
-    // editor tabs do for splitStatements.
-    IDatabaseProvider *provider = c->registry().provider(profile->providerId);
+    // Plugins load on a worker at start(); until then there is no dialect and nothing to suggest.
+    IDatabaseProvider *provider = c->loadedProvider(profile->providerId);
     return provider ? &provider->dialect() : nullptr;
 }
 

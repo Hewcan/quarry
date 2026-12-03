@@ -461,14 +461,23 @@ private slots:
         QCOMPARE(QSettings().value(QStringLiteral("dump/pgDumpPath")).toString(),
                  QStringLiteral(QUARRY_FAKE_PG_TOOL));
 
-        const QVariantMap good = e.dump->testTool(QStringLiteral("pg_dump"));
+        // The lookup runs on a worker: the answer arrives queued, after the call returned.
+        QSignalSpy tested(e.dump.get(), &DumpController::toolTested);
+        e.dump->testTool(QStringLiteral("pg_dump"));
+        QCOMPARE(tested.count(), 0);
+        QVERIFY(tested.wait(10000));
+        const QVariantMap good = tested.takeFirst().at(1).toMap();
         QVERIFY(good.value(QStringLiteral("ok")).toBool());
         QCOMPARE(QFileInfo(good.value(QStringLiteral("path")).toString()).canonicalFilePath(),
                  QFileInfo(QStringLiteral(QUARRY_FAKE_PG_TOOL)).canonicalFilePath());
-        const QVariantMap bad = e.dump->testTool(QStringLiteral("psql"));
+        e.dump->testTool(QStringLiteral("psql"));
+        QVERIFY(tested.wait(10000));
+        const QVariantMap bad = tested.takeFirst().at(1).toMap();
         QVERIFY(!bad.value(QStringLiteral("ok")).toBool());
         QVERIFY(!bad.value(QStringLiteral("message")).toString().isEmpty());
-        QVERIFY(!e.dump->testTool(QStringLiteral("nothing")).value(QStringLiteral("ok")).toBool());
+        e.dump->testTool(QStringLiteral("nothing"));
+        QCOMPARE(tested.count(), 1);
+        QVERIFY(!tested.takeFirst().at(1).toMap().value(QStringLiteral("ok")).toBool());
 
         // A new controller reads them back.
         DumpController other;

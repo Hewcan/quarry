@@ -2,6 +2,7 @@
 
 #include "theme_tokens.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
 #include <QLoggingCategory>
@@ -142,6 +143,8 @@ void ConnectionController::ensureRegistry()
     if (m_scanned)
         return;
     m_scanned = true;
+    m_loader.waitForDone(); // a rescan clears the slots a worker could still be filling
+    m_providersLoaded = false;
     // shortcut: synchronous metadata scan on the UI thread (no library is loaded); move it to a
     // worker when engines are numerous.
     m_registry.scan(m_providerDirectory.isEmpty() ? ProviderRegistry::defaultPluginDirectory()
@@ -153,6 +156,61 @@ void ConnectionController::ensureRegistry()
                                        { QStringLiteral("name"), e.displayName } });
     qCInfo(lcConnections) << "Providers available:" << m_registry.available().size();
     emit enginesChanged();
+    preloadProviders();
+}
+
+void ConnectionController::preloadProviders()
+{
+    QStringList ids;
+    for (const auto &e : m_registry.available())
+        ids.append(e.id);
+    if (ids.isEmpty()) {
+        m_providersLoaded = true;
+        return;
+    }
+    m_loader.setMaxThreadCount(1);
+    // The worker only touches the registry's load path (thread-safe); the result comes back as
+    // a queued call, so nothing on the UI thread waits for a library.
+    m_loader.start([this, ids] {
+        for (const QString &id : ids)
+            m_registry.provider(id);
+        QMetaObject::invokeMethod(
+            this,
+            [this] {
+                if (m_providersLoaded)
+                    return;
+                m_providersLoaded = true;
+                emit providersLoaded();
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+IDatabaseProvider *ConnectionController::loadedProvider(const QString &providerId) const
+{
+    return m_registry.providerIfLoaded(providerId);
+}
+
+void ConnectionController::whenProviderReady(const QString &providerId, QObject *ctx,
+                                             std::function<void()> fn)
+{
+    if (m_registry.providerIfLoaded(providerId) != nullptr || !m_registry.isAvailable(providerId)
+        || m_providersLoaded) {
+        fn();
+        return;
+    }
+    auto *holder = new QObject(ctx);
+    connect(this, &ConnectionController::providersLoaded, holder,
+            [holder, fn = std::move(fn)] {
+                fn();
+                holder->deleteLater();
+            });
+}
+
+void ConnectionController::waitForProviders()
+{
+    m_loader.waitForDone();
+    QCoreApplication::sendPostedEvents(this, QEvent::MetaCall);
 }
 
 void ConnectionController::connectStore()

@@ -40,14 +40,24 @@ QDialog {
 
         function runTest() {
             pathEdited(field.text);
-            result = dialog.dump.testTool(toolName);
-            const text = result.ok ? qsTr("%1 found: %2").arg(toolName).arg(result.message) : result.message;
-            dialog.lastAnnouncement = text;
-            status.Accessible.announce(text, result.ok ? Accessible.Polite : Accessible.Assertive);
+            dialog.dump.testTool(toolName); // the answer arrives in onToolTested
         }
 
         Layout.fillWidth: true
         spacing: Theme.spacing
+
+        Connections {
+            function onToolTested(name, r) {
+                if (name !== tool.toolName)
+                    return;
+                tool.result = r;
+                const text = r.ok ? qsTr("%1 found: %2").arg(tool.toolName).arg(r.message) : r.message;
+                dialog.lastAnnouncement = text;
+                status.Accessible.announce(text, r.ok ? Accessible.Polite : Accessible.Assertive);
+            }
+
+            target: dialog.dump
+        }
 
         Text {
             id: label

@@ -679,8 +679,18 @@ void QueryController::openWith(Tab &t, const ConnectionProfile &profile, const S
     ConnectionController *conns = connections();
     if (conns == nullptr)
         return;
-    // shortcut: loads the provider plugin on the UI thread (a few ms, once per engine), like the
-    // schema tree; move it to the session thread when plugins grow heavy.
+    // The plugin loads on a worker; if it is not ready yet, come back when it is.
+    if (conns->loadedProvider(profile.providerId) == nullptr && !conns->providersReady()) {
+        const QString waiting = t.id;
+        conns->whenProviderReady(profile.providerId, this, [this, waiting, profile, secrets] {
+            if (rowOf(waiting) < 0)
+                return;
+            Tab &again = tabFor(waiting);
+            if (again.plan && again.session == nullptr)
+                openWith(again, profile, secrets);
+        });
+        return;
+    }
     auto connection = conns->registry().createConnection(profile, secrets);
     if (!connection) {
         failPlan(t, connection.error());
@@ -1182,9 +1192,7 @@ bool QueryController::supportsExplain(const QString &connectionId)
     const auto profile = conns->model()->profile(QUuid::fromString(connectionId));
     if (!profile)
         return false;
-    // shortcut: loads the engine's plugin on the UI thread (a few ms, once per engine), as
-    // EditorTabsModel does.
-    IDatabaseProvider *provider = conns->registry().provider(profile->providerId, nullptr);
+    IDatabaseProvider *provider = conns->loadedProvider(profile->providerId);
     return provider != nullptr && provider->info().caps.testFlag(Capability::Explain);
 }
 
@@ -1218,7 +1226,7 @@ QVariantMap QueryController::explain(const QString &tabId, bool analyze, int pos
     const auto profile = conns->model()->profile(QUuid::fromString(connectionId));
     if (!profile)
         return say(gone().message);
-    IDatabaseProvider *provider = conns->registry().provider(profile->providerId, nullptr);
+    IDatabaseProvider *provider = conns->loadedProvider(profile->providerId);
     if (provider == nullptr)
         return say(tr("The database engine could not be loaded."));
     const ProviderInfo info = provider->info();
@@ -1498,10 +1506,8 @@ const ISqlDialect *QueryController::dialectOf(const Tab &t) const
     const auto profile = conns->model()->profile(QUuid::fromString(t.connectionId));
     if (!profile)
         return nullptr;
-    // shortcut: loads the engine's plugin on the UI thread (a few ms, once per engine), as
-    // EditorTabsModel does.
-    IDatabaseProvider *provider = conns->registry().provider(profile->providerId, nullptr);
-    return provider ? &provider->dialect() : nullptr;
+    IDatabaseProvider *provider = conns->loadedProvider(profile->providerId);
+    return provider ?&provider->dialect() : nullptr;
 }
 
 // The key of a table comes from the columns folder of the tree (Session::children): the column
