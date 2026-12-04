@@ -875,17 +875,19 @@ TestCase {
     function test_migrationsSectionOnlyWhenTheConnectionHasItsOwnDatabase() {
         const dlg = openNew();
         dlg.phase = 2; // the migrations are optional
-        compare(dlg.migrationsShown, true, "SQLite: the file is the database");
+        // The engine's form fills when its plugin has loaded (a pool thread).
+        tryCompare(dlg, "migrationsShown", true, 5000, "SQLite: the file is the database");
         verify(find(overlay(), i => i.accessibleName === "Type of project") !== undefined);
         // What picking the engine card does
         dlg.providerId = "postgres";
         verify(shell.connections.selectEngine("postgres"), shell.connections.errorMessage);
-        compare(shell.connections.form.databaseBlank, true);
-        compare(dlg.migrationsShown, false, "a blank database: set from the tree");
+        tryCompare(shell.connections.form, "databaseBlank", true);
+        tryCompare(dlg, "migrationsShown", false, 5000, "a blank database: set from the tree");
         verify(find(overlay(), i => i.accessibleName === "Type of project") === undefined);
         verify(find(overlay(), i => i.text === "Project migrations") === undefined);
         // A fixed database brings it back.
         dlg.phase = 1;
+        tryVerify(() => field("Database") !== undefined); // the Postgres form fills once its plugin loads
         field("Database").forceActiveFocus(Qt.TabFocusReason);
         typeText("shop");
         compare(shell.connections.form.databaseBlank, false);

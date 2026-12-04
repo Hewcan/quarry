@@ -70,6 +70,7 @@ private:
         e.controller->setDatabasePath(
             m_dir.filePath(QStringLiteral("quarry-%1.db").arg(++m_files)));
         e.controller->setProviderDirectory(QStringLiteral(QUARRY_PLUGIN_DIR));
+        e.controller->loadProvidersNow();
         e.controller->start();
         [&] { QTRY_VERIFY_WITH_TIMEOUT(!e.controller->model()->loading(), kWaitMs); }();
 

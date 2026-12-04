@@ -593,7 +593,7 @@ TestCase {
         s.pgDumpRow.pathField.text = "";
         s.pgDumpRow.testButton.clicked();
         compare(ctl().pgDumpPath, "");
-        verify(s.pgDumpRow.statusText.text.length > 0);
+        tryVerify(() => s.pgDumpRow.statusText.text.length > 0);
         compare(walker.problems(s.contentItem), []);
     }
 

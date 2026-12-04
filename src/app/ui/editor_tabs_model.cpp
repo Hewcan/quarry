@@ -607,9 +607,10 @@ const ISqlDialect *EditorTabsModel::dialectOf(const Tab &tab, QString *error) co
     const auto profile = m_connections->model()->profile(*tab.data.connectionId);
     if (!profile)
         return nullptr;
-    // shortcut: loads the engine's plugin on the UI thread (a few ms, once per engine), as the
-    // schema tree does; move to a worker if plugins get slow to load.
-    IDatabaseProvider *provider = m_connections->registry().provider(profile->providerId, error);
+    // Not loaded yet: no dialect now; the plugin loads in the background.
+    IDatabaseProvider *provider = m_connections->providerNow(profile->providerId);
+    if (provider == nullptr && error != nullptr)
+        *error = tr("The database engine is not ready yet. Try again in a moment.");
     return provider ? &provider->dialect() : nullptr;
 }
 

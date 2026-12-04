@@ -5524,6 +5524,10 @@
         <translation>No se ha podido cargar el motor de base de datos.</translation>
     </message>
     <message>
+        <source>The database engine is not ready yet. Try again in a moment.</source>
+        <translation>El motor de base de datos aún no está listo. Inténtalo de nuevo en un momento.</translation>
+    </message>
+    <message>
         <source>Nothing to run.</source>
         <translation>No hay nada que ejecutar.</translation>
     </message>
@@ -6043,6 +6047,10 @@
 </context>
 <context>
     <name>quarry::ui::QueryController</name>
+    <message>
+        <source>The database engine is not ready yet. Try again in a moment.</source>
+        <translation>El motor de base de datos aún no está listo. Inténtalo de nuevo en un momento.</translation>
+    </message>
     <message>
         <source>The sort is not valid.</source>
         <translation>La ordenación no es válida.</translation>

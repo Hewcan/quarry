@@ -86,6 +86,7 @@ private:
             m_dir.filePath(QStringLiteral("quarry-%1.db").arg(++m_files)));
         e.controller->setProviderDirectory(
             QString::fromUtf8(fake ? QUARRY_FAKE_PLUGIN_DIR : QUARRY_PLUGIN_DIR));
+        e.controller->loadProvidersNow();
         e.controller->start();
         [&] { QTRY_VERIFY_WITH_TIMEOUT(!e.controller->model()->loading(), kWaitMs); }();
         e.connection
