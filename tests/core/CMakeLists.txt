@@ -53,6 +53,15 @@ quarry_add_test(tst_migration_runner SOURCES tst_migration_runner.cpp LIBS quarr
 target_compile_definitions(tst_migration_runner PRIVATE QUARRY_FAKE_PHP="$<TARGET_FILE:fake_php>")
 add_dependencies(tst_migration_runner fake_php)
 
+# The tree kill shared by MigrationRunner, DumpRunner and ClaudeRunner (src/common).
+qt_add_executable(fake_tree fake_tree/fake_tree.cpp)
+target_link_libraries(fake_tree PRIVATE Qt6::Core)
+quarry_set_warnings(fake_tree)
+quarry_add_test(tst_process_tree SOURCES tst_process_tree.cpp LIBS Qt6::Core)
+target_include_directories(tst_process_tree PRIVATE ${PROJECT_SOURCE_DIR}/src/common/include)
+target_compile_definitions(tst_process_tree PRIVATE QUARRY_FAKE_TREE="$<TARGET_FILE:fake_tree>")
+add_dependencies(tst_process_tree fake_tree)
+
 # Dump and restore (H14). fake_pg_tool stands in for pg_dump, psql and pg_restore (never run).
 qt_add_executable(fake_pg_tool fake_pg_tool/fake_pg_tool.cpp)
 target_link_libraries(fake_pg_tool PRIVATE Qt6::Core)

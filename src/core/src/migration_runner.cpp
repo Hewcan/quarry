@@ -1,4 +1,5 @@
 #include <quarry/migration_runner.h>
+#include <quarry/process_tree.h>
 
 #include <QCoreApplication>
 #include <QDir>
@@ -13,12 +14,6 @@
 #include <algorithm>
 #include <utility>
 
-#ifdef Q_OS_WIN
-#include <Windows.h>
-#else
-#include <csignal>
-#include <unistd.h>
-#endif
 
 namespace quarry {
 
@@ -195,17 +190,7 @@ struct MigrationRunner::Run
     bool truncated = false;
     QByteArray out; // execute: partial line; target: the whole output
     QByteArray err;
-#ifdef Q_OS_WIN
-    HANDLE job = nullptr; // kills the whole tree; closing it kills what is left
-    Run() = default;
-    Run(const Run &) = delete;
-    Run &operator=(const Run &) = delete;
-    ~Run()
-    {
-        if (job != nullptr)
-            CloseHandle(job);
-    }
-#endif
+    ProcessTree tree; // kills the whole tree
 };
 
 MigrationRunner::MigrationRunner(QObject *parent)
@@ -331,32 +316,11 @@ quint64 MigrationRunner::start(const MigrationSettings &settings, const QStringL
     process->setProgram(env->php);
     process->setArguments(args);
     process->setWorkingDirectory(env->projectRoot);
-#ifndef Q_OS_WIN
-    // Own process group, so the whole tree can be killed.
-    process->setChildProcessModifier([] { ::setsid(); });
-#endif
+    ProcessTree::prepare(*process); // own process group / suspended until in the job
 
     Run *raw = run.get();
     connect(process, &QProcess::started, this, [this, id, raw] {
-#ifdef Q_OS_WIN
-        // shortcut: a child started before the job is assigned escapes the kill; php does not
-        // spawn within microseconds of starting. Mejorar con CREATE_SUSPENDED si se ve.
-        HANDLE job = CreateJobObjectW(nullptr, nullptr);
-        if (job != nullptr) {
-            JOBOBJECT_EXTENDED_LIMIT_INFORMATION info {};
-            info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-            SetInformationJobObject(job, JobObjectExtendedLimitInformation, &info, sizeof(info));
-            HANDLE handle = OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, FALSE,
-                                        static_cast<DWORD>(raw->process->processId()));
-            if (handle != nullptr) {
-                if (AssignProcessToJobObject(job, handle))
-                    raw->job = job;
-                CloseHandle(handle);
-            }
-            if (raw->job == nullptr)
-                CloseHandle(job);
-        }
-#endif
+        raw->tree.adopt(*raw->process);
         if (!raw->isTarget)
             emit started(id);
     });
@@ -433,15 +397,7 @@ void MigrationRunner::drain(Run &run)
 
 void MigrationRunner::killTree(Run &run)
 {
-#ifdef Q_OS_WIN
-    if (run.job != nullptr)
-        TerminateJobObject(run.job, 1);
-#else
-    const qint64 pid = run.process->processId();
-    if (pid > 0)
-        ::kill(static_cast<pid_t>(-pid), SIGKILL);
-#endif
-    run.process->kill();
+    run.tree.kill(*run.process);
 }
 
 void MigrationRunner::finish(quint64 id)
