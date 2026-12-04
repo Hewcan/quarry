@@ -607,9 +607,10 @@ const ISqlDialect *EditorTabsModel::dialectOf(const Tab &tab, QString *error) co
     const auto profile = m_connections->model()->profile(*tab.data.connectionId);
     if (!profile)
         return nullptr;
-    // shortcut: loads the engine's plugin on the UI thread (a few ms, once per engine), as the
-    // schema tree does; move to a worker if plugins get slow to load.
-    IDatabaseProvider *provider = m_connections->registry().provider(profile->providerId, error);
+    // Not loaded yet: no dialect now; the plugin loads in the background.
+    IDatabaseProvider *provider = m_connections->providerNow(profile->providerId);
+    if (provider == nullptr && error != nullptr)
+        *error = tr("The database engine is not ready yet. Try again in a moment.");
     return provider ? &provider->dialect() : nullptr;
 }
 
@@ -709,6 +710,17 @@ QVariantMap EditorTabsModel::statementNow(int row, int position)
 
 QVariantMap EditorTabsModel::run(int row, bool all, int position)
 {
+    return plan(row, all, position, -1, -1);
+}
+
+QVariantMap EditorTabsModel::runSelection(int row, int position, int begin, int end)
+{
+    return plan(row, true, position, begin, end);
+}
+
+QVariantMap EditorTabsModel::plan(int row, bool all, int position, int selectionBegin,
+                                  int selectionEnd)
+{
     QVariantMap plan { { QStringLiteral("ok"), false },
                        { QStringLiteral("kind"), QStringLiteral("none") },
                        { QStringLiteral("ranges"), QVariantList() } };
@@ -739,7 +751,20 @@ QVariantMap EditorTabsModel::run(int row, bool all, int position)
 
     QVariantList ranges;
     QString message;
-    if (all) {
+    if (all && selectionEnd > selectionBegin && selectionBegin >= 0) {
+        // Only what the selection touches: the statements that overlap it, whole.
+        for (const Statement &s : tab.statements) {
+            if (s.begin < selectionEnd && s.end > selectionBegin)
+                ranges.append(rangeMap(s));
+        }
+        if (ranges.isEmpty())
+            return say(tr("The selection has no statement to run."));
+        const int n = static_cast<int>(ranges.size());
+        message = n == 1 ? tr("1 statement in the selection")
+                         : tr("%1 statements in the selection").arg(n);
+        plan.insert(QStringLiteral("kind"), QStringLiteral("selection"));
+        plan.insert(QStringLiteral("count"), n);
+    } else if (all) {
         for (const Statement &s : tab.statements)
             ranges.append(rangeMap(s));
         const int n = static_cast<int>(tab.statements.size());

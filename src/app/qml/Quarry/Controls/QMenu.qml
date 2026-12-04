@@ -29,8 +29,8 @@ T.Menu {
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, Math.min(naturalWidth + leftPadding + rightPadding, maximumWidth))
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, contentHeight + topPadding + bottomPadding)
     margins: 0
-    padding: 2
-    overlap: 1
+    padding: Theme.popupGap
+    overlap: Theme.borderWidth
     focus: true
     font.pointSize: Theme.fontSize
 
@@ -45,7 +45,7 @@ T.Menu {
         clip: true
         currentIndex: control.currentIndex
 
-        Accessible.role: Accessible.List
+        Accessible.role: Accessible.PopupMenu
         Accessible.name: control.title
     }
 
@@ -54,7 +54,7 @@ T.Menu {
         implicitHeight: Theme.controlHeight
         radius: Theme.radius
         color: Theme.bgRaised
-        border.width: 1
+        border.width: Theme.borderWidth
         border.color: Theme.borderStrong
     }
 

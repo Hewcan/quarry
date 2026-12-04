@@ -619,6 +619,10 @@
         <translation>Buscar comandos</translation>
     </message>
     <message>
+        <source>unavailable</source>
+        <translation>no disponible</translation>
+    </message>
+    <message>
         <source>Connect to search tables and views</source>
         <translation>Conecta para buscar tablas y vistas</translation>
     </message>
@@ -1056,6 +1060,22 @@
     <message>
         <source>Save</source>
         <translation>Guardar</translation>
+    </message>
+    <message>
+        <source>Discard unsaved changes?</source>
+        <translation>¿Descartar los cambios sin guardar?</translation>
+    </message>
+    <message>
+        <source>The changes you made to this connection will be lost.</source>
+        <translation>Se perderán los cambios hechos en esta conexión.</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Descartar</translation>
+    </message>
+    <message>
+        <source>Keep editing</source>
+        <translation>Seguir editando</translation>
     </message>
 </context>
 <context>
@@ -2047,12 +2067,35 @@
         <translation>Escribir contraseña…</translation>
     </message>
     <message>
-        <source>Choose a file and at least one table.</source>
-        <translation>Elige un archivo y al menos una tabla.</translation>
+        <source>Choose a file to write.</source>
+        <translation>Elige un archivo donde escribir.</translation>
     </message>
     <message>
-        <source>Choose a file and type the confirmation.</source>
-        <translation>Elige un archivo y escribe la confirmación.</translation>
+        <source>This connection cannot be used here.</source>
+        <translation>Esta conexión no se puede usar aquí.</translation>
+    </message>
+    <message>
+        <source>Choose the file to restore from.</source>
+        <translation>Elige el archivo desde el que restaurar.</translation>
+    </message>
+    <message>
+        <source>Tick at least one table, or untick “Choose the tables to dump”.</source>
+        <translation>Marca al menos una tabla o desmarca «Elegir las tablas a volcar».</translation>
+    </message>
+    <message>
+        <source>Type the confirmation to restore.</source>
+        <translation>Escribe la confirmación para restaurar.</translation>
+    </message>
+    <message>
+        <source>File changed to %1</source>
+        <translation>Archivo cambiado a %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n table(s) shown</source>
+        <translation>
+            <numerusform>%n tabla mostrada</numerusform>
+            <numerusform>%n tablas mostradas</numerusform>
+        </translation>
     </message>
     <message>
         <source>Copy log</source>
@@ -2167,6 +2210,18 @@
 <context>
     <name>ExportDialog</name>
     <message>
+        <source>Choose a file to write.</source>
+        <translation>Elige un archivo donde escribir.</translation>
+    </message>
+    <message>
+        <source>Type the table name for the INSERT statements.</source>
+        <translation>Escribe el nombre de la tabla para los INSERT.</translation>
+    </message>
+    <message>
+        <source>Type how many rows go in each INSERT (1 to 1000).</source>
+        <translation>Escribe cuántas filas lleva cada INSERT (de 1 a 1000).</translation>
+    </message>
+    <message>
         <source>Current result (rows loaded: %1)</source>
         <translation>Resultado actual (filas cargadas: %1)</translation>
     </message>
@@ -2193,6 +2248,18 @@
     <message>
         <source>Replace</source>
         <translation>Reemplazar</translation>
+    </message>
+    <message>
+        <source>Stop the export?</source>
+        <translation>¿Detener la exportación?</translation>
+    </message>
+    <message>
+        <source>The export is cancelled and no file is written.</source>
+        <translation>La exportación se cancela y no se escribe ningún archivo.</translation>
+    </message>
+    <message>
+        <source>Keep running</source>
+        <translation>Seguir</translation>
     </message>
     <message>
         <source>Export the result of “%1” (connection %2).</source>
@@ -2489,6 +2556,10 @@
     <message>
         <source>Delete entry</source>
         <translation>Eliminar entrada</translation>
+    </message>
+    <message>
+        <source>Entry deleted</source>
+        <translation>Entrada eliminada</translation>
     </message>
     <message>
         <source>Load more</source>
@@ -4265,6 +4336,10 @@
         <translation>Tema</translation>
     </message>
     <message>
+        <source>Theme: %1</source>
+        <translation>Tema: %1</translation>
+    </message>
+    <message>
         <source>System</source>
         <translation>Sistema</translation>
     </message>
@@ -4317,6 +4392,10 @@
         <translation>Animaciones</translation>
     </message>
     <message>
+        <source>Animations: %1</source>
+        <translation>Animaciones: %1</translation>
+    </message>
+    <message>
         <source>On</source>
         <translation>Activadas</translation>
     </message>
@@ -4327,6 +4406,10 @@
     <message>
         <source>Language</source>
         <translation>Idioma</translation>
+    </message>
+    <message>
+        <source>Language: %1</source>
+        <translation>Idioma: %1</translation>
     </message>
     <message>
         <source>Suggest while typing</source>
@@ -4517,6 +4600,7 @@
     <message><source>Type: %1</source><translation>Tipo: %1</translation></message>
     <message><source>Description: %1</source><translation>Descripción: %1</translation></message>
     <message><source>Description: none</source><translation>Descripción: ninguna</translation></message>
+    <message><source>Export as</source><translation>Exportar como</translation></message>
     <message><source>Strict typing</source><translation>Tipado estricto</translation></message>
     <message><source>The table is strict</source><translation>La tabla es estricta</translation></message>
     <message><source>The table is not strict</source><translation>La tabla no es estricta</translation></message>
@@ -5440,6 +5524,10 @@
         <translation>No se ha podido cargar el motor de base de datos.</translation>
     </message>
     <message>
+        <source>The database engine is not ready yet. Try again in a moment.</source>
+        <translation>El motor de base de datos aún no está listo. Inténtalo de nuevo en un momento.</translation>
+    </message>
+    <message>
         <source>Nothing to run.</source>
         <translation>No hay nada que ejecutar.</translation>
     </message>
@@ -5450,6 +5538,18 @@
     <message>
         <source>%1 statements</source>
         <translation>%1 sentencias</translation>
+    </message>
+    <message>
+        <source>The selection has no statement to run.</source>
+        <translation>La selección no contiene ninguna sentencia que ejecutar.</translation>
+    </message>
+    <message>
+        <source>1 statement in the selection</source>
+        <translation>1 sentencia en la selección</translation>
+    </message>
+    <message>
+        <source>%1 statements in the selection</source>
+        <translation>%1 sentencias en la selección</translation>
     </message>
     <message>
         <source>Statement %1 of %2</source>
@@ -5913,6 +6013,14 @@
         <translation>SQL actual</translation>
     </message>
     <message>
+        <source>There is no SQL to copy.</source>
+        <translation>No hay SQL que copiar.</translation>
+    </message>
+    <message>
+        <source>Copying is not available here.</source>
+        <translation>Aquí no se puede copiar.</translation>
+    </message>
+    <message>
         <source>No SQL statement available yet.</source>
         <translation>Todavía no hay ninguna sentencia SQL disponible.</translation>
     </message>
@@ -5939,6 +6047,10 @@
 </context>
 <context>
     <name>quarry::ui::QueryController</name>
+    <message>
+        <source>The database engine is not ready yet. Try again in a moment.</source>
+        <translation>El motor de base de datos aún no está listo. Inténtalo de nuevo en un momento.</translation>
+    </message>
     <message>
         <source>The sort is not valid.</source>
         <translation>La ordenación no es válida.</translation>

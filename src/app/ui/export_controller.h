@@ -180,6 +180,8 @@ private:
     std::optional<Request> m_request; // the export being prepared or run
     QUuid m_waitingPassword; // keychain read in flight
     int m_preflight = 0; // SSH preflight request in flight, 0 = none
+    quint64 m_loadSerial = 0; // plugin load in flight, 0 = none
+    quint64 m_nextLoad = 0;
     State m_state = State::Idle;
     bool m_cancelRequested = false;
     qint64 m_rows = 0;

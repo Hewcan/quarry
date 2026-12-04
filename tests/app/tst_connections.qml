@@ -274,13 +274,17 @@ TestCase {
         const menu = shell.sidebar.menu;
         tryVerify(() => menu.opened);
         // "Migrations…" is there for a SQLite connection: its one database holds the settings.
-        // The database tools (H14) go between flat separators, for the engines that have them: SQLite
-        // does. "Show structure" is last, and only for a table or view: a connection has none.
+        // "Show structure" is only for a table or view: a connection has none.
+        // The database tools (H14) go between flat separators, for the engines that have them:
+        // SQLite does. "Delete" is always last, after an always-visible separator.
         compare(menu.count, 10);
-        compare([0, 1, 2, 3, 5, 6, 8, 9].map(i => menu.itemAt(i).text), ["Edit", "Duplicate", "Disconnect", "Migrations…", "Dump…", "Restore…", "Delete", "Show structure"]);
+        compare([0, 1, 2, 3, 4, 6, 7, 9].map(i => menu.itemAt(i).text), ["Edit", "Duplicate", "Disconnect", "Migrations…", "Show structure", "Dump…", "Restore…", "Delete"]);
         compare(menu.itemAt(3).visible, true);
-        compare([4, 5, 6, 7].map(i => menu.itemAt(i).visible), [true, true, true, true]);
-        compare(menu.itemAt(9).visible, false);
+        compare(menu.itemAt(4).visible, false);
+        compare([5, 6, 7, 8].map(i => menu.itemAt(i).visible), [true, true, true, true]);
+        compare(menu.itemAt(4).shortcutText, CommandRegistry.displayShortcut("Ctrl+Shift+U"));
+        compare(menu.itemAt(9).shortcutText, CommandRegistry.displayShortcut("Delete"));
+        compare(menu.itemAt(9).Accessible.description, CommandRegistry.displayShortcut("Delete"));
         compare(menu.itemAt(2).enabled, false, "nothing to disconnect yet");
         keyClick(Qt.Key_Escape);
         tryVerify(() => !menu.visible);
@@ -659,10 +663,139 @@ TestCase {
         panel.detailsText.selectAll();
         compare(panel.detailsText.selectedText, panel.detail);
 
-        // Cancelling the dialog drops the result: the next one starts clean
+        // Cancelling a dirty dialog asks before discarding; confirming drops the result.
         keyClick(Qt.Key_Escape);
+        tryVerify(() => dlg.discardDialog.opened);
+        mouseClick(dlg.discardDialog.confirmButton);
         tryVerify(() => !dlg.visible);
         compare(shell.connections.testState, "idle");
+    }
+
+    function test_cleanDialogClosesImmediatelyOnEscapeAndCancel() {
+        // Phase 0: typing in the search filter does not mark the connection form dirty.
+        const picker = openPicker();
+        compare(picker.dirty, false);
+        typeText("sqli");
+        compare(picker.dirty, false);
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => !picker.visible);
+        compare(picker.discardDialog.visible, false);
+
+        // Phase 1 after picking an engine with no edits: Cancel closes immediately.
+        const dlg = openNew();
+        compare(dlg.dirty, false);
+        mouseClick(dlg.cancelButton);
+        tryVerify(() => !dlg.visible);
+        compare(dlg.discardDialog.visible, false);
+
+        // Editing an existing connection without changes: Esc and Cancel close immediately.
+        const id = addSqlite(newFile());
+        shell.sidebar.selectId(id);
+        shell.openConnectionDialog(id, false);
+        tryVerify(() => shell.connectionDialog.opened);
+        compare(shell.connectionDialog.dirty, false);
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => !shell.connectionDialog.visible);
+        compare(shell.connectionDialog.discardDialog.visible, false);
+
+        shell.openConnectionDialog(id, false);
+        tryVerify(() => shell.connectionDialog.opened);
+        compare(shell.connectionDialog.dirty, false);
+        mouseClick(shell.connectionDialog.cancelButton);
+        tryVerify(() => !shell.connectionDialog.visible);
+        compare(shell.connectionDialog.discardDialog.visible, false);
+    }
+
+    function test_dirtyDialogConfirmsDiscardOnEscapeAndCancel() {
+        // New connection with edits: Esc and Cancel ask, Keep editing / Esc keeps edits, Discard closes.
+        const dlg = openNew();
+        compare(dlg.dirty, false);
+        typeText("Unsaved");
+        compare(dlg.dirty, true);
+
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => dlg.discardDialog.opened);
+        compare(dlg.discardDialog.title, "Discard unsaved changes?");
+        tryVerify(() => focused() === dlg.discardDialog.cancelButton);
+        compare(dlg.discardDialog.cancelButton.text, "Keep editing");
+        compare(dlg.discardDialog.confirmButton.text, "Discard");
+        compare(dlg.discardDialog.confirmButton.variant, "danger");
+        compare(walker.problems(overlay()), []);
+
+        // Pressing Esc in the confirmation keeps ConnectionDialog open with edits intact.
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => !dlg.discardDialog.visible);
+        verify(dlg.visible);
+        compare(dlg.profileName, "Unsaved");
+
+        // Clicking Cancel opens the same confirmation; Keep editing keeps edits intact.
+        mouseClick(dlg.cancelButton);
+        tryVerify(() => dlg.discardDialog.opened);
+        mouseClick(dlg.discardDialog.cancelButton);
+        tryVerify(() => !dlg.discardDialog.visible);
+        verify(dlg.visible);
+        compare(dlg.profileName, "Unsaved");
+
+        // Confirming Discard closes ConnectionDialog and saves nothing.
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => dlg.discardDialog.opened);
+        keyClick(Qt.Key_Tab);
+        compare(focused(), dlg.discardDialog.confirmButton);
+        keyClick(Qt.Key_Return);
+        tryVerify(() => !dlg.visible);
+        compare(model().count, 0);
+
+        // Existing connection opened from the tree: Discard preserves saved name and restores tree focus.
+        const id = addSqlite(newFile());
+        const originalName = model().get(0).name;
+        shell.sidebar.selectId(id);
+        shell.focusRegion(0);
+        tryVerify(() => shell.sidebar.tree.activeFocus);
+        shell.openConnectionDialog(id, false);
+        tryVerify(() => dlg.opened);
+        compare(dlg.dirty, false);
+        dlg.nameField.forceActiveFocus(Qt.TabFocusReason);
+        typeText("-edited");
+        compare(dlg.dirty, true);
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => dlg.discardDialog.opened);
+        mouseClick(dlg.discardDialog.confirmButton);
+        tryVerify(() => !dlg.visible);
+        compare(model().get(0).name, originalName);
+        tryVerify(() => shell.sidebar.tree.activeFocus, 5000, "focus must return to the tree after discarding");
+
+        // Sub-forms and phase 2 controls also mark the dialog dirty.
+        shell.openConnectionDialog(id, false);
+        tryVerify(() => dlg.opened);
+        compare(dlg.dirty, false);
+        dlg.phase = 2;
+        const prod = find(overlay(), i => i.text === "Production connection" && i.checked !== undefined);
+        prod.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Space);
+        compare(dlg.dirty, true);
+        dlg.close();
+        tryVerify(() => !dlg.visible);
+
+        shell.openConnectionDialog(id, false);
+        tryVerify(() => dlg.opened);
+        compare(dlg.dirty, false);
+        dlg.phase = 2;
+        dlg.migrationForm.kindBox.activated(1);
+        compare(dlg.migrationForm.dirty, true);
+        compare(dlg.dirty, true);
+        dlg.close();
+        tryVerify(() => !dlg.visible);
+
+        shell.openConnectionDialog(id, false);
+        tryVerify(() => dlg.opened);
+        compare(dlg.dirty, false);
+        dlg.phase = 2;
+        tabTo(aiBox(dlg.aiForm.enableBox));
+        keyClick(Qt.Key_Space);
+        compare(dlg.aiForm.dirty, true);
+        compare(dlg.dirty, true);
+        dlg.close();
+        tryVerify(() => !dlg.visible);
     }
 
     function test_colorPickerByKeyboard() {
@@ -742,17 +875,19 @@ TestCase {
     function test_migrationsSectionOnlyWhenTheConnectionHasItsOwnDatabase() {
         const dlg = openNew();
         dlg.phase = 2; // the migrations are optional
-        compare(dlg.migrationsShown, true, "SQLite: the file is the database");
+        // The engine's form fills when its plugin has loaded (a pool thread).
+        tryCompare(dlg, "migrationsShown", true, 5000, "SQLite: the file is the database");
         verify(find(overlay(), i => i.accessibleName === "Type of project") !== undefined);
         // What picking the engine card does
         dlg.providerId = "postgres";
         verify(shell.connections.selectEngine("postgres"), shell.connections.errorMessage);
-        compare(shell.connections.form.databaseBlank, true);
-        compare(dlg.migrationsShown, false, "a blank database: set from the tree");
+        tryCompare(shell.connections.form, "databaseBlank", true);
+        tryCompare(dlg, "migrationsShown", false, 5000, "a blank database: set from the tree");
         verify(find(overlay(), i => i.accessibleName === "Type of project") === undefined);
         verify(find(overlay(), i => i.text === "Project migrations") === undefined);
         // A fixed database brings it back.
         dlg.phase = 1;
+        tryVerify(() => field("Database") !== undefined); // the Postgres form fills once its plugin loads
         field("Database").forceActiveFocus(Qt.TabFocusReason);
         typeText("shop");
         compare(shell.connections.form.databaseBlank, false);
@@ -841,6 +976,40 @@ TestCase {
         tryVerify(() => !dlg.visible);
         verify(!shell.migrations.isConfigured(id, "shop"));
         verify(!shell.migrations.isConfiguredAny(id));
+    }
+
+    function test_migrationSettingsFolderErrorIsFlaggedAndDescribed() {
+        const id = addSqlite(newFile());
+        shell.openMigrationSettings({
+            "valid": true,
+            "connectionId": id,
+            "database": "shop",
+            "base": "shop"
+        });
+        tryVerify(() => shell.migrationSettingsDialog?.opened);
+        const form = shell.migrationSettingsDialog.form;
+        form.kind = "laravel";
+        form.folder = "";
+        verify(form.problem !== "");
+        verify(form.statusLabel.isError);
+        compare(form.statusLabel.Accessible.name, "Error: " + form.statusLabel.text);
+        compare(form.folderField.Accessible.description, form.statusLabel.text);
+        form.folder = testMigrationsDir;
+        form.checkFolder();
+        tryCompare(shell.migrations, "folderState", "ok");
+        verify(!form.statusLabel.isError);
+        compare(form.statusLabel.Accessible.name, form.statusLabel.text);
+        compare(form.folderField.Accessible.description, "");
+        // The worker's failure (valid input, folder that does not exist).
+        form.folder = testMigrationsDir + "/does-not-exist";
+        form.checkFolder();
+        tryCompare(shell.migrations, "folderState", "failed");
+        compare(form.problem, "");
+        verify(form.statusLabel.isError);
+        compare(form.statusLabel.Accessible.name, "Error: " + form.statusLabel.text);
+        compare(form.folderField.Accessible.description, form.statusLabel.text);
+        shell.migrationSettingsDialog.close();
+        tryVerify(() => !shell.migrationSettingsDialog.visible);
     }
 
     function test_migrationsInTheContextMenuOpenTheSettingsOfThatNode() {

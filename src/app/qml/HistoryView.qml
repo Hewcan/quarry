@@ -78,6 +78,21 @@ Item {
             return;
         const row = list.currentIndex;
         root.history.remove(row);
+        // Land on the entry that took the place of the deleted one (or the last one).
+        if (root.history.count > 0) {
+            list.currentIndex = Math.min(row, root.history.count - 1);
+            list.forceActiveFocus(Qt.TabFocusReason);
+        } else {
+            search.forceActiveFocus(Qt.TabFocusReason);
+        }
+        // The list is hidden when it was the last entry: announce from the search field then.
+        const text = qsTr("Entry deleted");
+        if (root.history.count > 0)
+            announce(text, false);
+        else {
+            lastAnnouncement = text;
+            search.Accessible.announce(text, Accessible.Polite);
+        }
     }
 
     function askClear() {
@@ -467,6 +482,7 @@ Item {
 
         QMenuItem {
             text: qsTr("Copy to editor")
+            shortcutText: CommandRegistry.displayShortcut("Enter")
             onTriggered: actionMenu.action = "copy"
         }
 
@@ -477,11 +493,13 @@ Item {
 
         QMenuItem {
             text: qsTr("Copy SQL")
+            shortcutText: CommandRegistry.displayShortcut("Ctrl+C")
             onTriggered: actionMenu.action = "sql"
         }
 
         QMenuItem {
             text: qsTr("Delete entry")
+            shortcutText: CommandRegistry.displayShortcut("Delete")
             onTriggered: actionMenu.action = "delete"
         }
     }

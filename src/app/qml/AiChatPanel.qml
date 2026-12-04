@@ -237,7 +237,7 @@ FocusScope {
                 implicitHeight: body.implicitHeight + Theme.spacing * 2
                 radius: Theme.radius
                 color: role === "user" ? Theme.bgRaised : Theme.bgCanvas
-                border.width: ListView.isCurrent && messages.activeFocus ? Theme.focusRingWidth : 1
+                border.width: ListView.isCurrent && messages.activeFocus ? Theme.focusRingWidth : Theme.borderWidth
                 border.color: ListView.isCurrent && messages.activeFocus ? Theme.focusRing : Theme.borderDefault
 
                 Accessible.role: Accessible.ListItem
@@ -325,7 +325,7 @@ FocusScope {
             implicitHeight: statusColumn.implicitHeight + Theme.spacing * 2
             radius: Theme.radius
             color: Theme.bgCanvas
-            border.width: 1
+            border.width: Theme.borderWidth
             border.color: root.chat && root.chat.state === "error" ? Theme.danger : Theme.borderDefault
 
             ColumnLayout {
@@ -651,7 +651,7 @@ FocusScope {
             Layout.preferredHeight: Theme.controlHeight * 3
             color: Theme.bgCanvas
             radius: Theme.radius
-            border.width: 1
+            border.width: Theme.borderWidth
             border.color: Theme.borderStrong
             opacity: input.enabled ? 1 : 0.6
 

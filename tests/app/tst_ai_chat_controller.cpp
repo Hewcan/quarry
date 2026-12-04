@@ -113,6 +113,7 @@ private:
         auto env = std::make_unique<Env>();
         env->connections.setDatabasePath(dbPath());
         env->connections.setProviderDirectory(QStringLiteral(QUARRY_PLUGIN_DIR));
+        env->connections.loadProvidersNow();
         env->connections.start();
         if (!QTest::qWaitFor([&] { return !env->connections.model()->loading(); }, 10000))
             return nullptr;

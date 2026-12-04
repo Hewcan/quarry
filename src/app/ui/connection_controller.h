@@ -98,6 +98,12 @@ public:
     QStringList lastSecretKeys() const { return m_lastSecretKeys; }
     void setCredentialBackend(CredentialBackend backend) { m_backend = std::move(backend); }
     quarry::ProviderRegistry &registry() { return m_registry; }
+    // For the UI thread: the engine's provider when its plugin is loaded; otherwise nullptr, and
+    // the load starts on a pool thread (providerLoaded() follows). Never waits for a library.
+    quarry::IDatabaseProvider *providerNow(const QString &providerId);
+    // Test seam: scans and loads every plugin on the calling thread, so what the app does through
+    // the background loads (engine form, dialects, opening) is synchronous in a test.
+    void loadProvidersNow();
     quarry::ConnectionTester &tester() { return m_tester; }
 
     // Scans the engines (metadata only) and starts loading the list. Idempotent. Called after
@@ -150,6 +156,8 @@ public slots:
 
 signals:
     void configChanged();
+    // A plugin finished loading in the background (providerNow()).
+    void providerLoaded(const QString &providerId);
     void enginesChanged();
     void startedChanged();
     void savingChanged();
@@ -182,6 +190,8 @@ private:
     };
 
     void ensureRegistry();
+    // selectEngine() that also fills the form with `values` once the fields exist.
+    bool selectEngineWith(const QString &providerId, const std::optional<QVariantMap> &values);
     void connectStore();
     void storeNow(const QStringList &secretKeys);
     void writeSshSecret();
@@ -213,6 +223,8 @@ private:
     SchemaTreeModel m_tree; // after the registry: the sessions' code lives in its plugins
     QVariantList m_engines;
     bool m_scanned = false;
+    QSet<QString> m_loadingProviders; // providerNow() loads in flight
+    QString m_wantedEngine; // selectEngine() waiting for its plugin; empty = none
     bool m_started = false;
     bool m_storeConnected = false;
 

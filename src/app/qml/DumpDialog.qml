@@ -36,6 +36,20 @@ QDialog {
     readonly property var visibleRows: root.filterRows(root.controller.tables, searchField.text)
     readonly property bool confirmOk: root.isDump || root.controller.restoreConfirmed(root.connectionId, root.database, phraseField.text, nameField.text)
     readonly property bool canSubmit: root.formShown && root.info.supported === true && root.info.needsPassword !== true && pathField.text.trim() !== "" && (root.isDump ? (!root.chooseTables || root.selectedRows.length > 0) : root.confirmOk)
+    // Why the action button is off, from the real cause; "" when it is on.
+    readonly property string disabledReason: {
+        if (root.canSubmit)
+            return "";
+        if (root.info.supported !== true)
+            return root.info.reason ?? qsTr("This connection cannot be used here.");
+        if (root.info.needsPassword === true)
+            return qsTr("Enter the password of the connection first.");
+        if (pathField.text.trim() === "")
+            return root.isDump ? qsTr("Choose a file to write.") : qsTr("Choose the file to restore from.");
+        if (root.isDump)
+            return qsTr("Tick at least one table, or untick “Choose the tables to dump”.");
+        return qsTr("Type the confirmation to restore.");
+    }
     readonly property alias passwordButton: passwordBtn
     readonly property alias contentCombo: contentCombo
     readonly property alias formatCombo: formatCombo
@@ -107,6 +121,7 @@ QDialog {
         startError = "";
         selection = ({});
         searchField.text = "";
+        shownTimer.stop();
         tablesBox.checked = false;
         refsBox.checked = true;
         contentCombo.currentIndex = 0;
@@ -246,6 +261,7 @@ QDialog {
             (root.info.supported === true ? pathField : cancelBtn).forceActiveFocus(Qt.TabFocusReason);
     }
     onClosed: {
+        shownTimer.stop();
         controller.clearTables();
         if (root.busy)
             controller.cancel();
@@ -259,6 +275,10 @@ QDialog {
         }
 
         function onStateChanged() {
+            if (!root.busy && stopDialog.visible) {
+                stopDialog.opener = null;
+                stopDialog.close();
+            }
             if (!root.visible)
                 return;
             Qt.callLater(() => {
@@ -475,8 +495,12 @@ QDialog {
                         accessibleName: formatLabel.text
                         model: [qsTr("Plain SQL script (.sql)"), qsTr("Custom archive (.dump, restored with pg_restore)")]
                         onCurrentIndexChanged: {
-                            if (pathField.text !== "")
-                                pathField.text = root.controller.retarget(pathField.text, currentIndex === 1);
+                            if (pathField.text !== "") {
+                                const before = pathField.text;
+                                pathField.text = root.controller.retarget(before, currentIndex === 1);
+                                if (root.opened && pathField.text !== before)
+                                    root.announce(qsTr("File changed to %1").arg(pathField.text), false);
+                            }
                         }
                     }
 
@@ -571,6 +595,17 @@ QDialog {
                                 Layout.fillWidth: true
                                 accessibleName: qsTr("Search tables")
                                 placeholderText: qsTr("Search tables")
+                                onTextChanged: if (root.opened && root.formShown && root.chooseTables)
+                                    shownTimer.restart()
+                            }
+
+                            // Debounced so a screen reader does not read out every keystroke.
+                            Timer {
+                                id: shownTimer
+
+                                interval: 600
+                                onTriggered: if (root.opened && root.formShown && root.chooseTables)
+                                    root.announce(qsTr("%n table(s) shown", "", root.visibleRows.length), false)
                             }
 
                             QButton {
@@ -904,7 +939,7 @@ QDialog {
                 visible: root.busy
                 radius: Theme.radius
                 color: Theme.bgSurface
-                border.width: 1
+                border.width: Theme.borderWidth
                 border.color: Theme.borderDefault
                 clip: true
 
@@ -1008,7 +1043,7 @@ QDialog {
                     anchors.fill: parent
                     z: -1
                     color: Theme.bgSurface
-                    border.width: 1
+                    border.width: Theme.borderWidth
                     border.color: Theme.borderDefault
                     radius: Theme.radius
                 }
@@ -1041,7 +1076,7 @@ QDialog {
                 text: root.isDump ? qsTr("Dump") : qsTr("Restore")
                 variant: root.isDump ? "primary" : "danger"
                 enabled: root.canSubmit
-                Accessible.description: enabled ? "" : root.info.needsPassword === true ? qsTr("Enter the password of the connection first.") : (root.isDump ?qsTr("Choose a file and at least one table.") : qsTr("Choose a file and type the confirmation."))
+                Accessible.description: root.disabledReason
                 onClicked: root.submit()
             }
 

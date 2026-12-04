@@ -53,6 +53,20 @@ void ConnectionTester::test(const ConnectionProfile &profile, const Secrets &sec
         });
     };
 
+    // The plugin loads on a pool thread; a cancel or a newer test in the meantime changes the
+    // generation and the late answer is dropped.
+    m_registry.loadAsync(
+        profile.providerId, this,
+        [this, generation, profile, secrets, failLater](IDatabaseProvider *, const QString &) {
+            if (!m_active || m_generation != generation)
+                return;
+            open(profile, secrets, failLater);
+        });
+}
+
+void ConnectionTester::open(const ConnectionProfile &profile, const Secrets &secrets,
+                            const std::function<void(Error)> &failLater)
+{
     auto connection = m_registry.createConnection(profile, secrets);
     if (!connection) {
         failLater(std::move(connection).error());

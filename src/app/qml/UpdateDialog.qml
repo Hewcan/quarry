@@ -105,7 +105,7 @@ QDialog {
                 Layout.preferredHeight: Theme.spacing * 2
                 visible: root.state === UpdateChecker.Downloading
                 color: Theme.bgCanvas
-                border.width: 1
+                border.width: Theme.borderWidth
                 border.color: Theme.borderStrong
                 Accessible.ignored: true
 

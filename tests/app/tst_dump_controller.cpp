@@ -140,6 +140,7 @@ private:
         e.keychain = std::make_unique<FakeKeychain>(*e.connections);
         e.connections->setDatabasePath(path(QStringLiteral("quarry-%1.db").arg(++m_files)));
         e.connections->setProviderDirectory(QStringLiteral(QUARRY_PLUGIN_DIR));
+        e.connections->loadProvidersNow();
         e.connections->start();
         [&] { QTRY_VERIFY_WITH_TIMEOUT(!e.connections->model()->loading(), kWaitMs); }();
         e.dump = std::make_unique<DumpController>();
@@ -461,14 +462,24 @@ private slots:
         QCOMPARE(QSettings().value(QStringLiteral("dump/pgDumpPath")).toString(),
                  QStringLiteral(QUARRY_FAKE_PG_TOOL));
 
-        const QVariantMap good = e.dump->testTool(QStringLiteral("pg_dump"));
+        // The lookup runs on a pool thread: the answer arrives from the event loop, never inside
+        // the call.
+        QSignalSpy tested(e.dump.get(), &DumpController::toolTested);
+        auto test = [&](const QString &tool) -> QVariantMap {
+            tested.clear();
+            e.dump->testTool(tool);
+            if (tested.count() != 0 || !tested.wait(10000) || tested.at(0).at(0).toString() != tool)
+                return { { QStringLiteral("ok"), false } }; // no message: the checks below fail
+            return tested.at(0).at(1).toMap();
+        };
+        const QVariantMap good = test(QStringLiteral("pg_dump"));
         QVERIFY(good.value(QStringLiteral("ok")).toBool());
         QCOMPARE(QFileInfo(good.value(QStringLiteral("path")).toString()).canonicalFilePath(),
                  QFileInfo(QStringLiteral(QUARRY_FAKE_PG_TOOL)).canonicalFilePath());
-        const QVariantMap bad = e.dump->testTool(QStringLiteral("psql"));
+        const QVariantMap bad = test(QStringLiteral("psql"));
         QVERIFY(!bad.value(QStringLiteral("ok")).toBool());
         QVERIFY(!bad.value(QStringLiteral("message")).toString().isEmpty());
-        QVERIFY(!e.dump->testTool(QStringLiteral("nothing")).value(QStringLiteral("ok")).toBool());
+        QVERIFY(!test(QStringLiteral("nothing")).value(QStringLiteral("ok")).toBool());
 
         // A new controller reads them back.
         DumpController other;

@@ -32,6 +32,8 @@ class ConnectionFormModel : public QAbstractListModel
     Q_PROPERTY(bool hasSecret READ hasSecret NOTIFY fieldsChanged FINAL)
     // No row has an error. Rows are checked live: the dialog decides when to show the message.
     Q_PROPERTY(bool valid READ isValid NOTIFY validChanged FINAL)
+    // True once any engine or SSH field has been edited since the last setFields()/setValues().
+    Q_PROPERTY(bool dirty READ isDirty NOTIFY dirtyChanged FINAL)
     // The engine has a "database" field and it is blank: the connection spans the server's
     // databases (the dialog then leaves the migrations of each database to the tree).
     Q_PROPERTY(bool databaseBlank READ databaseBlank NOTIFY validChanged FINAL)
@@ -102,6 +104,7 @@ public:
 
     Q_INVOKABLE void setValue(int row, const QVariant &value);
     bool isValid() const;
+    bool isDirty() const { return m_dirty; }
     bool databaseBlank() const;
 
     int rowCount(const QModelIndex &parent = {}) const override;
@@ -111,6 +114,7 @@ public:
 signals:
     void fieldsChanged();
     void validChanged();
+    void dirtyChanged();
     void sshChanged();
 
 private:
@@ -133,6 +137,7 @@ private:
 
     bool sshPortValid() const;
     void sshTouched();
+    void setDirty(bool dirty);
     static QString kindName(quarry::ConnectionField::Kind kind);
     QString errorFor(const Row &row) const;
 
@@ -140,6 +145,7 @@ private:
     QStringList m_secretKeys;
     SshDraft m_ssh;
     bool m_sshAvailable = false;
+    bool m_dirty = false;
 };
 
 } // namespace quarry::ui

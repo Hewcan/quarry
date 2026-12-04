@@ -222,6 +222,30 @@ private slots:
         QCOMPARE(h.doc.toPlainText(), QStringLiteral("one\n  two\nthree\nfour"));
     }
 
+    void indentAndOutdentLinesOverASelection()
+    {
+        Highlighted h;
+        highlight(h, QStringLiteral("SQL"), QStringLiteral("one\n\ntwo\nthree"));
+        h.doc.clearUndoRedoStacks();
+        // From inside "one" to inside "three": the empty line is skipped.
+        QVariantMap sel = h.sql.indentLines(1, 11);
+        QCOMPARE(h.doc.toPlainText(), QStringLiteral("\tone\n\n\ttwo\n\tthree"));
+        QCOMPARE(sel.value("start").toInt(), 2);
+        QCOMPARE(sel.value("end").toInt(), 14);
+        h.doc.undo(); // one undo step for all the lines
+        QCOMPARE(h.doc.toPlainText(), QStringLiteral("one\n\ntwo\nthree"));
+
+        h.doc.setPlainText(QStringLiteral("\tone\n    two\n  three\nfour"));
+        sel = h.sql.outdentLines(1, 18);
+        QCOMPARE(h.doc.toPlainText(), QStringLiteral("one\ntwo\nthree\nfour"));
+        QCOMPARE(sel.value("start").toInt(), 0); // clamped to the start of the line
+        QCOMPARE(sel.value("end").toInt(), 11);
+        // A selection that ends at the very start of a line leaves that line alone.
+        h.doc.setPlainText(QStringLiteral("a\nb\nc"));
+        h.sql.indentLines(0, 4); // [0,4) ends at the start of "c"
+        QCOMPARE(h.doc.toPlainText(), QStringLiteral("\ta\n\tb\nc"));
+    }
+
     // An accepted suggestion: one edit, so one undo puts the typed word back.
     void replaceIsOneUndoStep()
     {

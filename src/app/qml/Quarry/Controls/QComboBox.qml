@@ -10,6 +10,7 @@ T.ComboBox {
     // Why the combo is disabled. A disabled combo takes no focus, so the owner also shows the
     // reason as visible text next to it; this is the reinforcement for the reading cursor.
     property string disabledReason: ""
+    readonly property alias tooltip: disabledTip
     // A colored combo (the connection chooser): the owner passes the fill and a color that reads
     // on it (>= 4.5:1). What is chosen is still said in text, never by the color alone.
     property color tintColor: Qt.alpha(Theme.bgSurface, 0)
@@ -25,11 +26,11 @@ T.ComboBox {
     font.pointSize: Theme.fontSize
     focusPolicy: Qt.StrongFocus
     hoverEnabled: true
-    opacity: enabled ? 1 : 0.6
+    opacity: enabled ? 1 : Theme.disabledOpacity
 
     Accessible.role: Accessible.ComboBox
     Accessible.name: accessibleName !== "" ? accessibleName : displayText
-    Accessible.description: !enabled && disabledReason !== "" ? disabledReason + ", " + displayText : displayText
+    Accessible.description: !enabled && disabledReason !== "" ? (displayText !== "" ? disabledReason + ", " + displayText : disabledReason) : (accessibleName !== "" ? displayText : "")
     Accessible.focusable: true
     Accessible.expandable: true
     Accessible.expanded: popup.visible
@@ -92,7 +93,7 @@ T.ComboBox {
         implicitHeight: Theme.controlHeight
         radius: Theme.radius
         color: control.tinted ? control.tintColor : control.down ? Theme.bgPressed : control.hovered ? Theme.bgHover : Theme.bgRaised
-        border.width: control.visualFocus || control.down || control.hovered ? 2 : 1
+        border.width: control.visualFocus || control.down || control.hovered ? Theme.focusRingWidth : Theme.borderWidth
         border.color: control.tinted ? control.tintInk : !control.enabled ? Theme.borderDefault : control.visualFocus ? Theme.focusRing : Theme.borderStrong
 
         // Hover on a colored combo: a veil of the readable color.
@@ -105,10 +106,10 @@ T.ComboBox {
     }
 
     popup: T.Popup {
-        y: control.height + 2
+        y: control.height + Theme.popupGap
         width: control.width
         implicitHeight: Math.min(contentItem.implicitHeight + topPadding + bottomPadding, Theme.controlHeight * 10)
-        padding: 1
+        padding: Theme.borderWidth
 
         contentItem: ListView {
             clip: true
@@ -116,16 +117,24 @@ T.ComboBox {
             model: control.popup.visible ? control.delegateModel : null
             currentIndex: control.highlightedIndex
 
+            // Do not repeat the combo's name here; the combo itself already carries it.
             Accessible.role: Accessible.List
-            Accessible.name: control.accessibleName
         }
 
         background: Rectangle {
             radius: Theme.radius
             color: Theme.bgRaised
-            border.width: 1
+            border.width: Theme.borderWidth
             border.color: Theme.borderStrong
         }
+    }
+
+    QToolTip {
+        id: disabledTip
+
+        visible: !control.enabled && control.disabledReason !== "" && control.hovered
+        delay: 500
+        text: !control.enabled ? control.disabledReason : ""
     }
 
     FocusRing {

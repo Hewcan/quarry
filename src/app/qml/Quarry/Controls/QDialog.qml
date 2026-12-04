@@ -73,7 +73,7 @@ T.Dialog {
     background: Rectangle {
         radius: Theme.radius
         color: Theme.bgRaised
-        border.width: 1
+        border.width: Theme.borderWidth
         border.color: Theme.borderStrong
     }
 

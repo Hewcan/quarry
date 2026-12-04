@@ -34,6 +34,14 @@ QDialog {
         objectList.currentIndex = objectList.count > 0 ? 0 : -1;
     }
 
+    // The current row of a list changed: announce it, unless the list is not the shown one.
+    function rowMoved(view) {
+        if (!opened || view !== activeList || view.currentIndex < 0)
+            return;
+        announce.stop(); // a pending count would talk over the row
+        rowAnnounce.restart();
+    }
+
     function runCurrent() {
         if (objectMode) {
             if (objectList.currentIndex < 0)
@@ -157,9 +165,12 @@ QDialog {
         list.currentIndex = 0;
         objectState = "none";
         announce.stop();
+        rowAnnounce.stop();
     }
     onOpened: field.forceActiveFocus(Qt.TabFocusReason)
     onClosed: {
+        rowAnnounce.stop();
+        announce.stop();
         if (pendingId !== "") {
             const id = pendingId;
             pendingId = "";
@@ -179,6 +190,7 @@ QDialog {
         function onChanged() {
             if (root.objectMode && root.opened) {
                 root.searchObjects();
+                rowAnnounce.stop(); // the count is announced instead
                 announce.restart();
             }
         }
@@ -202,6 +214,7 @@ QDialog {
                     CommandRegistry.filter = text;
                 }
                 list.currentIndex = list.count > 0 ? 0 : -1;
+                rowAnnounce.stop(); // the count is announced instead
                 announce.restart();
             }
             onAccepted: root.runCurrent()
@@ -223,7 +236,10 @@ QDialog {
             Accessible.role: Accessible.List
             Accessible.name: qsTr("Commands")
 
-            onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
+            onCurrentIndexChanged: {
+                positionViewAtIndex(currentIndex, ListView.Contain);
+                root.rowMoved(list);
+            }
 
             delegate: PaletteRow {}
         }
@@ -243,7 +259,10 @@ QDialog {
             Accessible.role: Accessible.List
             Accessible.name: qsTr("Tables and views")
 
-            onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
+            onCurrentIndexChanged: {
+                positionViewAtIndex(currentIndex, ListView.Contain);
+                root.rowMoved(objectList);
+            }
 
             delegate: SuggestionRow {
                 onActivated: index => {
@@ -272,6 +291,20 @@ QDialog {
             font.pointSize: Theme.fontSize
             color: Theme.fgMuted
             wrapMode: Text.WordWrap
+        }
+
+        // Focus stays in the field, so the row that Up/Down reach is announced by hand.
+        Timer {
+            id: rowAnnounce
+
+            interval: 150
+            onTriggered: {
+                const item = root.activeList.currentItem;
+                if (!item || !root.opened)
+                    return;
+                const unavailable = !root.objectMode && !(item as PaletteRow).commandEnabled;
+                field.Accessible.announce(item.Accessible.name + (unavailable ? ", " + qsTr("unavailable") : ""));
+            }
         }
 
         Timer {

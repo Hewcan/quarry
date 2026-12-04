@@ -88,6 +88,8 @@ TestCase {
 
     function addProduction(name, file, color) {
         shell.connections.prepare("");
+        // The engine's form fills when its plugin has loaded (a pool thread).
+        tryVerify(() => shell.connections.form.index(0, 0).valid);
         shell.connections.form.setValue(0, file);
         const spy = createTemporaryObject(spyComp, testCase, {
             target: shell.connections,

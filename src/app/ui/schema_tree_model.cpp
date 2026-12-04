@@ -86,6 +86,7 @@ struct SchemaTreeModel::ConnData
     Stage stage = Stage::None;
     quint64 token = 0; // identifies the current Session in m_requests and in its lambdas
     Session *session = nullptr; // child of the model
+    quint64 loadSerial = 0; // the plugin load in flight (stage Opening, no session yet); 0 = none
     bool connected = false;
     bool authFailed = false; // the last attempt was refused: the prompt says so
     int preflight = 0; // ConnectionPreflight request in flight, 0 = none
@@ -926,15 +927,26 @@ void SchemaTreeModel::connectWith(Node *root, const ConnectionProfile &profile,
                                   const Secrets &secrets)
 {
     ConnData &c = *root->conn;
-    // shortcut: loads the provider plugin on the UI thread (a few ms, once per engine), like
-    // ConnectionTester; move it to the session thread when plugins grow heavy.
-    auto connection = m_registry->createConnection(profile, secrets);
-    if (!connection) {
-        c.stage = ConnData::Stage::None;
-        failNode(root, connection.error());
-        return;
-    }
-    openSession(root, std::move(connection).value());
+    // The plugin loads on a pool thread (once per engine). If the branch was closed, failed or
+    // started again meanwhile, the serial no longer matches and the late answer is dropped.
+    const quint64 serial = ++m_nextToken;
+    c.loadSerial = serial;
+    m_registry->loadAsync(
+        profile.providerId, this,
+        [this, id = c.id, serial, profile, secrets](quarry::IDatabaseProvider *, const QString &) {
+            Node *node = rootById(id);
+            if (node == nullptr || node->conn->loadSerial != serial
+                || node->conn->stage != ConnData::Stage::Opening)
+                return;
+            node->conn->loadSerial = 0;
+            auto connection = m_registry->createConnection(profile, secrets);
+            if (!connection) {
+                node->conn->stage = ConnData::Stage::None;
+                failNode(node, connection.error());
+                return;
+            }
+            openSession(node, std::move(connection).value());
+        });
 }
 
 void SchemaTreeModel::openSession(Node *root, std::unique_ptr<IConnection> connection)
@@ -1103,7 +1115,7 @@ bool SchemaTreeModel::supportsUsers(const Node *root) const
     if (!profile)
         return false;
     // The plugin is loaded already: the connection was created from it.
-    const IDatabaseProvider *provider = m_registry->provider(profile->providerId, nullptr);
+    const IDatabaseProvider *provider = m_registry->loadedProvider(profile->providerId);
     return provider != nullptr && provider->info().caps.testFlag(Capability::Users);
 }
 

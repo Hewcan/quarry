@@ -406,6 +406,7 @@ void TstMigrationController::open(Env &e, bool production)
 
     e.connections.setDatabasePath(m_dir.filePath(QStringLiteral("q-%1.db").arg(++m_files)));
     e.connections.setProviderDirectory(QStringLiteral(QUARRY_PLUGIN_DIR));
+    e.connections.loadProvidersNow();
     e.connections.start();
     QTRY_VERIFY_WITH_TIMEOUT(!e.connections.model()->loading(), 10000);
     e.c.setConnections(&e.connections);

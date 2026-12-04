@@ -5,10 +5,11 @@ import QtQuick.Templates as T
 import Quarry.Controls
 
 // "Export..." (H5, UX.md "Exportacion"): format, the options that format has, which rows, and the
-// file. Then the same dialog shows the progress (rows written, Cancel) and the result. Esc cancels
-// a running export and closes the dialog once it has ended. The writing runs on the Exporter's
-// thread; nothing here waits for it. Announcements are only the start, the end, a cancellation and
-// an error: the counter on screen updates all the time but is never announced.
+// file. Then the same dialog shows the progress (rows written, Cancel) and the result. Esc while a
+// job runs asks whether to stop it (the dialog never closes under a running job) and closes the
+// dialog once it has ended. The writing runs on the Exporter's thread; nothing here waits for it.
+// Announcements are only the start, the end, a cancellation and an error: the counter on screen
+// updates all the time but is never announced.
 QDialog {
     id: root
 
@@ -30,6 +31,16 @@ QDialog {
     readonly property bool hasHeaderOption: root.isCsv || root.isTsv || root.isMarkdown
     readonly property var scopes: root.buildScopes(root.info)
     readonly property string scope: root.scopes[scopeCombo.currentIndex]?.value ?? "current"
+    // What stops the export right now, checked before the controller is asked; "" when nothing does.
+    readonly property string fieldProblem: {
+        if (pathField.text.trim() === "")
+            return qsTr("Choose a file to write.");
+        if (root.isSql && tableField.text.trim() === "")
+            return qsTr("Type the table name for the INSERT statements.");
+        if (root.isSql && rowsField.text.trim() === "")
+            return qsTr("Type how many rows go in each INSERT (1 to 1000).");
+        return "";
+    }
     readonly property alias formatList: formatList
     readonly property alias delimiterCombo: delimiterCombo
     readonly property alias headerBox: headerBox
@@ -47,6 +58,7 @@ QDialog {
     readonly property alias backButton: backBtn
     readonly property alias folderButton: folderBtn
     readonly property alias replaceDialog: replaceDialog
+    readonly property alias stopDialog: stopDialog
     readonly property alias errorPanel: failure
     readonly property alias progressLabel: progressText
     readonly property alias flick: flick
@@ -96,6 +108,11 @@ QDialog {
         startError = "";
         if (!root.formShown)
             return;
+        if (root.fieldProblem !== "") {
+            startError = root.fieldProblem;
+            announce(startError, true);
+            return;
+        }
         const path = pathField.text.trim();
         if (controller.fileExists(path)) {
             replaceDialog.message = qsTr("“%1” already exists. The old file is only replaced when the export finishes without errors.").arg(path);
@@ -116,7 +133,7 @@ QDialog {
             header: headerBox.checked,
             bom: bomBox.checked,
             tableName: tableField.text,
-            rowsPerInsert: parseInt(rowsField.text) || 1
+            rowsPerInsert: root.isSql ? parseInt(rowsField.text, 10) : 1
         });
         startError = error;
         if (error !== "") {
@@ -130,6 +147,12 @@ QDialog {
     function focusProgress() {
         if (root.busy)
             stopBtn.forceActiveFocus(Qt.TabFocusReason);
+    }
+
+    // Esc while a job runs: asks, never closes by itself.
+    function askStop() {
+        if (root.busy && !root.controller.cancelling)
+            stopDialog.open();
     }
 
     // Keeps the focused control inside the scrolled area.
@@ -165,7 +188,7 @@ QDialog {
 
     title: qsTr("Export")
     width: Math.min(implicitWidth, parent.width - Theme.controlHeight)
-    // While it runs, Esc is the Cancel key (UX.md: the same key everywhere), not "close".
+    // While it runs, Esc asks to stop it (see body) instead of closing.
     closePolicy: root.busy ? T.Popup.NoAutoClose : T.Popup.CloseOnEscape
 
     onFormatIndexChanged: {
@@ -191,6 +214,10 @@ QDialog {
         }
 
         function onStateChanged() {
+            if (!root.busy && stopDialog.visible) {
+                stopDialog.opener = null;
+                stopDialog.close();
+            }
             if (!root.visible)
                 return;
             Qt.callLater(() => {
@@ -239,15 +266,24 @@ QDialog {
         onConfirmed: root.begin()
     }
 
+    ConfirmActionDialog {
+        id: stopDialog
+
+        title: qsTr("Stop the export?")
+        message: qsTr("The export is cancelled and no file is written.")
+        confirmText: qsTr("Cancel export")
+        cancelText: qsTr("Keep running")
+        onConfirmed: root.controller.cancel()
+    }
+
     contentItem: ColumnLayout {
         id: body
 
         spacing: Theme.spacing * 2
 
         Keys.onEscapePressed: event => {
-            // Cancels what runs; once it has ended the event goes on and the dialog closes.
             if (root.busy) {
-                root.controller.cancel();
+                root.askStop();
                 event.accepted = true;
             } else {
                 event.accepted = false;
@@ -657,7 +693,7 @@ QDialog {
                 text: qsTr("Export")
                 variant: "primary"
                 enabled: root.scopes.length > 0
-                Accessible.description: enabled ? "" : (root.info.reason ?? "")
+                Accessible.description: enabled ? root.fieldProblem : (root.info.reason ?? "")
                 onClicked: root.submit()
             }
 

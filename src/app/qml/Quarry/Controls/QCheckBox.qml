@@ -12,7 +12,7 @@ T.CheckBox {
     font.pointSize: Theme.fontSize
     focusPolicy: Qt.StrongFocus
     hoverEnabled: true
-    opacity: enabled ? 1 : 0.6
+    opacity: enabled ? 1 : Theme.disabledOpacity
 
     Accessible.role: Accessible.CheckBox
     Accessible.name: text
@@ -29,7 +29,7 @@ T.CheckBox {
         y: control.topPadding + (control.availableHeight - height) / 2
         radius: Math.round(Theme.radius / 2)
         color: control.checkState !== Qt.Unchecked ? Theme.accent : Theme.bgSurface
-        border.width: control.down ? 2 : 1
+        border.width: control.down ? Theme.focusRingWidth : Theme.borderWidth
         border.color: !control.enabled ? Theme.borderDefault : control.checkState !== Qt.Unchecked ? Theme.accentHover : Theme.borderStrong
 
         // The mark (check / minus) carries the state, not only the fill color.

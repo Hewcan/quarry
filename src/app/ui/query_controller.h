@@ -265,7 +265,7 @@ private:
         bool operator==(const ViewSnapshot &) const = default;
     };
     static constexpr std::size_t kMaxViewHistory = 50;
-    enum class Stage { None, ReadingPassword, AwaitingPassword, Preflight };
+    enum class Stage { None, ReadingPassword, AwaitingPassword, Preflight, LoadingPlugin };
     // Fields from the widest to the narrowest, so the struct has little padding.
     struct Tab
     {
@@ -370,7 +370,10 @@ private:
     void start(Tab &t, Plan plan);
     void openSession(Tab &t);
     void proceed(Tab &t, const QString &password);
+    // Loads the engine's plugin off the UI thread (Stage::LoadingPlugin), then openLoaded().
     void openWith(Tab &t, const quarry::ConnectionProfile &profile, const quarry::Secrets &secrets);
+    void openLoaded(Tab &t, const quarry::ConnectionProfile &profile,
+                    const quarry::Secrets &secrets);
     void dropPreflight(Tab &t);
     Tab *findByPreflight(int request);
     void onPreflightReady(int request, const quarry::Secrets &secrets);

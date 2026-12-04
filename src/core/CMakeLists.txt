@@ -125,6 +125,8 @@ qt_add_library(quarry_core STATIC
     src/ssh/ssh_tunnel.cpp
 )
 target_include_directories(quarry_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+# Internal header-only helpers shared with quarry_ai (process_tree.h): not part of the public API.
+target_include_directories(quarry_core PRIVATE ${PROJECT_SOURCE_DIR}/src/common/include)
 target_link_libraries(quarry_core PUBLIC quarry_provider_api Qt6::Core
     PRIVATE Qt6Keychain::Qt6Keychain unofficial::sqlite3::sqlite3 libssh2::libssh2)
 if(WIN32)

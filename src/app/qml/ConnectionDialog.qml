@@ -30,6 +30,8 @@ QDialog {
     property bool passwordNotCopied: false
     property bool nameTouched: false
     property bool showFieldErrors: false
+    // Tracks edits to dialog-local fields (name, password, color, production, history...).
+    property bool localDirty: false
     property string saveError: ""
     property string saveDetail: ""
     property bool keychainError: false
@@ -80,6 +82,7 @@ QDialog {
     readonly property alias cardGrid: cards
 
     readonly property bool editing: editingId !== ""
+    readonly property bool dirty: localDirty || connections.form.dirty || migrationForm.dirty || aiForm.dirty
     readonly property bool nameValid: profileName.trim() !== ""
     readonly property bool valid: nameValid && providerId !== "" && connections.form.valid
     readonly property bool sshInvalid: connections.form.sshEnabled && (connections.form.sshHostError !== "" || connections.form.sshPortError !== "" || connections.form.sshUserError !== "" || connections.form.sshKeyPathError !== "")
@@ -89,6 +92,8 @@ QDialog {
     readonly property alias noHistoryBox: noHistoryBox
     readonly property alias testButton: testButton
     readonly property alias saveButton: saveButton
+    readonly property alias cancelButton: cancelButton
+    readonly property alias discardDialog: discardDialog
     readonly property alias testError: testError
     readonly property alias sshCheckBox: sshBox
     readonly property alias sshHostField: sshHostInput.input
@@ -135,6 +140,7 @@ QDialog {
         advancedOpen = false;
         nameTouched = false;
         showFieldErrors = false;
+        localDirty = false;
         saveError = "";
         saveDetail = "";
         keychainError = false;
@@ -186,10 +192,18 @@ QDialog {
         pickerLoader.item.open();
     }
 
-    // Any change makes an earlier test result or save error stale.
+    // Any change makes an earlier test result or save error stale and marks the form dirty.
     function edited() {
+        localDirty = true;
         connections.resetTest();
         saveError = "";
+    }
+
+    function requestClose() {
+        if (dirty)
+            discardDialog.open();
+        else
+            close();
     }
 
     function engineName() {
@@ -213,7 +227,8 @@ QDialog {
             sshSecret = "";
             sshSecretTouched = false;
         }
-        edited();
+        connections.resetTest();
+        saveError = "";
         goTo(1);
     }
 
@@ -483,12 +498,19 @@ QDialog {
 
     title: root.phaseTitle
     accessibleDescription: qsTr("Fill in the connection details, then test or save the connection.")
+    // Confirm before discarding unsaved edits; when clean, Esc closes immediately.
+    closePolicy: root.dirty ? T.Popup.NoAutoClose : T.Popup.CloseOnEscape
     // One size for every phase and engine, so the modal never jumps around.
     width: Math.min(Theme.controlHeight * 26, parent.width - Theme.controlHeight)
     height: Math.min(Theme.controlHeight * 21, parent.height - Theme.controlHeight * 2)
 
     onOpened: focusPhase()
     onClosed: {
+        if (discardDialog.visible) {
+            discardDialog.opener = null;
+            discardDialog.close();
+        }
+        localDirty = false;
         connections.resetTest();
         password = ""; // do not keep the typed passwords around
         sshSecret = "";
@@ -558,8 +580,30 @@ QDialog {
         }
     }
 
+    ConfirmActionDialog {
+        id: discardDialog
+
+        title: qsTr("Discard unsaved changes?")
+        message: qsTr("The changes you made to this connection will be lost.")
+        confirmText: qsTr("Discard")
+        cancelText: qsTr("Keep editing")
+        onConfirmed: {
+            discardDialog.opener = null;
+            root.close();
+        }
+    }
+
     contentItem: ColumnLayout {
         spacing: Theme.spacing * 2
+
+        Keys.onEscapePressed: event => {
+            if (root.dirty) {
+                root.requestClose();
+                event.accepted = true;
+            } else {
+                event.accepted = false;
+            }
+        }
 
         QTabBar {
             id: tabBar
@@ -682,7 +726,7 @@ QDialog {
                         anchors.margins: Theme.spacing
                         radius: Theme.radius
                         color: hover.hovered ? Theme.bgHover : Theme.bgSurface
-                        border.width: card.modelData.key === root.engineCard ? 2 : 1
+                        border.width: card.modelData.key === root.engineCard ? Theme.focusRingWidth : Theme.borderWidth
                         border.color: card.modelData.key === root.engineCard ? Theme.accent : Theme.borderDefault
 
                         ColumnLayout {
@@ -1184,7 +1228,10 @@ QDialog {
                         Layout.fillWidth: true
                         text: qsTr("Production connection")
                         checked: root.production
-                        onToggled: root.production = checked
+                        onToggled: {
+                            root.production = checked;
+                            root.edited();
+                        }
                     }
 
                     Text {
@@ -1306,7 +1353,7 @@ QDialog {
                                 running: spinner.visible && Theme.animationDuration > 0
                                 from: 0
                                 to: 360
-                                duration: 1000
+                                duration: Theme.spinnerDuration
                                 loops: Animation.Infinite
                             }
                         }
@@ -1439,7 +1486,7 @@ QDialog {
                 id: cancelButton
 
                 text: qsTr("Cancel")
-                onClicked: root.close()
+                onClicked: root.requestClose()
             }
         }
     }

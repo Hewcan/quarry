@@ -29,7 +29,7 @@ T.Button {
     font.pointSize: Theme.fontSize
     focusPolicy: Qt.StrongFocus
     hoverEnabled: true
-    opacity: enabled ? 1 : 0.6
+    opacity: enabled ? 1 : Theme.disabledOpacity
 
     Accessible.role: Accessible.Button
     Accessible.name: text
@@ -82,7 +82,7 @@ T.Button {
             : control.hovered ? Theme.bgHover
             : control.variant === "flat" ? Qt.alpha(Theme.bgSurface, 0)
             : Theme.bgRaised
-        border.width: !control.enabled ? 1 : active ? 2 : (control.variant === "flat" ? 0 : 1)
+        border.width: !control.enabled ? Theme.borderWidth : active ? Theme.focusRingWidth : (control.variant === "flat" ? 0 : Theme.borderWidth)
         border.color: control.tinted ? control.tintInk
             : !control.enabled ? Theme.borderDefault
             : control.variant === "danger" ? Theme.danger

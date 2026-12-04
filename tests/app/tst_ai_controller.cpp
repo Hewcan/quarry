@@ -60,6 +60,7 @@ private:
     {
         c.setDatabasePath(dbPath());
         c.setProviderDirectory(QStringLiteral(QUARRY_PLUGIN_DIR));
+        c.loadProvidersNow();
         c.start();
         QTRY_VERIFY_WITH_TIMEOUT(!c.model()->loading(), 10000);
     }

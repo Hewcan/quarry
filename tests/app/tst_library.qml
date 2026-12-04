@@ -731,6 +731,67 @@ TestCase {
         compare(walker.problems(panel()), []);
     }
 
+    function test_contextMenusShowPlatformShortcuts() {
+        emptyStores();
+        addSqlite(newFile());
+        openQuery("SELECT 1 AS alpha");
+        runCurrent("done");
+        openPanel(0);
+        tryCompare(shell.historyModel, "count", 1);
+        const hView = historyView();
+        rowAt(hView.entries, 0);
+        hView.entries.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_F10, Qt.ShiftModifier);
+        tryVerify(() => hView.actionsMenu.opened);
+        compare([0, 1, 2, 3].map(i => hView.actionsMenu.itemAt(i).shortcutText), [
+            CommandRegistry.displayShortcut("Enter"),
+            "",
+            CommandRegistry.displayShortcut("Ctrl+C"),
+            CommandRegistry.displayShortcut("Delete")
+        ]);
+        compare(hView.actionsMenu.itemAt(2).Accessible.description, CommandRegistry.displayShortcut("Ctrl+C"));
+        compare(hView.actionsMenu.itemAt(3).Accessible.description, CommandRegistry.displayShortcut("Delete"));
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => !hView.actionsMenu.visible);
+
+        shell.savedModel.newFolder("Reports");
+        tryCompare(shell.savedModel, "folderCount", 1);
+        shell.savedModel.saveQuery("Scratch", "SELECT 3", "", "");
+        tryCompare(shell.savedModel, "queryCount", 1);
+        openPanel(1);
+        const sView = savedView();
+        tryVerify(() => shell.savedModel.count === 2);
+
+        sView.tree.currentIndex = 0;
+        sView.tree.forceActiveFocus(Qt.TabFocusReason);
+        rowAt(sView.tree, 0);
+        keyClick(Qt.Key_F10, Qt.ShiftModifier);
+        tryVerify(() => sView.folderMenu.opened);
+        compare([0, 1, 2].map(i => sView.folderMenu.itemAt(i).shortcutText), [
+            CommandRegistry.displayShortcut("Enter"),
+            CommandRegistry.displayShortcut("F2"),
+            CommandRegistry.displayShortcut("Delete")
+        ]);
+        compare(sView.folderMenu.itemAt(1).Accessible.description, CommandRegistry.displayShortcut("F2"));
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => !sView.folderMenu.visible);
+
+        sView.tree.currentIndex = 1;
+        sView.tree.forceActiveFocus(Qt.TabFocusReason);
+        rowAt(sView.tree, 1);
+        keyClick(Qt.Key_F10, Qt.ShiftModifier);
+        tryVerify(() => sView.queryMenu.opened);
+        compare([0, 1, 2, 3].map(i => sView.queryMenu.itemAt(i).shortcutText), [
+            CommandRegistry.displayShortcut("Enter"),
+            CommandRegistry.displayShortcut("F2"),
+            "",
+            CommandRegistry.displayShortcut("Delete")
+        ]);
+        compare(sView.queryMenu.itemAt(3).Accessible.description, CommandRegistry.displayShortcut("Delete"));
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => !sView.queryMenu.visible);
+    }
+
     function test_spanishStrings() {
         Language.choice = Language.Choice.Spanish;
         compare(CommandRegistry.find("history.show").title, "Mostrar el historial");

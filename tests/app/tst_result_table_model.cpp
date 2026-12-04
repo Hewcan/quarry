@@ -333,6 +333,32 @@ private slots:
         QCOMPARE(textAt(m, next + 9, 0), QString::number(next + 9));
     }
 
+    void fetchAllStopsAtTheMemoryLimitAndCanGoOn()
+    {
+        ResultTableModel m;
+        QSignalSpy requested(&m, &ResultTableModel::fetchRequested);
+        m.setFetchAllLimit(1000);
+        m.begin(fixtureColumns());
+        m.append(fixtureBatch(0, 500));
+        m.finishStream(false);
+        m.fetchAll();
+        QTRY_COMPARE(requested.count(), 1);
+        m.append(fixtureBatch(500, 500));
+        m.finishStream(false); // 1000 rows: below the ceiling of 1500, asks for more
+        QTRY_COMPARE(requested.count(), 2);
+        m.append(fixtureBatch(1000, 500));
+        m.finishStream(false); // 1500 rows: ceiling reached
+        QVERIFY(!m.fetchingAll());
+        QVERIFY(m.fetchAllLimitReached());
+        QVERIFY(m.moreAvailable());
+        QCOMPARE(m.rowCount(), 1500);
+        QTest::qWait(50);
+        QCOMPARE(requested.count(), 2);
+        m.fetchAll(); // the user chooses to go on
+        QVERIFY(m.fetchingAll());
+        QVERIFY(!m.fetchAllLimitReached());
+    }
+
     void fetchAllCanBeStopped()
     {
         ResultTableModel m;

@@ -536,7 +536,10 @@ Item {
     // emits, and announces the start. Only a plan that cannot run is said here.
     function runQuery(all) {
         const editor = editorArea.currentEditor;
-        const plan = tabsModel.run(tabsModel.currentIndex, all, editor ? editor.edit.cursorPosition : 0);
+        const position = editor ? editor.edit.cursorPosition : 0;
+        const plan = all && editor
+            ? tabsModel.runSelection(tabsModel.currentIndex, position, editor.edit.selectionStart, editor.edit.selectionEnd)
+            : tabsModel.run(tabsModel.currentIndex, all, position);
         if (!plan.ok)
             editorArea.announce(plan.message);
         else if (editor)

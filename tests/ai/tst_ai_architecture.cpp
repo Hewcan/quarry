@@ -48,7 +48,9 @@ private slots:
             auto it = kInclude.globalMatch(read(path));
             while (it.hasNext()) {
                 const QString header = it.next().captured(1);
-                if (header.startsWith(u"quarry/")) {
+                if (header == u"quarry/process_tree.h") {
+                    // Shared with core: header-only, Qt6::Core and system headers only.
+                } else if (header.startsWith(u"quarry/")) {
                     QVERIFY2(header.startsWith(u"quarry/ai/"),
                              qPrintable(path + u" includes " + header));
                 } else if (header.startsWith(u'Q')) {

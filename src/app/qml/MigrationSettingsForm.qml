@@ -22,6 +22,8 @@ ColumnLayout {
     // levels above the migrations folder).
     property string phpPath: ""
     property string projectRoot: ""
+    // Something was edited since the last load() or save().
+    property bool dirty: false
     // What those two come to, and what is missing: {phpText, phpError, rootText, rootError}. Only
     // information: it never stops a save (the buttons of a migration say it when it matters).
     readonly property var env: migrations === null || kind === "" || remote ? ({
@@ -59,6 +61,7 @@ ColumnLayout {
         phpPath = settings.phpPath ?? "";
         projectRoot = settings.projectRoot ?? "";
         remote = settings.remote === true;
+        dirty = false;
         if (migrations !== null) {
             migrations.resetFolderCheck();
             if (kind !== "")
@@ -82,6 +85,7 @@ ColumnLayout {
 
     function save(connectionId, database) {
         migrations.saveSettings(connectionId, database, kind, folder, table, phpPath, projectRoot, remote);
+        dirty = false;
     }
 
     function pickPhp() {
@@ -122,6 +126,7 @@ ColumnLayout {
             // qmllint disable missing-property
             form.projectRoot = form.connections.toLocalPath(folderLoader.item["selectedFolder"]);
             // qmllint enable missing-property
+            form.dirty = true;
         }
     }
 
@@ -132,6 +137,7 @@ ColumnLayout {
             // qmllint disable missing-property
             form.phpPath = form.connections.toLocalPath(pickerLoader.item["selectedFile"]);
             // qmllint enable missing-property
+            form.dirty = true;
         }
     }
 
@@ -148,7 +154,11 @@ ColumnLayout {
             return i < 0 ? 0 : i;
         }
         onActivated: i => {
-            form.kind = form.migrations.kinds[i].id;
+            const next = form.migrations.kinds[i].id;
+            if (next !== form.kind) {
+                form.kind = next;
+                form.dirty = true;
+            }
             form.checkFolder();
         }
     }
@@ -162,6 +172,7 @@ ColumnLayout {
         checked: form.remote
         onToggled: {
             form.remote = checked;
+            form.dirty = true;
             form.checkFolder();
         }
     }
@@ -181,9 +192,11 @@ ColumnLayout {
         visible: form.kind !== ""
         text: form.folder
         accessibleName: qsTr("Migrations folder")
+        Accessible.description: migrationStatus.isError ? migrationStatus.text : ""
         placeholderText: form.remote ? qsTr("Full path on the server, for example /var/www/app/database/migrations") : qsTr("Full path, for example …/database/migrations")
         onTextEdited: {
             form.folder = text;
+            form.dirty = true;
             migrationCheckTimer.restart();
         }
         onEditingFinished: form.checkFolder()
@@ -204,7 +217,10 @@ ColumnLayout {
         text: form.table
         accessibleName: qsTr("Migrations table")
         placeholderText: form.kindInfo !== null ? form.kindInfo.defaultTable : ""
-        onTextEdited: form.table = text
+        onTextEdited: {
+            form.table = text;
+            form.dirty = true;
+        }
         onAccepted: form.submitted()
     }
 
@@ -229,7 +245,10 @@ ColumnLayout {
             text: form.phpPath
             accessibleName: qsTr("PHP executable")
             placeholderText: qsTr("Empty: php from the PATH")
-            onTextEdited: form.phpPath = text
+            onTextEdited: {
+                form.phpPath = text;
+                form.dirty = true;
+            }
             onAccepted: form.submitted()
             Accessible.description: form.env.phpError !== "" ? form.env.phpError : form.env.phpText
         }
@@ -300,7 +319,10 @@ ColumnLayout {
             text: form.projectRoot
             accessibleName: qsTr("Project root")
             placeholderText: qsTr("Empty: two levels above the migrations folder")
-            onTextEdited: form.projectRoot = text
+            onTextEdited: {
+                form.projectRoot = text;
+                form.dirty = true;
+            }
             onAccepted: form.submitted()
             Accessible.description: form.env.rootError !== "" ? form.env.rootError : form.env.rootText
         }
@@ -359,10 +381,19 @@ ColumnLayout {
         visible: form.kind !== "" && text !== ""
         text: form.problem !== "" ? form.problem : form.migrations === null ? "" : form.migrations.folderMessage
         font.pointSize: Theme.fontSize
-        color: form.problem !== "" || (form.migrations !== null && form.migrations.folderState === "failed") ? Theme.danger : Theme.fgMuted
+        readonly property bool isError: form.problem !== "" || (form.migrations !== null && form.migrations.folderState === "failed")
+        color: isError ? Theme.danger : Theme.fgMuted
         wrapMode: Text.WordWrap
         Accessible.role: Accessible.StaticText
-        Accessible.name: color === Theme.danger ? qsTr("Error: %1").arg(text) : text
+        Accessible.name: isError ? qsTr("Error: %1").arg(text) : text
+        // The check runs on a worker while typing: say what it comes to (errors at once).
+        // Deferred: text, isError and the other fields (load() sets kind before folder) settle first.
+        onTextChanged: Qt.callLater(announceStatus)
+        function announceStatus() {
+            // visible: a hidden or closed form (the dialogs share the controller) stays silent.
+            if (visible && text !== "" && form.kind !== "")
+                Accessible.announce(Accessible.name, isError ? Accessible.Assertive : Accessible.Polite);
+        }
     }
 
     Text {

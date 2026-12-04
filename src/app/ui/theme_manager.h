@@ -35,6 +35,10 @@ class ThemeManager : public QObject
     Q_PROPERTY(int spacing READ spacing NOTIFY metricsChanged FINAL)
     Q_PROPERTY(int radius READ radius NOTIFY metricsChanged FINAL)
     Q_PROPERTY(int focusRingWidth READ focusRingWidth CONSTANT FINAL)
+    Q_PROPERTY(int borderWidth READ borderWidth CONSTANT FINAL)
+    Q_PROPERTY(qreal disabledOpacity READ disabledOpacity CONSTANT FINAL)
+    Q_PROPERTY(int popupGap READ popupGap CONSTANT FINAL)
+    Q_PROPERTY(int spinnerDuration READ spinnerDuration CONSTANT FINAL)
 
     Q_PROPERTY(QColor bgCanvas READ bgCanvas NOTIFY themeChanged FINAL)
     Q_PROPERTY(QColor bgSurface READ bgSurface NOTIFY themeChanged FINAL)
@@ -109,6 +113,10 @@ public:
     int spacing() const;
     int radius() const;
     static constexpr int focusRingWidth() { return 2; }
+    static constexpr int borderWidth() { return 1; }
+    static constexpr qreal disabledOpacity() { return 0.6; }
+    static constexpr int popupGap() { return 2; }
+    static constexpr int spinnerDuration() { return 1000; }
 
     ThemeId themeId() const { return m_themeId; }
     QRgb token(Token t) const { return m_tokens[tokenIndex(t)]; }

@@ -36,7 +36,7 @@ QDialog {
             Layout.preferredWidth: Theme.controlHeight * 22
             Layout.preferredHeight: Math.min(Math.max(sqlEdit.contentHeight + Theme.spacing * 4, Theme.controlHeight * 4), Theme.controlHeight * 12)
             color: Theme.bgSurface
-            border.width: 1
+            border.width: Theme.borderWidth
             border.color: Theme.borderDefault
             radius: Theme.radius
             clip: true
@@ -130,6 +130,7 @@ QDialog {
                 text: qsTr("Copy SQL")
                 iconGlyph: Icons.copy
                 enabled: root.sqlText !== "" && root.copyAction !== null
+                Accessible.description: root.sqlText === "" ? qsTr("There is no SQL to copy.") : root.copyAction === null ? qsTr("Copying is not available here.") : ""
                 onClicked: {
                     if (root.copyAction)
                         root.copyAction(root.sqlText);
