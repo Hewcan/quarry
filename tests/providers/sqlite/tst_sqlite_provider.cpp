@@ -7,7 +7,10 @@
 #include <QtTest>
 
 #include <algorithm>
+#include <atomic>
 #include <iterator>
+#include <thread>
+#include <vector>
 
 using namespace quarry;
 using namespace quarry::conformance;
@@ -120,6 +123,8 @@ private slots:
     void syntaxErrorPositionIsExact();
     void syntaxErrorPositionIsInUtf16Units();
     void transactions();
+    void lockedDatabaseIsATimeout();
+    void concurrentConnectionsShareAFile();
     void dialectSpecifics();
     void explainStatements();
     void explainRunsAgainstARealConnection();
@@ -128,7 +133,9 @@ private slots:
 
 private:
     std::unique_ptr<IConnection> memory();
-    std::unique_ptr<IConnection> openFile(const QString &file, bool readOnly = false);
+    std::unique_ptr<IConnection> openFile(const QString &file,
+                                          bool readOnly = false,
+                                          int busyTimeoutMs = -1);
 
     ProviderRegistry m_registry;
     IDatabaseProvider *m_provider = nullptr;
@@ -145,11 +152,13 @@ void TstSqliteProvider::initTestCase()
     QVERIFY2(m_provider, qPrintable(error));
 }
 
-std::unique_ptr<IConnection> TstSqliteProvider::openFile(const QString &file, bool readOnly)
+std::unique_ptr<IConnection> TstSqliteProvider::openFile(const QString &file, bool readOnly, int busyTimeoutMs)
 {
     ConnectionConfig config;
     config.values.insert(QStringLiteral("file"), file);
     config.values.insert(QStringLiteral("readOnly"), readOnly);
+    if (busyTimeoutMs >= 0)
+        config.values.insert(QStringLiteral("busyTimeoutMs"), busyTimeoutMs);
     auto connection = m_provider->createConnection(config, {});
     auto info = connection->open({});
     if (!info)
@@ -478,6 +487,71 @@ void TstSqliteProvider::transactions()
     QVERIFY(connection->commit());
     QCOMPARE(drain(*connection, QStringLiteral("SELECT * FROM t")).rows, 1);
     QVERIFY(!connection->commit()); // no transaction active
+}
+
+void TstSqliteProvider::lockedDatabaseIsATimeout()
+{
+    const QString file = m_dir.filePath(QStringLiteral("locked.sqlite"));
+    auto holder = openFile(file);
+    QVERIFY(holder);
+    QVERIFY(drain(*holder, QStringLiteral("CREATE TABLE t(a)")).ok);
+    auto other = openFile(file, false, 50);
+    QVERIFY(other);
+
+    // The holder keeps the write lock inside an open transaction.
+    QVERIFY(holder->begin());
+    QVERIFY(drain(*holder, QStringLiteral("INSERT INTO t VALUES (1)")).ok);
+
+    QElapsedTimer timer;
+    timer.start();
+    const auto blocked = drain(*other, QStringLiteral("INSERT INTO t VALUES (2)"));
+    QVERIFY(!blocked.ok);
+    QCOMPARE(blocked.error.kind, ErrorKind::Timeout);
+    QVERIFY(timer.elapsed() < 4000); // honours the short busy timeout, not the 5 s default
+
+    // Once the lock is released the same connection works again.
+    QVERIFY(holder->commit());
+    QVERIFY(drain(*other, QStringLiteral("INSERT INTO t VALUES (2)")).ok);
+    QCOMPARE(drain(*other, QStringLiteral("SELECT * FROM t")).rows, 2);
+}
+
+void TstSqliteProvider::concurrentConnectionsShareAFile()
+{
+    const QString file = m_dir.filePath(QStringLiteral("concurrent.sqlite"));
+    {
+        auto setup = openFile(file);
+        QVERIFY(setup);
+        QVERIFY(drain(*setup, QStringLiteral("CREATE TABLE t(a)")).ok);
+    }
+
+    constexpr int kThreads = 4;
+    constexpr int kInserts = 25;
+    std::atomic<int> failures { 0 };
+    std::vector<std::thread> threads;
+    for (int i = 0; i < kThreads; ++i) {
+        // One connection per thread, used only from it (CLAUDE.md threading rule).
+        threads.emplace_back([&, i] {
+            auto connection = openFile(file, false, 10000);
+            if (!connection) {
+                ++failures;
+                return;
+            }
+            for (int n = 0; n < kInserts; ++n) {
+                const auto result = drain(
+                    *connection,
+                    QStringLiteral("INSERT INTO t VALUES (%1)").arg(i * kInserts + n));
+                if (!result.ok)
+                    ++failures;
+            }
+        });
+    }
+    for (auto &thread : threads)
+        thread.join();
+    QCOMPARE(failures.load(), 0);
+
+    auto reader = openFile(file, true);
+    QVERIFY(reader);
+    QCOMPARE(drain(*reader, QStringLiteral("SELECT * FROM t")).rows, kThreads * kInserts);
 }
 
 void TstSqliteProvider::dialectSpecifics()
