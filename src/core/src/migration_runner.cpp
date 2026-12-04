@@ -14,7 +14,6 @@
 #include <algorithm>
 #include <utility>
 
-
 namespace quarry {
 
 namespace {

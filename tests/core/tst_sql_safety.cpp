@@ -1,10 +1,10 @@
 #include <quarry/sql_safety.h>
 
 #include <QElapsedTimer>
+#include <QtTest>
 
 #include <algorithm>
 #include <limits>
-#include <QtTest>
 
 using namespace quarry;
 using namespace Qt::StringLiterals;

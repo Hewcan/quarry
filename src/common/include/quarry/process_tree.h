@@ -13,8 +13,11 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+// clang-format off
+// TlHelp32.h needs Windows.h first; sorting would break the Windows build.
 #include <Windows.h>
 #include <TlHelp32.h>
+// clang-format on
 #else
 #include <csignal>
 #include <unistd.h>

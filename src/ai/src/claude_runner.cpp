@@ -11,7 +11,6 @@
 #include <algorithm>
 #include <utility>
 
-
 namespace quarry::ai {
 
 using namespace Qt::StringLiterals;
