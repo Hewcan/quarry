@@ -19,6 +19,9 @@ qt_add_library(quarry_ai STATIC
     src/project_context.cpp
 )
 target_include_directories(quarry_ai PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+# Internal header-only helper shared with quarry_core (process_tree.h): Qt6::Core and system
+# headers only, so the isolation of this module is intact.
+target_include_directories(quarry_ai PRIVATE ${PROJECT_SOURCE_DIR}/src/common/include)
 target_link_libraries(quarry_ai PUBLIC Qt6::Core)
 quarry_set_warnings(quarry_ai)
 quarry_assert_ai_isolated(quarry_ai)

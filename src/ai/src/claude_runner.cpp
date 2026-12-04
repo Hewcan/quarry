@@ -1,4 +1,5 @@
 #include <quarry/ai/claude_runner.h>
+#include <quarry/process_tree.h>
 
 #include <QDir>
 #include <QFileInfo>
@@ -9,16 +10,6 @@
 
 #include <algorithm>
 #include <utility>
-
-#ifdef Q_OS_WIN
-#ifndef NOMINMAX
-#define NOMINMAX // std::min and std::clamp below
-#endif
-#include <Windows.h>
-#else
-#include <csignal>
-#include <unistd.h>
-#endif
 
 namespace quarry::ai {
 
@@ -115,17 +106,7 @@ struct ClaudeRunner::Run
     QTimer *timer = nullptr;
     std::unique_ptr<QTemporaryDir> workDir; // removed with the Run, after the process is gone
     bool overflow = false;
-#ifdef Q_OS_WIN
-    HANDLE job = nullptr; // kills the whole tree; closing it kills what is left
-    Run() = default;
-    Run(const Run &) = delete;
-    Run &operator=(const Run &) = delete;
-    ~Run()
-    {
-        if (job != nullptr)
-            CloseHandle(job);
-    }
-#endif
+    ProcessTree tree; // kills the whole tree
 };
 
 ClaudeRunner::ClaudeRunner(QObject *parent)
@@ -259,31 +240,10 @@ quint64 ClaudeRunner::start(const QString &path, const QStringList &args,
     process->setArguments(args);
     if (run->workDir)
         process->setWorkingDirectory(run->workDir->path());
-#ifndef Q_OS_WIN
-    // Own process group, so the whole tree can be killed.
-    process->setChildProcessModifier([] { ::setsid(); });
-#endif
+    ProcessTree::prepare(*process); // own process group / suspended until in the job
 
     connect(process, &QProcess::started, this, [this, id, raw] {
-#ifdef Q_OS_WIN
-        // shortcut: a child started before the job is assigned escapes the kill; claude does not
-        // spawn within microseconds of starting. Use CREATE_SUSPENDED if it is ever seen.
-        HANDLE job = CreateJobObjectW(nullptr, nullptr);
-        if (job != nullptr) {
-            JOBOBJECT_EXTENDED_LIMIT_INFORMATION info {};
-            info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-            SetInformationJobObject(job, JobObjectExtendedLimitInformation, &info, sizeof(info));
-            HANDLE handle = OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, FALSE,
-                                        static_cast<DWORD>(raw->process->processId()));
-            if (handle != nullptr) {
-                if (AssignProcessToJobObject(job, handle))
-                    raw->job = job;
-                CloseHandle(handle);
-            }
-            if (raw->job == nullptr)
-                CloseHandle(job);
-        }
-#endif
+        raw->tree.adopt(*raw->process);
         // The text goes in by stdin only, then stdin is closed so the CLI sees the end of it.
         if (!raw->stdinText.isEmpty())
             raw->process->write(raw->stdinText);
@@ -347,17 +307,7 @@ void ClaudeRunner::killTree(Run &run)
 {
     if (run.process == nullptr)
         return;
-        // shortcut: tree kill duplicated from core/migration_runner.cpp because quarry_ai cannot
-        // link core; unify when a third process runner appears.
-#ifdef Q_OS_WIN
-    if (run.job != nullptr)
-        TerminateJobObject(run.job, 1);
-#else
-    const qint64 pid = run.process->processId();
-    if (pid > 0)
-        ::kill(static_cast<pid_t>(-pid), SIGKILL);
-#endif
-    run.process->kill();
+    run.tree.kill(*run.process);
 }
 
 void ClaudeRunner::finish(quint64 id, const CliOutcome &outcome)

@@ -1,6 +1,7 @@
 #include "sqlite_dump.h"
 
 #include <quarry/dump_runner.h>
+#include <quarry/process_tree.h>
 
 #include <QDir>
 #include <QFile>
@@ -12,13 +13,6 @@
 #include <QThread>
 
 #include <utility>
-
-#ifdef Q_OS_WIN
-#include <Windows.h>
-#else
-#include <csignal>
-#include <unistd.h>
-#endif
 
 namespace quarry {
 
@@ -50,17 +44,7 @@ struct DumpRunner::Run
     qint64 lines = 0;
     QThread *thread = nullptr;
     std::shared_ptr<sqlite_dump::CancelToken> token;
-#ifdef Q_OS_WIN
-    HANDLE job = nullptr; // kills the whole tree; closing it kills what is left
-    Run() = default;
-    Run(const Run &) = delete;
-    Run &operator=(const Run &) = delete;
-    ~Run()
-    {
-        if (job != nullptr)
-            CloseHandle(job);
-    }
-#endif
+    ProcessTree tree; // kills the whole tree
 };
 
 DumpRunner::DumpRunner(QObject *parent)
@@ -73,11 +57,7 @@ DumpRunner::~DumpRunner()
         Run &run = *entry.second;
         if (run.process != nullptr) {
             run.process->disconnect(this);
-#ifdef Q_OS_WIN
-            if (run.job != nullptr)
-                TerminateJobObject(run.job, 1);
-#endif
-            run.process->kill();
+            run.tree.kill(*run.process);
             run.process->waitForFinished(1000);
             if (!run.partialFile.isEmpty())
                 QFile::remove(run.partialFile);
@@ -190,34 +170,11 @@ quint64 DumpRunner::startProcess(const DumpTarget &target, const QString &progra
     process->setProgram(program);
     process->setArguments(args);
     process->setWorkingDirectory(QDir::tempPath());
-#ifndef Q_OS_WIN
-    // Own process group, so the whole tree can be killed.
-    process->setChildProcessModifier([] { ::setsid(); });
-#endif
+    ProcessTree::prepare(*process); // own process group / suspended until in the job
 
     Run *raw = run.get();
     connect(process, &QProcess::started, this, [this, id, raw] {
-#ifdef Q_OS_WIN
-        // shortcut: a child started before the job is assigned escapes the kill; the PostgreSQL
-        // tools do not spawn children. Mejorar con CREATE_SUSPENDED si se ve.
-        HANDLE job = CreateJobObjectW(nullptr, nullptr);
-        if (job != nullptr) {
-            JOBOBJECT_EXTENDED_LIMIT_INFORMATION info {};
-            info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-            SetInformationJobObject(job, JobObjectExtendedLimitInformation, &info, sizeof(info));
-            HANDLE handle = OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, FALSE,
-                                        static_cast<DWORD>(raw->process->processId()));
-            if (handle != nullptr) {
-                if (AssignProcessToJobObject(job, handle))
-                    raw->job = job;
-                CloseHandle(handle);
-            }
-            if (raw->job == nullptr)
-                CloseHandle(job);
-        }
-#else
-        Q_UNUSED(raw)
-#endif
+        raw->tree.adopt(*raw->process);
         emit started(id);
     });
     connect(process, &QProcess::readyReadStandardOutput, this, [this, raw] { drain(*raw, false); });
@@ -312,14 +269,7 @@ void DumpRunner::cancel(quint64 id)
         run.token->cancel();
         return;
     }
-#ifdef Q_OS_WIN
-    if (run.job != nullptr)
-        TerminateJobObject(run.job, 1);
-#else
-    if (const qint64 pid = run.process->processId(); pid > 0)
-        ::kill(static_cast<pid_t>(-pid), SIGKILL);
-#endif
-    run.process->kill();
+    run.tree.kill(*run.process);
     finish(id);
     emit cancelled(id);
 }
