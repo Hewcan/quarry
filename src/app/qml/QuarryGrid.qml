@@ -1405,7 +1405,7 @@ FocusScope {
                         height: emptyText.implicitHeight + Theme.spacing * 2
                         visible: root.emptyShown
                         color: Theme.bgRaised
-                        border.width: 1
+                        border.width: Theme.borderWidth
                         border.color: Theme.borderDefault
                         radius: Theme.radius
 

@@ -42,6 +42,10 @@ private slots:
         QCOMPARE(tm.animations(), ThemeManager::Animations::System);
         QCOMPARE(tm.zoom(), 1.0);
         QCOMPARE(tm.focusRingWidth(), 2);
+        QCOMPARE(tm.borderWidth(), 1);
+        QCOMPARE(tm.disabledOpacity(), 0.6);
+        QCOMPARE(tm.popupGap(), 2);
+        QCOMPARE(tm.spinnerDuration(), 1000);
         QVERIFY(!tm.monoFontFamily().isEmpty());
         QCOMPARE(tm.connectionColorCount(), 9);
         QVERIFY(tm.connectionColor(8).isValid());

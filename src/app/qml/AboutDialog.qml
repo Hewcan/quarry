@@ -134,7 +134,7 @@ QDialog {
                 Rectangle {
                     anchors.fill: parent
                     color: Theme.bgCanvas
-                    border.width: 1
+                    border.width: Theme.borderWidth
                     border.color: Theme.borderStrong
                 }
 
@@ -142,7 +142,7 @@ QDialog {
                     id: flick
 
                     anchors.fill: parent
-                    anchors.margins: 1
+                    anchors.margins: Theme.borderWidth
                     clip: true
                     contentWidth: width
                     contentHeight: Math.max(height, textEdit.contentHeight + textEdit.topPadding * 2)

@@ -26,7 +26,7 @@ T.MenuItem {
     font.pointSize: Theme.fontSize
     focusPolicy: Qt.StrongFocus
     hoverEnabled: true
-    opacity: enabled ? 1 : 0.6
+    opacity: enabled ? 1 : Theme.disabledOpacity
 
     Accessible.role: Accessible.MenuItem
     Accessible.name: text
@@ -123,7 +123,7 @@ T.MenuItem {
         implicitHeight: Theme.controlHeight
         radius: Theme.radius
         color: control.enabled && (control.highlighted || control.hovered) ? Theme.bgHover : Qt.alpha(Theme.bgRaised, 0)
-        border.width: control.highlighted && control.enabled ? 1 : 0
+        border.width: control.highlighted && control.enabled ? Theme.borderWidth : 0
         border.color: Theme.focusRing
     }
 }
