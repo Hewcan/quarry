@@ -133,8 +133,7 @@ private slots:
 
 private:
     std::unique_ptr<IConnection> memory();
-    std::unique_ptr<IConnection> openFile(const QString &file,
-                                          bool readOnly = false,
+    std::unique_ptr<IConnection> openFile(const QString &file, bool readOnly = false,
                                           int busyTimeoutMs = -1);
 
     ProviderRegistry m_registry;
@@ -152,7 +151,8 @@ void TstSqliteProvider::initTestCase()
     QVERIFY2(m_provider, qPrintable(error));
 }
 
-std::unique_ptr<IConnection> TstSqliteProvider::openFile(const QString &file, bool readOnly, int busyTimeoutMs)
+std::unique_ptr<IConnection> TstSqliteProvider::openFile(const QString &file, bool readOnly,
+                                                         int busyTimeoutMs)
 {
     ConnectionConfig config;
     config.values.insert(QStringLiteral("file"), file);
@@ -528,6 +528,7 @@ void TstSqliteProvider::concurrentConnectionsShareAFile()
     constexpr int kInserts = 25;
     std::atomic<int> failures { 0 };
     std::vector<std::thread> threads;
+    threads.reserve(kThreads);
     for (int i = 0; i < kThreads; ++i) {
         // One connection per thread, used only from it (CLAUDE.md threading rule).
         threads.emplace_back([&, i] {
@@ -538,8 +539,7 @@ void TstSqliteProvider::concurrentConnectionsShareAFile()
             }
             for (int n = 0; n < kInserts; ++n) {
                 const auto result = drain(
-                    *connection,
-                    QStringLiteral("INSERT INTO t VALUES (%1)").arg(i * kInserts + n));
+                    *connection, QStringLiteral("INSERT INTO t VALUES (%1)").arg(i * kInserts + n));
                 if (!result.ok)
                     ++failures;
             }
