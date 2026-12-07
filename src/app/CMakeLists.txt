@@ -160,6 +160,7 @@ qt_add_qml_module(quarry
     QML_FILES
         qml/Main.qml
         qml/MainWindow.qml
+        qml/MainCommands.qml
         qml/CommandPalette.qml
         qml/AppMenuBar.qml
         qml/SettingsDialog.qml

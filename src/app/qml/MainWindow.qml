@@ -12,7 +12,7 @@ Item {
 
     // Regions in F6 order. Hidden ones are skipped.
     readonly property list<Item> regions: [sidebarRegion, editorRegion, resultsRegion, statusRegion]
-    readonly property list<Command> ownCommands: [cmdPalette, cmdSettings, cmdAbout, cmdNewConnection, cmdOpenSqlite, cmdEditConnection, cmdDuplicateConnection, cmdDeleteConnection, cmdDisconnect, cmdSidebar, cmdResults, cmdResetLayout, cmdZoomIn, cmdZoomOut, cmdZoomReset, cmdFocusSidebar, cmdFocusEditor, cmdFocusResults, cmdFocusTreeSearch, cmdNextRegion, cmdPreviousRegion, cmdNewTab, cmdCloseTab, cmdNextTab, cmdPreviousTab, cmdRunStatement, cmdRunAll, cmdExplain, cmdExplainAnalyze, cmdCancelQuery, cmdSuggest, cmdAiChat, cmdRefreshMetadata, cmdOpenData, cmdInsertRow, cmdDuplicateRow, cmdDeleteRows, cmdSetNull, cmdUndo, cmdRedo, cmdPreview, cmdApply, cmdDiscard, cmdRefresh, cmdToggleRecord, cmdGoToRelated, cmdSortByColumn, cmdShowStructure, cmdHistory, cmdSavedShow, cmdSaveQuery, cmdClearHistory, cmdExport]
+    readonly property list<Command> ownCommands: commands.all
     // Overlays are created on first use (and preloaded when idle) to keep them off the startup
     // path; each is null until then.
     readonly property Item overlayItem: T.Overlay.overlay
@@ -56,6 +56,11 @@ Item {
     readonly property alias statusItem: statusItem
     readonly property alias menuBar: menuBar
     readonly property alias toolbarArea: toolbarArea
+    readonly property alias paletteLoader: paletteLoader
+    readonly property alias settingsLoader: settingsLoader
+    readonly property alias aboutLoader: aboutLoader
+    readonly property alias updateLoader: updateLoader
+    readonly property alias pickerLoader: pickerLoader
     // The connection chooser of the current editor tab, in the toolbar.
     readonly property alias connectionCombo: connectionCombo
     // Where the connections live; empty = the application's own. Tests use a temporary one.
@@ -909,608 +914,11 @@ Item {
 
     // ---- commands ----------------------------------------------------------------------------
 
-    Command {
-        id: cmdPalette
-
-        commandId: "palette.open"
-        category: qsTr("General")
-        title: qsTr("Command palette")
-        shortcut: "Ctrl+K"
-        alternateShortcut: "Ctrl+Shift+P"
-        trackRecent: false // opening the palette must not push itself to the top of it
-        onTriggered: shell.showOverlay(paletteLoader)
-    }
-
-    Command {
-        id: cmdSettings
-
-        commandId: "settings.open"
-        category: qsTr("General")
-        title: qsTr("Settings")
-        shortcut: "Ctrl+,"
-        onTriggered: shell.showOverlay(settingsLoader)
-    }
-
-    // No shortcut: it is rare, and F1 is not taken by any command yet but belongs to a future help.
-    Command {
-        id: cmdAbout
-
-        commandId: "about.open"
-        category: qsTr("General")
-        title: qsTr("About Quarry")
-        onTriggered: shell.showOverlay(aboutLoader)
-    }
-
-    Command {
-        id: cmdCheckUpdates
-
-        commandId: "update.check"
-        category: qsTr("General")
-        title: qsTr("Check for updates")
-        enabled: UpdateChecker.state !== UpdateChecker.Checking && UpdateChecker.state !== UpdateChecker.Downloading
-        onTriggered: {
-            UpdateChecker.check(false);
-            shell.showOverlay(updateLoader);
-        }
-    }
-
-    Command {
-        id: cmdNewConnection
-
-        commandId: "connection.new"
-        category: qsTr("Connection")
-        title: qsTr("New connection")
-        shortcut: "Ctrl+Shift+N"
-        onTriggered: shell.openConnectionDialog("", false)
-    }
-
-    Command {
-        id: cmdOpenSqlite
-
-        commandId: "connection.openSqlite"
-        category: qsTr("Connection")
-        title: qsTr("Open SQLite file")
-        shortcut: "Ctrl+O"
-        onTriggered: shell.showOverlay(pickerLoader)
-    }
-
-    Command {
-        id: cmdEditConnection
-
-        commandId: "connection.edit"
-        category: qsTr("Connection")
-        title: qsTr("Edit connection")
-        enabled: sidebar.hasCurrent
-        onTriggered: shell.openConnectionDialog(sidebar.currentId, false)
-    }
-
-    Command {
-        id: cmdDuplicateConnection
-
-        commandId: "connection.duplicate"
-        category: qsTr("Connection")
-        title: qsTr("Duplicate connection")
-        enabled: sidebar.hasCurrent
-        onTriggered: connectionsCtl.duplicate(sidebar.currentId)
-    }
-
-    Command {
-        id: cmdDeleteConnection
-
-        commandId: "connection.delete"
-        category: qsTr("Connection")
-        title: qsTr("Delete connection")
-        enabled: sidebar.hasCurrent
-        onTriggered: shell.askDelete(sidebar.currentId)
-    }
-
-    Command {
-        id: cmdDisconnect
-
-        commandId: "connection.disconnect"
-        category: qsTr("Connection")
-        title: qsTr("Disconnect")
-        enabled: sidebar.currentConnected
-        onTriggered: connectionsCtl.tree.disconnectConnection(sidebar.currentId)
-    }
-
-    Command {
-        id: cmdSidebar
-
-        commandId: "view.toggleSidebar"
-        category: qsTr("View")
-        title: qsTr("Toggle sidebar")
-        shortcut: "Ctrl+B"
-        checkable: true
-        checked: shell.sidebarVisible
-        onTriggered: shell.toggleSidebar()
-    }
-
-    Command {
-        id: cmdResults
-
-        commandId: "view.toggleResults"
-        category: qsTr("View")
-        title: qsTr("Toggle results panel")
-        shortcut: "Ctrl+J"
-        checkable: true
-        checked: shell.resultsVisible
-        onTriggered: shell.toggleResults()
-    }
-
-    Command {
-        id: cmdResetLayout
-
-        commandId: "view.resetLayout"
-        category: qsTr("View")
-        title: qsTr("Reset layout")
-        onTriggered: shell.resetLayout()
-    }
-
-    Command {
-        id: cmdZoomIn
-
-        commandId: "view.zoomIn"
-        category: qsTr("View")
-        title: qsTr("Zoom in")
-        shortcut: "Ctrl+="
-        alternateShortcut: "Ctrl++"
-        onTriggered: Theme.zoomIn()
-    }
-
-    Command {
-        id: cmdZoomOut
-
-        commandId: "view.zoomOut"
-        category: qsTr("View")
-        title: qsTr("Zoom out")
-        shortcut: "Ctrl+-"
-        onTriggered: Theme.zoomOut()
-    }
-
-    Command {
-        id: cmdZoomReset
-
-        commandId: "view.zoomReset"
-        category: qsTr("View")
-        title: qsTr("Reset zoom")
-        shortcut: "Ctrl+0"
-        onTriggered: Theme.resetZoom()
-    }
-
-    Command {
-        id: cmdFocusSidebar
-
-        commandId: "focus.sidebar"
-        category: qsTr("Navigate")
-        title: qsTr("Go to sidebar")
-        shortcut: "Ctrl+1"
-        onTriggered: shell.focusRegion(0)
-    }
-
-    // Always enabled (the palette lists a disabled command but does not run it): without a tree it
-    // lands on the sidebar's first control. Ctrl+Shift+F stays free for "Format SQL" (UX.md).
-    Command {
-        id: cmdFocusTreeSearch
-
-        commandId: "tree.focusFilter"
-        category: qsTr("Navigate")
-        title: qsTr("Search the tree")
-        shortcut: "Ctrl+Shift+B"
-        onTriggered: {
-            shell.sidebarVisible = true;
-            sidebar.focusFilter();
-        }
-    }
-
-    Command {
-        id: cmdFocusEditor
-
-        commandId: "focus.editor"
-        category: qsTr("Navigate")
-        title: qsTr("Go to editor")
-        shortcut: "Ctrl+2"
-        onTriggered: shell.focusRegion(1)
-    }
-
-    Command {
-        id: cmdFocusResults
-
-        commandId: "focus.results"
-        category: qsTr("Navigate")
-        title: qsTr("Go to results")
-        shortcut: "Ctrl+3"
-        onTriggered: shell.focusRegion(2)
-    }
-
-    Command {
-        id: cmdNextRegion
-
-        commandId: "focus.nextRegion"
-        category: qsTr("Navigate")
-        title: qsTr("Next region")
-        shortcut: "F6"
-        onTriggered: shell.cycleRegion(1)
-    }
-
-    Command {
-        id: cmdPreviousRegion
-
-        commandId: "focus.previousRegion"
-        category: qsTr("Navigate")
-        title: qsTr("Previous region")
-        shortcut: "Shift+F6"
-        onTriggered: shell.cycleRegion(-1)
-    }
-
-    Command {
-        id: cmdNewTab
-
-        commandId: "editor.newTab"
-        category: qsTr("Editor")
-        title: qsTr("New query")
-        shortcut: "Ctrl+T"
-        onTriggered: shell.openQuery()
-    }
-
-    Command {
-        id: cmdCloseTab
-
-        commandId: "editor.closeTab"
-        category: qsTr("Editor")
-        title: qsTr("Close query")
-        shortcut: "Ctrl+W"
-        onTriggered: shell.closeQuery(tabsModel.currentIndex)
-    }
-
-    Command {
-        id: cmdNextTab
-
-        commandId: "editor.nextTab"
-        category: qsTr("Editor")
-        title: qsTr("Next query")
-        shortcut: "Ctrl+Tab"
-        onTriggered: shell.cycleQuery(1)
-    }
-
-    Command {
-        id: cmdPreviousTab
-
-        commandId: "editor.previousTab"
-        category: qsTr("Editor")
-        title: qsTr("Previous query")
-        shortcut: "Ctrl+Shift+Tab"
-        // Keyboards report Shift+Tab as Backtab.
-        alternateShortcut: "Ctrl+Shift+Backtab"
-        onTriggered: shell.cycleQuery(-1)
-    }
-
-    Command {
-        id: cmdRunStatement
-
-        commandId: "editor.runStatement"
-        category: qsTr("Editor")
-        title: qsTr("Run current statement")
-        enabled: editorArea.currentData === null && editorArea.currentMigration === null && editorArea.currentStructure === null
-        shortcut: "Ctrl+Enter"
-        // The main Enter key is Return; Enter is the keypad's.
-        alternateShortcut: "Ctrl+Return"
-        onTriggered: shell.runQuery(false)
-    }
-
-    Command {
-        id: cmdRunAll
-
-        commandId: "editor.runAll"
-        category: qsTr("Editor")
-        title: qsTr("Run all statements")
-        enabled: editorArea.currentData === null && editorArea.currentMigration === null && editorArea.currentStructure === null
-        shortcut: "Ctrl+Shift+Enter"
-        alternateShortcut: "Ctrl+Shift+Return"
-        onTriggered: shell.runQuery(true)
-    }
-
-    Command {
-        id: cmdExplain
-
-        commandId: "editor.explain"
-        category: qsTr("Editor")
-        title: qsTr("Explain current statement")
-        enabled: editorArea.currentEditor !== null && shell.explainAvailable
-        shortcut: "Ctrl+E"
-        onTriggered: shell.explainQuery(false)
-    }
-
-    // Ctrl+Shift+E is Export, and Ctrl+Alt+E is AltGr+E (the euro sign) on many keyboards.
-    Command {
-        id: cmdExplainAnalyze
-
-        commandId: "editor.explainAnalyze"
-        category: qsTr("Editor")
-        title: qsTr("Explain analyze current statement")
-        enabled: editorArea.currentEditor !== null && shell.explainAvailable
-        shortcut: "Ctrl+Shift+A"
-        onTriggered: shell.explainQuery(true)
-    }
-
-    Command {
-        id: cmdCancelQuery
-
-        commandId: "query.cancel"
-        category: qsTr("Editor")
-        title: qsTr("Cancel query")
-        shortcut: "Ctrl+."
-        enabled: queryCtl.current.running
-        onTriggered: queryCtl.cancelCurrent()
-    }
-
-
-    // H13: the AI assistant of the current query tab, to the right of its editor. Closed at startup.
-    Command {
-        id: cmdAiChat
-
-        commandId: "ai.toggleChat"
-        category: qsTr("Editor")
-        title: qsTr("Toggle AI assistant")
-        shortcut: "Ctrl+Shift+I"
-        checkable: true
-        checked: editorArea.aiPanelVisible
-        enabled: editorArea.currentEditor !== null
-        onTriggered: editorArea.toggleChat()
-    }
-
-    Command {
-        id: cmdSuggest
-
-        commandId: "editor.suggest"
-        category: qsTr("Editor")
-        title: qsTr("Show suggestions")
-        // Not in the results grid (Ctrl+Space selects a column there) nor in the sidebar.
-        enabled: editorArea.currentData === null && editorArea.currentMigration === null && editorArea.currentStructure === null && [1, -1].includes(shell.regionOf(shell.Window.activeFocusItem))
-        // Cmd+Space belongs to Spotlight on macOS: there it is Control+Space.
-        shortcut: Qt.platform.os === "osx" ? "Meta+Space" : "Ctrl+Space"
-        onTriggered: shell.showSuggestions()
-    }
-
-    Command {
-        id: cmdRefreshMetadata
-
-        commandId: "connection.refreshMetadata"
-        category: qsTr("Connection")
-        title: qsTr("Refresh metadata")
-        enabled: editorArea.currentView !== null && editorArea.currentView.connectionId !== ""
-        onTriggered: shell.refreshMetadata()
-    }
-
-    // ---- history and saved queries (H4) ------------------------------------------------------
-
-    Command {
-        id: cmdHistory
-
-        commandId: "history.show"
-        category: qsTr("History")
-        title: qsTr("Show history")
-        shortcut: "Ctrl+Shift+H"
-        onTriggered: shell.toggleLibrary(0)
-    }
-
-    Command {
-        id: cmdSavedShow
-
-        commandId: "saved.show"
-        category: qsTr("History")
-        title: qsTr("Show saved queries")
-        shortcut: "Ctrl+Shift+L"
-        onTriggered: shell.toggleLibrary(1)
-    }
-
-    Command {
-        id: cmdSaveQuery
-
-        commandId: "saved.saveCurrent"
-        category: qsTr("History")
-        title: qsTr("Save current query")
-        shortcut: "Ctrl+Shift+S"
-        enabled: editorArea.currentEditor !== null
-        onTriggered: shell.saveCurrentQuery()
-    }
-
-    Command {
-        id: cmdClearHistory
-
-        commandId: "history.clear"
-        category: qsTr("History")
-        title: qsTr("Clear history")
-        onTriggered: shell.askClearHistory()
-    }
-
-    // ---- export (H5) -------------------------------------------------------------------------
-
-    Command {
-        id: cmdExport
-
-        commandId: "export.open"
-        category: qsTr("Export")
-        title: qsTr("Export…")
-        shortcut: "Ctrl+Shift+E"
-        enabled: exportCtl.info.available && !exportCtl.busy
-        onTriggered: shell.openExport()
-    }
-
-    // ---- data tabs (H2) ----------------------------------------------------------------------
-
-    Command {
-        id: cmdOpenData
-
-        commandId: "data.open"
-        category: qsTr("Data")
-        title: qsTr("Open data")
-        enabled: sidebar.currentObject.openable
-        onTriggered: shell.openData(sidebar.currentObject)
-    }
-
-    Command {
-        id: cmdInsertRow
-
-        commandId: "data.insertRow"
-        category: qsTr("Data")
-        title: qsTr("Insert row")
-        shortcut: "Ctrl+I"
-        alternateShortcut: "Alt+Ins"
-        enabled: shell.dataEditable && !shell.currentEdits.cellEditing
-        onTriggered: editorArea.currentData?.grid.insertRow()
-    }
-
-    // Ctrl+Shift+D is Preview SQL; plain Ctrl+D is free. A row has to be there to copy.
-    Command {
-        id: cmdDuplicateRow
-
-        commandId: "data.duplicateRow"
-        category: qsTr("Data")
-        title: qsTr("Duplicate row")
-        shortcut: "Ctrl+D"
-        enabled: shell.dataEditable && !shell.currentEdits.cellEditing && (editorArea.currentData?.grid.rowCount ?? 0) > 0
-        onTriggered: editorArea.currentData?.grid.duplicateRow()
-    }
-
-    Command {
-        id: cmdDeleteRows
-
-        commandId: "data.deleteRows"
-        category: qsTr("Data")
-        title: qsTr("Delete selected rows")
-        shortcut: "Ctrl+Delete"
-        enabled: shell.dataEditable && !shell.currentEdits.cellEditing
-        onTriggered: editorArea.currentData?.grid.deleteSelected()
-    }
-
-    Command {
-        id: cmdSetNull
-
-        commandId: "data.setNull"
-        category: qsTr("Data")
-        title: qsTr("Set to NULL")
-        shortcut: "Ctrl+Shift+Backspace"
-        enabled: shell.dataEditable && !shell.currentEdits.cellEditing
-        onTriggered: editorArea.currentData?.grid.setNull()
-    }
-
-    Command {
-        id: cmdUndo
-
-        commandId: "data.undo"
-        category: qsTr("Data")
-        title: qsTr("Undo change")
-        shortcut: "Ctrl+Z"
-        // While a cell is being edited, Ctrl+Z belongs to its text.
-        enabled: shell.dataEditable && shell.currentEdits.canUndo && !shell.currentEdits.cellEditing
-        onTriggered: editorArea.currentData?.grid.undo()
-    }
-
-    Command {
-        id: cmdRedo
-
-        commandId: "data.redo"
-        category: qsTr("Data")
-        title: qsTr("Redo change")
-        shortcut: "Ctrl+Shift+Z"
-        alternateShortcut: "Ctrl+Y"
-        enabled: shell.dataEditable && shell.currentEdits.canRedo && !shell.currentEdits.cellEditing
-        onTriggered: editorArea.currentData?.grid.redo()
-    }
-
-    Command {
-        id: cmdPreview
-
-        commandId: "data.preview"
-        category: qsTr("Data")
-        title: qsTr("Preview SQL")
-        shortcut: "Ctrl+Shift+D"
-        enabled: shell.dataPending
-        onTriggered: shell.previewChanges()
-    }
-
-    Command {
-        id: cmdApply
-
-        commandId: "data.apply"
-        category: qsTr("Data")
-        title: qsTr("Save changes")
-        shortcut: "Ctrl+S"
-        enabled: shell.dataPending
-        onTriggered: shell.applyChanges()
-    }
-
-    Command {
-        id: cmdDiscard
-
-        commandId: "data.discard"
-        category: qsTr("Data")
-        title: qsTr("Cancel changes")
-        enabled: shell.dataPending
-        onTriggered: shell.askDiscard("discard", tabsModel.idOf(tabsModel.currentIndex))
-    }
-
-    Command {
-        id: cmdRefresh
-
-        commandId: "data.refresh"
-        category: qsTr("Data")
-        title: qsTr("Refresh data")
-        shortcut: "F5"
-        enabled: editorArea.currentData !== null && !queryCtl.current.running && !shell.currentEdits.saving
-        onTriggered: shell.askDiscard("refresh", tabsModel.idOf(tabsModel.currentIndex))
-    }
-
-    // ---- record view, sort by the header, foreign keys and structure (H11 phases 2 to 4) ----
-
-    // Ctrl+Shift+O: "O" for order (Ctrl+O is Open SQLite).
-    Command {
-        id: cmdSortByColumn
-
-        commandId: "data.sortByCurrentColumn"
-        category: qsTr("Data")
-        title: qsTr("Sort by current column")
-        shortcut: "Ctrl+Shift+O"
-        enabled: (editorArea.currentData?.canSortByColumn ?? false) && !shell.currentEdits.cellEditing
-        onTriggered: editorArea.currentData?.sortCurrentColumn()
-    }
-
-    // Ctrl+Shift+R: "R" for record.
-    Command {
-        id: cmdToggleRecord
-
-        commandId: "data.toggleRecord"
-        category: qsTr("Data")
-        title: qsTr("Toggle record view")
-        shortcut: "Ctrl+Shift+R"
-        checkable: true
-        checked: editorArea.currentData?.recordOpen ?? false
-        enabled: editorArea.currentData !== null
-        onTriggered: editorArea.currentData?.toggleRecord()
-    }
-
-    Command {
-        id: cmdGoToRelated
-
-        commandId: "data.goToRelated"
-        category: qsTr("Data")
-        title: qsTr("Go to related row")
-        shortcut: "Ctrl+Shift+G"
-        enabled: (editorArea.currentData?.canGoToRelated ?? false) && !shell.currentEdits.cellEditing
-        onTriggered: editorArea.currentData?.goToRelated()
-    }
-
-    // Ctrl+Shift+U: free. Enter on a table opens its data, so the structure has its own key.
-    Command {
-        id: cmdShowStructure
-
-        commandId: "table.showStructure"
-        category: qsTr("Data")
-        title: qsTr("Show structure")
-        shortcut: "Ctrl+Shift+U"
-        enabled: shell.structureTarget.openable === true
-        onTriggered: shell.openStructure(shell.structureTarget)
+    // Every action of the window as a Command; the file keeps them apart from the layout.
+    MainCommands {
+        id: commands
+
+        shell: shell
     }
 
     Instantiator {
@@ -1613,24 +1021,24 @@ Item {
                     spacing: Theme.spacing
 
                     CommandButton {
-                        command: cmdNewConnection
+                        command: commands.cmdNewConnection
                         iconGlyph: Icons.plug
                     }
 
                     CommandButton {
-                        command: cmdOpenSqlite
+                        command: commands.cmdOpenSqlite
                         iconGlyph: Icons.folderOpen
                     }
 
                     CommandButton {
-                        command: cmdDisconnect
+                        command: commands.cmdDisconnect
                         iconGlyph: Icons.unplug
                     }
 
                     ToolSeparator {}
 
                     CommandButton {
-                        command: cmdNewTab
+                        command: commands.cmdNewTab
                         iconGlyph: Icons.filePlus
                     }
 
@@ -1692,36 +1100,36 @@ Item {
                     ToolSeparator {}
 
                     CommandButton {
-                        command: cmdHistory
+                        command: commands.cmdHistory
                         iconGlyph: Icons.history
                     }
 
                     CommandButton {
-                        command: cmdSavedShow
+                        command: commands.cmdSavedShow
                         iconGlyph: Icons.bookmark
                     }
 
                     ToolSeparator {}
 
                     CommandButton {
-                        command: cmdSidebar
+                        command: commands.cmdSidebar
                         iconGlyph: Icons.panelLeft
                     }
 
                     CommandButton {
-                        command: cmdResults
+                        command: commands.cmdResults
                         iconGlyph: Icons.panelBottom
                     }
 
                     CommandButton {
-                        command: cmdResetLayout
+                        command: commands.cmdResetLayout
                         iconGlyph: Icons.rotateCcw
                     }
                 }
 
                 CommandButton {
                     Layout.alignment: Qt.AlignTop
-                    command: cmdPalette
+                    command: commands.cmdPalette
                     iconGlyph: Icons.command
                 }
             }
@@ -1757,9 +1165,9 @@ Item {
                         T.SplitView.fillHeight: true
                         T.SplitView.minimumHeight: Theme.controlHeight * 5
                         connections: connectionsCtl
-                        newShortcut: cmdNewConnection.shortcutText
-                        onNewRequested: CommandRegistry.trigger(cmdNewConnection.commandId)
-                        onOpenSqliteRequested: CommandRegistry.trigger(cmdOpenSqlite.commandId)
+                        newShortcut: commands.cmdNewConnection.shortcutText
+                        onNewRequested: CommandRegistry.trigger(commands.cmdNewConnection.commandId)
+                        onOpenSqliteRequested: CommandRegistry.trigger(commands.cmdOpenSqlite.commandId)
                         onEditRequested: id => shell.openConnectionDialog(id, false)
                         onDuplicateRequested: id => connectionsCtl.duplicate(id)
                         onDeleteRequested: id => shell.askDelete(id)
@@ -1833,21 +1241,21 @@ Item {
                             else
                                 shell.openStructure(object);
                         }
-                        runCommand: cmdRunStatement
-                        runAllCommand: cmdRunAll
-                        cancelCommand: cmdCancelQuery
-                        explainCommand: cmdExplain
-                        explainAnalyzeCommand: cmdExplainAnalyze
+                        runCommand: commands.cmdRunStatement
+                        runAllCommand: commands.cmdRunAll
+                        cancelCommand: commands.cmdCancelQuery
+                        explainCommand: commands.cmdExplain
+                        explainAnalyzeCommand: commands.cmdExplainAnalyze
                         ai: aiCtl
-                        aiCommand: cmdAiChat
+                        aiCommand: commands.cmdAiChat
                         onAiSettingsRequested: (kind, connectionId) => {
                             if (kind === "connection" && connectionId !== "")
                                 shell.openConnectionDialog(connectionId, false);
                             else
-                                CommandRegistry.trigger(cmdSettings.commandId);
+                                CommandRegistry.trigger(commands.cmdSettings.commandId);
                         }
-                        newShortcut: cmdNewTab.shortcutText
-                        onNewRequested: CommandRegistry.trigger(cmdNewTab.commandId)
+                        newShortcut: commands.cmdNewTab.shortcutText
+                        onNewRequested: CommandRegistry.trigger(commands.cmdNewTab.commandId)
                         onCloseRequested: row => shell.closeQuery(row)
                     }
                 }
@@ -1930,8 +1338,8 @@ Item {
                         text: qsTr("Cancel")
                         iconGlyph: Icons.square
                         Accessible.name: qsTr("Cancel query")
-                        Accessible.description: cmdCancelQuery.shortcutText
-                        onClicked: CommandRegistry.trigger(cmdCancelQuery.commandId)
+                        Accessible.description: commands.cmdCancelQuery.shortcutText
+                        onClicked: CommandRegistry.trigger(commands.cmdCancelQuery.commandId)
                     }
                 }
 
