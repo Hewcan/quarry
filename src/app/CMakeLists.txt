@@ -79,6 +79,7 @@ qt_add_qml_module(quarry_ui
         ui/layout_store.h
         ui/migration_controller.cpp
         ui/migration_controller.h
+        ui/migration_controller_run.cpp
         ui/migration_name.cpp
         ui/migration_name.h
         ui/plan_model.cpp
