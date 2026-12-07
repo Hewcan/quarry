@@ -1,7 +1,6 @@
 // Sort, filter and view history of a data tab: the part of QueryController that shapes the
 // query of a table. Split from query_controller.cpp to keep that file maintainable.
 #include "query_controller.h"
-
 #include "query_state.h"
 #include "table_edit_model.h"
 

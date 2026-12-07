@@ -1,8 +1,7 @@
 // Row count of a data tab: the background COUNT on the metadata session, its cancellation and the
 // drain that waits for a cancelled count to end. Split from query_controller.cpp.
-#include "query_controller.h"
-
 #include "connection_controller.h"
+#include "query_controller.h"
 #include "query_controller_text.h"
 #include "query_messages_model.h"
 #include "schema_tree_model.h"
