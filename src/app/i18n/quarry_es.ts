@@ -1188,6 +1188,203 @@
     </message>
     <message>
         <source>applied, batch %1</source>
+        <translation type="vanished">aplicada, lote %1</translation>
+    </message>
+    <message>
+        <source>applied</source>
+        <translation type="vanished">aplicada</translation>
+    </message>
+    <message>
+        <source>orphan: file missing, batch %1</source>
+        <translation type="vanished">huérfana: falta el archivo, lote %1</translation>
+    </message>
+    <message>
+        <source>orphan: file missing</source>
+        <translation type="vanished">huérfana: falta el archivo</translation>
+    </message>
+    <message>
+        <source>pending</source>
+        <translation type="vanished">pendiente</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n pending migration(s)</source>
+        <translation type="vanished">
+            <numerusform>%n migración pendiente</numerusform>
+            <numerusform>%n migraciones pendientes</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Database</source>
+        <translation type="vanished">Base de datos</translation>
+    </message>
+    <message>
+        <source>Schema</source>
+        <translation type="vanished">Esquema</translation>
+    </message>
+    <message>
+        <source>Table</source>
+        <translation type="vanished">Tabla</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation type="vanished">Vista</translation>
+    </message>
+    <message>
+        <source>Materialized view</source>
+        <translation type="vanished">Vista materializada</translation>
+    </message>
+    <message>
+        <source>Column</source>
+        <translation type="vanished">Columna</translation>
+    </message>
+    <message>
+        <source>Index</source>
+        <translation type="vanished">Índice</translation>
+    </message>
+    <message>
+        <source>Foreign key</source>
+        <translation type="vanished">Clave foránea</translation>
+    </message>
+    <message>
+        <source>Function</source>
+        <translation type="vanished">Función</translation>
+    </message>
+    <message>
+        <source>Procedure</source>
+        <translation type="vanished">Procedimiento</translation>
+    </message>
+    <message>
+        <source>Sequence</source>
+        <translation type="vanished">Secuencia</translation>
+    </message>
+    <message>
+        <source>Trigger</source>
+        <translation type="vanished">Disparador</translation>
+    </message>
+    <message>
+        <source>User</source>
+        <translation type="vanished">Usuario</translation>
+    </message>
+    <message>
+        <source>Migration</source>
+        <translation type="vanished">Migración</translation>
+    </message>
+    <message>
+        <source>Migrations folder</source>
+        <translation type="vanished">Carpeta de migraciones</translation>
+    </message>
+    <message>
+        <source>Pending migrations</source>
+        <translation type="vanished">Migraciones pendientes</translation>
+    </message>
+    <message>
+        <source>Applied migrations</source>
+        <translation type="vanished">Migraciones aplicadas</translation>
+    </message>
+    <message>
+        <source>Migrations without a file</source>
+        <translation type="vanished">Migraciones sin archivo</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation type="vanished">Error</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation type="vanished">Carpeta</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation type="vanished">Conectada</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Sin conexión</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n item(s)</source>
+        <translation type="vanished">
+            <numerusform>%n elemento</numerusform>
+            <numerusform>%n elementos</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Press Enter to open</source>
+        <translation type="vanished">Pulsa Intro para abrir</translation>
+    </message>
+    <message>
+        <source>level %1</source>
+        <translation type="vanished">nivel %1</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation type="vanished">%1 de %2</translation>
+    </message>
+    <message>
+        <source>Press Enter to retry</source>
+        <translation type="vanished">Pulsa Intro para reintentar</translation>
+    </message>
+    <message>
+        <source>production</source>
+        <translation type="vanished">producción</translation>
+    </message>
+    <message>
+        <source>batch %1</source>
+        <translation type="vanished">lote %1</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation type="vanished">Reintentar</translation>
+    </message>
+    <message>
+        <source>Technical details</source>
+        <translation type="vanished">Detalles técnicos</translation>
+    </message>
+    <message>
+        <source>No connection has migrations configured</source>
+        <translation>Ninguna conexión tiene migraciones configuradas</translation>
+    </message>
+    <message>
+        <source>Connection actions</source>
+        <translation>Acciones de la conexión</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Editar</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>Duplicar</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Desconectar</translation>
+    </message>
+    <message>
+        <source>Migrations…</source>
+        <translation>Migraciones…</translation>
+    </message>
+    <message>
+        <source>Dump…</source>
+        <translation>Volcar…</translation>
+    </message>
+    <message>
+        <source>Restore…</source>
+        <translation>Restaurar…</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Eliminar</translation>
+    </message>
+    <message>
+        <source>Show structure</source>
+        <translation>Mostrar estructura</translation>
+    </message>
+</context>
+<context>
+    <name>ConnectionTreeRow</name>
+    <message>
+        <source>applied, batch %1</source>
         <translation>aplicada, lote %1</translation>
     </message>
     <message>
@@ -1339,46 +1536,6 @@
     <message>
         <source>Technical details</source>
         <translation>Detalles técnicos</translation>
-    </message>
-    <message>
-        <source>No connection has migrations configured</source>
-        <translation>Ninguna conexión tiene migraciones configuradas</translation>
-    </message>
-    <message>
-        <source>Connection actions</source>
-        <translation>Acciones de la conexión</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>Editar</translation>
-    </message>
-    <message>
-        <source>Duplicate</source>
-        <translation>Duplicar</translation>
-    </message>
-    <message>
-        <source>Disconnect</source>
-        <translation>Desconectar</translation>
-    </message>
-    <message>
-        <source>Migrations…</source>
-        <translation>Migraciones…</translation>
-    </message>
-    <message>
-        <source>Dump…</source>
-        <translation>Volcar…</translation>
-    </message>
-    <message>
-        <source>Restore…</source>
-        <translation>Restaurar…</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation>Eliminar</translation>
-    </message>
-    <message>
-        <source>Show structure</source>
-        <translation>Mostrar estructura</translation>
     </message>
 </context>
 <context>
