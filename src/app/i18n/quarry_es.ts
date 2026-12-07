@@ -2323,15 +2323,15 @@
     <name>DumpDialog</name>
     <message>
         <source>Restore stays disabled until the phrase matches exactly, capitals included.</source>
-        <translation>Restaurar sigue desactivado hasta que la frase coincida exactamente, mayúsculas incluidas.</translation>
+        <translation type="vanished">Restaurar sigue desactivado hasta que la frase coincida exactamente, mayúsculas incluidas.</translation>
     </message>
     <message>
         <source>The phrase matches.</source>
-        <translation>La frase coincide.</translation>
+        <translation type="vanished">La frase coincide.</translation>
     </message>
     <message>
         <source>Restore stays disabled until the name matches exactly, capitals included.</source>
-        <translation>Restaurar sigue desactivado hasta que el nombre coincida exactamente, mayúsculas incluidas.</translation>
+        <translation type="vanished">Restaurar sigue desactivado hasta que el nombre coincida exactamente, mayúsculas incluidas.</translation>
     </message>
     <message>
         <source>“%1” already exists. The old file is only replaced when the dump finishes without errors.</source>
@@ -2399,11 +2399,367 @@
     </message>
     <message>
         <source>Dump “%1” (%2, connection %3) to a file.</source>
+        <translation type="vanished">Vuelca “%1” (%2, conexión %3) a un archivo.</translation>
+    </message>
+    <message>
+        <source>Restore a file into “%1” (%2, connection %3).</source>
+        <translation type="vanished">Restaura un archivo en “%1” (%2, conexión %3).</translation>
+    </message>
+    <message>
+        <source>Contents</source>
+        <translation type="vanished">Contenido</translation>
+    </message>
+    <message>
+        <source>Structure and data</source>
+        <translation type="vanished">Estructura y datos</translation>
+    </message>
+    <message>
+        <source>Structure only</source>
+        <translation type="vanished">Solo estructura</translation>
+    </message>
+    <message>
+        <source>Data only</source>
+        <translation type="vanished">Solo datos</translation>
+    </message>
+    <message>
+        <source>Format</source>
+        <translation type="vanished">Formato</translation>
+    </message>
+    <message>
+        <source>Plain SQL script (.sql)</source>
+        <translation type="vanished">Script SQL plano (.sql)</translation>
+    </message>
+    <message>
+        <source>Custom archive (.dump, restored with pg_restore)</source>
+        <translation type="vanished">Archivo personalizado (.dump, se restaura con pg_restore)</translation>
+    </message>
+    <message>
+        <source>Schemas</source>
+        <translation type="vanished">Esquemas</translation>
+    </message>
+    <message>
+        <source>All schemas (or names separated by commas)</source>
+        <translation type="vanished">Todos los esquemas (o nombres separados por comas)</translation>
+    </message>
+    <message>
+        <source>Owners and privileges</source>
+        <translation type="vanished">Propietarios y permisos</translation>
+    </message>
+    <message>
+        <source>Include owners and privileges (GRANT, OWNER TO)</source>
+        <translation type="vanished">Incluir propietarios y permisos (GRANT, OWNER TO)</translation>
+    </message>
+    <message>
+        <source>Choose the tables to dump</source>
+        <translation type="vanished">Elegir las tablas que volcar</translation>
+    </message>
+    <message>
+        <source>Loading the tables… The whole database is dumped unless you choose some.</source>
+        <translation type="vanished">Cargando las tablas… Se vuelca toda la base salvo que elijas algunas.</translation>
+    </message>
+    <message>
+        <source>The tables could not be listed: %1 The whole database is dumped.</source>
+        <translation type="vanished">No se han podido listar las tablas: %1 Se vuelca toda la base.</translation>
+    </message>
+    <message>
+        <source>Connect to the database first to choose tables. The whole database is dumped.</source>
+        <translation type="vanished">Conecta antes con la base para elegir tablas. Se vuelca toda la base.</translation>
+    </message>
+    <message>
+        <source>Choosing tables is not possible for this database. The whole database is dumped.</source>
+        <translation type="vanished">No se pueden elegir tablas en esta base. Se vuelca toda la base.</translation>
+    </message>
+    <message>
+        <source>Showing the first %1 tables.</source>
+        <translation type="vanished">Se muestran las primeras %1 tablas.</translation>
+    </message>
+    <message>
+        <source>This database has no tables.</source>
+        <translation type="vanished">Esta base no tiene tablas.</translation>
+    </message>
+    <message>
+        <source>Search tables</source>
+        <translation type="vanished">Buscar tablas</translation>
+    </message>
+    <message>
+        <source>Select shown</source>
+        <translation type="vanished">Marcar las mostradas</translation>
+    </message>
+    <message>
+        <source>Clear shown</source>
+        <translation type="vanished">Desmarcar las mostradas</translation>
+    </message>
+    <message>
+        <source>Tables</source>
+        <translation type="vanished">Tablas</translation>
+    </message>
+    <message>
+        <source>included because a selected table references it</source>
+        <translation type="vanished">incluida porque una tabla elegida la referencia</translation>
+    </message>
+    <message>
+        <source>referenced</source>
+        <translation type="vanished">referenciada</translation>
+    </message>
+    <message>
+        <source>Include tables they reference</source>
+        <translation type="vanished">Incluir las tablas que referencian</translation>
+    </message>
+    <message>
+        <source>Adds the tables that the chosen ones point at through foreign keys, so the dump can be restored on its own.</source>
+        <translation type="vanished">Añade las tablas a las que apuntan las elegidas por claves foráneas, para que el volcado se pueda restaurar solo.</translation>
+    </message>
+    <message>
+        <source>No table chosen yet.</source>
+        <translation type="vanished">Aún no hay ninguna tabla elegida.</translation>
+    </message>
+    <message>
+        <source>%1 chosen, %2 more by reference.</source>
+        <translation type="vanished">%1 elegidas, %2 más por referencia.</translation>
+    </message>
+    <message>
+        <source>%1 chosen.</source>
+        <translation type="vanished">%1 elegidas.</translation>
+    </message>
+    <message>
+        <source>This writes into the database and cannot be undone, unless it fails: then everything it did is rolled back. Make a dump first if you need a way back.</source>
+        <translation type="vanished">Esto escribe en la base y no se puede deshacer, salvo que falle: entonces se deshace todo lo que hizo. Haz antes un volcado si necesitas poder volver atrás.</translation>
+    </message>
+    <message>
+        <source>A plain .sql script or a custom archive (.dump) made by pg_dump.</source>
+        <translation type="vanished">Un script .sql plano o un archivo personalizado (.dump) hecho con pg_dump.</translation>
+    </message>
+    <message>
+        <source>File to write</source>
+        <translation type="vanished">Archivo de destino</translation>
+    </message>
+    <message>
+        <source>File to restore from</source>
+        <translation type="vanished">Archivo desde el que restaurar</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation type="vanished">Examinar…</translation>
+    </message>
+    <message>
+        <source>To confirm, type %1</source>
+        <translation type="vanished">Para confirmar, escribe %1</translation>
+    </message>
+    <message>
+        <source>This is a production connection. Also type the name of the database: %1</source>
+        <translation type="vanished">Esta es una conexión de producción. Escribe también el nombre de la base: %1</translation>
+    </message>
+    <message>
+        <source>Database name</source>
+        <translation type="vanished">Nombre de la base</translation>
+    </message>
+    <message>
+        <source>Preparing…</source>
+        <translation type="vanished">Preparando…</translation>
+    </message>
+    <message>
+        <source>Dump cancelled. No file was written.</source>
+        <translation type="vanished">Volcado cancelado. No se escribió ningún archivo.</translation>
+    </message>
+    <message>
+        <source>Restore cancelled. The database was rolled back where the engine allows it.</source>
+        <translation type="vanished">Restauración cancelada. La base se deshizo hasta donde el motor lo permite.</translation>
+    </message>
+    <message>
+        <source>Cancelling…</source>
+        <translation type="vanished">Cancelando…</translation>
+    </message>
+    <message>
+        <source>Dumping…</source>
+        <translation type="vanished">Volcando…</translation>
+    </message>
+    <message>
+        <source>Restoring…</source>
+        <translation type="vanished">Restaurando…</translation>
+    </message>
+    <message>
+        <source>Dump progress</source>
+        <translation type="vanished">Progreso del volcado</translation>
+    </message>
+    <message>
+        <source>Restore progress</source>
+        <translation type="vanished">Progreso de la restauración</translation>
+    </message>
+    <message>
+        <source>In progress</source>
+        <translation type="vanished">En curso</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation type="vanished">%1 de %2</translation>
+    </message>
+    <message>
+        <source>The dump failed</source>
+        <translation type="vanished">El volcado ha fallado</translation>
+    </message>
+    <message>
+        <source>The restore failed</source>
+        <translation type="vanished">La restauración ha fallado</translation>
+    </message>
+    <message>
+        <source>No file was written. An existing file with that name was left as it was.</source>
+        <translation type="vanished">No se escribió ningún archivo. Un archivo existente con ese nombre se dejó como estaba.</translation>
+    </message>
+    <message>
+        <source>The restore was rolled back where the engine allows it: check the log below.</source>
+        <translation type="vanished">La restauración se deshizo hasta donde el motor lo permite: mira el registro de abajo.</translation>
+    </message>
+    <message>
+        <source>Log</source>
+        <translation type="vanished">Registro</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="vanished">Cancelar</translation>
+    </message>
+    <message>
+        <source>Dump</source>
+        <translation type="vanished">Volcar</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation type="vanished">Restaurar</translation>
+    </message>
+    <message>
+        <source>Enter the password of the connection first.</source>
+        <translation>Escribe antes la contraseña de la conexión.</translation>
+    </message>
+    <message>
+        <source>This connection asks for its password every time. Enter it to continue.</source>
+        <translation type="vanished">Esta conexión pide la contraseña cada vez. Escríbela para continuar.</translation>
+    </message>
+    <message>
+        <source>Enter password…</source>
+        <translation type="vanished">Escribir contraseña…</translation>
+    </message>
+    <message>
+        <source>Choose a file to write.</source>
+        <translation>Elige un archivo donde escribir.</translation>
+    </message>
+    <message>
+        <source>This connection cannot be used here.</source>
+        <translation>Esta conexión no se puede usar aquí.</translation>
+    </message>
+    <message>
+        <source>Choose the file to restore from.</source>
+        <translation>Elige el archivo desde el que restaurar.</translation>
+    </message>
+    <message>
+        <source>Tick at least one table, or untick “Choose the tables to dump”.</source>
+        <translation>Marca al menos una tabla o desmarca «Elegir las tablas a volcar».</translation>
+    </message>
+    <message>
+        <source>Type the confirmation to restore.</source>
+        <translation>Escribe la confirmación para restaurar.</translation>
+    </message>
+    <message>
+        <source>File changed to %1</source>
+        <translation type="vanished">Archivo cambiado a %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n table(s) shown</source>
+        <translation type="vanished">
+            <numerusform>%n tabla mostrada</numerusform>
+            <numerusform>%n tablas mostradas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Copy log</source>
+        <translation type="vanished">Copiar registro</translation>
+    </message>
+    <message>
+        <source>Log copied</source>
+        <translation type="vanished">Registro copiado</translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <translation type="vanished">Mostrar en la carpeta</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation type="vanished">Volver</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="vanished">Cerrar</translation>
+    </message>
+</context>
+<context>
+    <name>DumpFilePicker</name>
+    <message>
+        <source>Choose the file to restore from</source>
+        <translation>Elegir el archivo desde el que restaurar</translation>
+    </message>
+    <message>
+        <source>Choose where to save the dump</source>
+        <translation>Elegir dónde guardar el volcado</translation>
+    </message>
+</context>
+<context>
+    <name>DumpFooter</name>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Dump</source>
+        <translation>Volcar</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Restaurar</translation>
+    </message>
+    <message>
+        <source>Copy log</source>
+        <translation>Copiar registro</translation>
+    </message>
+    <message>
+        <source>Log copied</source>
+        <translation>Registro copiado</translation>
+    </message>
+    <message>
+        <source>Cancel dump</source>
+        <translation>Cancelar volcado</translation>
+    </message>
+    <message>
+        <source>Cancel restore</source>
+        <translation>Cancelar restauración</translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <translation>Mostrar en la carpeta</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Volver</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+</context>
+<context>
+    <name>DumpOptionsForm</name>
+    <message>
+        <source>Dump “%1” (%2, connection %3) to a file.</source>
         <translation>Vuelca “%1” (%2, conexión %3) a un archivo.</translation>
     </message>
     <message>
         <source>Restore a file into “%1” (%2, connection %3).</source>
         <translation>Restaura un archivo en “%1” (%2, conexión %3).</translation>
+    </message>
+    <message>
+        <source>This connection asks for its password every time. Enter it to continue.</source>
+        <translation>Esta conexión pide la contraseña cada vez. Escríbela para continuar.</translation>
+    </message>
+    <message>
+        <source>Enter password…</source>
+        <translation>Escribir contraseña…</translation>
     </message>
     <message>
         <source>Contents</source>
@@ -2432,6 +2788,10 @@
     <message>
         <source>Custom archive (.dump, restored with pg_restore)</source>
         <translation>Archivo personalizado (.dump, se restaura con pg_restore)</translation>
+    </message>
+    <message>
+        <source>File changed to %1</source>
+        <translation>Archivo cambiado a %1</translation>
     </message>
     <message>
         <source>Schemas</source>
@@ -2480,6 +2840,13 @@
     <message>
         <source>Search tables</source>
         <translation>Buscar tablas</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n table(s) shown</source>
+        <translation>
+            <numerusform>%n tabla mostrada</numerusform>
+            <numerusform>%n tablas mostradas</numerusform>
+        </translation>
     </message>
     <message>
         <source>Select shown</source>
@@ -2546,6 +2913,14 @@
         <translation>Para confirmar, escribe %1</translation>
     </message>
     <message>
+        <source>Restore stays disabled until the phrase matches exactly, capitals included.</source>
+        <translation>Restaurar sigue desactivado hasta que la frase coincida exactamente, mayúsculas incluidas.</translation>
+    </message>
+    <message>
+        <source>The phrase matches.</source>
+        <translation>La frase coincide.</translation>
+    </message>
+    <message>
         <source>This is a production connection. Also type the name of the database: %1</source>
         <translation>Esta es una conexión de producción. Escribe también el nombre de la base: %1</translation>
     </message>
@@ -2553,6 +2928,13 @@
         <source>Database name</source>
         <translation>Nombre de la base</translation>
     </message>
+    <message>
+        <source>Restore stays disabled until the name matches exactly, capitals included.</source>
+        <translation>Restaurar sigue desactivado hasta que el nombre coincida exactamente, mayúsculas incluidas.</translation>
+    </message>
+</context>
+<context>
+    <name>DumpProgress</name>
     <message>
         <source>Preparing…</source>
         <translation>Preparando…</translation>
@@ -2612,92 +2994,6 @@
     <message>
         <source>Log</source>
         <translation>Registro</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
-    </message>
-    <message>
-        <source>Dump</source>
-        <translation>Volcar</translation>
-    </message>
-    <message>
-        <source>Restore</source>
-        <translation>Restaurar</translation>
-    </message>
-    <message>
-        <source>Enter the password of the connection first.</source>
-        <translation>Escribe antes la contraseña de la conexión.</translation>
-    </message>
-    <message>
-        <source>This connection asks for its password every time. Enter it to continue.</source>
-        <translation>Esta conexión pide la contraseña cada vez. Escríbela para continuar.</translation>
-    </message>
-    <message>
-        <source>Enter password…</source>
-        <translation>Escribir contraseña…</translation>
-    </message>
-    <message>
-        <source>Choose a file to write.</source>
-        <translation>Elige un archivo donde escribir.</translation>
-    </message>
-    <message>
-        <source>This connection cannot be used here.</source>
-        <translation>Esta conexión no se puede usar aquí.</translation>
-    </message>
-    <message>
-        <source>Choose the file to restore from.</source>
-        <translation>Elige el archivo desde el que restaurar.</translation>
-    </message>
-    <message>
-        <source>Tick at least one table, or untick “Choose the tables to dump”.</source>
-        <translation>Marca al menos una tabla o desmarca «Elegir las tablas a volcar».</translation>
-    </message>
-    <message>
-        <source>Type the confirmation to restore.</source>
-        <translation>Escribe la confirmación para restaurar.</translation>
-    </message>
-    <message>
-        <source>File changed to %1</source>
-        <translation>Archivo cambiado a %1</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n table(s) shown</source>
-        <translation>
-            <numerusform>%n tabla mostrada</numerusform>
-            <numerusform>%n tablas mostradas</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Copy log</source>
-        <translation>Copiar registro</translation>
-    </message>
-    <message>
-        <source>Log copied</source>
-        <translation>Registro copiado</translation>
-    </message>
-    <message>
-        <source>Show in folder</source>
-        <translation>Mostrar en la carpeta</translation>
-    </message>
-    <message>
-        <source>Back</source>
-        <translation>Volver</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Cerrar</translation>
-    </message>
-</context>
-<context>
-    <name>DumpFilePicker</name>
-    <message>
-        <source>Choose the file to restore from</source>
-        <translation>Elegir el archivo desde el que restaurar</translation>
-    </message>
-    <message>
-        <source>Choose where to save the dump</source>
-        <translation>Elegir dónde guardar el volcado</translation>
     </message>
 </context>
 <context>

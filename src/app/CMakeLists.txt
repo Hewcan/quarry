@@ -227,6 +227,9 @@ qt_add_qml_module(quarry
         qml/ExportFilePicker.qml
         qml/PropertiesFilePicker.qml
         qml/DumpDialog.qml
+        qml/DumpOptionsForm.qml
+        qml/DumpProgress.qml
+        qml/DumpFooter.qml
         qml/DumpFilePicker.qml
     DEPENDENCIES QtQuick QtQuick.Controls.Basic QtQuick.Layouts QtQml Quarry.Controls
 )
