@@ -174,6 +174,10 @@ qt_add_qml_module(quarry
         qml/PasswordDialog.qml
         qml/HostKeyDialog.qml
         qml/ConnectionDialog.qml
+        qml/ConnectionFormBody.qml
+        qml/ConnectionEnginePicker.qml
+        qml/ConnectionSshField.qml
+        qml/ConnectionFieldDelegate.qml
         qml/AiConnectionForm.qml
         qml/AiChatPanel.qml
         qml/AiDiffReview.qml
@@ -223,6 +227,9 @@ qt_add_qml_module(quarry
         qml/ExportFilePicker.qml
         qml/PropertiesFilePicker.qml
         qml/DumpDialog.qml
+        qml/DumpOptionsForm.qml
+        qml/DumpProgress.qml
+        qml/DumpFooter.qml
         qml/DumpFilePicker.qml
     DEPENDENCIES QtQuick QtQuick.Controls.Basic QtQuick.Layouts QtQml Quarry.Controls
 )

@@ -763,15 +763,15 @@
     </message>
     <message>
         <source>Connection</source>
-        <translation>Conexión</translation>
+        <translation type="vanished">Conexión</translation>
     </message>
     <message>
         <source>Production</source>
-        <translation>Producción</translation>
+        <translation type="vanished">Producción</translation>
     </message>
     <message>
         <source>Privacy</source>
-        <translation>Privacidad</translation>
+        <translation type="vanished">Privacidad</translation>
     </message>
     <message>
         <source>No database engine is available.</source>
@@ -795,27 +795,27 @@
     </message>
     <message>
         <source>%1 *</source>
-        <translation>%1 *</translation>
+        <translation type="vanished">%1 *</translation>
     </message>
     <message>
         <source>Required</source>
-        <translation>Obligatorio</translation>
+        <translation type="vanished">Obligatorio</translation>
     </message>
     <message>
         <source>Browse…</source>
-        <translation>Examinar…</translation>
+        <translation type="vanished">Examinar…</translation>
     </message>
     <message>
         <source>Browse… (%1)</source>
-        <translation>Examinar… (%1)</translation>
+        <translation type="vanished">Examinar… (%1)</translation>
     </message>
     <message>
         <source>Edit connection</source>
-        <translation>Editar conexión</translation>
+        <translation type="vanished">Editar conexión</translation>
     </message>
     <message>
         <source>New connection</source>
-        <translation>Nueva conexión</translation>
+        <translation type="vanished">Nueva conexión</translation>
     </message>
     <message>
         <source>Testing…</source>
@@ -827,7 +827,7 @@
     </message>
     <message>
         <source>Engine</source>
-        <translation>Motor</translation>
+        <translation type="vanished">Motor</translation>
     </message>
     <message>
         <source>Select database</source>
@@ -841,6 +841,245 @@
         <source>Connection steps</source>
         <translation>Pasos de la conexión</translation>
     </message>
+    <message>
+        <source>Choose the database engine you want to connect to.</source>
+        <translation type="vanished">Elige el motor de base de datos al que quieres conectarte.</translation>
+    </message>
+    <message>
+        <source>Search databases…</source>
+        <translation type="vanished">Buscar bases de datos…</translation>
+    </message>
+    <message>
+        <source>Search databases</source>
+        <translation type="vanished">Buscar bases de datos</translation>
+    </message>
+    <message>
+        <source>Clear search</source>
+        <translation type="vanished">Borrar búsqueda</translation>
+    </message>
+    <message>
+        <source>Database engines</source>
+        <translation type="vanished">Motores de base de datos</translation>
+    </message>
+    <message>
+        <source>No database matches your search.</source>
+        <translation type="vanished">Ninguna base de datos coincide con la búsqueda.</translation>
+    </message>
+    <message>
+        <source>Previous</source>
+        <translation>Anterior</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Siguiente</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>Finalizar</translation>
+    </message>
+    <message>
+        <source>Name *</source>
+        <translation type="vanished">Nombre *</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation type="vanished">Nombre</translation>
+    </message>
+    <message>
+        <source>Enter a name for the connection.</source>
+        <translation type="vanished">Escribe un nombre para la conexión.</translation>
+    </message>
+    <message>
+        <source>Advanced options</source>
+        <translation type="vanished">Opciones avanzadas</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation type="vanished">Contraseña</translation>
+    </message>
+    <message>
+        <source>The password was not copied from the original connection. Enter it again.</source>
+        <translation type="vanished">La contraseña no se ha copiado de la conexión original. Vuelve a escribirla.</translation>
+    </message>
+    <message>
+        <source>Password storage</source>
+        <translation type="vanished">Almacenamiento de la contraseña</translation>
+    </message>
+    <message>
+        <source>Save password in the system keychain</source>
+        <translation type="vanished">Guardar la contraseña en el llavero del sistema</translation>
+    </message>
+    <message>
+        <source>Ask every time</source>
+        <translation type="vanished">Pedir cada vez</translation>
+    </message>
+    <message>
+        <source>Used only to test; never saved</source>
+        <translation type="vanished">Solo se usa para probar; no se guarda</translation>
+    </message>
+    <message>
+        <source>Leave empty to keep the saved password</source>
+        <translation type="vanished">Déjala vacía para conservar la contraseña guardada</translation>
+    </message>
+    <message>
+        <source>The password is asked for every time you connect. It is never saved.</source>
+        <translation type="vanished">La contraseña se pide cada vez que te conectas. No se guarda nunca.</translation>
+    </message>
+    <message>
+        <source>SSH tunnel</source>
+        <translation type="vanished">Túnel SSH</translation>
+    </message>
+    <message>
+        <source>Connect through an SSH tunnel</source>
+        <translation type="vanished">Conectar a través de un túnel SSH</translation>
+    </message>
+    <message>
+        <source>The database host and port below are reached from the SSH server. The first time you connect, Quarry asks you to confirm the server&apos;s fingerprint.</source>
+        <translation type="vanished">El servidor y el puerto de la base de datos se alcanzan desde el servidor SSH. La primera vez que te conectes, Quarry te pedirá que confirmes la huella del servidor.</translation>
+    </message>
+    <message>
+        <source>SSH host</source>
+        <translation type="vanished">Servidor SSH</translation>
+    </message>
+    <message>
+        <source>SSH port</source>
+        <translation type="vanished">Puerto SSH</translation>
+    </message>
+    <message>
+        <source>SSH user</source>
+        <translation type="vanished">Usuario SSH</translation>
+    </message>
+    <message>
+        <source>Authentication</source>
+        <translation type="vanished">Autenticación</translation>
+    </message>
+    <message>
+        <source>SSH authentication</source>
+        <translation type="vanished">Autenticación SSH</translation>
+    </message>
+    <message>
+        <source>Private key</source>
+        <translation type="vanished">Clave privada</translation>
+    </message>
+    <message>
+        <source>SSH agent</source>
+        <translation type="vanished">Agente SSH</translation>
+    </message>
+    <message>
+        <source>Private key file</source>
+        <translation type="vanished">Archivo de clave privada</translation>
+    </message>
+    <message>
+        <source>Quarry only remembers where the key file is. It never reads or copies the key.</source>
+        <translation type="vanished">Quarry solo recuerda dónde está el archivo de la clave. Nunca lo lee ni lo copia.</translation>
+    </message>
+    <message>
+        <source>Quarry asks your SSH agent to sign in (Pageant or the OpenSSH agent on Windows, SSH_AUTH_SOCK on Linux and macOS). Nothing is stored.</source>
+        <translation type="vanished">Quarry pide a tu agente SSH que inicie la sesión (Pageant o el agente de OpenSSH en Windows, SSH_AUTH_SOCK en Linux y macOS). No se guarda nada.</translation>
+    </message>
+    <message>
+        <source>The SSH secret was not copied from the original connection. Enter it again.</source>
+        <translation type="vanished">El secreto SSH no se copió de la conexión original. Vuelve a escribirlo.</translation>
+    </message>
+    <message>
+        <source>SSH secret storage</source>
+        <translation type="vanished">Almacenamiento del secreto SSH</translation>
+    </message>
+    <message>
+        <source>Save in the system keychain</source>
+        <translation type="vanished">Guardar en el llavero del sistema</translation>
+    </message>
+    <message>
+        <source>Key passphrase (optional)</source>
+        <translation type="vanished">Frase de paso de la clave (opcional)</translation>
+    </message>
+    <message>
+        <source>SSH password</source>
+        <translation type="vanished">Contraseña SSH</translation>
+    </message>
+    <message>
+        <source>Key passphrase</source>
+        <translation type="vanished">Frase de paso de la clave</translation>
+    </message>
+    <message>
+        <source>Leave empty to keep the saved secret</source>
+        <translation type="vanished">Déjalo vacío para conservar el secreto guardado</translation>
+    </message>
+    <message>
+        <source>It is asked for every time you connect. It is never saved.</source>
+        <translation type="vanished">Se pide cada vez que te conectes. Nunca se guarda.</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation type="vanished">Color</translation>
+    </message>
+    <message>
+        <source>Production connection</source>
+        <translation type="vanished">Conexión de producción</translation>
+    </message>
+    <message>
+        <source>Shows a PRODUCTION label next to this connection and asks you to type its name before deleting it.</source>
+        <translation type="vanished">Muestra la etiqueta PRODUCCIÓN junto a esta conexión y pide escribir su nombre antes de eliminarla.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t save query history for this connection</source>
+        <translation type="vanished">No guardar el historial de consultas de esta conexión</translation>
+    </message>
+    <message>
+        <source>The statements you run on this connection are not added to the history. Use it when queries may contain sensitive data.</source>
+        <translation type="vanished">Las sentencias que ejecutes en esta conexión no se añaden al historial. Úsalo cuando las consultas puedan contener datos sensibles.</translation>
+    </message>
+    <message>
+        <source>Project migrations</source>
+        <translation type="vanished">Migraciones del proyecto</translation>
+    </message>
+    <message>
+        <source>AI assistant</source>
+        <translation type="vanished">Asistente de IA</translation>
+    </message>
+    <message>
+        <source>Test connection</source>
+        <translation>Probar conexión</translation>
+    </message>
+    <message>
+        <source>Could not connect</source>
+        <translation>No se ha podido conectar</translation>
+    </message>
+    <message>
+        <source>The connection could not be saved</source>
+        <translation>No se ha podido guardar la conexión</translation>
+    </message>
+    <message>
+        <source>Ask every time instead</source>
+        <translation>Pedir cada vez en su lugar</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation type="vanished">Guardar</translation>
+    </message>
+    <message>
+        <source>Discard unsaved changes?</source>
+        <translation>¿Descartar los cambios sin guardar?</translation>
+    </message>
+    <message>
+        <source>The changes you made to this connection will be lost.</source>
+        <translation>Se perderán los cambios hechos en esta conexión.</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Descartar</translation>
+    </message>
+    <message>
+        <source>Keep editing</source>
+        <translation>Seguir editando</translation>
+    </message>
+</context>
+<context>
+    <name>ConnectionEnginePicker</name>
     <message>
         <source>Choose the database engine you want to connect to.</source>
         <translation>Elige el motor de base de datos al que quieres conectarte.</translation>
@@ -865,17 +1104,31 @@
         <source>No database matches your search.</source>
         <translation>Ninguna base de datos coincide con la búsqueda.</translation>
     </message>
+</context>
+<context>
+    <name>ConnectionFieldDelegate</name>
     <message>
-        <source>Previous</source>
-        <translation>Anterior</translation>
+        <source>%1 *</source>
+        <translation>%1 *</translation>
     </message>
     <message>
-        <source>Next</source>
-        <translation>Siguiente</translation>
+        <source>Required</source>
+        <translation>Obligatorio</translation>
     </message>
     <message>
-        <source>Finish</source>
-        <translation>Finalizar</translation>
+        <source>Browse…</source>
+        <translation>Examinar…</translation>
+    </message>
+    <message>
+        <source>Browse… (%1)</source>
+        <translation>Examinar… (%1)</translation>
+    </message>
+</context>
+<context>
+    <name>ConnectionFormBody</name>
+    <message>
+        <source>Connection</source>
+        <translation>Conexión</translation>
     </message>
     <message>
         <source>Name *</source>
@@ -886,12 +1139,12 @@
         <translation>Nombre</translation>
     </message>
     <message>
-        <source>Enter a name for the connection.</source>
-        <translation>Escribe un nombre para la conexión.</translation>
+        <source>Required</source>
+        <translation>Obligatorio</translation>
     </message>
     <message>
-        <source>Advanced options</source>
-        <translation>Opciones avanzadas</translation>
+        <source>Enter a name for the connection.</source>
+        <translation>Escribe un nombre para la conexión.</translation>
     </message>
     <message>
         <source>Password</source>
@@ -924,6 +1177,10 @@
     <message>
         <source>The password is asked for every time you connect. It is never saved.</source>
         <translation>La contraseña se pide cada vez que te conectas. No se guarda nunca.</translation>
+    </message>
+    <message>
+        <source>Advanced options</source>
+        <translation>Opciones avanzadas</translation>
     </message>
     <message>
         <source>SSH tunnel</source>
@@ -1014,12 +1271,20 @@
         <translation>Color</translation>
     </message>
     <message>
+        <source>Production</source>
+        <translation>Producción</translation>
+    </message>
+    <message>
         <source>Production connection</source>
         <translation>Conexión de producción</translation>
     </message>
     <message>
         <source>Shows a PRODUCTION label next to this connection and asks you to type its name before deleting it.</source>
         <translation>Muestra la etiqueta PRODUCCIÓN junto a esta conexión y pide escribir su nombre antes de eliminarla.</translation>
+    </message>
+    <message>
+        <source>Privacy</source>
+        <translation>Privacidad</translation>
     </message>
     <message>
         <source>Don&apos;t save query history for this connection</source>
@@ -1036,46 +1301,6 @@
     <message>
         <source>AI assistant</source>
         <translation>Asistente de IA</translation>
-    </message>
-    <message>
-        <source>Test connection</source>
-        <translation>Probar conexión</translation>
-    </message>
-    <message>
-        <source>Could not connect</source>
-        <translation>No se ha podido conectar</translation>
-    </message>
-    <message>
-        <source>The connection could not be saved</source>
-        <translation>No se ha podido guardar la conexión</translation>
-    </message>
-    <message>
-        <source>Ask every time instead</source>
-        <translation>Pedir cada vez en su lugar</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation>Guardar</translation>
-    </message>
-    <message>
-        <source>Discard unsaved changes?</source>
-        <translation>¿Descartar los cambios sin guardar?</translation>
-    </message>
-    <message>
-        <source>The changes you made to this connection will be lost.</source>
-        <translation>Se perderán los cambios hechos en esta conexión.</translation>
-    </message>
-    <message>
-        <source>Discard</source>
-        <translation>Descartar</translation>
-    </message>
-    <message>
-        <source>Keep editing</source>
-        <translation>Seguir editando</translation>
     </message>
 </context>
 <context>
@@ -1379,6 +1604,25 @@
     <message>
         <source>Show structure</source>
         <translation>Mostrar estructura</translation>
+    </message>
+</context>
+<context>
+    <name>ConnectionSshField</name>
+    <message>
+        <source>%1 *</source>
+        <translation>%1 *</translation>
+    </message>
+    <message>
+        <source>Required</source>
+        <translation>Obligatorio</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Examinar…</translation>
+    </message>
+    <message>
+        <source>Browse… (%1)</source>
+        <translation>Examinar… (%1)</translation>
     </message>
 </context>
 <context>
@@ -2079,15 +2323,15 @@
     <name>DumpDialog</name>
     <message>
         <source>Restore stays disabled until the phrase matches exactly, capitals included.</source>
-        <translation>Restaurar sigue desactivado hasta que la frase coincida exactamente, mayúsculas incluidas.</translation>
+        <translation type="vanished">Restaurar sigue desactivado hasta que la frase coincida exactamente, mayúsculas incluidas.</translation>
     </message>
     <message>
         <source>The phrase matches.</source>
-        <translation>La frase coincide.</translation>
+        <translation type="vanished">La frase coincide.</translation>
     </message>
     <message>
         <source>Restore stays disabled until the name matches exactly, capitals included.</source>
-        <translation>Restaurar sigue desactivado hasta que el nombre coincida exactamente, mayúsculas incluidas.</translation>
+        <translation type="vanished">Restaurar sigue desactivado hasta que el nombre coincida exactamente, mayúsculas incluidas.</translation>
     </message>
     <message>
         <source>“%1” already exists. The old file is only replaced when the dump finishes without errors.</source>
@@ -2155,11 +2399,367 @@
     </message>
     <message>
         <source>Dump “%1” (%2, connection %3) to a file.</source>
+        <translation type="vanished">Vuelca “%1” (%2, conexión %3) a un archivo.</translation>
+    </message>
+    <message>
+        <source>Restore a file into “%1” (%2, connection %3).</source>
+        <translation type="vanished">Restaura un archivo en “%1” (%2, conexión %3).</translation>
+    </message>
+    <message>
+        <source>Contents</source>
+        <translation type="vanished">Contenido</translation>
+    </message>
+    <message>
+        <source>Structure and data</source>
+        <translation type="vanished">Estructura y datos</translation>
+    </message>
+    <message>
+        <source>Structure only</source>
+        <translation type="vanished">Solo estructura</translation>
+    </message>
+    <message>
+        <source>Data only</source>
+        <translation type="vanished">Solo datos</translation>
+    </message>
+    <message>
+        <source>Format</source>
+        <translation type="vanished">Formato</translation>
+    </message>
+    <message>
+        <source>Plain SQL script (.sql)</source>
+        <translation type="vanished">Script SQL plano (.sql)</translation>
+    </message>
+    <message>
+        <source>Custom archive (.dump, restored with pg_restore)</source>
+        <translation type="vanished">Archivo personalizado (.dump, se restaura con pg_restore)</translation>
+    </message>
+    <message>
+        <source>Schemas</source>
+        <translation type="vanished">Esquemas</translation>
+    </message>
+    <message>
+        <source>All schemas (or names separated by commas)</source>
+        <translation type="vanished">Todos los esquemas (o nombres separados por comas)</translation>
+    </message>
+    <message>
+        <source>Owners and privileges</source>
+        <translation type="vanished">Propietarios y permisos</translation>
+    </message>
+    <message>
+        <source>Include owners and privileges (GRANT, OWNER TO)</source>
+        <translation type="vanished">Incluir propietarios y permisos (GRANT, OWNER TO)</translation>
+    </message>
+    <message>
+        <source>Choose the tables to dump</source>
+        <translation type="vanished">Elegir las tablas que volcar</translation>
+    </message>
+    <message>
+        <source>Loading the tables… The whole database is dumped unless you choose some.</source>
+        <translation type="vanished">Cargando las tablas… Se vuelca toda la base salvo que elijas algunas.</translation>
+    </message>
+    <message>
+        <source>The tables could not be listed: %1 The whole database is dumped.</source>
+        <translation type="vanished">No se han podido listar las tablas: %1 Se vuelca toda la base.</translation>
+    </message>
+    <message>
+        <source>Connect to the database first to choose tables. The whole database is dumped.</source>
+        <translation type="vanished">Conecta antes con la base para elegir tablas. Se vuelca toda la base.</translation>
+    </message>
+    <message>
+        <source>Choosing tables is not possible for this database. The whole database is dumped.</source>
+        <translation type="vanished">No se pueden elegir tablas en esta base. Se vuelca toda la base.</translation>
+    </message>
+    <message>
+        <source>Showing the first %1 tables.</source>
+        <translation type="vanished">Se muestran las primeras %1 tablas.</translation>
+    </message>
+    <message>
+        <source>This database has no tables.</source>
+        <translation type="vanished">Esta base no tiene tablas.</translation>
+    </message>
+    <message>
+        <source>Search tables</source>
+        <translation type="vanished">Buscar tablas</translation>
+    </message>
+    <message>
+        <source>Select shown</source>
+        <translation type="vanished">Marcar las mostradas</translation>
+    </message>
+    <message>
+        <source>Clear shown</source>
+        <translation type="vanished">Desmarcar las mostradas</translation>
+    </message>
+    <message>
+        <source>Tables</source>
+        <translation type="vanished">Tablas</translation>
+    </message>
+    <message>
+        <source>included because a selected table references it</source>
+        <translation type="vanished">incluida porque una tabla elegida la referencia</translation>
+    </message>
+    <message>
+        <source>referenced</source>
+        <translation type="vanished">referenciada</translation>
+    </message>
+    <message>
+        <source>Include tables they reference</source>
+        <translation type="vanished">Incluir las tablas que referencian</translation>
+    </message>
+    <message>
+        <source>Adds the tables that the chosen ones point at through foreign keys, so the dump can be restored on its own.</source>
+        <translation type="vanished">Añade las tablas a las que apuntan las elegidas por claves foráneas, para que el volcado se pueda restaurar solo.</translation>
+    </message>
+    <message>
+        <source>No table chosen yet.</source>
+        <translation type="vanished">Aún no hay ninguna tabla elegida.</translation>
+    </message>
+    <message>
+        <source>%1 chosen, %2 more by reference.</source>
+        <translation type="vanished">%1 elegidas, %2 más por referencia.</translation>
+    </message>
+    <message>
+        <source>%1 chosen.</source>
+        <translation type="vanished">%1 elegidas.</translation>
+    </message>
+    <message>
+        <source>This writes into the database and cannot be undone, unless it fails: then everything it did is rolled back. Make a dump first if you need a way back.</source>
+        <translation type="vanished">Esto escribe en la base y no se puede deshacer, salvo que falle: entonces se deshace todo lo que hizo. Haz antes un volcado si necesitas poder volver atrás.</translation>
+    </message>
+    <message>
+        <source>A plain .sql script or a custom archive (.dump) made by pg_dump.</source>
+        <translation type="vanished">Un script .sql plano o un archivo personalizado (.dump) hecho con pg_dump.</translation>
+    </message>
+    <message>
+        <source>File to write</source>
+        <translation type="vanished">Archivo de destino</translation>
+    </message>
+    <message>
+        <source>File to restore from</source>
+        <translation type="vanished">Archivo desde el que restaurar</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation type="vanished">Examinar…</translation>
+    </message>
+    <message>
+        <source>To confirm, type %1</source>
+        <translation type="vanished">Para confirmar, escribe %1</translation>
+    </message>
+    <message>
+        <source>This is a production connection. Also type the name of the database: %1</source>
+        <translation type="vanished">Esta es una conexión de producción. Escribe también el nombre de la base: %1</translation>
+    </message>
+    <message>
+        <source>Database name</source>
+        <translation type="vanished">Nombre de la base</translation>
+    </message>
+    <message>
+        <source>Preparing…</source>
+        <translation type="vanished">Preparando…</translation>
+    </message>
+    <message>
+        <source>Dump cancelled. No file was written.</source>
+        <translation type="vanished">Volcado cancelado. No se escribió ningún archivo.</translation>
+    </message>
+    <message>
+        <source>Restore cancelled. The database was rolled back where the engine allows it.</source>
+        <translation type="vanished">Restauración cancelada. La base se deshizo hasta donde el motor lo permite.</translation>
+    </message>
+    <message>
+        <source>Cancelling…</source>
+        <translation type="vanished">Cancelando…</translation>
+    </message>
+    <message>
+        <source>Dumping…</source>
+        <translation type="vanished">Volcando…</translation>
+    </message>
+    <message>
+        <source>Restoring…</source>
+        <translation type="vanished">Restaurando…</translation>
+    </message>
+    <message>
+        <source>Dump progress</source>
+        <translation type="vanished">Progreso del volcado</translation>
+    </message>
+    <message>
+        <source>Restore progress</source>
+        <translation type="vanished">Progreso de la restauración</translation>
+    </message>
+    <message>
+        <source>In progress</source>
+        <translation type="vanished">En curso</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation type="vanished">%1 de %2</translation>
+    </message>
+    <message>
+        <source>The dump failed</source>
+        <translation type="vanished">El volcado ha fallado</translation>
+    </message>
+    <message>
+        <source>The restore failed</source>
+        <translation type="vanished">La restauración ha fallado</translation>
+    </message>
+    <message>
+        <source>No file was written. An existing file with that name was left as it was.</source>
+        <translation type="vanished">No se escribió ningún archivo. Un archivo existente con ese nombre se dejó como estaba.</translation>
+    </message>
+    <message>
+        <source>The restore was rolled back where the engine allows it: check the log below.</source>
+        <translation type="vanished">La restauración se deshizo hasta donde el motor lo permite: mira el registro de abajo.</translation>
+    </message>
+    <message>
+        <source>Log</source>
+        <translation type="vanished">Registro</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="vanished">Cancelar</translation>
+    </message>
+    <message>
+        <source>Dump</source>
+        <translation type="vanished">Volcar</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation type="vanished">Restaurar</translation>
+    </message>
+    <message>
+        <source>Enter the password of the connection first.</source>
+        <translation>Escribe antes la contraseña de la conexión.</translation>
+    </message>
+    <message>
+        <source>This connection asks for its password every time. Enter it to continue.</source>
+        <translation type="vanished">Esta conexión pide la contraseña cada vez. Escríbela para continuar.</translation>
+    </message>
+    <message>
+        <source>Enter password…</source>
+        <translation type="vanished">Escribir contraseña…</translation>
+    </message>
+    <message>
+        <source>Choose a file to write.</source>
+        <translation>Elige un archivo donde escribir.</translation>
+    </message>
+    <message>
+        <source>This connection cannot be used here.</source>
+        <translation>Esta conexión no se puede usar aquí.</translation>
+    </message>
+    <message>
+        <source>Choose the file to restore from.</source>
+        <translation>Elige el archivo desde el que restaurar.</translation>
+    </message>
+    <message>
+        <source>Tick at least one table, or untick “Choose the tables to dump”.</source>
+        <translation>Marca al menos una tabla o desmarca «Elegir las tablas a volcar».</translation>
+    </message>
+    <message>
+        <source>Type the confirmation to restore.</source>
+        <translation>Escribe la confirmación para restaurar.</translation>
+    </message>
+    <message>
+        <source>File changed to %1</source>
+        <translation type="vanished">Archivo cambiado a %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n table(s) shown</source>
+        <translation type="vanished">
+            <numerusform>%n tabla mostrada</numerusform>
+            <numerusform>%n tablas mostradas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Copy log</source>
+        <translation type="vanished">Copiar registro</translation>
+    </message>
+    <message>
+        <source>Log copied</source>
+        <translation type="vanished">Registro copiado</translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <translation type="vanished">Mostrar en la carpeta</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation type="vanished">Volver</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="vanished">Cerrar</translation>
+    </message>
+</context>
+<context>
+    <name>DumpFilePicker</name>
+    <message>
+        <source>Choose the file to restore from</source>
+        <translation>Elegir el archivo desde el que restaurar</translation>
+    </message>
+    <message>
+        <source>Choose where to save the dump</source>
+        <translation>Elegir dónde guardar el volcado</translation>
+    </message>
+</context>
+<context>
+    <name>DumpFooter</name>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Dump</source>
+        <translation>Volcar</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Restaurar</translation>
+    </message>
+    <message>
+        <source>Copy log</source>
+        <translation>Copiar registro</translation>
+    </message>
+    <message>
+        <source>Log copied</source>
+        <translation>Registro copiado</translation>
+    </message>
+    <message>
+        <source>Cancel dump</source>
+        <translation>Cancelar volcado</translation>
+    </message>
+    <message>
+        <source>Cancel restore</source>
+        <translation>Cancelar restauración</translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <translation>Mostrar en la carpeta</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Volver</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+</context>
+<context>
+    <name>DumpOptionsForm</name>
+    <message>
+        <source>Dump “%1” (%2, connection %3) to a file.</source>
         <translation>Vuelca “%1” (%2, conexión %3) a un archivo.</translation>
     </message>
     <message>
         <source>Restore a file into “%1” (%2, connection %3).</source>
         <translation>Restaura un archivo en “%1” (%2, conexión %3).</translation>
+    </message>
+    <message>
+        <source>This connection asks for its password every time. Enter it to continue.</source>
+        <translation>Esta conexión pide la contraseña cada vez. Escríbela para continuar.</translation>
+    </message>
+    <message>
+        <source>Enter password…</source>
+        <translation>Escribir contraseña…</translation>
     </message>
     <message>
         <source>Contents</source>
@@ -2188,6 +2788,10 @@
     <message>
         <source>Custom archive (.dump, restored with pg_restore)</source>
         <translation>Archivo personalizado (.dump, se restaura con pg_restore)</translation>
+    </message>
+    <message>
+        <source>File changed to %1</source>
+        <translation>Archivo cambiado a %1</translation>
     </message>
     <message>
         <source>Schemas</source>
@@ -2236,6 +2840,13 @@
     <message>
         <source>Search tables</source>
         <translation>Buscar tablas</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n table(s) shown</source>
+        <translation>
+            <numerusform>%n tabla mostrada</numerusform>
+            <numerusform>%n tablas mostradas</numerusform>
+        </translation>
     </message>
     <message>
         <source>Select shown</source>
@@ -2302,6 +2913,14 @@
         <translation>Para confirmar, escribe %1</translation>
     </message>
     <message>
+        <source>Restore stays disabled until the phrase matches exactly, capitals included.</source>
+        <translation>Restaurar sigue desactivado hasta que la frase coincida exactamente, mayúsculas incluidas.</translation>
+    </message>
+    <message>
+        <source>The phrase matches.</source>
+        <translation>La frase coincide.</translation>
+    </message>
+    <message>
         <source>This is a production connection. Also type the name of the database: %1</source>
         <translation>Esta es una conexión de producción. Escribe también el nombre de la base: %1</translation>
     </message>
@@ -2309,6 +2928,13 @@
         <source>Database name</source>
         <translation>Nombre de la base</translation>
     </message>
+    <message>
+        <source>Restore stays disabled until the name matches exactly, capitals included.</source>
+        <translation>Restaurar sigue desactivado hasta que el nombre coincida exactamente, mayúsculas incluidas.</translation>
+    </message>
+</context>
+<context>
+    <name>DumpProgress</name>
     <message>
         <source>Preparing…</source>
         <translation>Preparando…</translation>
@@ -2368,92 +2994,6 @@
     <message>
         <source>Log</source>
         <translation>Registro</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
-    </message>
-    <message>
-        <source>Dump</source>
-        <translation>Volcar</translation>
-    </message>
-    <message>
-        <source>Restore</source>
-        <translation>Restaurar</translation>
-    </message>
-    <message>
-        <source>Enter the password of the connection first.</source>
-        <translation>Escribe antes la contraseña de la conexión.</translation>
-    </message>
-    <message>
-        <source>This connection asks for its password every time. Enter it to continue.</source>
-        <translation>Esta conexión pide la contraseña cada vez. Escríbela para continuar.</translation>
-    </message>
-    <message>
-        <source>Enter password…</source>
-        <translation>Escribir contraseña…</translation>
-    </message>
-    <message>
-        <source>Choose a file to write.</source>
-        <translation>Elige un archivo donde escribir.</translation>
-    </message>
-    <message>
-        <source>This connection cannot be used here.</source>
-        <translation>Esta conexión no se puede usar aquí.</translation>
-    </message>
-    <message>
-        <source>Choose the file to restore from.</source>
-        <translation>Elige el archivo desde el que restaurar.</translation>
-    </message>
-    <message>
-        <source>Tick at least one table, or untick “Choose the tables to dump”.</source>
-        <translation>Marca al menos una tabla o desmarca «Elegir las tablas a volcar».</translation>
-    </message>
-    <message>
-        <source>Type the confirmation to restore.</source>
-        <translation>Escribe la confirmación para restaurar.</translation>
-    </message>
-    <message>
-        <source>File changed to %1</source>
-        <translation>Archivo cambiado a %1</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n table(s) shown</source>
-        <translation>
-            <numerusform>%n tabla mostrada</numerusform>
-            <numerusform>%n tablas mostradas</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Copy log</source>
-        <translation>Copiar registro</translation>
-    </message>
-    <message>
-        <source>Log copied</source>
-        <translation>Registro copiado</translation>
-    </message>
-    <message>
-        <source>Show in folder</source>
-        <translation>Mostrar en la carpeta</translation>
-    </message>
-    <message>
-        <source>Back</source>
-        <translation>Volver</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Cerrar</translation>
-    </message>
-</context>
-<context>
-    <name>DumpFilePicker</name>
-    <message>
-        <source>Choose the file to restore from</source>
-        <translation>Elegir el archivo desde el que restaurar</translation>
-    </message>
-    <message>
-        <source>Choose where to save the dump</source>
-        <translation>Elegir dónde guardar el volcado</translation>
     </message>
 </context>
 <context>
