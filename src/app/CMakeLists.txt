@@ -170,6 +170,7 @@ qt_add_qml_module(quarry
         qml/EmptyState.qml
         qml/Region.qml
         qml/ConnectionList.qml
+        qml/ConnectionTreeRow.qml
         qml/PasswordDialog.qml
         qml/HostKeyDialog.qml
         qml/ConnectionDialog.qml
@@ -195,7 +196,11 @@ qt_add_qml_module(quarry
         qml/ColumnTypeBadge.qml
         qml/TransposedGrid.qml
         qml/QuarryGrid.qml
+        qml/QuarryGridHeader.qml
+        qml/QuarryGridFooter.qml
         qml/DataTab.qml
+        qml/DataTabToolbar.qml
+        qml/DataTabColumnMenu.qml
         qml/RecordPanel.qml
         qml/StructureTab.qml
         qml/TablePropertiesView.qml

@@ -121,19 +121,19 @@ FocusScope {
     readonly property alias tableView: table
     readonly property alias verticalBar: vbar
     readonly property alias horizontalBar: hbar
-    readonly property alias fetchButton: fetchButton
+    readonly property alias fetchButton: gridFooter.fetchButton
     readonly property alias emptyLabel: emptyText
-    readonly property alias reloadingLabel: reloadingText
+    readonly property alias reloadingLabel: gridFooter.reloadingText
     // The cells that are not data (see "Filler cells" below).
     readonly property alias filler: filler
     readonly property alias belowRows: belowRepeater
     readonly property alias rightRows: rightRepeater
     readonly property alias lineMarks: lineRepeater
-    readonly property alias headerFiller: headerFiller
-    readonly property alias header: headerRow
+    readonly property alias headerFiller: gridHeader.headerFiller
+    readonly property alias header: gridHeader.headerRow
     readonly property alias rowNumbers: rowNumbers
-    readonly property alias corner: corner
-    readonly property alias headerFocus: headerFocus
+    readonly property alias corner: gridHeader.corner
+    readonly property alias headerFocus: gridHeader.headerFocus
     readonly property string counterText: {
         const n = results.rows;
         const rows = n === 1 ? qsTr("1 row") : qsTr("%1 rows").arg(n.toLocaleString(Qt.locale(), "f", 0));
@@ -633,7 +633,7 @@ FocusScope {
                     root.announce(qsTr("All %1 rows loaded").arg(root.results.rows.toLocaleString(Qt.locale(), "f", 0)), false);
             }
             // The button goes away with the last page: the focus stays in the grid.
-            if (!root.results.moreAvailable && !root.results.fetchingAll && fetchButton.activeFocus)
+            if (!root.results.moreAvailable && !root.results.fetchingAll && gridFooter.fetchButton.activeFocus)
                 body.forceActiveFocus(Qt.TabFocusReason);
         }
     }
@@ -733,323 +733,10 @@ FocusScope {
                 // The sticky header: it follows the horizontal scroll of the table and nothing else.
                 // The lines between cells are the 1 px gaps (spacing) with this colour behind: a cell is
                 // only a rectangle and a text.
-                Rectangle {
-                    id: headerClip
+                QuarryGridHeader {
+                    id: gridHeader
 
-                    color: Theme.borderDefault
-
-                    Layout.fillWidth: true
-                    implicitHeight: root.rowHeight
-                    clip: true
-                    visible: root.results.columns > 0
-
-                    Rectangle {
-                        anchors.bottom: parent.bottom
-                        width: parent.width
-                        height: 1
-                        z: 1
-                        color: Theme.borderStrong
-                    }
-
-                    // One tab stop for the whole header when it sorts (data tabs): Left / Right choose a
-                    // column, Enter or Space sorts by it, Down goes to the cells.
-                    Item {
-                        id: headerFocus
-
-                        anchors.fill: parent
-                        z: 2
-                        activeFocusOnTab: root.sortable
-                        Accessible.role: Accessible.Button
-                        Accessible.name: qsTr("Column headers")
-                        Accessible.description: qsTr("Left and Right choose a column, Enter or Space sorts by it, Down goes to the cells.")
-                        Accessible.focusable: true
-
-                        function show() {
-                            table.positionViewAtColumn(root.headerColumn, TableView.Contain);
-                            root.announceHeader();
-                        }
-
-                        onActiveFocusChanged: {
-                            if (activeFocus) {
-                                root.headerColumn = root.clamp(root.currentColumn, 0, root.results.columns - 1);
-                                show();
-                            }
-                        }
-
-                        Keys.onPressed: event => {
-                            const last = root.results.columns - 1;
-                            event.accepted = true;
-                            switch (event.key) {
-                            case Qt.Key_Left:
-                                root.headerColumn = root.clamp(root.headerColumn - 1, 0, last);
-                                show();
-                                break;
-                            case Qt.Key_Right:
-                                root.headerColumn = root.clamp(root.headerColumn + 1, 0, last);
-                                show();
-                                break;
-                            case Qt.Key_Home:
-                                root.headerColumn = 0;
-                                show();
-                                break;
-                            case Qt.Key_End:
-                                root.headerColumn = Math.max(0, last);
-                                show();
-                                break;
-                            case Qt.Key_Return:
-                            case Qt.Key_Enter:
-                            case Qt.Key_Space:
-                                root.selectColumn(root.headerColumn);
-                                break;
-                            case Qt.Key_Menu:
-                                root.columnMenuRequested(root.headerColumn, headerRepeater.itemAt(root.headerColumn));
-                                break;
-                            case Qt.Key_Down:
-                                if ((event.modifiers & Qt.AltModifier) !== 0)
-                                    root.columnMenuRequested(root.headerColumn, headerRepeater.itemAt(root.headerColumn));
-                                else
-                                    body.forceActiveFocus(Qt.TabFocusReason);
-                                break;
-                            default:
-                                event.accepted = false;
-                            }
-                        }
-                    }
-
-                    // The corner between the row numbers and the column names: selects everything.
-                    Rectangle {
-                        id: corner
-
-                        z: 3
-                        width: root.rowNumberWidth
-                        height: root.rowHeight
-                        color: root.rowCount > 0 && root.selectedCells === root.rowCount * root.results.columns ? Theme.selectionBg : Theme.bgRaised
-                        Accessible.ignored: true
-
-                        Icon {
-                            anchors.centerIn: parent
-                            Accessible.ignored: true
-                            text: Icons.table
-                            color: parent.color === Theme.selectionBg ? Theme.selectionFg : Theme.fgMuted
-                        }
-
-                        TapHandler {
-                            onTapped: {
-                                body.forceActiveFocus(Qt.MouseFocusReason);
-                                root.selectAll();
-                            }
-                        }
-
-                        HoverHandler {
-                            id: cornerHover
-                        }
-
-                        QToolTip {
-                            visible: cornerHover.hovered
-                            delay: 700
-                            text: qsTr("Select all")
-                        }
-                    }
-
-                    // The header strip goes on to the right edge past the last column: an empty cell, not
-                    // data (see "Filler cells").
-                    Rectangle {
-                        id: headerFiller
-
-                        x: filler.endX
-                        width: Math.max(0, headerClip.width - x)
-                        height: root.rowHeight
-                        visible: width > 0
-                        color: Theme.bgRaised
-                        Accessible.ignored: true
-                    }
-
-                    Row {
-                        id: headerRow
-
-                        spacing: 1
-
-                        x: root.rowNumberWidth - table.contentX
-
-                        Repeater {
-                            id: headerRepeater
-
-                            model: root.results.columns
-
-                            delegate: Rectangle {
-                                id: head
-
-                                required property int index
-                                readonly property string columnTitle: root.results.columnName(index)
-                                readonly property string typeTitle: root.results.nativeType(index)
-                                readonly property string typeKind: root.results.columnTypeKind(index)
-                                readonly property var sortInfo: root.sortInfoOf(head.columnTitle)
-                                readonly property bool sorted: sortInfo !== null
-                                readonly property bool filtered: root.sortable && root.columnHasFilter(head.columnTitle)
-                                readonly property alias menuTrigger: menuTrigger
-
-                                width: root.widthOf(index)
-                                height: root.rowHeight
-                                color: root.selection.left <= index && index <= root.selection.right && root.selection.top === 0 && root.selection.bottom === root.rowCount - 1 && root.rowCount > 0 ? Theme.selectionBg : Theme.bgRaised
-
-                                // The header is not in the accessibility tree as a focusable thing: the
-                                // header focus item speaks for it. Name and description are here for the
-                                // tools that read the cell and for the tests.
-                                Accessible.role: Accessible.ColumnHeader
-                                Accessible.name: head.columnTitle
-                                Accessible.description: !root.sortable ? "" : !head.sorted ? qsTr("not sorted") : head.sortInfo.descending ? qsTr("sorted descending") : qsTr("sorted ascending")
-
-                                ColumnTypeBadge {
-                                    id: typeBadge
-
-                                    anchors.left: parent.left
-                                    anchors.leftMargin: Theme.spacing + (head.index === 0 ? root.gutterWidth : 0)
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    kind: head.typeKind
-                                    badgeColor: head.color === Theme.selectionBg ? Theme.selectionFg : Theme.fgMuted
-                                }
-
-                                Text {
-                                    anchors.top: parent.top
-                                    anchors.bottom: parent.bottom
-                                    anchors.left: typeBadge.visible ? typeBadge.right : parent.left
-                                    anchors.leftMargin: typeBadge.visible ? Theme.spacing : Theme.spacing + (head.index === 0 ? root.gutterWidth : 0)
-                                    anchors.right: sortMarkRow.visible ? sortMarkRow.left : (menuTrigger.visible ? menuTrigger.left : edge.left)
-                                    anchors.rightMargin: Theme.spacing
-                                    Accessible.ignored: true
-                                    verticalAlignment: Text.AlignVCenter
-                                    elide: Text.ElideRight
-                                    textFormat: Text.PlainText
-                                    text: head.columnTitle
-                                    font.pointSize: Theme.fontSize
-                                    font.bold: true
-                                    color: head.color === Theme.selectionBg ? Theme.selectionFg : Theme.fgDefault
-                                }
-
-                                // The order of the column: an arrow (plus priority number for multi-sort),
-                                // and its words in the description.
-                                Row {
-                                    id: sortMarkRow
-
-                                    visible: head.sorted
-                                    anchors.right: menuTrigger.visible ? menuTrigger.left : edge.left
-                                    anchors.rightMargin: Theme.spacing / 2
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 2
-                                    Accessible.ignored: true
-
-                                    Icon {
-                                        id: sortMark
-
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        Accessible.ignored: true
-                                        text: head.sortInfo && head.sortInfo.descending ? Icons.arrowDown : Icons.arrowUp
-                                        color: head.color === Theme.selectionBg ? Theme.selectionFg : Theme.fgDefault
-                                    }
-
-                                    Text {
-                                        visible: head.sortInfo !== null && head.sortInfo.multiple
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        Accessible.ignored: true
-                                        text: head.sortInfo ? String(head.sortInfo.order) : ""
-                                        font.pointSize: Math.max(7, Theme.fontSize * 0.78)
-                                        font.bold: true
-                                        color: head.color === Theme.selectionBg ? Theme.selectionFg : Theme.fgMuted
-                                    }
-                                }
-
-                                // Downward triangle button: opens the column sort/filter context menu.
-                                Rectangle {
-                                    id: menuTrigger
-
-                                    visible: root.sortable
-                                    anchors.right: edge.left
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: Math.round(Theme.controlHeight * 0.68)
-                                    height: parent.height - 2
-                                    radius: Theme.radius
-                                    color: menuMouse.containsMouse ? Theme.bgHover : "transparent"
-                                    Accessible.ignored: true
-
-                                    Icon {
-                                        anchors.centerIn: parent
-                                        Accessible.ignored: true
-                                        text: Icons.triangle
-                                        rotation: 180
-                                        font.pointSize: Math.max(7, Theme.fontSize * 0.62)
-                                        color: head.filtered ? Theme.accent : (head.color === Theme.selectionBg ? Theme.selectionFg : Theme.fgMuted)
-                                    }
-
-                                    MouseArea {
-                                        id: menuMouse
-
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        acceptedButtons: Qt.LeftButton
-                                        cursorShape: Qt.PointingHandCursor
-                                        preventStealing: true
-                                        onClicked: root.columnMenuRequested(head.index, menuTrigger)
-                                    }
-                                }
-
-                                // The keyboard focus of the header (see headerFocus).
-                                Rectangle {
-                                    anchors.fill: parent
-                                    color: "transparent"
-                                    visible: headerFocus.activeFocus && head.index === root.headerColumn
-                                    border.width: Theme.focusRingWidth
-                                    border.color: Theme.focusRing
-                                }
-
-                                HoverHandler {
-                                    id: hover
-                                }
-
-                                TapHandler {
-                                    onTapped: {
-                                        body.forceActiveFocus(Qt.MouseFocusReason);
-                                        // A press or a drag on the edge resizes the column: it is not a click on the title.
-                                        // Sorting lives in the column menu: a click selects the column.
-                                        if (Date.now() - root.lastResizeAt >= 400)
-                                            root.selectColumn(head.index);
-                                    }
-                                }
-
-                                QToolTip {
-                                    visible: hover.hovered && head.typeTitle !== ""
-                                    delay: 700
-                                    text: head.columnTitle + " (" + head.typeTitle + ")"
-                                }
-
-                                // The edge: drag to resize (Alt+Shift+Left / Right does it from the keyboard).
-                                MouseArea {
-                                    id: edge
-
-                                    property real startX: 0
-                                    property real startWidth: 0
-
-                                    anchors.right: parent.right
-                                    width: Theme.spacing * 2
-                                    height: parent.height
-                                    acceptedButtons: Qt.LeftButton
-                                    cursorShape: Qt.SplitHCursor
-                                    preventStealing: true
-                                    onPressed: mouse => {
-                                        root.lastResizeAt = Date.now();
-                                        startX = mapToItem(null, mouse.x, 0).x;
-                                        startWidth = head.width;
-                                    }
-                                    onPositionChanged: mouse => {
-                                        if (pressed) {
-                                            root.lastResizeAt = Date.now();
-                                            root.setWidth(head.index, startWidth + mapToItem(null, mouse.x, 0).x - startX);
-                                        }
-                                    }
-                                    onReleased: root.lastResizeAt = Date.now()
-                                }
-                            }
-                        }
-                    }
+                    grid: root
                 }
 
                 Item {
@@ -1494,86 +1181,10 @@ FocusScope {
             }
         }
 
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: footer.implicitHeight + Theme.spacing * 2
-            color: Theme.bgSurface
+        QuarryGridFooter {
+            id: gridFooter
 
-            Rectangle {
-                width: parent.width
-                height: 1
-                color: Theme.borderDefault
-            }
-
-            RowLayout {
-                id: footer
-
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: Theme.spacing * 2
-                anchors.rightMargin: Theme.spacing * 2
-                spacing: Theme.spacing * 2
-
-                // The table is being read again: icon and words, never the dimming of the rows alone.
-                RowLayout {
-                    visible: root.reloading
-                    spacing: Theme.spacing
-
-                    Icon {
-                        id: reloadingIcon
-
-                        text: Icons.loaderCircle
-
-                        RotationAnimator on rotation {
-                            running: root.reloading && Theme.animationDuration > 0
-                            from: 0
-                            to: 360
-                            duration: 1000
-                            loops: Animation.Infinite
-                        }
-                    }
-
-                    Text {
-                        id: reloadingText
-
-                        text: qsTr("Reloading…")
-                        font.pointSize: Theme.fontSize
-                        font.bold: true
-                        color: Theme.fgDefault
-
-                        Accessible.role: Accessible.StaticText
-                        Accessible.name: text
-                    }
-                }
-
-                Text {
-                    id: counter
-
-                    Layout.fillWidth: true
-                    text: root.notice !== "" ? root.notice : root.counterText
-                    font.pointSize: Theme.fontSize
-                    color: Theme.fgDefault
-                    elide: Text.ElideRight
-
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: text
-                }
-
-                QButton {
-                    id: fetchButton
-
-                    // A data tab has its own "Fetch all" in the toolbar (DataTab).
-                    visible: !root.edits && (root.results.moreAvailable || root.results.fetchingAll)
-                    text: root.results.fetchingAll ? qsTr("Stop fetching") : qsTr("Fetch all")
-                    onClicked: {
-                        if (root.results.fetchingAll)
-                            root.results.cancelFetchAll();
-                        else
-                            root.results.fetchAll();
-                    }
-                }
-            }
+            grid: root
         }
     }
 }

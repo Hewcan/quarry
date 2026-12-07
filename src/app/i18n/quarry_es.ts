@@ -1188,6 +1188,203 @@
     </message>
     <message>
         <source>applied, batch %1</source>
+        <translation type="vanished">aplicada, lote %1</translation>
+    </message>
+    <message>
+        <source>applied</source>
+        <translation type="vanished">aplicada</translation>
+    </message>
+    <message>
+        <source>orphan: file missing, batch %1</source>
+        <translation type="vanished">huérfana: falta el archivo, lote %1</translation>
+    </message>
+    <message>
+        <source>orphan: file missing</source>
+        <translation type="vanished">huérfana: falta el archivo</translation>
+    </message>
+    <message>
+        <source>pending</source>
+        <translation type="vanished">pendiente</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n pending migration(s)</source>
+        <translation type="vanished">
+            <numerusform>%n migración pendiente</numerusform>
+            <numerusform>%n migraciones pendientes</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Database</source>
+        <translation type="vanished">Base de datos</translation>
+    </message>
+    <message>
+        <source>Schema</source>
+        <translation type="vanished">Esquema</translation>
+    </message>
+    <message>
+        <source>Table</source>
+        <translation type="vanished">Tabla</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation type="vanished">Vista</translation>
+    </message>
+    <message>
+        <source>Materialized view</source>
+        <translation type="vanished">Vista materializada</translation>
+    </message>
+    <message>
+        <source>Column</source>
+        <translation type="vanished">Columna</translation>
+    </message>
+    <message>
+        <source>Index</source>
+        <translation type="vanished">Índice</translation>
+    </message>
+    <message>
+        <source>Foreign key</source>
+        <translation type="vanished">Clave foránea</translation>
+    </message>
+    <message>
+        <source>Function</source>
+        <translation type="vanished">Función</translation>
+    </message>
+    <message>
+        <source>Procedure</source>
+        <translation type="vanished">Procedimiento</translation>
+    </message>
+    <message>
+        <source>Sequence</source>
+        <translation type="vanished">Secuencia</translation>
+    </message>
+    <message>
+        <source>Trigger</source>
+        <translation type="vanished">Disparador</translation>
+    </message>
+    <message>
+        <source>User</source>
+        <translation type="vanished">Usuario</translation>
+    </message>
+    <message>
+        <source>Migration</source>
+        <translation type="vanished">Migración</translation>
+    </message>
+    <message>
+        <source>Migrations folder</source>
+        <translation type="vanished">Carpeta de migraciones</translation>
+    </message>
+    <message>
+        <source>Pending migrations</source>
+        <translation type="vanished">Migraciones pendientes</translation>
+    </message>
+    <message>
+        <source>Applied migrations</source>
+        <translation type="vanished">Migraciones aplicadas</translation>
+    </message>
+    <message>
+        <source>Migrations without a file</source>
+        <translation type="vanished">Migraciones sin archivo</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation type="vanished">Error</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation type="vanished">Carpeta</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation type="vanished">Conectada</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Sin conexión</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n item(s)</source>
+        <translation type="vanished">
+            <numerusform>%n elemento</numerusform>
+            <numerusform>%n elementos</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Press Enter to open</source>
+        <translation type="vanished">Pulsa Intro para abrir</translation>
+    </message>
+    <message>
+        <source>level %1</source>
+        <translation type="vanished">nivel %1</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation type="vanished">%1 de %2</translation>
+    </message>
+    <message>
+        <source>Press Enter to retry</source>
+        <translation type="vanished">Pulsa Intro para reintentar</translation>
+    </message>
+    <message>
+        <source>production</source>
+        <translation type="vanished">producción</translation>
+    </message>
+    <message>
+        <source>batch %1</source>
+        <translation type="vanished">lote %1</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation type="vanished">Reintentar</translation>
+    </message>
+    <message>
+        <source>Technical details</source>
+        <translation type="vanished">Detalles técnicos</translation>
+    </message>
+    <message>
+        <source>No connection has migrations configured</source>
+        <translation>Ninguna conexión tiene migraciones configuradas</translation>
+    </message>
+    <message>
+        <source>Connection actions</source>
+        <translation>Acciones de la conexión</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Editar</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>Duplicar</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Desconectar</translation>
+    </message>
+    <message>
+        <source>Migrations…</source>
+        <translation>Migraciones…</translation>
+    </message>
+    <message>
+        <source>Dump…</source>
+        <translation>Volcar…</translation>
+    </message>
+    <message>
+        <source>Restore…</source>
+        <translation>Restaurar…</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Eliminar</translation>
+    </message>
+    <message>
+        <source>Show structure</source>
+        <translation>Mostrar estructura</translation>
+    </message>
+</context>
+<context>
+    <name>ConnectionTreeRow</name>
+    <message>
+        <source>applied, batch %1</source>
         <translation>aplicada, lote %1</translation>
     </message>
     <message>
@@ -1340,46 +1537,6 @@
         <source>Technical details</source>
         <translation>Detalles técnicos</translation>
     </message>
-    <message>
-        <source>No connection has migrations configured</source>
-        <translation>Ninguna conexión tiene migraciones configuradas</translation>
-    </message>
-    <message>
-        <source>Connection actions</source>
-        <translation>Acciones de la conexión</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>Editar</translation>
-    </message>
-    <message>
-        <source>Duplicate</source>
-        <translation>Duplicar</translation>
-    </message>
-    <message>
-        <source>Disconnect</source>
-        <translation>Desconectar</translation>
-    </message>
-    <message>
-        <source>Migrations…</source>
-        <translation>Migraciones…</translation>
-    </message>
-    <message>
-        <source>Dump…</source>
-        <translation>Volcar…</translation>
-    </message>
-    <message>
-        <source>Restore…</source>
-        <translation>Restaurar…</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation>Eliminar</translation>
-    </message>
-    <message>
-        <source>Show structure</source>
-        <translation>Mostrar estructura</translation>
-    </message>
 </context>
 <context>
     <name>DataTab</name>
@@ -1425,47 +1582,47 @@
     </message>
     <message>
         <source>Column %1</source>
-        <translation>Columna %1</translation>
+        <translation type="vanished">Columna %1</translation>
     </message>
     <message>
         <source>Column options</source>
-        <translation>Opciones de columna</translation>
+        <translation type="vanished">Opciones de columna</translation>
     </message>
     <message>
         <source>Sort ascending (ASC)</source>
-        <translation>Ordenar ascendente (ASC)</translation>
+        <translation type="vanished">Ordenar ascendente (ASC)</translation>
     </message>
     <message>
         <source>Sort descending (DESC)</source>
-        <translation>Ordenar descendente (DESC)</translation>
+        <translation type="vanished">Ordenar descendente (DESC)</translation>
     </message>
     <message>
         <source>Cell value</source>
-        <translation>Valor de celda</translation>
+        <translation type="vanished">Valor de celda</translation>
     </message>
     <message>
         <source>Clipboard</source>
-        <translation>Portapapeles</translation>
+        <translation type="vanished">Portapapeles</translation>
     </message>
     <message>
         <source>Clear column</source>
-        <translation>Limpiar columna</translation>
+        <translation type="vanished">Limpiar columna</translation>
     </message>
     <message>
         <source>= (no cell)</source>
-        <translation>= (sin celda)</translation>
+        <translation type="vanished">= (sin celda)</translation>
     </message>
     <message>
         <source>&lt;&gt; (no cell)</source>
-        <translation>&lt;&gt; (sin celda)</translation>
+        <translation type="vanished">&lt;&gt; (sin celda)</translation>
     </message>
     <message>
         <source>= (empty)</source>
-        <translation>= (vacío)</translation>
+        <translation type="vanished">= (vacío)</translation>
     </message>
     <message>
         <source>&lt;&gt; (empty)</source>
-        <translation>&lt;&gt; (vacío)</translation>
+        <translation type="vanished">&lt;&gt; (vacío)</translation>
     </message>
     <message>
         <source>Table views</source>
@@ -1489,11 +1646,11 @@
     </message>
     <message>
         <source>Cancel changes</source>
-        <translation>Cancelar cambios</translation>
+        <translation type="vanished">Cancelar cambios</translation>
     </message>
     <message>
         <source>Duplicate row</source>
-        <translation>Duplicar fila</translation>
+        <translation type="vanished">Duplicar fila</translation>
     </message>
     <message>
         <source>Total: %1 rows</source>
@@ -1535,27 +1692,27 @@
     </message>
     <message>
         <source>Sort and filter</source>
-        <translation>Ordenar y filtrar</translation>
+        <translation type="vanished">Ordenar y filtrar</translation>
     </message>
     <message>
         <source>Sort by</source>
-        <translation>Ordenar por</translation>
+        <translation type="vanished">Ordenar por</translation>
     </message>
     <message>
         <source>No order</source>
-        <translation>Sin orden</translation>
+        <translation type="vanished">Sin orden</translation>
     </message>
     <message>
         <source>Sort direction</source>
-        <translation>Sentido del orden</translation>
+        <translation type="vanished">Sentido del orden</translation>
     </message>
     <message>
         <source>Ascending</source>
-        <translation>Ascendente</translation>
+        <translation type="vanished">Ascendente</translation>
     </message>
     <message>
         <source>Descending</source>
-        <translation>Descendente</translation>
+        <translation type="vanished">Descendente</translation>
     </message>
     <message>
         <source>Filter condition</source>
@@ -1575,15 +1732,237 @@
     </message>
     <message>
         <source>Table editing toolbar</source>
+        <translation type="vanished">Barra de edición de la tabla</translation>
+    </message>
+    <message>
+        <source>Insert row</source>
+        <translation type="vanished">Insertar fila</translation>
+    </message>
+    <message>
+        <source>Delete rows</source>
+        <translation type="vanished">Eliminar filas</translation>
+    </message>
+    <message>
+        <source>Record view</source>
+        <translation type="vanished">Vista de registro</translation>
+    </message>
+    <message>
+        <source>Shows the fields of the current row beside the table. %1</source>
+        <translation type="vanished">Muestra los campos de la fila actual junto a la tabla. %1</translation>
+    </message>
+    <message>
+        <source>Structure</source>
+        <translation type="vanished">Estructura</translation>
+    </message>
+    <message>
+        <source>Shows the columns, indexes, foreign keys and DDL of this table. %1</source>
+        <translation type="vanished">Muestra las columnas, los índices, las claves foráneas y el DDL de esta tabla. %1</translation>
+    </message>
+    <message>
+        <source>Rows to load</source>
+        <translation type="vanished">Filas a cargar</translation>
+    </message>
+    <message>
+        <source>Number of rows to load when a table is opened</source>
+        <translation type="vanished">Número de filas que se cargan al abrir una tabla</translation>
+    </message>
+    <message>
+        <source>Stop counting</source>
+        <translation type="vanished">Detener el recuento</translation>
+    </message>
+    <message>
+        <source>Count rows</source>
+        <translation type="vanished">Contar filas</translation>
+    </message>
+    <message>
+        <source>Stop counting the rows of the table</source>
+        <translation type="vanished">Detener el recuento de las filas de la tabla</translation>
+    </message>
+    <message>
+        <source>Count the rows of the table</source>
+        <translation type="vanished">Contar las filas de la tabla</translation>
+    </message>
+    <message>
+        <source>The rows could not be counted: %1</source>
+        <translation>No se pudieron contar las filas: %1</translation>
+    </message>
+    <message>
+        <source>Save changes</source>
+        <translation type="vanished">Guardar cambios</translation>
+    </message>
+    <message>
+        <source>Counting…</source>
+        <translation>Contando…</translation>
+    </message>
+    <message>
+        <source>Counting the rows…</source>
+        <translation>Contando las filas…</translation>
+    </message>
+    <message>
+        <source>%1 rows loaded, more available</source>
+        <translation>%1 filas cargadas, hay más</translation>
+    </message>
+    <message>
+        <source>1 row loaded</source>
+        <translation>1 fila cargada</translation>
+    </message>
+    <message>
+        <source>%1 rows loaded</source>
+        <translation>%1 filas cargadas</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation type="vanished">Actualizar</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation type="vanished">Exportar…</translation>
+    </message>
+    <message>
+        <source>Saving…</source>
+        <translation type="vanished">Guardando…</translation>
+    </message>
+    <message>
+        <source>Filter: a SQL condition, e.g. age &gt; 30 AND city = &apos;Madrid&apos;</source>
+        <translation>Filtro: una condición SQL, p. ej. age &gt; 30 AND city = &apos;Madrid&apos;</translation>
+    </message>
+    <message>
+        <source>Filter error: %1</source>
+        <translation>Error del filtro: %1</translation>
+    </message>
+    <message>
+        <source>Clear filter</source>
+        <translation type="vanished">Quitar filtro</translation>
+    </message>
+    <message>
+        <source>The table could not be read or saved</source>
+        <translation>No se pudo leer o guardar la tabla</translation>
+    </message>
+</context>
+<context>
+    <name>DataTabColumnMenu</name>
+    <message>
+        <source>Unavailable while changes are being saved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open this menu on a cell to filter by its value.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The clipboard has no text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Column %1</source>
+        <translation>Columna %1</translation>
+    </message>
+    <message>
+        <source>Column options</source>
+        <translation>Opciones de columna</translation>
+    </message>
+    <message>
+        <source>Sort ascending (ASC)</source>
+        <translation>Ordenar ascendente (ASC)</translation>
+    </message>
+    <message>
+        <source>Sort descending (DESC)</source>
+        <translation>Ordenar descendente (DESC)</translation>
+    </message>
+    <message>
+        <source>Cell value</source>
+        <translation>Valor de celda</translation>
+    </message>
+    <message>
+        <source>= NULL</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>= &apos;%1&apos;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>= (no cell)</source>
+        <translation>= (sin celda)</translation>
+    </message>
+    <message>
+        <source>&lt;&gt; NULL</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;&gt; &apos;%1&apos;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;&gt; (no cell)</source>
+        <translation>&lt;&gt; (sin celda)</translation>
+    </message>
+    <message>
+        <source>LIKE &apos;%%1%&apos;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>LIKE &apos;%…%&apos;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>NULL has no text to match.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clipboard</source>
+        <translation>Portapapeles</translation>
+    </message>
+    <message>
+        <source>= (empty)</source>
+        <translation>= (vacío)</translation>
+    </message>
+    <message>
+        <source>&lt;&gt; (empty)</source>
+        <translation>&lt;&gt; (vacío)</translation>
+    </message>
+    <message>
+        <source>Clear column</source>
+        <translation>Limpiar columna</translation>
+    </message>
+    <message>
+        <source>This column has no filter.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>DataTabToolbar</name>
+    <message>
+        <source>Table editing toolbar</source>
         <translation>Barra de edición de la tabla</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Actualizar</translation>
+    </message>
+    <message>
+        <source>Save changes</source>
+        <translation>Guardar cambios</translation>
+    </message>
+    <message>
+        <source>Cancel changes</source>
+        <translation>Cancelar cambios</translation>
     </message>
     <message>
         <source>Insert row</source>
         <translation>Insertar fila</translation>
     </message>
     <message>
+        <source>Duplicate row</source>
+        <translation>Duplicar fila</translation>
+    </message>
+    <message>
         <source>Delete rows</source>
         <translation>Eliminar filas</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>Exportar…</translation>
     </message>
     <message>
         <source>Record view</source>
@@ -1600,6 +1979,10 @@
     <message>
         <source>Shows the columns, indexes, foreign keys and DDL of this table. %1</source>
         <translation>Muestra las columnas, los índices, las claves foráneas y el DDL de esta tabla. %1</translation>
+    </message>
+    <message>
+        <source>Saving…</source>
+        <translation>Guardando…</translation>
     </message>
     <message>
         <source>Rows to load</source>
@@ -1624,62 +2007,6 @@
     <message>
         <source>Count the rows of the table</source>
         <translation>Contar las filas de la tabla</translation>
-    </message>
-    <message>
-        <source>The rows could not be counted: %1</source>
-        <translation>No se pudieron contar las filas: %1</translation>
-    </message>
-    <message>
-        <source>Save changes</source>
-        <translation>Guardar cambios</translation>
-    </message>
-    <message>
-        <source>Counting…</source>
-        <translation>Contando…</translation>
-    </message>
-    <message>
-        <source>Counting the rows…</source>
-        <translation>Contando las filas…</translation>
-    </message>
-    <message>
-        <source>%1 rows loaded, more available</source>
-        <translation>%1 filas cargadas, hay más</translation>
-    </message>
-    <message>
-        <source>1 row loaded</source>
-        <translation>1 fila cargada</translation>
-    </message>
-    <message>
-        <source>%1 rows loaded</source>
-        <translation>%1 filas cargadas</translation>
-    </message>
-    <message>
-        <source>Refresh</source>
-        <translation>Actualizar</translation>
-    </message>
-    <message>
-        <source>Export…</source>
-        <translation>Exportar…</translation>
-    </message>
-    <message>
-        <source>Saving…</source>
-        <translation>Guardando…</translation>
-    </message>
-    <message>
-        <source>Filter: a SQL condition, e.g. age &gt; 30 AND city = &apos;Madrid&apos;</source>
-        <translation>Filtro: una condición SQL, p. ej. age &gt; 30 AND city = &apos;Madrid&apos;</translation>
-    </message>
-    <message>
-        <source>Filter error: %1</source>
-        <translation>Error del filtro: %1</translation>
-    </message>
-    <message>
-        <source>Clear filter</source>
-        <translation>Quitar filtro</translation>
-    </message>
-    <message>
-        <source>The table could not be read or saved</source>
-        <translation>No se pudo leer o guardar la tabla</translation>
     </message>
 </context>
 <context>
@@ -4163,11 +4490,11 @@
     </message>
     <message>
         <source>Column headers</source>
-        <translation>Cabeceras de columna</translation>
+        <translation type="vanished">Cabeceras de columna</translation>
     </message>
     <message>
         <source>Left and Right choose a column, Enter or Space sorts by it, Down goes to the cells.</source>
-        <translation>Izquierda y Derecha eligen una columna, Intro o Espacio ordena por ella, Abajo va a las celdas.</translation>
+        <translation type="vanished">Izquierda y Derecha eligen una columna, Intro o Espacio ordena por ella, Abajo va a las celdas.</translation>
     </message>
     <message>
         <source>Results grid</source>
@@ -4187,6 +4514,21 @@
     </message>
     <message>
         <source>Reloading…</source>
+        <translation type="vanished">Recargando…</translation>
+    </message>
+    <message>
+        <source>Stop fetching</source>
+        <translation type="vanished">Detener la carga</translation>
+    </message>
+    <message>
+        <source>Fetch all</source>
+        <translation type="vanished">Traer todo</translation>
+    </message>
+</context>
+<context>
+    <name>QuarryGridFooter</name>
+    <message>
+        <source>Reloading…</source>
         <translation>Recargando…</translation>
     </message>
     <message>
@@ -4196,6 +4538,33 @@
     <message>
         <source>Fetch all</source>
         <translation>Traer todo</translation>
+    </message>
+</context>
+<context>
+    <name>QuarryGridHeader</name>
+    <message>
+        <source>Column headers</source>
+        <translation>Cabeceras de columna</translation>
+    </message>
+    <message>
+        <source>Left and Right choose a column, Enter or Space sorts by it, Down goes to the cells.</source>
+        <translation>Izquierda y Derecha eligen una columna, Intro o Espacio ordena por ella, Abajo va a las celdas.</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>not sorted</source>
+        <translation>sin orden</translation>
+    </message>
+    <message>
+        <source>sorted descending</source>
+        <translation>orden descendente</translation>
+    </message>
+    <message>
+        <source>sorted ascending</source>
+        <translation>orden ascendente</translation>
     </message>
 </context>
 <context>
