@@ -199,6 +199,8 @@ qt_add_qml_module(quarry
         qml/QuarryGridHeader.qml
         qml/QuarryGridFooter.qml
         qml/DataTab.qml
+        qml/DataTabToolbar.qml
+        qml/DataTabColumnMenu.qml
         qml/RecordPanel.qml
         qml/StructureTab.qml
         qml/TablePropertiesView.qml

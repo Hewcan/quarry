@@ -60,10 +60,10 @@ FocusScope {
     // The table is being read again and the old rows are still on show: they cannot be changed.
     readonly property bool reloading: edits?.reloading ?? false
     readonly property string reloadReason: qsTr("The table is being read again.")
-    readonly property alias toolbar: toolbar
-    readonly property alias exportButton: exportBtn
+    readonly property alias toolbar: dataToolbar
+    readonly property alias exportButton: dataToolbar.exportBtn
     // Left to right, as the toolbar shows them.
-    readonly property var buttons: [refreshBtn, applyBtn, discardBtn, insertBtn, duplicateBtn, deleteBtn, exportBtn, recordBtn, structureBtn]
+    readonly property var buttons: [dataToolbar.refreshBtn, dataToolbar.applyBtn, dataToolbar.discardBtn, dataToolbar.insertBtn, dataToolbar.duplicateBtn, dataToolbar.deleteBtn, dataToolbar.exportBtn, dataToolbar.recordBtn, dataToolbar.structureBtn]
     readonly property alias viewBar: viewBar
     readonly property alias showSqlButton: showSqlBtn
     readonly property alias showSqlDialog: showSqlDialog
@@ -73,9 +73,9 @@ FocusScope {
     readonly property alias forwardButton: forwardBtn
     readonly property alias columnMenu: columnMenu
     // The rows group of the toolbar: rows to load, count button, loaded / total text.
-    readonly property alias rowsField: rowsField
-    readonly property alias countButton: countBtn
-    readonly property alias countLabel: countText
+    readonly property alias rowsField: dataToolbar.rowsField
+    readonly property alias countButton: dataToolbar.countBtn
+    readonly property alias countLabel: dataToolbar.countText
     readonly property alias countErrorLabel: countErrorText
     property string lastNotice: ""
     // The record panel (H11 phase 3): open or not (it starts closed, per tab); made the first time it
@@ -83,8 +83,8 @@ FocusScope {
     property bool recordOpen: false
     property bool recordMade: false
     readonly property var recordPanel: recordLoader.item
-    readonly property alias recordButton: recordBtn
-    readonly property alias structureButton: structureBtn
+    readonly property alias recordButton: dataToolbar.recordBtn
+    readonly property alias structureButton: dataToolbar.structureBtn
     readonly property alias recordSplit: recordSplit
     readonly property alias originRow: originRow
     readonly property alias originLabel: originText
@@ -134,7 +134,7 @@ FocusScope {
     }
 
     function syncRows() {
-        rowsField.text = queries ? String(queries.dataPageRows) : "";
+        dataToolbar.rowsField.text = queries ? String(queries.dataPageRows) : "";
     }
 
     // Enter or leaving the field: a valid number is the new setting (brought into range) and the
@@ -142,13 +142,13 @@ FocusScope {
     function commitRows() {
         if (!queries)
             return;
-        const typed = parseInt(rowsField.text, 10);
+        const typed = parseInt(dataToolbar.rowsField.text, 10);
         if (isNaN(typed)) {
             syncRows();
             return;
         }
         const rows = queries.clampDataPageRows(typed);
-        rowsField.text = String(rows);
+        dataToolbar.rowsField.text = String(rows);
         if (rows === queries.dataPageRows)
             return;
         queries.dataPageRows = rows;
@@ -403,7 +403,7 @@ FocusScope {
 
         // Another data tab changed the setting.
         function onDataPageRowsChanged() {
-            if (!rowsField.activeFocus)
+            if (!dataToolbar.rowsField.activeFocus)
                 root.syncRows();
         }
     }
@@ -758,233 +758,10 @@ FocusScope {
         }
 
         // The editing toolbar sits under the table, like the buttons under a DBeaver grid.
-        Flow {
-            id: toolbar
+        DataTabToolbar {
+            id: dataToolbar
 
-            Layout.fillWidth: true
-            Layout.margins: Theme.spacing
-            spacing: Theme.spacing
-
-            Accessible.role: Accessible.ToolBar
-            Accessible.name: qsTr("Table editing toolbar")
-
-            IconButton {
-                id: refreshBtn
-
-                accessibleName: qsTr("Refresh")
-                shortcutText: root.shortcutOf("data.refresh")
-                iconGlyph: Icons.refreshCw
-                enabled: !(root.queryState?.running ?? false) && !root.saving
-                onClicked: root.run("data.refresh")
-            }
-
-            IconButton {
-                id: applyBtn
-
-                accessibleName: qsTr("Save changes")
-                shortcutText: root.shortcutOf("data.apply")
-                iconGlyph: Icons.save
-                variant: "primary"
-                enabled: (root.edits?.pendingCount ?? 0) > 0 && !root.saving && !root.reloading
-                Accessible.description: root.reloading ? root.reloadReason : shortcutText
-                onClicked: root.run("data.apply")
-            }
-
-            IconButton {
-                id: discardBtn
-
-                accessibleName: qsTr("Cancel changes")
-                shortcutText: root.shortcutOf("data.discard")
-                iconGlyph: Icons.x
-                enabled: (root.edits?.pendingCount ?? 0) > 0 && !root.saving && !root.reloading
-                Accessible.description: root.reloading ? root.reloadReason : shortcutText
-                onClicked: root.run("data.discard")
-            }
-
-            IconButton {
-                id: insertBtn
-
-                accessibleName: qsTr("Insert row")
-                shortcutText: root.shortcutOf("data.insertRow")
-                iconGlyph: Icons.plus
-                enabled: (root.edits?.editable ?? false) && !root.saving && !root.reloading
-                Accessible.description: root.reloading ? root.reloadReason : shortcutText
-                onClicked: root.run("data.insertRow")
-            }
-
-            IconButton {
-                id: duplicateBtn
-
-                accessibleName: qsTr("Duplicate row")
-                shortcutText: root.shortcutOf("data.duplicateRow")
-                iconGlyph: Icons.copy
-                enabled: (root.edits?.editable ?? false) && !root.saving && !root.reloading && tableGrid.rowCount > 0
-                Accessible.description: root.reloading ? root.reloadReason : shortcutText
-                onClicked: root.run("data.duplicateRow")
-            }
-
-            IconButton {
-                id: deleteBtn
-
-                accessibleName: qsTr("Delete rows")
-                shortcutText: root.shortcutOf("data.deleteRows")
-                iconGlyph: Icons.trash2
-                enabled: (root.edits?.editable ?? false) && !root.saving && !root.reloading
-                Accessible.description: root.reloading ? root.reloadReason : shortcutText
-                onClicked: root.run("data.deleteRows")
-            }
-
-            // The hover goes to the holder: a disabled button gets none, and the reason shows there.
-            Item {
-                width: exportBtn.width
-                height: exportBtn.height
-
-                IconButton {
-                    id: exportBtn
-
-                    accessibleName: qsTr("Export…")
-                    shortcutText: enabled ? root.shortcutOf("export.open") : ""
-                    iconGlyph: Icons.download
-                    enabled: (root.exporter?.info.available ?? false) && !(root.exporter?.busy ?? false) && !root.saving
-                    // A disabled button cannot take the focus, so the reason is also its description.
-                    Accessible.description: enabled ? shortcutText : (root.exporter?.info.reason ?? "")
-                    onClicked: root.run("export.open")
-                }
-
-                QToolTip {
-                    visible: !exportBtn.enabled && exportHover.hovered && text !== ""
-                    delay: 500
-                    text: root.exporter?.info.reason ?? ""
-                }
-
-                HoverHandler {
-                    id: exportHover
-                }
-            }
-
-            IconButton {
-                id: recordBtn
-
-                accessibleName: qsTr("Record view")
-                shortcutText: root.shortcutOf("data.toggleRecord")
-                iconGlyph: Icons.panelRight
-                Accessible.checkable: true
-                Accessible.checked: root.recordOpen
-                Accessible.description: qsTr("Shows the fields of the current row beside the table. %1").arg(shortcutText)
-                onClicked: root.run("data.toggleRecord")
-            }
-
-            IconButton {
-                id: structureBtn
-
-                accessibleName: qsTr("Structure")
-                shortcutText: root.shortcutOf("table.showStructure")
-                iconGlyph: Icons.tableProperties
-                Accessible.description: qsTr("Shows the columns, indexes, foreign keys and DDL of this table. %1").arg(shortcutText)
-                onClicked: root.run("table.showStructure")
-            }
-
-            Row {
-                height: insertBtn.height
-                spacing: Theme.spacing
-
-                Icon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: root.saving || (root.edits?.pendingCount ?? 0) > 0
-                    text: root.saving ? Icons.loaderCircle : Icons.pencil
-                }
-
-                Text {
-                    id: pending
-
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: root.saving ? qsTr("Saving…") : (root.edits?.pendingText ?? "")
-                    font.pointSize: Theme.fontSize
-                    font.bold: true
-                    color: Theme.fgDefault
-
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: text
-                }
-            }
-
-            // The rows: how many are loaded when a table opens (a setting), the count button and
-            // what is loaded now ("200+" until the end is known, the exact total once counted).
-            // One Row, so the three stay together when the toolbar wraps.
-            Row {
-                id: rowsGroup
-
-                height: insertBtn.height
-                spacing: Theme.spacing
-
-                QTextField {
-                    id: rowsField
-
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: digits.advanceWidth + leftPadding + rightPadding
-                    horizontalAlignment: TextInput.AlignRight
-                    inputMethodHints: Qt.ImhDigitsOnly
-                    validator: RegularExpressionValidator {
-                        regularExpression: /[0-9]{0,5}/
-                    }
-                    accessibleName: qsTr("Rows to load")
-                    Accessible.description: tipText
-                    enabled: root.queries !== null && !root.saving
-                    onEditingFinished: root.commitRows()
-
-                    readonly property string tipText: qsTr("Number of rows to load when a table is opened")
-
-                    // Room for the widest value (10 000).
-                    TextMetrics {
-                        id: digits
-
-                        font: rowsField.font
-                        text: "00000"
-                    }
-
-                    HoverHandler {
-                        id: rowsHover
-                    }
-
-                    QToolTip {
-                        visible: (rowsHover.hovered || rowsField.activeFocus) && rowsField.enabled
-                        delay: 500
-                        text: rowsField.tipText
-                    }
-                }
-
-                IconButton {
-                    id: countBtn
-
-                    anchors.verticalCenter: parent.verticalCenter
-                    accessibleName: root.counting ? qsTr("Stop counting") : qsTr("Count rows")
-                    iconGlyph: root.counting ? Icons.square : Icons.unfoldVertical
-                    enabled: root.queries !== null && root.tabId !== "" && !root.saving && (root.counting || (root.loadedColumns > 0 && !(root.queryState?.running ?? false)))
-                    Accessible.description: root.counting ? qsTr("Stop counting the rows of the table") : qsTr("Count the rows of the table")
-                    onClicked: root.toggleCount()
-
-                    Binding {
-                        target: countBtn.tooltip
-                        property: "text"
-                        value: root.counting ? qsTr("Stop counting the rows of the table") : qsTr("Count the rows of the table")
-                    }
-                }
-
-                Text {
-                    id: countText
-
-                    anchors.verticalCenter: parent.verticalCenter
-                    // While the first page is still arriving nothing is known yet.
-                    visible: root.counting || (root.loadedColumns > 0 && (!(root.queryState?.running ?? false) || root.totalUnknown))
-                    text: root.countSummary
-                    font.pointSize: Theme.fontSize
-                    font.bold: true
-                    color: Theme.fgDefault
-
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: root.countDescription
-                }
-            }
+            tab: root
         }
 
         // Why the rows could not be counted, in words with an icon (never the colour alone); the
@@ -1031,134 +808,9 @@ FocusScope {
         }
     }
 
-    QMenu {
+    DataTabColumnMenu {
         id: columnMenu
 
-        property string columnName: ""
-        property bool hasCell: false
-        property bool cellIsNull: false
-        property string cellValue: ""
-        property bool hasClip: false
-        property string clipValue: ""
-        property bool hasColumnFilter: false
-        // Why an item is unavailable, in the order the conditions are checked.
-        readonly property string savingReason: qsTr("Unavailable while changes are being saved.")
-        readonly property string cellReason: root.saving ? savingReason : qsTr("Open this menu on a cell to filter by its value.")
-        readonly property string clipReason: root.saving ? savingReason : qsTr("The clipboard has no text.")
-
-        title: columnName !== "" ? qsTr("Column %1").arg(columnName) : qsTr("Column options")
-
-        QMenuItem {
-            text: qsTr("Sort ascending (ASC)")
-            iconGlyph: Icons.arrowUpNarrowWide
-            enabled: !root.saving && columnMenu.columnName !== ""
-            disabledReason: columnMenu.savingReason
-            onTriggered: {
-                if (root.queries && root.tabId !== "")
-                    root.queries.setColumnSort(root.tabId, columnMenu.columnName, false);
-            }
-        }
-
-        QMenuItem {
-            text: qsTr("Sort descending (DESC)")
-            iconGlyph: Icons.arrowDownWideNarrow
-            enabled: !root.saving && columnMenu.columnName !== ""
-            disabledReason: columnMenu.savingReason
-            onTriggered: {
-                if (root.queries && root.tabId !== "")
-                    root.queries.setColumnSort(root.tabId, columnMenu.columnName, true);
-            }
-        }
-
-        QMenuSeparator {}
-
-        QMenuHeading {
-            text: qsTr("Cell value")
-        }
-
-        QMenuItem {
-            text: columnMenu.cellIsNull ? qsTr("= NULL") : columnMenu.hasCell ? qsTr("= '%1'").arg(root.previewValue(columnMenu.cellValue)) : qsTr("= (no cell)")
-            iconGlyph: Icons.equal
-            enabled: !root.saving && columnMenu.hasCell
-            disabledReason: columnMenu.cellReason
-            onTriggered: {
-                if (root.queries && root.tabId !== "")
-                    root.queries.addColumnFilter(root.tabId, columnMenu.columnName, columnMenu.cellIsNull ? "isNull" : "equals", columnMenu.cellIsNull ? "" : columnMenu.cellValue);
-            }
-        }
-
-        QMenuItem {
-            text: columnMenu.cellIsNull ? qsTr("<> NULL") : columnMenu.hasCell ? qsTr("<> '%1'").arg(root.previewValue(columnMenu.cellValue)) : qsTr("<> (no cell)")
-            iconGlyph: Icons.equalNot
-            enabled: !root.saving && columnMenu.hasCell
-            disabledReason: columnMenu.cellReason
-            onTriggered: {
-                if (root.queries && root.tabId !== "")
-                    root.queries.addColumnFilter(root.tabId, columnMenu.columnName, columnMenu.cellIsNull ? "isNotNull" : "notEquals", columnMenu.cellIsNull ? "" : columnMenu.cellValue);
-            }
-        }
-
-        QMenuItem {
-            text: !columnMenu.cellIsNull && columnMenu.hasCell ? qsTr("LIKE '%%1%'").arg(root.previewValue(columnMenu.cellValue)) : qsTr("LIKE '%…%'")
-            iconGlyph: Icons.search
-            enabled: !root.saving && columnMenu.hasCell && !columnMenu.cellIsNull
-            disabledReason: columnMenu.hasCell && !root.saving ? qsTr("NULL has no text to match.") : columnMenu.cellReason
-            onTriggered: {
-                if (root.queries && root.tabId !== "")
-                    root.queries.addColumnFilter(root.tabId, columnMenu.columnName, "contains", columnMenu.cellValue);
-            }
-        }
-
-        QMenuSeparator {}
-
-        QMenuHeading {
-            text: qsTr("Clipboard")
-        }
-
-        QMenuItem {
-            text: columnMenu.hasClip ? qsTr("= '%1'").arg(root.previewValue(columnMenu.clipValue)) : qsTr("= (empty)")
-            iconGlyph: Icons.equal
-            enabled: !root.saving && columnMenu.hasClip
-            disabledReason: columnMenu.clipReason
-            onTriggered: {
-                if (root.queries && root.tabId !== "")
-                    root.queries.addColumnFilter(root.tabId, columnMenu.columnName, "equals", columnMenu.clipValue);
-            }
-        }
-
-        QMenuItem {
-            text: columnMenu.hasClip ? qsTr("<> '%1'").arg(root.previewValue(columnMenu.clipValue)) : qsTr("<> (empty)")
-            iconGlyph: Icons.equalNot
-            enabled: !root.saving && columnMenu.hasClip
-            disabledReason: columnMenu.clipReason
-            onTriggered: {
-                if (root.queries && root.tabId !== "")
-                    root.queries.addColumnFilter(root.tabId, columnMenu.columnName, "notEquals", columnMenu.clipValue);
-            }
-        }
-
-        QMenuItem {
-            text: columnMenu.hasClip ? qsTr("LIKE '%%1%'").arg(root.previewValue(columnMenu.clipValue)) : qsTr("LIKE '%…%'")
-            iconGlyph: Icons.search
-            enabled: !root.saving && columnMenu.hasClip
-            disabledReason: columnMenu.clipReason
-            onTriggered: {
-                if (root.queries && root.tabId !== "")
-                    root.queries.addColumnFilter(root.tabId, columnMenu.columnName, "contains", columnMenu.clipValue);
-            }
-        }
-
-        QMenuSeparator {}
-
-        QMenuItem {
-            text: qsTr("Clear column")
-            iconGlyph: Icons.filterX
-            enabled: !root.saving && columnMenu.hasColumnFilter
-            disabledReason: root.saving ? columnMenu.savingReason : qsTr("This column has no filter.")
-            onTriggered: {
-                if (root.queries && root.tabId !== "")
-                    root.queries.clearColumnFilters(root.tabId, columnMenu.columnName);
-            }
-        }
+        tab: root
     }
 }
