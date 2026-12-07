@@ -42,18 +42,18 @@ private slots:
         LanguageManager lm(nullptr);
         lm.setChoice(Choice::English);
         QCOMPARE(lm.effective(), Choice::English);
-        QCOMPARE(QCoreApplication::translate("MainWindow", "Toggle sidebar"),
+        QCOMPARE(QCoreApplication::translate("MainCommands", "Toggle sidebar"),
                  QStringLiteral("Toggle sidebar"));
 
         QSignalSpy changed(&lm, &LanguageManager::choiceChanged);
         lm.setChoice(Choice::Spanish);
         QCOMPARE(changed.count(), 1);
         QCOMPARE(lm.effective(), Choice::Spanish);
-        QCOMPARE(QCoreApplication::translate("MainWindow", "Toggle sidebar"),
+        QCOMPARE(QCoreApplication::translate("MainCommands", "Toggle sidebar"),
                  QStringLiteral("Mostrar u ocultar la barra lateral"));
 
         lm.setChoice(Choice::English);
-        QCOMPARE(QCoreApplication::translate("MainWindow", "Toggle sidebar"),
+        QCOMPARE(QCoreApplication::translate("MainCommands", "Toggle sidebar"),
                  QStringLiteral("Toggle sidebar"));
     }
 
@@ -67,7 +67,8 @@ private slots:
         LanguageManager again(nullptr);
         QCOMPARE(again.choice(), Choice::Spanish);
         QCOMPARE(again.effective(), Choice::Spanish);
-        QCOMPARE(QCoreApplication::translate("MainWindow", "Settings"), QStringLiteral("Ajustes"));
+        QCOMPARE(QCoreApplication::translate("MainCommands", "Settings"),
+                 QStringLiteral("Ajustes"));
     }
 };
 

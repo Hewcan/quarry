@@ -2672,83 +2672,7 @@
     </message>
 </context>
 <context>
-    <name>MainWindow</name>
-    <message>
-        <source>Selected connection: %1</source>
-        <translation>Conexión seleccionada: %1</translation>
-    </message>
-    <message>
-        <source>production</source>
-        <translation>producción</translation>
-    </message>
-    <message>
-        <source>Ln %1, Col %2</source>
-        <translation>Lín. %1, Col. %2</translation>
-    </message>
-    <message>
-        <source>%1 opened, table data</source>
-        <translation>%1 abierta, datos de la tabla</translation>
-    </message>
-    <message>
-        <source>There are no changes to preview.</source>
-        <translation>No hay cambios para previsualizar.</translation>
-    </message>
-    <message>
-        <source>Refreshing %1</source>
-        <translation>Actualizando %1</translation>
-    </message>
-    <message>
-        <source>Changes discarded</source>
-        <translation>Cambios descartados</translation>
-    </message>
-    <message>
-        <source>%1 opened, connection %2</source>
-        <translation>%1 abierta, conexión %2</translation>
-    </message>
-    <message>
-        <source>%1 opened, no connection</source>
-        <translation>%1 abierta, sin conexión</translation>
-    </message>
-    <message>
-        <source>%1 closed</source>
-        <translation>%1 cerrada</translation>
-    </message>
-    <message>
-        <source>%1, tab %2 of %3</source>
-        <translation>%1, pestaña %2 de %3</translation>
-    </message>
-    <message>
-        <source>No query is open.</source>
-        <translation>No hay ninguna consulta abierta.</translation>
-    </message>
-    <message>
-        <source>%1 opened, table structure</source>
-        <translation>%1 abierta, estructura de la tabla</translation>
-    </message>
-    <message>
-        <source>%1 opened, migration</source>
-        <translation>%1 abierta, migración</translation>
-    </message>
-    <message>
-        <source>Copied to %1</source>
-        <translation>Copiado a %1</translation>
-    </message>
-    <message>
-        <source>%1 now uses connection %2</source>
-        <translation>%1 ahora usa la conexión %2</translation>
-    </message>
-    <message>
-        <source>Open a query to save it.</source>
-        <translation>Abre una consulta para guardarla.</translation>
-    </message>
-    <message>
-        <source>There is nothing to save.</source>
-        <translation>No hay nada que guardar.</translation>
-    </message>
-    <message>
-        <source>Metadata refreshed</source>
-        <translation>Metadatos actualizados</translation>
-    </message>
+    <name>MainCommands</name>
     <message>
         <source>General</source>
         <translation>General</translation>
@@ -2762,12 +2686,12 @@
         <translation>Ajustes</translation>
     </message>
     <message>
-        <source>Check for updates</source>
-        <translation>Buscar actualizaciones</translation>
-    </message>
-    <message>
         <source>About Quarry</source>
         <translation>Acerca de Quarry</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>Buscar actualizaciones</translation>
     </message>
     <message>
         <source>Connection</source>
@@ -2852,6 +2776,10 @@
     <message>
         <source>Previous region</source>
         <translation>Región anterior</translation>
+    </message>
+    <message>
+        <source>Editor</source>
+        <translation>Editor</translation>
     </message>
     <message>
         <source>New query</source>
@@ -2970,6 +2898,10 @@
         <translation>Guardar cambios</translation>
     </message>
     <message>
+        <source>Cancel changes</source>
+        <translation>Cancelar cambios</translation>
+    </message>
+    <message>
         <source>Refresh data</source>
         <translation>Actualizar los datos</translation>
     </message>
@@ -2988,6 +2920,364 @@
     <message>
         <source>Show structure</source>
         <translation>Mostrar estructura</translation>
+    </message>
+</context>
+<context>
+    <name>MainOverlays</name>
+    <message>
+        <source>A migration is running</source>
+        <translation>Hay una migración en marcha</translation>
+    </message>
+    <message>
+        <source>A migration is running. If you continue it is stopped, and the database may be left half migrated.</source>
+        <translation>Hay una migración en marcha. Si continúas se detiene, y la base de datos puede quedar a medio migrar.</translation>
+    </message>
+    <message>
+        <source>Stop it and quit</source>
+        <translation>Detenerla y salir</translation>
+    </message>
+    <message>
+        <source>Stop it and close the tab</source>
+        <translation>Detenerla y cerrar la pestaña</translation>
+    </message>
+    <message>
+        <source>Keep it running</source>
+        <translation>Dejarla en marcha</translation>
+    </message>
+    <message>
+        <source>Query history</source>
+        <translation>Historial de consultas</translation>
+    </message>
+    <message>
+        <source>“%1” no longer saves query history. Delete the history it already has too?</source>
+        <translation>«%1» ya no guarda el historial de consultas. ¿Eliminar también el que ya tiene?</translation>
+    </message>
+    <message>
+        <source>Delete history</source>
+        <translation>Eliminar el historial</translation>
+    </message>
+    <message>
+        <source>Keep history</source>
+        <translation>Conservar el historial</translation>
+    </message>
+</context>
+<context>
+    <name>MainWindow</name>
+    <message>
+        <source>Selected connection: %1</source>
+        <translation>Conexión seleccionada: %1</translation>
+    </message>
+    <message>
+        <source>production</source>
+        <translation>producción</translation>
+    </message>
+    <message>
+        <source>Ln %1, Col %2</source>
+        <translation>Lín. %1, Col. %2</translation>
+    </message>
+    <message>
+        <source>%1 opened, table data</source>
+        <translation>%1 abierta, datos de la tabla</translation>
+    </message>
+    <message>
+        <source>There are no changes to preview.</source>
+        <translation>No hay cambios para previsualizar.</translation>
+    </message>
+    <message>
+        <source>Refreshing %1</source>
+        <translation>Actualizando %1</translation>
+    </message>
+    <message>
+        <source>Changes discarded</source>
+        <translation>Cambios descartados</translation>
+    </message>
+    <message>
+        <source>%1 opened, connection %2</source>
+        <translation>%1 abierta, conexión %2</translation>
+    </message>
+    <message>
+        <source>%1 opened, no connection</source>
+        <translation>%1 abierta, sin conexión</translation>
+    </message>
+    <message>
+        <source>%1 closed</source>
+        <translation>%1 cerrada</translation>
+    </message>
+    <message>
+        <source>%1, tab %2 of %3</source>
+        <translation>%1, pestaña %2 de %3</translation>
+    </message>
+    <message>
+        <source>No query is open.</source>
+        <translation>No hay ninguna consulta abierta.</translation>
+    </message>
+    <message>
+        <source>%1 opened, table structure</source>
+        <translation>%1 abierta, estructura de la tabla</translation>
+    </message>
+    <message>
+        <source>%1 opened, migration</source>
+        <translation>%1 abierta, migración</translation>
+    </message>
+    <message>
+        <source>Copied to %1</source>
+        <translation>Copiado a %1</translation>
+    </message>
+    <message>
+        <source>%1 now uses connection %2</source>
+        <translation>%1 ahora usa la conexión %2</translation>
+    </message>
+    <message>
+        <source>Open a query to save it.</source>
+        <translation>Abre una consulta para guardarla.</translation>
+    </message>
+    <message>
+        <source>There is nothing to save.</source>
+        <translation>No hay nada que guardar.</translation>
+    </message>
+    <message>
+        <source>Metadata refreshed</source>
+        <translation>Metadatos actualizados</translation>
+    </message>
+    <message>
+        <source>General</source>
+        <translation type="vanished">General</translation>
+    </message>
+    <message>
+        <source>Command palette</source>
+        <translation type="vanished">Paleta de comandos</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation type="vanished">Ajustes</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <translation type="vanished">Buscar actualizaciones</translation>
+    </message>
+    <message>
+        <source>About Quarry</source>
+        <translation type="vanished">Acerca de Quarry</translation>
+    </message>
+    <message>
+        <source>Connection</source>
+        <translation>Conexión</translation>
+    </message>
+    <message>
+        <source>New connection</source>
+        <translation type="vanished">Nueva conexión</translation>
+    </message>
+    <message>
+        <source>Open SQLite file</source>
+        <translation type="vanished">Abrir archivo SQLite</translation>
+    </message>
+    <message>
+        <source>Edit connection</source>
+        <translation type="vanished">Editar conexión</translation>
+    </message>
+    <message>
+        <source>Duplicate connection</source>
+        <translation type="vanished">Duplicar conexión</translation>
+    </message>
+    <message>
+        <source>Delete connection</source>
+        <translation type="vanished">Eliminar conexión</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation type="vanished">Desconectar</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation type="vanished">Ver</translation>
+    </message>
+    <message>
+        <source>Toggle sidebar</source>
+        <translation type="vanished">Mostrar u ocultar la barra lateral</translation>
+    </message>
+    <message>
+        <source>Toggle results panel</source>
+        <translation type="vanished">Mostrar u ocultar el panel de resultados</translation>
+    </message>
+    <message>
+        <source>Reset layout</source>
+        <translation type="vanished">Restablecer la disposición</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation type="vanished">Aumentar zoom</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation type="vanished">Reducir zoom</translation>
+    </message>
+    <message>
+        <source>Reset zoom</source>
+        <translation type="vanished">Restablecer zoom</translation>
+    </message>
+    <message>
+        <source>Navigate</source>
+        <translation type="vanished">Navegar</translation>
+    </message>
+    <message>
+        <source>Go to sidebar</source>
+        <translation type="vanished">Ir a la barra lateral</translation>
+    </message>
+    <message>
+        <source>Search the tree</source>
+        <translation type="vanished">Buscar en el árbol</translation>
+    </message>
+    <message>
+        <source>Go to editor</source>
+        <translation type="vanished">Ir al editor</translation>
+    </message>
+    <message>
+        <source>Go to results</source>
+        <translation type="vanished">Ir a los resultados</translation>
+    </message>
+    <message>
+        <source>Next region</source>
+        <translation type="vanished">Región siguiente</translation>
+    </message>
+    <message>
+        <source>Previous region</source>
+        <translation type="vanished">Región anterior</translation>
+    </message>
+    <message>
+        <source>New query</source>
+        <translation type="vanished">Nueva consulta</translation>
+    </message>
+    <message>
+        <source>Close query</source>
+        <translation type="vanished">Cerrar consulta</translation>
+    </message>
+    <message>
+        <source>Next query</source>
+        <translation type="vanished">Consulta siguiente</translation>
+    </message>
+    <message>
+        <source>Previous query</source>
+        <translation type="vanished">Consulta anterior</translation>
+    </message>
+    <message>
+        <source>Run current statement</source>
+        <translation type="vanished">Ejecutar la sentencia actual</translation>
+    </message>
+    <message>
+        <source>Run all statements</source>
+        <translation type="vanished">Ejecutar todas las sentencias</translation>
+    </message>
+    <message>
+        <source>Explain current statement</source>
+        <translation type="vanished">Explicar la sentencia actual</translation>
+    </message>
+    <message>
+        <source>Explain analyze current statement</source>
+        <translation type="vanished">Explicar y analizar la sentencia actual</translation>
+    </message>
+    <message>
+        <source>Cancel query</source>
+        <translation>Cancelar consulta</translation>
+    </message>
+    <message>
+        <source>Toggle AI assistant</source>
+        <translation type="vanished">Mostrar u ocultar el asistente de IA</translation>
+    </message>
+    <message>
+        <source>Show suggestions</source>
+        <translation type="vanished">Mostrar sugerencias</translation>
+    </message>
+    <message>
+        <source>Refresh metadata</source>
+        <translation type="vanished">Actualizar metadatos</translation>
+    </message>
+    <message>
+        <source>History</source>
+        <translation type="vanished">Historial</translation>
+    </message>
+    <message>
+        <source>Show history</source>
+        <translation type="vanished">Mostrar el historial</translation>
+    </message>
+    <message>
+        <source>Show saved queries</source>
+        <translation type="vanished">Mostrar las consultas guardadas</translation>
+    </message>
+    <message>
+        <source>Save current query</source>
+        <translation type="vanished">Guardar la consulta actual</translation>
+    </message>
+    <message>
+        <source>Clear history</source>
+        <translation type="vanished">Borrar el historial</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation type="vanished">Exportar</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation type="vanished">Exportar…</translation>
+    </message>
+    <message>
+        <source>Data</source>
+        <translation type="vanished">Datos</translation>
+    </message>
+    <message>
+        <source>Open data</source>
+        <translation type="vanished">Abrir los datos</translation>
+    </message>
+    <message>
+        <source>Insert row</source>
+        <translation type="vanished">Insertar fila</translation>
+    </message>
+    <message>
+        <source>Duplicate row</source>
+        <translation type="vanished">Duplicar fila</translation>
+    </message>
+    <message>
+        <source>Delete selected rows</source>
+        <translation type="vanished">Eliminar las filas seleccionadas</translation>
+    </message>
+    <message>
+        <source>Set to NULL</source>
+        <translation type="vanished">Poner a NULL</translation>
+    </message>
+    <message>
+        <source>Undo change</source>
+        <translation type="vanished">Deshacer el cambio</translation>
+    </message>
+    <message>
+        <source>Redo change</source>
+        <translation type="vanished">Rehacer el cambio</translation>
+    </message>
+    <message>
+        <source>Preview SQL</source>
+        <translation type="vanished">Vista previa del SQL</translation>
+    </message>
+    <message>
+        <source>Save changes</source>
+        <translation type="vanished">Guardar cambios</translation>
+    </message>
+    <message>
+        <source>Refresh data</source>
+        <translation type="vanished">Actualizar los datos</translation>
+    </message>
+    <message>
+        <source>Sort by current column</source>
+        <translation type="vanished">Ordenar por la columna actual</translation>
+    </message>
+    <message>
+        <source>Toggle record view</source>
+        <translation type="vanished">Mostrar u ocultar la vista de registro</translation>
+    </message>
+    <message>
+        <source>Go to related row</source>
+        <translation type="vanished">Ir a la fila relacionada</translation>
+    </message>
+    <message>
+        <source>Show structure</source>
+        <translation type="vanished">Mostrar estructura</translation>
     </message>
     <message>
         <source>Toolbar</source>
@@ -3047,39 +3337,39 @@
     </message>
     <message>
         <source>A migration is running</source>
-        <translation>Hay una migración en marcha</translation>
+        <translation type="vanished">Hay una migración en marcha</translation>
     </message>
     <message>
         <source>A migration is running. If you continue it is stopped, and the database may be left half migrated.</source>
-        <translation>Hay una migración en marcha. Si continúas se detiene, y la base de datos puede quedar a medio migrar.</translation>
+        <translation type="vanished">Hay una migración en marcha. Si continúas se detiene, y la base de datos puede quedar a medio migrar.</translation>
     </message>
     <message>
         <source>Stop it and quit</source>
-        <translation>Detenerla y salir</translation>
+        <translation type="vanished">Detenerla y salir</translation>
     </message>
     <message>
         <source>Stop it and close the tab</source>
-        <translation>Detenerla y cerrar la pestaña</translation>
+        <translation type="vanished">Detenerla y cerrar la pestaña</translation>
     </message>
     <message>
         <source>Keep it running</source>
-        <translation>Dejarla en marcha</translation>
+        <translation type="vanished">Dejarla en marcha</translation>
     </message>
     <message>
         <source>Query history</source>
-        <translation>Historial de consultas</translation>
+        <translation type="vanished">Historial de consultas</translation>
     </message>
     <message>
         <source>“%1” no longer saves query history. Delete the history it already has too?</source>
-        <translation>«%1» ya no guarda el historial de consultas. ¿Eliminar también el que ya tiene?</translation>
+        <translation type="vanished">«%1» ya no guarda el historial de consultas. ¿Eliminar también el que ya tiene?</translation>
     </message>
     <message>
         <source>Delete history</source>
-        <translation>Eliminar el historial</translation>
+        <translation type="vanished">Eliminar el historial</translation>
     </message>
     <message>
         <source>Keep history</source>
-        <translation>Conservar el historial</translation>
+        <translation type="vanished">Conservar el historial</translation>
     </message>
     <message>
         <source>Resize results panel</source>
@@ -3091,7 +3381,7 @@
     </message>
     <message>
         <source>Cancel changes</source>
-        <translation>Cancelar cambios</translation>
+        <translation type="vanished">Cancelar cambios</translation>
     </message>
     <message>
         <source>Results panel</source>
