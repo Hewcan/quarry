@@ -763,15 +763,15 @@
     </message>
     <message>
         <source>Connection</source>
-        <translation>Conexión</translation>
+        <translation type="vanished">Conexión</translation>
     </message>
     <message>
         <source>Production</source>
-        <translation>Producción</translation>
+        <translation type="vanished">Producción</translation>
     </message>
     <message>
         <source>Privacy</source>
-        <translation>Privacidad</translation>
+        <translation type="vanished">Privacidad</translation>
     </message>
     <message>
         <source>No database engine is available.</source>
@@ -795,27 +795,27 @@
     </message>
     <message>
         <source>%1 *</source>
-        <translation>%1 *</translation>
+        <translation type="vanished">%1 *</translation>
     </message>
     <message>
         <source>Required</source>
-        <translation>Obligatorio</translation>
+        <translation type="vanished">Obligatorio</translation>
     </message>
     <message>
         <source>Browse…</source>
-        <translation>Examinar…</translation>
+        <translation type="vanished">Examinar…</translation>
     </message>
     <message>
         <source>Browse… (%1)</source>
-        <translation>Examinar… (%1)</translation>
+        <translation type="vanished">Examinar… (%1)</translation>
     </message>
     <message>
         <source>Edit connection</source>
-        <translation>Editar conexión</translation>
+        <translation type="vanished">Editar conexión</translation>
     </message>
     <message>
         <source>New connection</source>
-        <translation>Nueva conexión</translation>
+        <translation type="vanished">Nueva conexión</translation>
     </message>
     <message>
         <source>Testing…</source>
@@ -827,7 +827,7 @@
     </message>
     <message>
         <source>Engine</source>
-        <translation>Motor</translation>
+        <translation type="vanished">Motor</translation>
     </message>
     <message>
         <source>Select database</source>
@@ -841,6 +841,245 @@
         <source>Connection steps</source>
         <translation>Pasos de la conexión</translation>
     </message>
+    <message>
+        <source>Choose the database engine you want to connect to.</source>
+        <translation type="vanished">Elige el motor de base de datos al que quieres conectarte.</translation>
+    </message>
+    <message>
+        <source>Search databases…</source>
+        <translation type="vanished">Buscar bases de datos…</translation>
+    </message>
+    <message>
+        <source>Search databases</source>
+        <translation type="vanished">Buscar bases de datos</translation>
+    </message>
+    <message>
+        <source>Clear search</source>
+        <translation type="vanished">Borrar búsqueda</translation>
+    </message>
+    <message>
+        <source>Database engines</source>
+        <translation type="vanished">Motores de base de datos</translation>
+    </message>
+    <message>
+        <source>No database matches your search.</source>
+        <translation type="vanished">Ninguna base de datos coincide con la búsqueda.</translation>
+    </message>
+    <message>
+        <source>Previous</source>
+        <translation>Anterior</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Siguiente</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>Finalizar</translation>
+    </message>
+    <message>
+        <source>Name *</source>
+        <translation type="vanished">Nombre *</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation type="vanished">Nombre</translation>
+    </message>
+    <message>
+        <source>Enter a name for the connection.</source>
+        <translation type="vanished">Escribe un nombre para la conexión.</translation>
+    </message>
+    <message>
+        <source>Advanced options</source>
+        <translation type="vanished">Opciones avanzadas</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation type="vanished">Contraseña</translation>
+    </message>
+    <message>
+        <source>The password was not copied from the original connection. Enter it again.</source>
+        <translation type="vanished">La contraseña no se ha copiado de la conexión original. Vuelve a escribirla.</translation>
+    </message>
+    <message>
+        <source>Password storage</source>
+        <translation type="vanished">Almacenamiento de la contraseña</translation>
+    </message>
+    <message>
+        <source>Save password in the system keychain</source>
+        <translation type="vanished">Guardar la contraseña en el llavero del sistema</translation>
+    </message>
+    <message>
+        <source>Ask every time</source>
+        <translation type="vanished">Pedir cada vez</translation>
+    </message>
+    <message>
+        <source>Used only to test; never saved</source>
+        <translation type="vanished">Solo se usa para probar; no se guarda</translation>
+    </message>
+    <message>
+        <source>Leave empty to keep the saved password</source>
+        <translation type="vanished">Déjala vacía para conservar la contraseña guardada</translation>
+    </message>
+    <message>
+        <source>The password is asked for every time you connect. It is never saved.</source>
+        <translation type="vanished">La contraseña se pide cada vez que te conectas. No se guarda nunca.</translation>
+    </message>
+    <message>
+        <source>SSH tunnel</source>
+        <translation type="vanished">Túnel SSH</translation>
+    </message>
+    <message>
+        <source>Connect through an SSH tunnel</source>
+        <translation type="vanished">Conectar a través de un túnel SSH</translation>
+    </message>
+    <message>
+        <source>The database host and port below are reached from the SSH server. The first time you connect, Quarry asks you to confirm the server&apos;s fingerprint.</source>
+        <translation type="vanished">El servidor y el puerto de la base de datos se alcanzan desde el servidor SSH. La primera vez que te conectes, Quarry te pedirá que confirmes la huella del servidor.</translation>
+    </message>
+    <message>
+        <source>SSH host</source>
+        <translation type="vanished">Servidor SSH</translation>
+    </message>
+    <message>
+        <source>SSH port</source>
+        <translation type="vanished">Puerto SSH</translation>
+    </message>
+    <message>
+        <source>SSH user</source>
+        <translation type="vanished">Usuario SSH</translation>
+    </message>
+    <message>
+        <source>Authentication</source>
+        <translation type="vanished">Autenticación</translation>
+    </message>
+    <message>
+        <source>SSH authentication</source>
+        <translation type="vanished">Autenticación SSH</translation>
+    </message>
+    <message>
+        <source>Private key</source>
+        <translation type="vanished">Clave privada</translation>
+    </message>
+    <message>
+        <source>SSH agent</source>
+        <translation type="vanished">Agente SSH</translation>
+    </message>
+    <message>
+        <source>Private key file</source>
+        <translation type="vanished">Archivo de clave privada</translation>
+    </message>
+    <message>
+        <source>Quarry only remembers where the key file is. It never reads or copies the key.</source>
+        <translation type="vanished">Quarry solo recuerda dónde está el archivo de la clave. Nunca lo lee ni lo copia.</translation>
+    </message>
+    <message>
+        <source>Quarry asks your SSH agent to sign in (Pageant or the OpenSSH agent on Windows, SSH_AUTH_SOCK on Linux and macOS). Nothing is stored.</source>
+        <translation type="vanished">Quarry pide a tu agente SSH que inicie la sesión (Pageant o el agente de OpenSSH en Windows, SSH_AUTH_SOCK en Linux y macOS). No se guarda nada.</translation>
+    </message>
+    <message>
+        <source>The SSH secret was not copied from the original connection. Enter it again.</source>
+        <translation type="vanished">El secreto SSH no se copió de la conexión original. Vuelve a escribirlo.</translation>
+    </message>
+    <message>
+        <source>SSH secret storage</source>
+        <translation type="vanished">Almacenamiento del secreto SSH</translation>
+    </message>
+    <message>
+        <source>Save in the system keychain</source>
+        <translation type="vanished">Guardar en el llavero del sistema</translation>
+    </message>
+    <message>
+        <source>Key passphrase (optional)</source>
+        <translation type="vanished">Frase de paso de la clave (opcional)</translation>
+    </message>
+    <message>
+        <source>SSH password</source>
+        <translation type="vanished">Contraseña SSH</translation>
+    </message>
+    <message>
+        <source>Key passphrase</source>
+        <translation type="vanished">Frase de paso de la clave</translation>
+    </message>
+    <message>
+        <source>Leave empty to keep the saved secret</source>
+        <translation type="vanished">Déjalo vacío para conservar el secreto guardado</translation>
+    </message>
+    <message>
+        <source>It is asked for every time you connect. It is never saved.</source>
+        <translation type="vanished">Se pide cada vez que te conectes. Nunca se guarda.</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation type="vanished">Color</translation>
+    </message>
+    <message>
+        <source>Production connection</source>
+        <translation type="vanished">Conexión de producción</translation>
+    </message>
+    <message>
+        <source>Shows a PRODUCTION label next to this connection and asks you to type its name before deleting it.</source>
+        <translation type="vanished">Muestra la etiqueta PRODUCCIÓN junto a esta conexión y pide escribir su nombre antes de eliminarla.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t save query history for this connection</source>
+        <translation type="vanished">No guardar el historial de consultas de esta conexión</translation>
+    </message>
+    <message>
+        <source>The statements you run on this connection are not added to the history. Use it when queries may contain sensitive data.</source>
+        <translation type="vanished">Las sentencias que ejecutes en esta conexión no se añaden al historial. Úsalo cuando las consultas puedan contener datos sensibles.</translation>
+    </message>
+    <message>
+        <source>Project migrations</source>
+        <translation type="vanished">Migraciones del proyecto</translation>
+    </message>
+    <message>
+        <source>AI assistant</source>
+        <translation type="vanished">Asistente de IA</translation>
+    </message>
+    <message>
+        <source>Test connection</source>
+        <translation>Probar conexión</translation>
+    </message>
+    <message>
+        <source>Could not connect</source>
+        <translation>No se ha podido conectar</translation>
+    </message>
+    <message>
+        <source>The connection could not be saved</source>
+        <translation>No se ha podido guardar la conexión</translation>
+    </message>
+    <message>
+        <source>Ask every time instead</source>
+        <translation>Pedir cada vez en su lugar</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation type="vanished">Guardar</translation>
+    </message>
+    <message>
+        <source>Discard unsaved changes?</source>
+        <translation>¿Descartar los cambios sin guardar?</translation>
+    </message>
+    <message>
+        <source>The changes you made to this connection will be lost.</source>
+        <translation>Se perderán los cambios hechos en esta conexión.</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Descartar</translation>
+    </message>
+    <message>
+        <source>Keep editing</source>
+        <translation>Seguir editando</translation>
+    </message>
+</context>
+<context>
+    <name>ConnectionEnginePicker</name>
     <message>
         <source>Choose the database engine you want to connect to.</source>
         <translation>Elige el motor de base de datos al que quieres conectarte.</translation>
@@ -865,17 +1104,31 @@
         <source>No database matches your search.</source>
         <translation>Ninguna base de datos coincide con la búsqueda.</translation>
     </message>
+</context>
+<context>
+    <name>ConnectionFieldDelegate</name>
     <message>
-        <source>Previous</source>
-        <translation>Anterior</translation>
+        <source>%1 *</source>
+        <translation>%1 *</translation>
     </message>
     <message>
-        <source>Next</source>
-        <translation>Siguiente</translation>
+        <source>Required</source>
+        <translation>Obligatorio</translation>
     </message>
     <message>
-        <source>Finish</source>
-        <translation>Finalizar</translation>
+        <source>Browse…</source>
+        <translation>Examinar…</translation>
+    </message>
+    <message>
+        <source>Browse… (%1)</source>
+        <translation>Examinar… (%1)</translation>
+    </message>
+</context>
+<context>
+    <name>ConnectionFormBody</name>
+    <message>
+        <source>Connection</source>
+        <translation>Conexión</translation>
     </message>
     <message>
         <source>Name *</source>
@@ -886,12 +1139,12 @@
         <translation>Nombre</translation>
     </message>
     <message>
-        <source>Enter a name for the connection.</source>
-        <translation>Escribe un nombre para la conexión.</translation>
+        <source>Required</source>
+        <translation>Obligatorio</translation>
     </message>
     <message>
-        <source>Advanced options</source>
-        <translation>Opciones avanzadas</translation>
+        <source>Enter a name for the connection.</source>
+        <translation>Escribe un nombre para la conexión.</translation>
     </message>
     <message>
         <source>Password</source>
@@ -924,6 +1177,10 @@
     <message>
         <source>The password is asked for every time you connect. It is never saved.</source>
         <translation>La contraseña se pide cada vez que te conectas. No se guarda nunca.</translation>
+    </message>
+    <message>
+        <source>Advanced options</source>
+        <translation>Opciones avanzadas</translation>
     </message>
     <message>
         <source>SSH tunnel</source>
@@ -1014,12 +1271,20 @@
         <translation>Color</translation>
     </message>
     <message>
+        <source>Production</source>
+        <translation>Producción</translation>
+    </message>
+    <message>
         <source>Production connection</source>
         <translation>Conexión de producción</translation>
     </message>
     <message>
         <source>Shows a PRODUCTION label next to this connection and asks you to type its name before deleting it.</source>
         <translation>Muestra la etiqueta PRODUCCIÓN junto a esta conexión y pide escribir su nombre antes de eliminarla.</translation>
+    </message>
+    <message>
+        <source>Privacy</source>
+        <translation>Privacidad</translation>
     </message>
     <message>
         <source>Don&apos;t save query history for this connection</source>
@@ -1036,46 +1301,6 @@
     <message>
         <source>AI assistant</source>
         <translation>Asistente de IA</translation>
-    </message>
-    <message>
-        <source>Test connection</source>
-        <translation>Probar conexión</translation>
-    </message>
-    <message>
-        <source>Could not connect</source>
-        <translation>No se ha podido conectar</translation>
-    </message>
-    <message>
-        <source>The connection could not be saved</source>
-        <translation>No se ha podido guardar la conexión</translation>
-    </message>
-    <message>
-        <source>Ask every time instead</source>
-        <translation>Pedir cada vez en su lugar</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation>Guardar</translation>
-    </message>
-    <message>
-        <source>Discard unsaved changes?</source>
-        <translation>¿Descartar los cambios sin guardar?</translation>
-    </message>
-    <message>
-        <source>The changes you made to this connection will be lost.</source>
-        <translation>Se perderán los cambios hechos en esta conexión.</translation>
-    </message>
-    <message>
-        <source>Discard</source>
-        <translation>Descartar</translation>
-    </message>
-    <message>
-        <source>Keep editing</source>
-        <translation>Seguir editando</translation>
     </message>
 </context>
 <context>
@@ -1379,6 +1604,25 @@
     <message>
         <source>Show structure</source>
         <translation>Mostrar estructura</translation>
+    </message>
+</context>
+<context>
+    <name>ConnectionSshField</name>
+    <message>
+        <source>%1 *</source>
+        <translation>%1 *</translation>
+    </message>
+    <message>
+        <source>Required</source>
+        <translation>Obligatorio</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Examinar…</translation>
+    </message>
+    <message>
+        <source>Browse… (%1)</source>
+        <translation>Examinar… (%1)</translation>
     </message>
 </context>
 <context>

@@ -174,6 +174,10 @@ qt_add_qml_module(quarry
         qml/PasswordDialog.qml
         qml/HostKeyDialog.qml
         qml/ConnectionDialog.qml
+        qml/ConnectionFormBody.qml
+        qml/ConnectionEnginePicker.qml
+        qml/ConnectionSshField.qml
+        qml/ConnectionFieldDelegate.qml
         qml/AiConnectionForm.qml
         qml/AiChatPanel.qml
         qml/AiDiffReview.qml
