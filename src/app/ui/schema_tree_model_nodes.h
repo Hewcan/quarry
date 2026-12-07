@@ -9,6 +9,12 @@
 
 namespace quarry::ui {
 
+// A connection id as the text the tree and its keys use.
+inline QString toId(const QUuid &id)
+{
+    return id.toString(QUuid::WithoutBraces);
+}
+
 struct SchemaTreeModel::ConnData
 {
     enum class Stage { None, ReadingPassword, AwaitingPassword, Preflight, Opening };
