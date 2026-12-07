@@ -196,6 +196,8 @@ qt_add_qml_module(quarry
         qml/ColumnTypeBadge.qml
         qml/TransposedGrid.qml
         qml/QuarryGrid.qml
+        qml/QuarryGridHeader.qml
+        qml/QuarryGridFooter.qml
         qml/DataTab.qml
         qml/RecordPanel.qml
         qml/StructureTab.qml

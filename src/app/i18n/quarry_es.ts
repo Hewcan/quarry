@@ -4320,11 +4320,11 @@
     </message>
     <message>
         <source>Column headers</source>
-        <translation>Cabeceras de columna</translation>
+        <translation type="vanished">Cabeceras de columna</translation>
     </message>
     <message>
         <source>Left and Right choose a column, Enter or Space sorts by it, Down goes to the cells.</source>
-        <translation>Izquierda y Derecha eligen una columna, Intro o Espacio ordena por ella, Abajo va a las celdas.</translation>
+        <translation type="vanished">Izquierda y Derecha eligen una columna, Intro o Espacio ordena por ella, Abajo va a las celdas.</translation>
     </message>
     <message>
         <source>Results grid</source>
@@ -4344,6 +4344,21 @@
     </message>
     <message>
         <source>Reloading…</source>
+        <translation type="vanished">Recargando…</translation>
+    </message>
+    <message>
+        <source>Stop fetching</source>
+        <translation type="vanished">Detener la carga</translation>
+    </message>
+    <message>
+        <source>Fetch all</source>
+        <translation type="vanished">Traer todo</translation>
+    </message>
+</context>
+<context>
+    <name>QuarryGridFooter</name>
+    <message>
+        <source>Reloading…</source>
         <translation>Recargando…</translation>
     </message>
     <message>
@@ -4353,6 +4368,33 @@
     <message>
         <source>Fetch all</source>
         <translation>Traer todo</translation>
+    </message>
+</context>
+<context>
+    <name>QuarryGridHeader</name>
+    <message>
+        <source>Column headers</source>
+        <translation>Cabeceras de columna</translation>
+    </message>
+    <message>
+        <source>Left and Right choose a column, Enter or Space sorts by it, Down goes to the cells.</source>
+        <translation>Izquierda y Derecha eligen una columna, Intro o Espacio ordena por ella, Abajo va a las celdas.</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>not sorted</source>
+        <translation>sin orden</translation>
+    </message>
+    <message>
+        <source>sorted descending</source>
+        <translation>orden descendente</translation>
+    </message>
+    <message>
+        <source>sorted ascending</source>
+        <translation>orden ascendente</translation>
     </message>
 </context>
 <context>
