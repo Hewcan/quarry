@@ -16,28 +16,28 @@ Item {
     // Overlays are created on first use (and preloaded when idle) to keep them off the startup
     // path; each is null until then.
     readonly property Item overlayItem: T.Overlay.overlay
-    readonly property var paletteDialog: paletteLoader.item
-    readonly property var settingsDialog: settingsLoader.item
-    readonly property var aboutDialog: aboutLoader.item
-    readonly property var connectionDialog: connectionLoader.item
-    readonly property var deleteDialog: deleteLoader.item
-    readonly property var closeTabDialog: closeTabLoader.item
-    readonly property var confirmRunDialog: confirmRunLoader.item
-    readonly property var confirmAnalyzeDialog: confirmAnalyzeLoader.item
-    readonly property var queryPasswordDialog: queryPasswordLoader.item
-    readonly property var sshSecretDialog: sshSecretLoader.item
-    readonly property var hostKeyDialog: hostKeyLoader.item
-    readonly property var previewDialog: previewLoader.item
-    readonly property var applyConfirmDialog: applyConfirmLoader.item
-    readonly property var migrationConfirmDialog: migrationConfirmLoader.item
-    readonly property var migrationSettingsDialog: migrationSettingsLoader.item
-    readonly property var migrationRunningDialog: migrationRunningLoader.item
-    readonly property var discardDialog: discardLoader.item
-    readonly property var exportDialog: exportLoader.item
+    readonly property var paletteDialog: overlays.paletteLoader.item
+    readonly property var settingsDialog: overlays.settingsLoader.item
+    readonly property var aboutDialog: overlays.aboutLoader.item
+    readonly property var connectionDialog: overlays.connectionLoader.item
+    readonly property var deleteDialog: overlays.deleteLoader.item
+    readonly property var closeTabDialog: overlays.closeTabLoader.item
+    readonly property var confirmRunDialog: overlays.confirmRunLoader.item
+    readonly property var confirmAnalyzeDialog: overlays.confirmAnalyzeLoader.item
+    readonly property var queryPasswordDialog: overlays.queryPasswordLoader.item
+    readonly property var sshSecretDialog: overlays.sshSecretLoader.item
+    readonly property var hostKeyDialog: overlays.hostKeyLoader.item
+    readonly property var previewDialog: overlays.previewLoader.item
+    readonly property var applyConfirmDialog: overlays.applyConfirmLoader.item
+    readonly property var migrationConfirmDialog: overlays.migrationConfirmLoader.item
+    readonly property var migrationSettingsDialog: overlays.migrationSettingsLoader.item
+    readonly property var migrationRunningDialog: overlays.migrationRunningLoader.item
+    readonly property var discardDialog: overlays.discardLoader.item
+    readonly property var exportDialog: overlays.exportLoader.item
     readonly property alias exporter: exportCtl
-    readonly property var dumpDialog: dumpLoader.item
+    readonly property var dumpDialog: overlays.dumpLoader.item
     readonly property alias dumper: dumpCtl
-    readonly property var filePicker: pickerLoader.item
+    readonly property var filePicker: overlays.pickerLoader.item
     readonly property alias connections: connectionsCtl
     readonly property alias sidebar: sidebar
     readonly property alias editorTabs: tabsModel
@@ -45,7 +45,7 @@ Item {
     readonly property alias savedModel: savedModel
     // The History / Saved panel, under the schema tree: null until it is shown for the first time.
     readonly property var library: libraryLoader.item
-    readonly property var historyOptOutDialog: historyOptOutLoader.item
+    readonly property var historyOptOutDialog: overlays.historyOptOutLoader.item
     readonly property alias editorArea: editorArea
     readonly property alias queries: queryCtl
     readonly property alias migrations: migrationsCtl
@@ -56,11 +56,11 @@ Item {
     readonly property alias statusItem: statusItem
     readonly property alias menuBar: menuBar
     readonly property alias toolbarArea: toolbarArea
-    readonly property alias paletteLoader: paletteLoader
-    readonly property alias settingsLoader: settingsLoader
-    readonly property alias aboutLoader: aboutLoader
-    readonly property alias updateLoader: updateLoader
-    readonly property alias pickerLoader: pickerLoader
+    readonly property var paletteLoader: overlays.paletteLoader
+    readonly property var settingsLoader: overlays.settingsLoader
+    readonly property var aboutLoader: overlays.aboutLoader
+    readonly property var updateLoader: overlays.updateLoader
+    readonly property var pickerLoader: overlays.pickerLoader
     // The connection chooser of the current editor tab, in the toolbar.
     readonly property alias connectionCombo: connectionCombo
     // Where the connections live; empty = the application's own. Tests use a temporary one.
@@ -103,8 +103,8 @@ Item {
     }
 
     function openConnectionDialog(id, copied) {
-        connectionLoader.active = true;
-        connectionLoader.item.openFor(id, copied === true);
+        overlays.connectionLoader.active = true;
+        overlays.connectionLoader.item.openFor(id, copied === true);
     }
 
     function askDelete(id) {
@@ -112,8 +112,8 @@ Item {
         if (row < 0)
             return;
         const c = connectionsCtl.model.get(row);
-        deleteLoader.active = true;
-        deleteLoader.item.openFor(id, c.name, c.production);
+        overlays.deleteLoader.active = true;
+        overlays.deleteLoader.item.openFor(id, c.name, c.production);
     }
 
 
@@ -188,8 +188,8 @@ Item {
     function openMigrationSettings(scope) {
         if (!scope || !scope.valid)
             return;
-        migrationSettingsLoader.active = true;
-        migrationSettingsLoader.item.openFor(scope, shell.connectionNameOf(scope.connectionId));
+        overlays.migrationSettingsLoader.active = true;
+        overlays.migrationSettingsLoader.item.openFor(scope, shell.connectionNameOf(scope.connectionId));
     }
 
     // A cell being edited is committed before anything reads the pending changes.
@@ -200,8 +200,8 @@ Item {
     }
 
     function askApply(request) {
-        applyConfirmLoader.active = true;
-        applyConfirmLoader.item.openFor(request);
+        overlays.applyConfirmLoader.active = true;
+        overlays.applyConfirmLoader.item.openFor(request);
     }
 
     function previewChanges() {
@@ -212,8 +212,8 @@ Item {
             editorArea.announce(currentEdits.lastError !== "" ? currentEdits.lastError : qsTr("There are no changes to preview."), true);
             return;
         }
-        previewLoader.active = true;
-        previewLoader.item.openFor(id, list);
+        overlays.previewLoader.active = true;
+        overlays.previewLoader.item.openFor(id, list);
     }
 
     function applyChanges() {
@@ -228,8 +228,8 @@ Item {
             runDiscard(action, tabId);
             return;
         }
-        discardLoader.active = true;
-        discardLoader.item.openFor(action, tabId, queryCtl.stateOf(tabId) ? tabTitleOf(tabId) : "", n);
+        overlays.discardLoader.active = true;
+        overlays.discardLoader.item.openFor(action, tabId, queryCtl.stateOf(tabId) ? tabTitleOf(tabId) : "", n);
     }
 
     function tabTitleOf(tabId) {
@@ -261,8 +261,8 @@ Item {
     // A migration is running: closing its tab or the app stops it, so it is asked first (H12 phase C).
     // `after` is "close" (the tab of `tabId`) or "quit".
     function askMigrationRunning(after, tabId, connectionId, database, name) {
-        migrationRunningLoader.active = true;
-        migrationRunningLoader.item.openFor(after, tabId, connectionId, database, name);
+        overlays.migrationRunningLoader.active = true;
+        overlays.migrationRunningLoader.item.openFor(after, tabId, connectionId, database, name);
     }
 
     // Window.onClosing asks this: false keeps the window open while the question is shown.
@@ -274,8 +274,8 @@ Item {
         const n = queryCtl.pendingTotal();
         if (quitConfirmed || n === 0)
             return true;
-        discardLoader.active = true;
-        discardLoader.item.openFor("quit", "", "", n);
+        overlays.discardLoader.active = true;
+        overlays.discardLoader.item.openFor("quit", "", "", n);
         return false;
     }
 
@@ -436,8 +436,8 @@ Item {
 
     // The connection stopped recording history: does the history it already has go too?
     function askDeleteHistory(id, name) {
-        historyOptOutLoader.active = true;
-        historyOptOutLoader.item.openFor(id, name);
+        overlays.historyOptOutLoader.active = true;
+        overlays.historyOptOutLoader.item.openFor(id, name);
     }
 
     // ---- export (H5) -------------------------------------------------------------------------
@@ -447,44 +447,44 @@ Item {
         if (!exportCtl.info.available || exportCtl.busy)
             return;
         commitCell();
-        exportLoader.active = true;
-        exportLoader.item.openFor(tabsModel.idOf(tabsModel.currentIndex));
+        overlays.exportLoader.active = true;
+        overlays.exportLoader.item.openFor(tabsModel.idOf(tabsModel.currentIndex));
     }
 
     // The dialog is built the first time it is used. One job at a time: while one runs, the dialog
     // opens on its progress instead.
     function openDump(mode, id, database) {
-        dumpLoader.active = true;
-        dumpLoader.item.openFor(mode, id, database);
+        overlays.dumpLoader.active = true;
+        overlays.dumpLoader.item.openFor(mode, id, database);
     }
 
     // ---- editor tabs -------------------------------------------------------------------------
 
     function confirmRun(request) {
-        confirmRunLoader.active = true;
-        confirmRunLoader.item.openFor(request);
+        overlays.confirmRunLoader.active = true;
+        overlays.confirmRunLoader.item.openFor(request);
     }
 
     function askQueryPassword(id, name, retry) {
-        queryPasswordLoader.active = true;
-        queryPasswordLoader.item.openFor(id, name, retry);
+        overlays.queryPasswordLoader.active = true;
+        overlays.queryPasswordLoader.item.openFor(id, name, retry);
     }
 
     // The SSH tunnel's prompts, for every place that connects (tree, tabs, test): one dialog each,
     // answered through the shared preflight.
     function askSshSecret(id, name, passphrase, retry) {
-        sshSecretLoader.active = true;
-        sshSecretLoader.item.openFor(id, name, retry, passphrase ? "sshPassphrase" : "sshPassword");
+        overlays.sshSecretLoader.active = true;
+        overlays.sshSecretLoader.item.openFor(id, name, retry, passphrase ? "sshPassphrase" : "sshPassword");
     }
 
     function askHostKey(host, port, keyType, fingerprint) {
-        hostKeyLoader.active = true;
-        hostKeyLoader.item.openFor(host, port, keyType, fingerprint);
+        overlays.hostKeyLoader.active = true;
+        overlays.hostKeyLoader.item.openFor(host, port, keyType, fingerprint);
     }
 
     function showHostKeyChanged(host, port, keyType, known, received) {
-        hostKeyLoader.active = true;
-        hostKeyLoader.item.openMismatch(host, port, keyType, known, received);
+        overlays.hostKeyLoader.active = true;
+        overlays.hostKeyLoader.item.openMismatch(host, port, keyType, known, received);
     }
 
     function openQuery() {
@@ -506,8 +506,8 @@ Item {
         } else if (tabsModel.isData(row)) {
             askDiscard("close", tabsModel.idOf(row));
         } else if (tabsModel.hasText(row)) {
-            closeTabLoader.active = true;
-            closeTabLoader.item.openFor(tabsModel.idOf(row), tabsModel.titleOf(row));
+            overlays.closeTabLoader.active = true;
+            overlays.closeTabLoader.item.openFor(tabsModel.idOf(row), tabsModel.titleOf(row));
         } else {
             closeQueryNow(tabsModel.idOf(row));
         }
@@ -566,8 +566,8 @@ Item {
     }
 
     function askAnalyze(request) {
-        confirmAnalyzeLoader.active = true;
-        confirmAnalyzeLoader.item.openFor(request);
+        overlays.confirmAnalyzeLoader.active = true;
+        overlays.confirmAnalyzeLoader.item.openFor(request);
     }
 
     // A plan was asked for in `tabId`: its tab comes to the front and takes the focus (the tree, as
@@ -763,8 +763,8 @@ Item {
 
         connections: connectionsCtl
         onPasswordRequested: (id, name, retry) => {
-            dumpPasswordLoader.active = true;
-            dumpPasswordLoader.item.openFor(id, name, retry);
+            overlays.dumpPasswordLoader.active = true;
+            overlays.dumpPasswordLoader.item.openFor(id, name, retry);
         }
     }
 
@@ -898,8 +898,8 @@ Item {
                 migrationsCtl.decline(connectionId, database, name);
                 return;
             }
-            migrationConfirmLoader.active = true;
-            migrationConfirmLoader.item.openFor(connectionId, database, name, info);
+            overlays.migrationConfirmLoader.active = true;
+            overlays.migrationConfirmLoader.item.openFor(connectionId, database, name, info);
         }
     }
 
@@ -1429,319 +1429,10 @@ Item {
 
     // ---- overlays ----------------------------------------------------------------------------
 
-    Loader {
-        id: paletteLoader
+    // The dialogs and pickers, created on first use; the loaders are read as overlays.xLoader.
+    MainOverlays {
+        id: overlays
 
-        active: false
-        sourceComponent: CommandPalette {
-            completion: completionCtl
-            // The tables of the connection of the current tab.
-            connectionId: editorArea.currentView?.connectionId ?? ""
-            onObjectChosen: (id, parts) => shell.revealObject(id, parts)
-        }
-    }
-
-    Loader {
-        id: settingsLoader
-
-        active: false
-        sourceComponent: SettingsDialog {
-            completion: completionCtl
-            ai: aiCtl
-            dump: dumpCtl
-        }
-    }
-
-    // The startup check runs a few seconds after the providers are up, and only tells the user when
-    // there is something to do: a newer release opens the dialog with "Update now" / "Later".
-    Timer {
-        interval: 5000
-        running: connectionsCtl.started
-        onTriggered: UpdateChecker.startupCheck()
-    }
-
-    Connections {
-        target: UpdateChecker
-
-        function onPromptRequested() {
-            if (!updateLoader.item?.visible)
-                shell.showOverlay(updateLoader);
-        }
-    }
-
-    Loader {
-        id: updateLoader
-
-        active: false
-        sourceComponent: UpdateDialog {}
-    }
-
-    // Created when it is first opened: nothing about it is needed at startup.
-    Loader {
-        id: aboutLoader
-
-        active: false
-        sourceComponent: AboutDialog {}
-    }
-
-    Loader {
-        id: connectionLoader
-
-        active: false
-        sourceComponent: ConnectionDialog {
-            connections: connectionsCtl
-            migrations: migrationsCtl
-            ai: aiCtl
-        }
-    }
-
-    Loader {
-        id: deleteLoader
-
-        active: false
-        sourceComponent: DeleteConnectionDialog {
-            onDeleteConfirmed: id => connectionsCtl.remove(id)
-        }
-    }
-
-    Loader {
-        id: closeTabLoader
-
-        active: false
-        sourceComponent: CloseTabDialog {
-            onCloseConfirmed: tabId => shell.closeQueryNow(tabId)
-        }
-    }
-
-    Loader {
-        id: confirmRunLoader
-
-        active: false
-        sourceComponent: ConfirmRunDialog {
-            onConfirmed: tabId => queryCtl.confirm(tabId)
-            onDeclined: tabId => queryCtl.decline(tabId)
-        }
-    }
-
-
-    Loader {
-        id: confirmAnalyzeLoader
-
-        active: false
-        sourceComponent: ConfirmAnalyzeDialog {
-            onConfirmed: tabId => queryCtl.confirm(tabId)
-            onDeclined: tabId => queryCtl.decline(tabId)
-        }
-    }
-
-    Loader {
-        id: migrationSettingsLoader
-
-        active: false
-        sourceComponent: MigrationSettingsDialog {
-            migrations: migrationsCtl
-            connections: connectionsCtl
-        }
-    }
-
-    Loader {
-        id: migrationConfirmLoader
-
-        active: false
-        sourceComponent: MigrationConfirmDialog {
-            onConfirmed: (connectionId, database, name) => migrationsCtl.confirm(connectionId, database, name)
-            onDeclined: (connectionId, database, name) => migrationsCtl.decline(connectionId, database, name)
-        }
-    }
-
-    // Closing a migration tab (or the app) while it runs stops it: asked first.
-    Loader {
-        id: migrationRunningLoader
-
-        active: false
-        sourceComponent: ConfirmActionDialog {
-            property string after: "close"
-            property string tabId: ""
-            property string connectionId: ""
-            property string database: ""
-            property string migrationName: ""
-
-            function openFor(when, id, connection, db, name) {
-                after = when;
-                tabId = id;
-                connectionId = connection;
-                database = db;
-                migrationName = name;
-                title = qsTr("A migration is running");
-                message = qsTr("A migration is running. If you continue it is stopped, and the database may be left half migrated.");
-                confirmText = when === "quit" ? qsTr("Stop it and quit") : qsTr("Stop it and close the tab");
-                cancelText = qsTr("Keep it running");
-                open();
-            }
-
-            onConfirmed: {
-                if (after === "quit") {
-                    migrationsCtl.cancelAll();
-                    Qt.callLater(() => shell.Window.window.close());
-                } else {
-                    migrationsCtl.cancel(connectionId, database, migrationName);
-                    shell.closeQueryNow(tabId);
-                }
-            }
-        }
-    }
-
-    Loader {
-        id: previewLoader
-
-        active: false
-        sourceComponent: PreviewSqlDialog {
-            onSaveRequested: tabId => queryCtl.apply(tabId)
-        }
-    }
-
-    Loader {
-        id: applyConfirmLoader
-
-        active: false
-        sourceComponent: ApplyConfirmDialog {
-            onConfirmed: (tabId, typedName) => queryCtl.confirmApply(tabId, typedName)
-            onDeclined: tabId => queryCtl.declineApply(tabId)
-        }
-    }
-
-    Loader {
-        id: exportLoader
-
-        active: false
-        sourceComponent: ExportDialog {
-            controller: exportCtl
-        }
-    }
-
-    Loader {
-        id: dumpLoader
-
-        active: false
-        sourceComponent: DumpDialog {
-            controller: dumpCtl
-        }
-    }
-
-    Loader {
-        id: discardLoader
-
-        active: false
-        sourceComponent: DiscardChangesDialog {
-            onDiscardConfirmed: (action, tabId) => shell.runDiscard(action, tabId)
-        }
-    }
-
-    // The privacy question after "Don't save query history" was turned on for a connection.
-    Loader {
-        id: historyOptOutLoader
-
-        active: false
-        sourceComponent: ConfirmActionDialog {
-            property string connectionId: ""
-
-            function openFor(id, name) {
-                connectionId = id;
-                title = qsTr("Query history");
-                message = qsTr("“%1” no longer saves query history. Delete the history it already has too?").arg(name);
-                confirmText = qsTr("Delete history");
-                cancelText = qsTr("Keep history");
-                open();
-            }
-
-            onConfirmed: historyModel.clearConnection(connectionId)
-        }
-    }
-
-    // The password of an "Ask every time" connection, asked on the first run of a tab.
-    Loader {
-        id: queryPasswordLoader
-
-        active: false
-        sourceComponent: PasswordDialog {
-            onSubmitted: (id, password) => queryCtl.providePassword(id, password)
-            onDismissed: id => queryCtl.cancelPassword(id)
-        }
-    }
-
-    // The password of an "Ask every time" connection, asked by the dump and restore dialog.
-    Loader {
-        id: dumpPasswordLoader
-
-        active: false
-        sourceComponent: PasswordDialog {
-            onSubmitted: (id, password) => dumpCtl.providePassword(id, password)
-        }
-    }
-
-    // The SSH tunnel's secret ("Ask every time") and the server's fingerprint.
-    Loader {
-        id: sshSecretLoader
-
-        active: false
-        sourceComponent: PasswordDialog {
-            onSubmitted: (id, secret) => connectionsCtl.preflight.provideSecret(id, secret)
-            onDismissed: id => connectionsCtl.preflight.cancelSecret(id)
-        }
-    }
-
-    Loader {
-        id: hostKeyLoader
-
-        active: false
-        sourceComponent: HostKeyDialog {
-            onTrusted: remember => connectionsCtl.preflight.trustHostKey(remember)
-            onDeclined: connectionsCtl.preflight.cancelHostKey()
-        }
-    }
-
-    Connections {
-        target: connectionsCtl.preflight
-
-        function onSecretRequested(connectionId, name, passphrase, retry) {
-            shell.askSshSecret(connectionId, name, passphrase, retry);
-        }
-
-        function onHostKeyRequested(host, port, keyType, fingerprint) {
-            shell.askHostKey(host, port, keyType, fingerprint);
-        }
-
-        function onHostKeyMismatch(host, port, keyType, known, received) {
-            shell.showHostKeyChanged(host, port, keyType, known, received);
-        }
-    }
-
-    // "Open SQLite file": the platform file dialog, created on first use.
-    Loader {
-        id: pickerLoader
-
-        // By URL, not as a type: naming FilePicker here would load QtQuick.Dialogs at startup.
-        active: false
-        source: "FilePicker.qml"
-    }
-
-    Connections {
-        target: pickerLoader.item
-
-        function onAccepted() {
-            // qmllint disable missing-property
-            connectionsCtl.openSqliteFile(pickerLoader.item["selectedFile"]);
-            // qmllint enable missing-property
-        }
-    }
-
-    // Idle preload, so the first Ctrl+K or Ctrl+, opens within a frame.
-    Timer {
-        interval: 1500
-        running: true
-        onTriggered: {
-            paletteLoader.active = true;
-            settingsLoader.active = true;
-        }
+        shell: shell
     }
 }

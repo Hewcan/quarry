@@ -2923,6 +2923,45 @@
     </message>
 </context>
 <context>
+    <name>MainOverlays</name>
+    <message>
+        <source>A migration is running</source>
+        <translation>Hay una migración en marcha</translation>
+    </message>
+    <message>
+        <source>A migration is running. If you continue it is stopped, and the database may be left half migrated.</source>
+        <translation>Hay una migración en marcha. Si continúas se detiene, y la base de datos puede quedar a medio migrar.</translation>
+    </message>
+    <message>
+        <source>Stop it and quit</source>
+        <translation>Detenerla y salir</translation>
+    </message>
+    <message>
+        <source>Stop it and close the tab</source>
+        <translation>Detenerla y cerrar la pestaña</translation>
+    </message>
+    <message>
+        <source>Keep it running</source>
+        <translation>Dejarla en marcha</translation>
+    </message>
+    <message>
+        <source>Query history</source>
+        <translation>Historial de consultas</translation>
+    </message>
+    <message>
+        <source>“%1” no longer saves query history. Delete the history it already has too?</source>
+        <translation>«%1» ya no guarda el historial de consultas. ¿Eliminar también el que ya tiene?</translation>
+    </message>
+    <message>
+        <source>Delete history</source>
+        <translation>Eliminar el historial</translation>
+    </message>
+    <message>
+        <source>Keep history</source>
+        <translation>Conservar el historial</translation>
+    </message>
+</context>
+<context>
     <name>MainWindow</name>
     <message>
         <source>Selected connection: %1</source>
@@ -3298,39 +3337,39 @@
     </message>
     <message>
         <source>A migration is running</source>
-        <translation>Hay una migración en marcha</translation>
+        <translation type="vanished">Hay una migración en marcha</translation>
     </message>
     <message>
         <source>A migration is running. If you continue it is stopped, and the database may be left half migrated.</source>
-        <translation>Hay una migración en marcha. Si continúas se detiene, y la base de datos puede quedar a medio migrar.</translation>
+        <translation type="vanished">Hay una migración en marcha. Si continúas se detiene, y la base de datos puede quedar a medio migrar.</translation>
     </message>
     <message>
         <source>Stop it and quit</source>
-        <translation>Detenerla y salir</translation>
+        <translation type="vanished">Detenerla y salir</translation>
     </message>
     <message>
         <source>Stop it and close the tab</source>
-        <translation>Detenerla y cerrar la pestaña</translation>
+        <translation type="vanished">Detenerla y cerrar la pestaña</translation>
     </message>
     <message>
         <source>Keep it running</source>
-        <translation>Dejarla en marcha</translation>
+        <translation type="vanished">Dejarla en marcha</translation>
     </message>
     <message>
         <source>Query history</source>
-        <translation>Historial de consultas</translation>
+        <translation type="vanished">Historial de consultas</translation>
     </message>
     <message>
         <source>“%1” no longer saves query history. Delete the history it already has too?</source>
-        <translation>«%1» ya no guarda el historial de consultas. ¿Eliminar también el que ya tiene?</translation>
+        <translation type="vanished">«%1» ya no guarda el historial de consultas. ¿Eliminar también el que ya tiene?</translation>
     </message>
     <message>
         <source>Delete history</source>
-        <translation>Eliminar el historial</translation>
+        <translation type="vanished">Eliminar el historial</translation>
     </message>
     <message>
         <source>Keep history</source>
-        <translation>Conservar el historial</translation>
+        <translation type="vanished">Conservar el historial</translation>
     </message>
     <message>
         <source>Resize results panel</source>
