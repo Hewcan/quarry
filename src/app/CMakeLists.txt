@@ -175,6 +175,9 @@ qt_add_qml_module(quarry
         qml/EmptyState.qml
         qml/Region.qml
         qml/ConnectionList.qml
+        qml/ConnectionActionMenu.qml
+        qml/ConnectionScopeMenu.qml
+        qml/ConnectionScopeItem.qml
         qml/ConnectionTreeRow.qml
         qml/PasswordDialog.qml
         qml/HostKeyDialog.qml
