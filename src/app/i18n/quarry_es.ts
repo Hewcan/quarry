@@ -3790,6 +3790,93 @@
     </message>
 </context>
 <context>
+    <name>MainLayout</name>
+    <message>
+        <source>Toolbar</source>
+        <translation>Barra de herramientas</translation>
+    </message>
+    <message>
+        <source>Connection</source>
+        <translation>Conexión</translation>
+    </message>
+    <message>
+        <source>Connection of %1</source>
+        <translation>Conexión de %1</translation>
+    </message>
+    <message>
+        <source>The connection of a data tab cannot be changed.</source>
+        <translation>La conexión de una pestaña de datos no se puede cambiar.</translation>
+    </message>
+    <message>
+        <source>The connection of a structure tab cannot be changed.</source>
+        <translation>La conexión de una pestaña de estructura no se puede cambiar.</translation>
+    </message>
+    <message>
+        <source>The connection of a migration tab cannot be changed.</source>
+        <translation>La conexión de una pestaña de migración no se puede cambiar.</translation>
+    </message>
+    <message>
+        <source>Choose a connection</source>
+        <translation>Elegir una conexión</translation>
+    </message>
+    <message>
+        <source>Resize sidebar</source>
+        <translation>Cambiar el tamaño de la barra lateral</translation>
+    </message>
+    <message>
+        <source>Sidebar</source>
+        <translation>Barra lateral</translation>
+    </message>
+    <message>
+        <source>Resize history panel</source>
+        <translation>Cambiar el tamaño del panel de historial</translation>
+    </message>
+    <message>
+        <source>Resize results panel</source>
+        <translation>Cambiar el tamaño del panel de resultados</translation>
+    </message>
+    <message>
+        <source>Editor</source>
+        <translation>Editor</translation>
+    </message>
+    <message>
+        <source>Results panel</source>
+        <translation>Panel de resultados</translation>
+    </message>
+    <message>
+        <source>Status bar</source>
+        <translation>Barra de estado</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Cancel query</source>
+        <translation>Cancelar consulta</translation>
+    </message>
+    <message>
+        <source>History is off for this connection</source>
+        <translation>El historial está desactivado para esta conexión</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Conectada</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Sin conexión</translation>
+    </message>
+    <message>
+        <source>Selected: %1</source>
+        <translation>Seleccionada: %1</translation>
+    </message>
+    <message>
+        <source>History off</source>
+        <translation>Historial desactivado</translation>
+    </message>
+</context>
+<context>
     <name>MainOverlays</name>
     <message>
         <source>A migration is running</source>
@@ -3928,7 +4015,7 @@
     </message>
     <message>
         <source>Connection</source>
-        <translation>Conexión</translation>
+        <translation type="vanished">Conexión</translation>
     </message>
     <message>
         <source>New connection</source>
@@ -4044,7 +4131,7 @@
     </message>
     <message>
         <source>Cancel query</source>
-        <translation>Cancelar consulta</translation>
+        <translation type="vanished">Cancelar consulta</translation>
     </message>
     <message>
         <source>Toggle AI assistant</source>
@@ -4148,59 +4235,59 @@
     </message>
     <message>
         <source>Toolbar</source>
-        <translation>Barra de herramientas</translation>
+        <translation type="vanished">Barra de herramientas</translation>
     </message>
     <message>
         <source>Connection of %1</source>
-        <translation>Conexión de %1</translation>
+        <translation type="vanished">Conexión de %1</translation>
     </message>
     <message>
         <source>The connection of a data tab cannot be changed.</source>
-        <translation>La conexión de una pestaña de datos no se puede cambiar.</translation>
+        <translation type="vanished">La conexión de una pestaña de datos no se puede cambiar.</translation>
     </message>
     <message>
         <source>The connection of a migration tab cannot be changed.</source>
-        <translation>La conexión de una pestaña de migración no se puede cambiar.</translation>
+        <translation type="vanished">La conexión de una pestaña de migración no se puede cambiar.</translation>
     </message>
     <message>
         <source>The connection of a structure tab cannot be changed.</source>
-        <translation>La conexión de una pestaña de estructura no se puede cambiar.</translation>
+        <translation type="vanished">La conexión de una pestaña de estructura no se puede cambiar.</translation>
     </message>
     <message>
         <source>Choose a connection</source>
-        <translation>Elegir una conexión</translation>
+        <translation type="vanished">Elegir una conexión</translation>
     </message>
     <message>
         <source>Resize sidebar</source>
-        <translation>Cambiar el tamaño de la barra lateral</translation>
+        <translation type="vanished">Cambiar el tamaño de la barra lateral</translation>
     </message>
     <message>
         <source>Sidebar</source>
-        <translation>Barra lateral</translation>
+        <translation type="vanished">Barra lateral</translation>
     </message>
     <message>
         <source>Resize history panel</source>
-        <translation>Cambiar el tamaño del panel de historial</translation>
+        <translation type="vanished">Cambiar el tamaño del panel de historial</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation>Cancelar</translation>
+        <translation type="vanished">Cancelar</translation>
     </message>
     <message>
         <source>History is off for this connection</source>
-        <translation>El historial está desactivado para esta conexión</translation>
+        <translation type="vanished">El historial está desactivado para esta conexión</translation>
     </message>
     <message>
         <source>Connected</source>
-        <translation>Conectada</translation>
+        <translation type="vanished">Conectada</translation>
     </message>
     <message>
         <source>Selected: %1</source>
-        <translation>Seleccionada: %1</translation>
+        <translation type="vanished">Seleccionada: %1</translation>
     </message>
     <message>
         <source>History off</source>
-        <translation>Historial desactivado</translation>
+        <translation type="vanished">Historial desactivado</translation>
     </message>
     <message>
         <source>A migration is running</source>
@@ -4240,11 +4327,11 @@
     </message>
     <message>
         <source>Resize results panel</source>
-        <translation>Cambiar el tamaño del panel de resultados</translation>
+        <translation type="vanished">Cambiar el tamaño del panel de resultados</translation>
     </message>
     <message>
         <source>Editor</source>
-        <translation>Editor</translation>
+        <translation type="vanished">Editor</translation>
     </message>
     <message>
         <source>Cancel changes</source>
@@ -4252,15 +4339,15 @@
     </message>
     <message>
         <source>Results panel</source>
-        <translation>Panel de resultados</translation>
+        <translation type="vanished">Panel de resultados</translation>
     </message>
     <message>
         <source>Status bar</source>
-        <translation>Barra de estado</translation>
+        <translation type="vanished">Barra de estado</translation>
     </message>
     <message>
         <source>Not connected</source>
-        <translation>Sin conexión</translation>
+        <translation type="vanished">Sin conexión</translation>
     </message>
 </context>
 <context>

@@ -162,6 +162,9 @@ qt_add_qml_module(quarry
     QML_FILES
         qml/Main.qml
         qml/MainWindow.qml
+        qml/MainLayout.qml
+        qml/CommandButton.qml
+        qml/ToolSeparator.qml
         qml/MainCommands.qml
         qml/MainOverlays.qml
         qml/CommandPalette.qml

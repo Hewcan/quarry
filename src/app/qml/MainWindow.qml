@@ -11,7 +11,7 @@ Item {
     id: shell
 
     // Regions in F6 order. Hidden ones are skipped.
-    readonly property list<Item> regions: [sidebarRegion, editorRegion, resultsRegion, statusRegion]
+    readonly property list<Item> regions: [mainLayout.sidebarRegion, mainLayout.editorRegion, mainLayout.resultsRegion, mainLayout.statusRegion]
     readonly property list<Command> ownCommands: commands.all
     // Overlays are created on first use (and preloaded when idle) to keep them off the startup
     // path; each is null until then.
@@ -39,30 +39,32 @@ Item {
     readonly property alias dumper: dumpCtl
     readonly property var filePicker: overlays.pickerLoader.item
     readonly property alias connections: connectionsCtl
-    readonly property alias sidebar: sidebar
+    readonly property alias sidebar: mainLayout.sidebar
     readonly property alias editorTabs: tabsModel
     readonly property alias historyModel: historyModel
     readonly property alias savedModel: savedModel
     // The History / Saved panel, under the schema tree: null until it is shown for the first time.
-    readonly property var library: libraryLoader.item
+    readonly property var library: mainLayout.libraryLoader.item
     readonly property var historyOptOutDialog: overlays.historyOptOutLoader.item
-    readonly property alias editorArea: editorArea
+    readonly property alias editorArea: mainLayout.editorArea
     readonly property alias queries: queryCtl
     readonly property alias migrations: migrationsCtl
     readonly property alias structure: structureCtl
     readonly property alias ai: aiCtl
     readonly property alias completion: completionCtl
-    readonly property alias resultsPanel: resultsPanel
-    readonly property alias statusItem: statusItem
-    readonly property alias menuBar: menuBar
-    readonly property alias toolbarArea: toolbarArea
+    readonly property alias resultsPanel: mainLayout.resultsPanel
+    readonly property alias statusItem: mainLayout.statusItem
+    readonly property alias menuBar: mainLayout.menuBar
+    readonly property alias toolbarArea: mainLayout.toolbarArea
+    readonly property alias commands: commands
+    readonly property alias saveLayout: saveLayout
     readonly property var paletteLoader: overlays.paletteLoader
     readonly property var settingsLoader: overlays.settingsLoader
     readonly property var aboutLoader: overlays.aboutLoader
     readonly property var updateLoader: overlays.updateLoader
     readonly property var pickerLoader: overlays.pickerLoader
     // The connection chooser of the current editor tab, in the toolbar.
-    readonly property alias connectionCombo: connectionCombo
+    readonly property alias connectionCombo: mainLayout.connectionCombo
     // Where the connections live; empty = the application's own. Tests use a temporary one.
     property string databasePath: ""
     property string providerDirectory: ""
@@ -76,18 +78,18 @@ Item {
     property int connectionsRevision: 0
     readonly property bool tabHistoryOff: {
         shell.connectionsRevision;
-        const id = editorArea.currentView?.connectionId ?? "";
+        const id = mainLayout.editorArea.currentView?.connectionId ?? "";
         const row = id === "" ? -1 : connectionsCtl.model.indexOf(id);
         return row >= 0 && connectionsCtl.model.get(row).recordHistory === false;
     }
     // The current editor tab's engine can show a query plan (Capability::Explain).
     readonly property bool explainAvailable: {
         shell.connectionsRevision;
-        const editor = editorArea.currentEditor;
+        const editor = mainLayout.editorArea.currentEditor;
         return editor !== null && editor.connectionId !== "" && queryCtl.supportsExplain(editor.connectionId);
     }
-    readonly property string selectedSummary: sidebar.hasCurrent ? qsTr("Selected connection: %1").arg(sidebar.currentName) + (sidebar.currentProduction ? ", " + qsTr("production") : "") : ""
-    readonly property string cursorSummary: editorArea.currentEditor ? qsTr("Ln %1, Col %2").arg(editorArea.currentEditor.line).arg(editorArea.currentEditor.column) : ""
+    readonly property string selectedSummary: mainLayout.sidebar.hasCurrent ? qsTr("Selected connection: %1").arg(mainLayout.sidebar.currentName) + (mainLayout.sidebar.currentProduction ? ", " + qsTr("production") : "") : ""
+    readonly property string cursorSummary: mainLayout.editorArea.currentEditor ? qsTr("Ln %1, Col %2").arg(mainLayout.editorArea.currentEditor.line).arg(mainLayout.editorArea.currentEditor.column) : ""
     readonly property int defaultSidebarWidth: Theme.controlHeight * 10
     readonly property int defaultResultsHeight: Theme.controlHeight * 8
 
@@ -120,8 +122,8 @@ Item {
     // ---- data tabs ---------------------------------------------------------------------------
 
     readonly property var currentEdits: queryCtl.current.edits
-    readonly property bool dataEditable: editorArea.currentData !== null && currentEdits.editable && !currentEdits.saving && !currentEdits.reloading
-    readonly property bool dataPending: editorArea.currentData !== null && currentEdits.pendingCount > 0 && !currentEdits.saving && !currentEdits.reloading
+    readonly property bool dataEditable: mainLayout.editorArea.currentData !== null && currentEdits.editable && !currentEdits.saving && !currentEdits.reloading
+    readonly property bool dataPending: mainLayout.editorArea.currentData !== null && currentEdits.pendingCount > 0 && !currentEdits.saving && !currentEdits.reloading
     // Set once the user agreed to lose the pending changes at quit.
     property bool quitConfirmed: false
     // Where the focus was when the panel opened: Esc brings it back there.
@@ -133,9 +135,9 @@ Item {
         const row = tabsModel.openData(object.connectionId, object.parts, object.kind);
         if (row < 0)
             return;
-        editorArea.errorMessage = "";
-        editorArea.announce(qsTr("%1 opened, table data").arg(object.name));
-        Qt.callLater(() => editorRegion.focusDefault());
+        mainLayout.editorArea.errorMessage = "";
+        mainLayout.editorArea.announce(qsTr("%1 opened, table data").arg(object.name));
+        Qt.callLater(() => mainLayout.editorRegion.focusDefault());
     }
 
     // ---- structure tabs (H11 phase 4) ----
@@ -153,7 +155,7 @@ Item {
                 "kind": tabsModel.objectKindOf(row),
                 "name": tabsModel.titleOf(row)
             };
-        return sidebar.currentObject;
+        return mainLayout.sidebar.currentObject;
     }
 
     // Opens (or shows) the structure tab of a table, view or materialized view. `object` is the tree's
@@ -164,9 +166,9 @@ Item {
         const row = tabsModel.openStructure(object.connectionId, object.parts, object.kind);
         if (row < 0)
             return;
-        editorArea.errorMessage = "";
-        editorArea.announce(qsTr("%1 opened, table structure").arg(object.name));
-        Qt.callLater(() => editorRegion.focusDefault());
+        mainLayout.editorArea.errorMessage = "";
+        mainLayout.editorArea.announce(qsTr("%1 opened, table structure").arg(object.name));
+        Qt.callLater(() => mainLayout.editorRegion.focusDefault());
     }
 
     // ---- migration tabs (H12 phase B) --------------------------------------------------------
@@ -178,9 +180,9 @@ Item {
         const row = tabsModel.openMigration(migration.connectionId, migration.database, migration.name);
         if (row < 0)
             return;
-        editorArea.errorMessage = "";
-        editorArea.announce(qsTr("%1 opened, migration").arg(migration.name));
-        Qt.callLater(() => editorRegion.focusDefault());
+        mainLayout.editorArea.errorMessage = "";
+        mainLayout.editorArea.announce(qsTr("%1 opened, migration").arg(migration.name));
+        Qt.callLater(() => mainLayout.editorRegion.focusDefault());
     }
 
     // The settings of one database's migrations (from its context menu). `scope` is what the tree
@@ -194,7 +196,7 @@ Item {
 
     // A cell being edited is committed before anything reads the pending changes.
     function commitCell() {
-        const data = editorArea.currentData;
+        const data = mainLayout.editorArea.currentData;
         if (data && data.grid.editing)
             data.grid.finishEdit(true, 0, 0);
     }
@@ -209,7 +211,7 @@ Item {
         const id = tabsModel.idOf(tabsModel.currentIndex);
         const list = queryCtl.previewStatements(id);
         if (list.length === 0) {
-            editorArea.announce(currentEdits.lastError !== "" ? currentEdits.lastError : qsTr("There are no changes to preview."), true);
+            mainLayout.editorArea.announce(currentEdits.lastError !== "" ? currentEdits.lastError : qsTr("There are no changes to preview."), true);
             return;
         }
         overlays.previewLoader.active = true;
@@ -244,13 +246,13 @@ Item {
             closeQueryNow(tabId);
         } else if (action === "refresh") {
             queryCtl.reload(tabId);
-            editorArea.announce(qsTr("Refreshing %1").arg(tabTitleOf(tabId)));
+            mainLayout.editorArea.announce(qsTr("Refreshing %1").arg(tabTitleOf(tabId)));
         } else if (action === "discard") {
             const edits = queryCtl.stateOf(tabId)?.edits;
             if (edits) {
                 edits.discardAll();
                 edits.lastError = "";
-                editorArea.announce(qsTr("Changes discarded"));
+                mainLayout.editorArea.announce(qsTr("Changes discarded"));
             }
         } else if (action === "quit") {
             quitConfirmed = true;
@@ -286,7 +288,7 @@ Item {
         if (!libraryVisible)
             libraryReturn = Window.activeFocusItem;
         sidebarVisible = true;
-        libraryLoader.active = true;
+        mainLayout.libraryLoader.active = true;
         libraryVisible = true;
         library.showTab(tab);
         Qt.callLater(() => {
@@ -298,7 +300,7 @@ Item {
     function hideLibrary() {
         if (!libraryVisible)
             return;
-        const inside = isInside(Window.activeFocusItem, libraryLoader);
+        const inside = isInside(Window.activeFocusItem, mainLayout.libraryLoader);
         library?.closeDialogs();
         const back = libraryReturn;
         libraryReturn = null;
@@ -313,7 +315,7 @@ Item {
 
     // The command: shows the tab, or closes the panel when the focus is already on that tab.
     function toggleLibrary(tab) {
-        if (libraryVisible && library && library.tabIndex === tab && isInside(Window.activeFocusItem, libraryLoader))
+        if (libraryVisible && library && library.tabIndex === tab && isInside(Window.activeFocusItem, mainLayout.libraryLoader))
             hideLibrary();
         else
             showLibrary(tab);
@@ -362,17 +364,17 @@ Item {
     // connection would run the statement somewhere the user did not mean: it goes to a new tab
     // of the statement's own connection instead. Returns the editor, null when there is none.
     function insertSql(sql, connectionId, run) {
-        let editor = editorArea.currentEditor;
-        const own = editor ? editorArea.currentView.connectionId : "";
+        let editor = mainLayout.editorArea.currentEditor;
+        const own = editor ? mainLayout.editorArea.currentView.connectionId : "";
         const known = connectionId !== "" && connectionsCtl.model.indexOf(connectionId) >= 0;
         const other = run && editor && own !== "" && known && own !== connectionId;
         if (!editor || other) {
-            tabsModel.openTab(known ? connectionId : (sidebar.hasCurrent ? sidebar.currentId : ""));
-            editorArea.errorMessage = "";
-            editor = editorArea.currentEditor;
+            tabsModel.openTab(known ? connectionId : (mainLayout.sidebar.hasCurrent ? mainLayout.sidebar.currentId : ""));
+            mainLayout.editorArea.errorMessage = "";
+            editor = mainLayout.editorArea.currentEditor;
         }
         if (!editor) {
-            editorArea.announce(qsTr("No query is open."), true);
+            mainLayout.editorArea.announce(qsTr("No query is open."), true);
             return null;
         }
         if (run && known && tabsModel.connectionIdOf(tabsModel.currentIndex) === "")
@@ -381,8 +383,8 @@ Item {
         if (run) {
             shell.runQuery(false);
         } else {
-            editorArea.announce(qsTr("Copied to %1").arg(tabsModel.titleOf(tabsModel.currentIndex)));
-            editorRegion.focusDefault();
+            mainLayout.editorArea.announce(qsTr("Copied to %1").arg(tabsModel.titleOf(tabsModel.currentIndex)));
+            mainLayout.editorRegion.focusDefault();
         }
         return editor;
     }
@@ -401,14 +403,14 @@ Item {
         if (row < 0 || connectionId === "")
             return;
         tabsModel.setConnection(row, connectionId);
-        editorArea.announce(qsTr("%1 now uses connection %2").arg(tabsModel.titleOf(row)).arg(connectionNameOf(connectionId)));
+        mainLayout.editorArea.announce(qsTr("%1 now uses connection %2").arg(tabsModel.titleOf(row)).arg(connectionNameOf(connectionId)));
     }
 
     // "Save current query": the selection, else the statement under the cursor, else all the text.
     function saveCurrentQuery() {
-        const editor = editorArea.currentEditor;
+        const editor = mainLayout.editorArea.currentEditor;
         if (!editor) {
-            editorArea.announce(qsTr("Open a query to save it."), true);
+            mainLayout.editorArea.announce(qsTr("Open a query to save it."), true);
             return;
         }
         const edit = editor.edit;
@@ -422,7 +424,7 @@ Item {
         if (sql === "")
             sql = edit.text.trim();
         if (sql === "") {
-            editorArea.announce(qsTr("There is nothing to save."), true);
+            mainLayout.editorArea.announce(qsTr("There is nothing to save."), true);
             return;
         }
         showLibrary(1);
@@ -489,12 +491,12 @@ Item {
 
     function openQuery() {
         // The connection of the current tree node, else the one of the current tab (the model).
-        const row = tabsModel.openTab(sidebar.hasCurrent ? sidebar.currentId : "");
-        editorArea.errorMessage = "";
+        const row = tabsModel.openTab(mainLayout.sidebar.hasCurrent ? mainLayout.sidebar.currentId : "");
+        mainLayout.editorArea.errorMessage = "";
         const name = tabsModel.titleOf(row);
-        const connection = editorArea.currentEditor?.connectionName ?? "";
-        editorArea.announce(connection !== "" ? qsTr("%1 opened, connection %2").arg(name).arg(connection) : qsTr("%1 opened, no connection").arg(name));
-        editorRegion.focusDefault();
+        const connection = mainLayout.editorArea.currentEditor?.connectionName ?? "";
+        mainLayout.editorArea.announce(connection !== "" ? qsTr("%1 opened, connection %2").arg(name).arg(connection) : qsTr("%1 opened, no connection").arg(name));
+        mainLayout.editorRegion.focusDefault();
     }
 
     // Closes the tab at once, or after confirming when it has text.
@@ -523,30 +525,30 @@ Item {
         const name = tabsModel.titleOf(row);
         const inEditor = regionOf(Window.activeFocusItem) === 1;
         tabsModel.closeTab(row);
-        editorArea.errorMessage = "";
-        editorArea.announce(qsTr("%1 closed").arg(name));
+        mainLayout.editorArea.errorMessage = "";
+        mainLayout.editorArea.announce(qsTr("%1 closed").arg(name));
         // The focus was in the tab that is gone (or in the dialog that closed it): the editor
         // that is now current takes it.
         if (inEditor || regionOf(Window.activeFocusItem) < 0)
-            Qt.callLater(() => editorRegion.focusDefault());
+            Qt.callLater(() => mainLayout.editorRegion.focusDefault());
     }
 
     function cycleQuery(step) {
         tabsModel.cycle(step);
         if (tabsModel.count > 0)
-            editorArea.announce(qsTr("%1, tab %2 of %3").arg(tabsModel.titleOf(tabsModel.currentIndex)).arg(tabsModel.currentIndex + 1).arg(tabsModel.count));
+            mainLayout.editorArea.announce(qsTr("%1, tab %2 of %3").arg(tabsModel.titleOf(tabsModel.currentIndex)).arg(tabsModel.currentIndex + 1).arg(tabsModel.count));
     }
 
     // Marks what runs and runs it: QueryController hooks tabsModel.runRequested, which `run`
     // emits, and announces the start. Only a plan that cannot run is said here.
     function runQuery(all) {
-        const editor = editorArea.currentEditor;
+        const editor = mainLayout.editorArea.currentEditor;
         const position = editor ? editor.edit.cursorPosition : 0;
         const plan = all && editor
             ? tabsModel.runSelection(tabsModel.currentIndex, position, editor.edit.selectionStart, editor.edit.selectionEnd)
             : tabsModel.run(tabsModel.currentIndex, all, position);
         if (!plan.ok)
-            editorArea.announce(plan.message);
+            mainLayout.editorArea.announce(plan.message);
         else if (editor)
             editor.mark(plan.ranges);
         return plan;
@@ -556,10 +558,10 @@ Item {
     // the statement under the cursor, like Run. QueryController answers {ok, message, ranges}; what it
     // refuses it also writes in the Plan tab.
     function explainQuery(analyze) {
-        const editor = editorArea.currentEditor;
+        const editor = mainLayout.editorArea.currentEditor;
         const result = queryCtl.explain(tabsModel.idOf(tabsModel.currentIndex), analyze, editor ? editor.edit.cursorPosition : 0);
         if (!result.ok)
-            editorArea.announce(result.message);
+            mainLayout.editorArea.announce(result.message);
         else if (editor)
             editor.mark(result.ranges);
         return result;
@@ -576,17 +578,17 @@ Item {
         if (queryCtl.stateOf(tabId) !== queryCtl.current)
             return;
         resultsVisible = true;
-        resultsPanel.showPlan();
+        mainLayout.resultsPanel.showPlan();
         focusRegion(2);
     }
 
     // Mod+Space: the suggestions of the current editor.
     function showSuggestions() {
-        const editor = editorArea.currentEditor;
+        const editor = mainLayout.editorArea.currentEditor;
         if (editor)
             editor.suggest();
         else
-            editorArea.announce(qsTr("No query is open."));
+            mainLayout.editorArea.announce(qsTr("No query is open."));
     }
 
     // Drops what autocompletion cached about the connection of the current tab.
@@ -595,7 +597,7 @@ Item {
         if (id === "")
             return;
         completionCtl.invalidate(id);
-        editorArea.announce(qsTr("Metadata refreshed"));
+        mainLayout.editorArea.announce(qsTr("Metadata refreshed"));
     }
 
     // The palette's "@": shows a table or view in the tree and moves the focus there.
@@ -606,7 +608,7 @@ Item {
 
     // Esc in the editor or the results region cancels a running query; otherwise it is left alone.
     function cancelOnEscape(event) {
-        const migration = editorArea.currentMigration;
+        const migration = mainLayout.editorArea.currentMigration;
         if (migration !== null && migration.running) {
             event.accepted = true;
             migration.cancelRun();
@@ -676,15 +678,15 @@ Item {
         saveLayout.stop();
         for (const key of ["sidebarVisible", "resultsVisible", "sidebarWidth", "resultsHeight", "aiChatWidth", "recordPanelWidth"])
             LayoutStore.remove(key);
-        editorArea.closeAllChats();
-        editorArea.resetRecordPanels();
-        editorArea.resetChatWidth();
+        mainLayout.editorArea.closeAllChats();
+        mainLayout.editorArea.resetRecordPanels();
+        mainLayout.editorArea.resetChatWidth();
         sidebarVisible = true;
         if (resultsVisible)
             leaveRegion(2);
         resultsVisible = false;
-        sidebarRegion.T.SplitView.preferredWidth = defaultSidebarWidth;
-        resultsRegion.T.SplitView.preferredHeight = defaultResultsHeight;
+        mainLayout.sidebarRegion.T.SplitView.preferredWidth = defaultSidebarWidth;
+        mainLayout.resultsRegion.T.SplitView.preferredHeight = defaultResultsHeight;
     }
 
     onSidebarVisibleChanged: LayoutStore.setValue("sidebarVisible", sidebarVisible)
@@ -722,10 +724,10 @@ Item {
 
         interval: 300
         onTriggered: {
-            if (sidebarRegion.visible)
-                LayoutStore.setValue("sidebarWidth", Math.round(sidebarRegion.width));
-            if (resultsRegion.visible)
-                LayoutStore.setValue("resultsHeight", Math.round(resultsRegion.height));
+            if (mainLayout.sidebarRegion.visible)
+                LayoutStore.setValue("sidebarWidth", Math.round(mainLayout.sidebarRegion.width));
+            if (mainLayout.resultsRegion.visible)
+                LayoutStore.setValue("resultsHeight", Math.round(mainLayout.resultsRegion.height));
         }
     }
 
@@ -739,7 +741,7 @@ Item {
         tabs: tabsModel
         history: historyModel
 
-        onAnnouncement: (text, assertive) => editorArea.announce(text, assertive)
+        onAnnouncement: (text, assertive) => mainLayout.editorArea.announce(text, assertive)
         onDataPageRowsChanged: LayoutStore.setValue("dataPageRows", dataPageRows)
         onConfirmationRequested: request => shell.confirmRun(request)
         onAnalyzeConfirmationRequested: request => shell.askAnalyze(request)
@@ -774,11 +776,11 @@ Item {
         databasePath: shell.databasePath
         providerDirectory: shell.providerDirectory
 
-        onConnectionSaved: id => sidebar.selectId(id)
+        onConnectionSaved: id => mainLayout.sidebar.selectId(id)
         // The copy has no password or SSH secret (they are never copied): when it needs one, the
         // edit dialog opens and says so.
         onConnectionDuplicated: id => {
-            sidebar.selectId(id);
+            mainLayout.sidebar.selectId(id);
             const copy = connectionsCtl.model.get(connectionsCtl.model.indexOf(id));
             if (copy.passwordMode === 1 || copy.sshSecretSaved)
                 shell.openConnectionDialog(id, true);
@@ -804,7 +806,7 @@ Item {
         connections: connectionsCtl
         databasePath: shell.databasePath
         // A failed write must not interrupt: it is said politely and the list stays as it is.
-        onFailed: (message, detail) => editorArea.announce(message, false)
+        onFailed: (message, detail) => mainLayout.editorArea.announce(message, false)
     }
 
     SavedQueriesModel {
@@ -873,7 +875,7 @@ Item {
         tabs: tabsModel
         queries: queryCtl
 
-        onAnnouncement: (text, assertive) => editorArea.announce(text, assertive)
+        onAnnouncement: (text, assertive) => mainLayout.editorArea.announce(text, assertive)
     }
 
     // H13: the object does nothing until a dialog asks (no process, no disk, nothing at startup).
@@ -936,32 +938,7 @@ Item {
     // F10 opens the first menu (a Shortcut: it also works from inside the editor and the grid).
     Shortcut {
         sequence: "F10"
-        onActivated: menuBar.activate()
-    }
-
-    // A toolbar button for a Command: name, tooltip shortcut, enabled and toggle state follow it.
-    component CommandButton: IconButton {
-        required property Command command
-
-        accessibleName: command.title
-        shortcutText: command.shortcutText
-        enabled: command.enabled
-        Accessible.checkable: command.checkable
-        Accessible.checked: command.checked
-        onClicked: CommandRegistry.trigger(command.commandId)
-    }
-
-    // A thin rule between groups of buttons; decoration only.
-    component ToolSeparator: Item {
-        implicitWidth: Theme.spacing * 2 + 1
-        implicitHeight: Theme.controlHeight
-
-        Rectangle {
-            anchors.centerIn: parent
-            width: 1
-            height: parent.height * 0.6
-            color: Theme.borderStrong
-        }
+        onActivated: mainLayout.menuBar.activate()
     }
 
     // The table or view the palette chose: its branch opens in the tree and takes the focus.
@@ -969,462 +946,16 @@ Item {
         target: connectionsCtl.tree
 
         function onRevealed(target, ancestors) {
-            sidebar.revealIndex(target, ancestors);
+            mainLayout.sidebar.revealIndex(target, ancestors);
         }
     }
 
     // ---- layout ------------------------------------------------------------------------------
 
-    ColumnLayout {
-        anchors.fill: parent
-        spacing: 0
+    MainLayout {
+        id: mainLayout
 
-        AppMenuBar {
-            id: menuBar
-
-            Layout.fillWidth: true
-        }
-
-        Rectangle {
-            id: toolbarArea
-
-            Layout.fillWidth: true
-            implicitHeight: toolbar.implicitHeight + Theme.spacing * 2
-            color: Theme.bgSurface
-
-            Accessible.role: Accessible.ToolBar
-            Accessible.name: qsTr("Toolbar")
-
-            // Bottom edge, so the toolbar is delimited without relying on the fill color.
-            Rectangle {
-                anchors.bottom: parent.bottom
-                width: parent.width
-                height: 1
-                color: Theme.borderDefault
-            }
-
-            // The frequent actions, icon only; every other command is in the menus and the palette.
-            RowLayout {
-                id: toolbar
-
-                anchors.fill: parent
-                anchors.margins: Theme.spacing
-                spacing: Theme.spacing
-
-                // A Flow, not a row: at 200% zoom in a narrow window the buttons wrap onto a second
-                // line instead of being cut off.
-                Flow {
-                    id: toolbarFlow
-
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignTop
-                    spacing: Theme.spacing
-
-                    CommandButton {
-                        command: commands.cmdNewConnection
-                        iconGlyph: Icons.plug
-                    }
-
-                    CommandButton {
-                        command: commands.cmdOpenSqlite
-                        iconGlyph: Icons.folderOpen
-                    }
-
-                    CommandButton {
-                        command: commands.cmdDisconnect
-                        iconGlyph: Icons.unplug
-                    }
-
-                    ToolSeparator {}
-
-                    CommandButton {
-                        command: commands.cmdNewTab
-                        iconGlyph: Icons.filePlus
-                    }
-
-                    // The connection of the current editor tab. Its color paints the chooser; the name
-                    // is text as well. Disabled on data and migration tabs, which keep their own.
-                    Row {
-                        id: connectionPicker
-
-                        visible: tabsModel.count > 0
-                        spacing: Theme.spacing
-
-                        ToolSeparator {}
-
-                        Text {
-                            id: connectionLabel
-
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: qsTr("Connection")
-                            font.pointSize: Theme.fontSize
-                            color: Theme.fgMuted
-                            Accessible.ignored: true // the combo carries the name
-                        }
-
-                        QComboBox {
-                            id: connectionCombo
-
-                            readonly property int tabConnectionRow: {
-                                shell.connectionsRevision;
-                                const id = editorArea.currentView?.connectionId ?? "";
-                                return id === "" ? -1 : connectionsCtl.model.indexOf(id);
-                            }
-
-                            // At most a width of its own, and never wider than the toolbar line.
-                            width: Math.max(Theme.controlHeight * 2, Math.min(implicitWidth, Theme.controlHeight * 12, toolbarFlow.width - connectionLabel.implicitWidth - Theme.spacing * 6))
-                            accessibleName: qsTr("Connection of %1").arg(editorArea.currentView?.tabTitle ?? "")
-                            // A data tab belongs to the table it was opened from, a migration tab to its project.
-                            enabled: editorArea.currentData === null && editorArea.currentMigration === null && editorArea.currentStructure === null
-                            disabledReason: editorArea.currentData !== null ? qsTr("The connection of a data tab cannot be changed.") : editorArea.currentStructure !== null ? qsTr("The connection of a structure tab cannot be changed.") : editorArea.currentMigration !== null ? qsTr("The connection of a migration tab cannot be changed.") : ""
-                            model: connectionsCtl.model
-                            textRole: "name"
-                            displayText: currentIndex < 0 ? qsTr("Choose a connection") : currentText
-                            currentIndex: connectionCombo.tabConnectionRow
-                            tintColor: connectionTint.fill
-                            tintInk: connectionTint.ink
-                            onActivated: index => tabsModel.setConnection(tabsModel.currentIndex, connectionsCtl.model.get(index).connectionId)
-
-                            ConnectionTint {
-                                id: connectionTint
-
-                                colorIndex: {
-                                    shell.connectionsRevision;
-                                    const row = connectionCombo.tabConnectionRow;
-                                    return row >= 0 ? Number(connectionsCtl.model.get(row).colorIndex ?? -1) : -1;
-                                }
-                            }
-                        }
-                    }
-
-                    ToolSeparator {}
-
-                    CommandButton {
-                        command: commands.cmdHistory
-                        iconGlyph: Icons.history
-                    }
-
-                    CommandButton {
-                        command: commands.cmdSavedShow
-                        iconGlyph: Icons.bookmark
-                    }
-
-                    ToolSeparator {}
-
-                    CommandButton {
-                        command: commands.cmdSidebar
-                        iconGlyph: Icons.panelLeft
-                    }
-
-                    CommandButton {
-                        command: commands.cmdResults
-                        iconGlyph: Icons.panelBottom
-                    }
-
-                    CommandButton {
-                        command: commands.cmdResetLayout
-                        iconGlyph: Icons.rotateCcw
-                    }
-                }
-
-                CommandButton {
-                    Layout.alignment: Qt.AlignTop
-                    command: commands.cmdPalette
-                    iconGlyph: Icons.command
-                }
-            }
-        }
-
-        QSplitView {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            orientation: Qt.Horizontal
-            accessibleName: qsTr("Resize sidebar")
-
-            onResized: saveLayout.restart()
-
-            Region {
-                id: sidebarRegion
-
-                regionName: qsTr("Sidebar")
-                defaultFocus: sidebar.defaultFocus
-                visible: shell.sidebarVisible
-                T.SplitView.preferredWidth: Number(LayoutStore.value("sidebarWidth", shell.defaultSidebarWidth))
-                T.SplitView.minimumWidth: Theme.controlHeight * 6
-                T.SplitView.maximumWidth: Math.max(T.SplitView.minimumWidth, shell.width * 0.6)
-
-                // The tree on top; the History / Saved panel below it while it is open.
-                QSplitView {
-                    anchors.fill: parent
-                    orientation: Qt.Vertical
-                    accessibleName: qsTr("Resize history panel")
-
-                    ConnectionList {
-                        id: sidebar
-
-                        T.SplitView.fillHeight: true
-                        T.SplitView.minimumHeight: Theme.controlHeight * 5
-                        connections: connectionsCtl
-                        newShortcut: commands.cmdNewConnection.shortcutText
-                        onNewRequested: CommandRegistry.trigger(commands.cmdNewConnection.commandId)
-                        onOpenSqliteRequested: CommandRegistry.trigger(commands.cmdOpenSqlite.commandId)
-                        onEditRequested: id => shell.openConnectionDialog(id, false)
-                        onDuplicateRequested: id => connectionsCtl.duplicate(id)
-                        onDeleteRequested: id => shell.askDelete(id)
-                        onOpenDataRequested: object => shell.openData(object)
-                        onShowStructureRequested: object => shell.openStructure(object)
-                        onOpenMigrationRequested: migration => shell.openMigration(migration)
-                        onMigrationSettingsRequested: scope => shell.openMigrationSettings(scope)
-                        onDumpRequested: (id, database) => shell.openDump("dump", id, database)
-                        onRestoreRequested: (id, database) => shell.openDump("restore", id, database)
-                        dump: dumpCtl
-                        migrations: migrationsCtl
-                    }
-
-                    Loader {
-                        id: libraryLoader
-
-                        active: false
-                        visible: shell.libraryVisible
-                        T.SplitView.preferredHeight: Math.round(sidebarRegion.height * 0.55)
-                        T.SplitView.minimumHeight: Theme.controlHeight * 8
-
-                        sourceComponent: LibraryPanel {
-                            history: historyModel
-                            saved: savedModel
-                            connections: connectionsCtl
-                            activeConnectionId: editorArea.currentView?.connectionId ?? ""
-                            onCopyRequested: (sql, connectionId) => shell.insertSql(sql, connectionId, false)
-                            onRunRequested: (sql, connectionId) => shell.insertSql(sql, connectionId, true)
-                            onOpenSavedRequested: (sql, connectionId) => shell.openSaved(sql, connectionId)
-                            onSaveCurrentRequested: shell.saveCurrentQuery()
-                            onUseConnectionRequested: id => shell.useConnection(id)
-                            onCloseRequested: shell.hideLibrary()
-                            Keys.onEscapePressed: shell.hideLibrary()
-                        }
-                    }
-                }
-            }
-
-            QSplitView {
-                T.SplitView.fillWidth: true
-                T.SplitView.minimumWidth: Theme.controlHeight * 8
-                orientation: Qt.Vertical
-                accessibleName: qsTr("Resize results panel")
-
-                onResized: saveLayout.restart()
-
-                Region {
-                    id: editorRegion
-
-                    regionName: qsTr("Editor")
-                    color: Theme.bgCanvas
-                    defaultFocus: editorArea.defaultFocus
-                    T.SplitView.fillHeight: true
-                    T.SplitView.minimumHeight: Theme.controlHeight * 4
-                    Keys.onEscapePressed: event => shell.cancelOnEscape(event)
-
-                    EditorArea {
-                        id: editorArea
-
-                        anchors.fill: parent
-                        tabs: tabsModel
-                        queries: queryCtl
-                        connections: connectionsCtl
-                        completion: completionCtl
-                        exporter: exportCtl
-                        migrations: migrationsCtl
-                        structure: structureCtl
-                        onOpenTableRequested: (object, target) => {
-                            if (target === "data")
-                                shell.openData(object);
-                            else
-                                shell.openStructure(object);
-                        }
-                        runCommand: commands.cmdRunStatement
-                        runAllCommand: commands.cmdRunAll
-                        cancelCommand: commands.cmdCancelQuery
-                        explainCommand: commands.cmdExplain
-                        explainAnalyzeCommand: commands.cmdExplainAnalyze
-                        ai: aiCtl
-                        aiCommand: commands.cmdAiChat
-                        onAiSettingsRequested: (kind, connectionId) => {
-                            if (kind === "connection" && connectionId !== "")
-                                shell.openConnectionDialog(connectionId, false);
-                            else
-                                CommandRegistry.trigger(commands.cmdSettings.commandId);
-                        }
-                        newShortcut: commands.cmdNewTab.shortcutText
-                        onNewRequested: CommandRegistry.trigger(commands.cmdNewTab.commandId)
-                        onCloseRequested: row => shell.closeQuery(row)
-                    }
-                }
-
-                Region {
-                    id: resultsRegion
-
-                    regionName: qsTr("Results panel")
-                    color: Theme.bgCanvas
-                    defaultFocus: resultsPanel.focusTarget
-                    visible: shell.resultsVisible
-                    Keys.onEscapePressed: event => shell.cancelOnEscape(event)
-                    T.SplitView.preferredHeight: Number(LayoutStore.value("resultsHeight", shell.defaultResultsHeight))
-                    T.SplitView.minimumHeight: Theme.controlHeight * 4
-
-                    ResultsPanel {
-                        id: resultsPanel
-
-                        anchors.fill: parent
-                        queries: queryCtl
-                        exporter: exportCtl
-                    }
-                }
-            }
-        }
-
-        Region {
-            id: statusRegion
-
-            readonly property bool queryShown: queryCtl.current.state !== "idle"
-
-            Layout.fillWidth: true
-            implicitHeight: statusColumn.implicitHeight + 1
-            regionName: qsTr("Status bar")
-            defaultFocus: statusItem
-
-            Rectangle {
-                width: parent.width
-                height: 1
-                color: Theme.borderDefault
-            }
-
-            ColumnLayout {
-                id: statusColumn
-
-                anchors.fill: parent
-                anchors.topMargin: 1
-                spacing: 0
-
-                // The last or running query of the current tab. Its own row, so "Running… 00:03" and
-                // Cancel never squeeze the connection and cursor texts (200% zoom).
-                RowLayout {
-                    id: queryRow
-
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Theme.spacing * 2
-                    Layout.rightMargin: Theme.spacing * 2
-                    visible: statusRegion.queryShown
-                    spacing: Theme.spacing
-
-                    Icon {
-                        text: queryCtl.current.state === "running" ? Icons.loaderCircle : queryCtl.current.state === "done" ? Icons.circleCheck : queryCtl.current.state === "failed" ? Icons.circleAlert : Icons.info
-                        color: queryCtl.current.state === "failed" ? Theme.danger : Theme.fgMuted
-                    }
-
-                    Text {
-                        id: queryText
-
-                        Layout.fillWidth: true
-                        text: queryCtl.current.statusText
-                        font.pointSize: Theme.fontSize
-                        color: Theme.fgDefault
-                        wrapMode: Text.WordWrap
-                    }
-
-                    QButton {
-                        id: cancelQueryButton
-
-                        visible: queryCtl.current.running
-                        text: qsTr("Cancel")
-                        iconGlyph: Icons.square
-                        Accessible.name: qsTr("Cancel query")
-                        Accessible.description: commands.cmdCancelQuery.shortcutText
-                        onClicked: CommandRegistry.trigger(commands.cmdCancelQuery.commandId)
-                    }
-                }
-
-                // Focusable so keyboard and screen-reader users can read the status.
-                Item {
-                    id: statusItem
-
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Math.max(Theme.controlHeight, statusText.implicitHeight + Theme.spacing * 2)
-                    activeFocusOnTab: true
-
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: (statusRegion.queryShown ? queryCtl.current.statusText + ". " : "") + statusText.text + (sidebar.hasCurrent ? ". " + shell.selectedSummary : "") + (shell.tabHistoryOff ? ". " + qsTr("History is off for this connection") : "") + (shell.cursorSummary !== "" ? ". " + shell.cursorSummary : "")
-                    Accessible.focusable: true
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: Theme.spacing * 2
-                        anchors.rightMargin: Theme.spacing * 2
-                        spacing: Theme.spacing
-
-                        Icon {
-                            text: sidebar.currentConnected ? Icons.plug : Icons.unplug
-                            color: Theme.fgMuted
-                        }
-
-                        Text {
-                            id: statusText
-
-                            Layout.fillWidth: true
-                            text: sidebar.currentConnected ? qsTr("Connected") : qsTr("Not connected")
-                            font.pointSize: Theme.fontSize
-                            color: Theme.fgDefault
-                            wrapMode: Text.WordWrap
-                        }
-
-                        // The connection of the selected node.
-                        Text {
-                            visible: sidebar.hasCurrent
-                            text: qsTr("Selected: %1").arg(sidebar.currentName)
-                            font.pointSize: Theme.fontSize
-                            color: Theme.fgMuted
-                        }
-
-                        ProductionBadge {
-                            visible: sidebar.hasCurrent && sidebar.currentProduction
-                        }
-
-                        // The connection of the current tab does not record history: icon and words.
-                        RowLayout {
-                            visible: shell.tabHistoryOff
-                            spacing: Theme.spacing
-
-                            Icon {
-                                text: Icons.eyeOff
-                                color: Theme.fgMuted
-                            }
-
-                            Text {
-                                text: qsTr("History off")
-                                font.pointSize: Theme.fontSize
-                                color: Theme.fgMuted
-                                Accessible.ignored: true
-                            }
-                        }
-
-                        // The cursor of the current editor.
-                        Text {
-                            // Never cut: the other status items give way first.
-                            Layout.minimumWidth: implicitWidth
-                            Layout.preferredWidth: implicitWidth
-                            visible: shell.cursorSummary !== ""
-                            text: shell.cursorSummary
-                            font.pointSize: Theme.fontSize
-                            color: Theme.fgDefault
-                        }
-                    }
-
-                    FocusRing {
-                        shown: statusItem.activeFocus
-                        inset: true
-                    }
-                }
-            }
-        }
+        shell: shell
     }
 
     // ---- overlays ----------------------------------------------------------------------------
