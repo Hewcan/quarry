@@ -61,6 +61,7 @@ FocusScope {
     // The first column carries the row status chip in a data tab.
     readonly property real gutterWidth: edits ? Math.max(mModified.advanceWidth, mNew.advanceWidth, mDeleted.advanceWidth) + mIcon.advanceWidth + Theme.spacing * 3 : 0
     // Row numbers on the left (outside the table, so they do not scroll sideways); its corner selects all.
+    readonly property real charWidth: metrics.advanceWidth
     readonly property real rowNumberWidth: Math.ceil(String(Math.max(rowCount, 1)).length * metrics.advanceWidth) + Theme.spacing * 3
     // The statement is still running: no "no rows" message yet.
     property bool running: false
@@ -295,13 +296,6 @@ FocusScope {
         announceTimer.restart();
     }
 
-    function selectRow() {
-        anchorRow = currentRow;
-        anchorColumn = 0;
-        setSelection(currentRow, 0, currentRow, results.columns - 1);
-        announceTimer.restart();
-    }
-
     // A whole row picked by its number; `extend` grows the selection from the anchor row.
     function selectRowAt(row, extend) {
         if (rowCount === 0 || results.columns === 0)
@@ -334,23 +328,16 @@ FocusScope {
         announceTimer.restart();
     }
 
-    function copySelection(withHeader) {
-        if (rowCount === 0 || results.columns === 0)
-            return;
-        const count = selectedCells.toLocaleString(Qt.locale(), "f", 0);
-        if (selectedCells > results.maxCopyCells) {
-            // Nothing is built or copied; the notice stays until the selection changes.
-            notice = qsTr("Too many cells to copy (%1). Select fewer than %2 or use export.").arg(count).arg(results.maxCopyCells.toLocaleString(Qt.locale(), "f", 0));
-            announce(notice, true);
-            return;
-        }
-        (edits ?? results).copyToClipboard(selection.top, selection.left, selection.bottom, selection.right, withHeader);
-        announce(qsTr("Copied %1 cells").arg(count), false);
+    function scheduleAnnounce() {
+        announceTimer.restart();
     }
 
-    function resizeColumn(column, delta) {
-        setWidth(column, widthOf(column) + delta);
-        announce(qsTr("Column %1, width %2 characters").arg(results.columnName(column)).arg(Math.round(widthOf(column) / metrics.advanceWidth)), false);
+    function toggleTransposed() {
+        actions.toggleTransposed();
+    }
+
+    function handleKey(event) {
+        actions.handleKey(event);
     }
 
     function pageRows() {
@@ -368,236 +355,43 @@ FocusScope {
 
     // ---- editing (data tabs) ---------------------------------------------------------------------
 
-    // `typed` set: a printable key started the edit and replaces the content.
+    // The logic lives in QuarryGridActions; these are the entry points the commands and tests call.
     function startEdit(typed) {
-        if (!edits || rowCount === 0)
-            return false;
-        const reason = edits.blockReason(currentRow, currentColumn);
-        if (reason !== "") {
-            announce(reason, true);
-            return false;
-        }
-        editRow = currentRow;
-        editColumn = currentColumn;
-        table.positionViewAtCell(Qt.point(currentColumn, currentRow), TableView.Contain);
-        editing = true; // creates the editor
-        edits.cellEditing = true;
-        const field = editorLoader.item as QTextField;
-        field.text = typed !== undefined ? typed : edits.editText(editRow, editColumn);
-        field.forceActiveFocus(Qt.OtherFocusReason);
-        if (typed !== undefined)
-            field.cursorPosition = field.length;
-        else
-            field.selectAll();
-        announce(qsTr("Editing %1, row %2").arg(results.columnName(editColumn)).arg(editRow + 1), false);
-        return true;
+        return actions.startEdit(typed);
     }
 
-    // Ends the edit; `commit` false drops the text. dRow / dColumn move the current cell after.
     function finishEdit(commit, dRow, dColumn, refocus) {
-        if (!editing)
-            return;
-        const r = editRow;
-        const c = editColumn;
-        const text = (editorLoader.item as QTextField).text;
-        editing = false;
-        edits.cellEditing = false;
-        if (commit)
-            edits.setCell(r, c, text);
-        if (refocus !== false)
-            body.forceActiveFocus(Qt.TabFocusReason);
-        if (dRow !== 0 || dColumn !== 0)
-            moveTo(r + dRow, c + dColumn, false);
-        else if (commit)
-            announceTimer.restart();
+        actions.finishEdit(commit, dRow, dColumn, refocus);
     }
 
     function insertRow() {
-        if (!edits)
-            return;
-        const r = edits.insertRow();
-        if (r < 0) {
-            announce(edits.blockReason(0, 0), true);
-            return;
-        }
-        body.forceActiveFocus(Qt.TabFocusReason);
-        moveTo(r, 0, false);
-        announce(qsTr("New row added, row %1 of %2. Unset cells use DEFAULT.").arg(r + 1).arg(rowCount), false);
+        actions.insertRow();
     }
 
-    // A new row with the values of the current one (the primary key is left for the server).
     function duplicateRow() {
-        if (!edits || rowCount === 0)
-            return;
-        const r = edits.duplicateRow(currentRow);
-        if (r < 0) {
-            announce(edits.blockReason(currentRow, 0) || qsTr("This row cannot be duplicated."), true);
-            return;
-        }
-        body.forceActiveFocus(Qt.TabFocusReason);
-        moveTo(r, 0, false);
-        announce(qsTr("Row duplicated, new row %1 of %2.").arg(r + 1).arg(rowCount), false);
+        actions.duplicateRow();
     }
 
     function deleteSelected() {
-        if (!edits || rowCount === 0)
-            return;
-        const n = edits.deleteRows(selection.top, selection.bottom);
-        if (n < 0)
-            announce(edits.editable && !edits.reloading ? qsTr("Too many rows to delete at once. Select fewer than %1.").arg(edits.maxDeleteRows.toLocaleString(Qt.locale(), "f", 0)) : edits.blockReason(0, 0), true);
-        else if (n === 0)
-            announce(qsTr("The selected rows are already marked as deleted."), false);
-        else
-            announce(n === 1 ? qsTr("1 row marked as deleted. Save to apply.") : qsTr("%1 rows marked as deleted. Save to apply.").arg(n), false);
+        actions.deleteSelected();
     }
 
     function setNull() {
-        if (!edits || rowCount === 0)
-            return;
-        const reason = edits.blockReason(currentRow, currentColumn);
-        if (reason !== "") {
-            announce(reason, true);
-            return;
-        }
-        edits.setNull(currentRow, currentColumn);
-        announce(qsTr("%1 set to NULL, row %2").arg(results.columnName(currentColumn)).arg(currentRow + 1), false);
-    }
-
-    function showEdited(text) {
-        if (text === "") {
-            announce(qsTr("Nothing to undo or redo"), false);
-            return;
-        }
-        if (edits.lastRow >= 0) {
-            currentRow = clamp(edits.lastRow, 0, rowCount - 1);
-            anchorRow = currentRow;
-            setSelection(currentRow, currentColumn, currentRow, currentColumn);
-            table.positionViewAtRow(currentRow, TableView.Contain);
-        }
-        announce(text, false);
+        actions.setNull();
     }
 
     function undo() {
-        if (edits)
-            showEdited(edits.undo());
+        actions.undo();
     }
 
     function redo() {
-        if (edits)
-            showEdited(edits.redo());
+        actions.redo();
     }
 
-    function toggleTransposed() {
-        if (transposed) {
-            transposed = false;
-            body.forceActiveFocus(Qt.TabFocusReason);
-            announce(qsTr("Table view"), false);
-            return;
-        }
-        if (rowCount === 0 || results.columns === 0)
-            return;
-        transposedStartRow = clamp(selection.top, 0, rowCount - 1);
-        transposedEndRow = clamp(selection.bottom, transposedStartRow, rowCount - 1);
-        transposed = true;
-        Qt.callLater(() => {
-            if (transposedLoader.item)
-                transposedLoader.item.focusTarget.forceActiveFocus(Qt.TabFocusReason);
-        });
-        const count = transposedEndRow - transposedStartRow + 1;
-        announce(count === 1 ? qsTr("Record table, 1 row") : qsTr("Record table, %1 rows").arg(count), false);
-    }
+    QuarryGridActions {
+        id: actions
 
-    function handleKey(event) {
-        const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
-        const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
-        const alt = (event.modifiers & Qt.AltModifier) !== 0;
-        const meta = (event.modifiers & Qt.MetaModifier) !== 0;
-        event.accepted = true;
-        if (event.key === Qt.Key_Escape) {
-            event.accepted = results.fetchingAll;
-            if (event.accepted)
-                results.cancelFetchAll();
-            return;
-        }
-        if (rowCount === 0 || results.columns === 0) {
-            event.accepted = false;
-            return;
-        }
-        const r = currentRow;
-        const c = currentColumn;
-        switch (event.key) {
-        case Qt.Key_Left:
-            if (alt && shift)
-                resizeColumn(c, -Theme.spacing * 4);
-            else
-                moveTo(r, c - 1, shift);
-            break;
-        case Qt.Key_Right:
-            if (alt && shift)
-                resizeColumn(c, Theme.spacing * 4);
-            else
-                moveTo(r, c + 1, shift);
-            break;
-        case Qt.Key_Up:
-            moveTo(r - 1, c, shift);
-            break;
-        case Qt.Key_Down:
-            moveTo(r + 1, c, shift);
-            break;
-        case Qt.Key_PageUp:
-            moveTo(r - pageRows(), c, shift);
-            break;
-        case Qt.Key_PageDown:
-            moveTo(r + pageRows(), c, shift);
-            break;
-        case Qt.Key_Home:
-            moveTo(ctrl ? 0 : r, 0, shift);
-            break;
-        case Qt.Key_End:
-            moveTo(ctrl ? rowCount - 1 : r, results.columns - 1, shift);
-            break;
-        case Qt.Key_Space:
-            if (shift && !ctrl)
-                selectRow();
-            else if (ctrl && !shift)
-                selectColumn(c);
-            else
-                event.accepted = false;
-            break;
-        case Qt.Key_F2:
-        case Qt.Key_Return:
-        case Qt.Key_Enter:
-            if (edits && !ctrl && !alt)
-                startEdit(undefined);
-            else
-                event.accepted = false;
-            break;
-        case Qt.Key_A:
-            if (ctrl && !shift)
-                selectAll();
-            else
-                event.accepted = false;
-            break;
-        case Qt.Key_C:
-            if (ctrl)
-                copySelection(shift);
-            else
-                event.accepted = false;
-            break;
-        case Qt.Key_Tab:
-            if (transposable && !shift && !ctrl && !alt && !meta)
-                toggleTransposed();
-            else
-                event.accepted = false;
-            break;
-        default:
-            event.accepted = false;
-        }
-        // A printable key starts editing and replaces the content.
-        if (!event.accepted && edits && !ctrl && !alt && !meta && event.text.length === 1 && event.text >= " ") {
-            event.accepted = true;
-            startEdit(event.text);
-        }
+        grid: root
     }
 
     onResultsChanged: resetSelection()
@@ -754,7 +548,7 @@ FocusScope {
                     Accessible.description: qsTr("%1 rows, %2 columns. Arrow keys move, Shift extends the selection, Ctrl+C copies, Ctrl+Shift+C copies with the column names, Alt+Shift+Left or Right resizes the column.").arg(root.rowCount).arg(root.results.columns)
                     Accessible.focusable: true
 
-                    Keys.onPressed: event => root.handleKey(event)
+                    Keys.onPressed: event => actions.handleKey(event)
                     onActiveFocusChanged: {
                         if (activeFocus && root.rowCount > 0)
                             announceTimer.restart();
@@ -1175,7 +969,7 @@ FocusScope {
                     startRow: root.transposedStartRow
                     endRow: root.transposedEndRow
                     rowHeight: root.rowHeight
-                    onCloseRequested: root.toggleTransposed()
+                    onCloseRequested: actions.toggleTransposed()
                     onAnnounced: (text, assertive) => root.announce(text, assertive)
                 }
             }
