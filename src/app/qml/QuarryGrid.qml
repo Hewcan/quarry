@@ -340,6 +340,18 @@ FocusScope {
         actions.handleKey(event);
     }
 
+    function selectRow() {
+        actions.selectRow();
+    }
+
+    function copySelection(withHeader) {
+        actions.copySelection(withHeader);
+    }
+
+    function resizeColumn(column, delta) {
+        actions.resizeColumn(column, delta);
+    }
+
     function pageRows() {
         return Math.max(1, Math.floor(table.height / rowHeight) - 1);
     }
