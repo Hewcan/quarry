@@ -1,12 +1,13 @@
 # Rendimiento de Quarry
 
-La ligereza es la primera prioridad. Cada presupuesto tiene una medida automatizada; una regresión que se salga del presupuesto bloquea el hito.
+La ligereza es la primera prioridad. Los presupuestos se miden con los benchmarks de `tools/bench` (a mano, §3), salvo el tamaño del paquete, que comprueba la CI; algunos presupuestos (RAM en reposo, árbol con 10 000 hijos) aún no tienen medida automatizada. Una regresión que se salga del presupuesto bloquea el hito.
 
 ## 1. Máquinas de referencia
 
-Los runners compartidos de GitHub tienen mucho ruido, así que hay dos niveles:
-- **Absoluto**: se mide en la máquina de referencia de desarrollo (Windows 11 x64, 16 GB de RAM, SSD; la máquina actual) al cerrar cada hito, y en un Mac con Apple Silicon y una VM con Ubuntu 24.04 cuando estén disponibles. Los valores se apuntan en `perf/results/<hito>-<os>.json`.
-- **Regresión relativa**: en la CI, en cada PR, comparando con `perf/baseline-<os>.json` de `main`. Falla si un indicador empeora más que el margen (§3).
+Los runners compartidos de GitHub tienen mucho ruido (en local, el mismo binario ha medido entre ~208 y ~450 ms según la carga de la máquina), así que **la CI no mide el rendimiento**: no hay job `perf`, ni línea base, ni comparación automática. Todo se mide a mano:
+- **Absoluto**: en la máquina de referencia de desarrollo (Windows 11 x64, 16 GB de RAM, SSD; la máquina actual) al cerrar cada hito, y en un Mac con Apple Silicon y una VM con Ubuntu 24.04 cuando estén disponibles. Los valores se anotan en ROADMAP.md.
+- **Regresión**: quien toque el arranque, el grid, el editor o el núcleo compara a mano un build Release antes y después (§3), con la máquina tranquila y varias pasadas.
+- **Automático en la CI**: solo el tamaño del paquete (pasos de empaquetado de `ci.yml`) y los presupuestos de tiempo de los tests (`tst_controls`, con +25 % de margen; ver SETUP.md).
 
 ## 2. Presupuestos
 
@@ -28,20 +29,21 @@ Los runners compartidos de GitHub tienen mucho ruido, así que hay dos niveles:
 
 ## 3. Cómo se mide
 
-**`tools/bench/`** contiene ejecutables y scripts que escriben JSON (`{"metric": "...", "value": ..., "unit": "ms"}`):
+**`tools/bench/`** contiene ejecutables que escriben JSON (`{"metric": "...", "value": ..., "unit": "ms"}`). Se compilan con el preset de Release (p. ej. `build/windows-release/bench_core.exe`):
 
 | Bench | Qué hace |
 |---|---|
-| `quarry --bench-startup` | Mide desde el inicio del proceso (marca del sistema) hasta el primer `QQuickWindow::frameSwapped` con la ventana interactiva, imprime el valor y sale. Un script lo lanza 10 veces y toma la mediana; en frío, una vez tras vaciar la caché (solo en la máquina de referencia). |
-| `bench_memory` (script) | Arranca `quarry --bench-idle`, espera 3 s, lee el *private working set* / RSS (Windows: `GetProcessMemoryInfo`; macOS: `task_info`; Linux: `/proc/self/status`) y sale. |
-| `bench_core` (Qt Test, `QBENCHMARK`) | Streaming de 1 M filas desde una fixture SQLite generada por el propio bench (determinista, con semilla). Mide el tiempo y el pico de RSS del núcleo, sin UI. |
-| `bench_grid` (Qt Quick Test) | Carga 1 M filas en `ResultTableModel`, hace scroll programático por todo el rango y registra los tiempos de frame (`QQuickWindow::afterFrameEnd`). Devuelve el p95 y el máximo. |
-| `bench_tree` / `bench_editor` | Árbol con 10 000 hijos (provider fake) y editor con 10 000 líneas y escritura simulada. `bench_editor` teclea 300 caracteres al principio, en medio y al final de 10 010 líneas con resaltado, y da p50, p95 y máximo por tecla. Debe ejecutarse en la plataforma nativa, no en `offscreen` (el renderizado por software multiplica por ~3 las cifras). `BENCH_VERBOSE=1` muestra el coste por posición y por tecla. |
-| `bench_package` | Tamaño de los artefactos del job de empaquetado (H10). |
+| `quarry --bench-startup` | Mide desde el inicio del proceso (marca del sistema) hasta el primer `QQuickWindow::frameSwapped` con la ventana interactiva, imprime el valor y sale. No hay script: se lanza a mano 10 o más veces y se toma la mediana (con la máquina cargada el valor se duplica, así que hay que comparar los dos builds en las mismas condiciones). El arranque en frío se mide una vez tras reiniciar. |
+| `bench_core` | Streaming de 1 M filas desde una fixture SQLite generada por el propio bench. Mide el tiempo y el pico de RSS del núcleo, sin UI. |
+| `bench_grid` | Carga 1 M filas en `ResultTableModel`, hace scroll programático por todo el rango y registra los tiempos de frame. Devuelve el p95 y el máximo, y también el primer batch, "Fetch all" y la RAM. |
+| `bench_completion` / `bench_export` | `complete()` con 10 000 tablas × 20 columnas; exportación de 10 M de filas a CSV (tiempo y RAM). |
+| `bench_editor` | Editor con 10 000 líneas y escritura simulada. Teclea 300 caracteres al principio, en medio y al final de 10 010 líneas con resaltado, y da p50, p95 y máximo por tecla. Debe ejecutarse en la plataforma nativa, no en `offscreen` (el renderizado por software multiplica por ~3 las cifras). `BENCH_VERBOSE=1` muestra el coste por posición y por tecla. |
+
+No existen todavía: una medida de RAM en reposo (`bench_memory` / `--bench-idle`; hoy se lee a mano el *private working set* con el Administrador de tareas o `Get-Process`), `bench_tree`, `bench_package` y `scripts/perf_compare.py` con líneas base en `perf/`.
 
 **CI:**
-- Job `perf` (Linux, Windows y macOS) en cada PR a `main`. Compila en Release, ejecuta `bench_core`, `bench_grid` (offscreen en Linux), `--bench-startup` y `bench_memory`, y sube los JSON como artefacto.
-- `scripts/perf_compare.py` compara con `perf/baseline-<os>.json`. Márgenes en la CI: tiempo **+25 %**, memoria **+10 %**, tamaño del paquete **+5 %**. Al cerrar un hito se actualiza la línea base con un commit explícito (`perf: update baseline`).
+- No hay job `perf`. Uno que detectase regresiones de arranque tendría que medir la rama base y el PR en el mismo runner, con muchas pasadas (mediana) y un margen amplio por el ruido; no se ha implementado.
+- El tamaño del paquete se comprueba en la CI y falla si supera el tope de §2: Windows (`packaging/windows/build_installers.ps1`, 45 MB) y Linux (paso del AppImage en `ci.yml`, 70 MB) en el nivel completo; macOS (60 MB) solo cuando se activa con `[macos-ci]` o la entrada `macos`, hoy en pausa.
 - Los presupuestos absolutos (§2) se comprueban en la máquina de referencia al cerrar cada hito, y se anotan en ROADMAP.md.
 
 ## 4. Reglas que mantienen los presupuestos
