@@ -5036,51 +5036,7 @@
     </message>
 </context>
 <context>
-    <name>QuarryGrid</name>
-    <message>
-        <source>1 row</source>
-        <translation>1 fila</translation>
-    </message>
-    <message>
-        <source>%1 rows</source>
-        <translation>%1 filas</translation>
-    </message>
-    <message>
-        <source>%1, loading all rows…</source>
-        <translation>%1, cargando todas las filas…</translation>
-    </message>
-    <message>
-        <source>%1, more available</source>
-        <translation>%1, hay más disponibles</translation>
-    </message>
-    <message>
-        <source>%1, not all loaded</source>
-        <translation>%1, no se cargaron todas</translation>
-    </message>
-    <message>
-        <source>not sorted</source>
-        <translation>sin orden</translation>
-    </message>
-    <message>
-        <source>sorted descending</source>
-        <translation>orden descendente</translation>
-    </message>
-    <message>
-        <source>sorted ascending</source>
-        <translation>orden ascendente</translation>
-    </message>
-    <message>
-        <source>Column %1, %2</source>
-        <translation>Columna %1, %2</translation>
-    </message>
-    <message>
-        <source>Row %1 of %2, %3: %4</source>
-        <translation>Fila %1 de %2, %3: %4</translation>
-    </message>
-    <message>
-        <source>%1 cells selected</source>
-        <translation>%1 celdas seleccionadas</translation>
-    </message>
+    <name>QuarryGridActions</name>
     <message>
         <source>Too many cells to copy (%1). Select fewer than %2 or use export.</source>
         <translation>Demasiadas celdas para copiar (%1). Selecciona menos de %2 o usa la exportación.</translation>
@@ -5144,6 +5100,53 @@
     <message>
         <source>Nothing to undo or redo</source>
         <translation>Nada que deshacer ni rehacer</translation>
+    </message>
+</context>
+<context>
+    <name>QuarryGrid</name>
+    <message>
+        <source>1 row</source>
+        <translation>1 fila</translation>
+    </message>
+    <message>
+        <source>%1 rows</source>
+        <translation>%1 filas</translation>
+    </message>
+    <message>
+        <source>%1, loading all rows…</source>
+        <translation>%1, cargando todas las filas…</translation>
+    </message>
+    <message>
+        <source>%1, more available</source>
+        <translation>%1, hay más disponibles</translation>
+    </message>
+    <message>
+        <source>%1, not all loaded</source>
+        <translation>%1, no se cargaron todas</translation>
+    </message>
+    <message>
+        <source>not sorted</source>
+        <translation>sin orden</translation>
+    </message>
+    <message>
+        <source>sorted descending</source>
+        <translation>orden descendente</translation>
+    </message>
+    <message>
+        <source>sorted ascending</source>
+        <translation>orden ascendente</translation>
+    </message>
+    <message>
+        <source>Column %1, %2</source>
+        <translation>Columna %1, %2</translation>
+    </message>
+    <message>
+        <source>Row %1 of %2, %3: %4</source>
+        <translation>Fila %1 de %2, %3: %4</translation>
+    </message>
+    <message>
+        <source>%1 cells selected</source>
+        <translation>%1 celdas seleccionadas</translation>
     </message>
     <message>
         <source>Loading all rows</source>
