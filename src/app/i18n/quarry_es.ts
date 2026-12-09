@@ -805,18 +805,6 @@
         <translation>Rellena los datos de la conexión y luego pruébala o guárdala.</translation>
     </message>
     <message>
-        <source>Connection</source>
-        <translation type="vanished">Conexión</translation>
-    </message>
-    <message>
-        <source>Production</source>
-        <translation type="vanished">Producción</translation>
-    </message>
-    <message>
-        <source>Privacy</source>
-        <translation type="vanished">Privacidad</translation>
-    </message>
-    <message>
         <source>No database engine is available.</source>
         <translation>No hay ningún motor de base de datos disponible.</translation>
     </message>
@@ -837,40 +825,12 @@
         <translation>Corrige los campos obligatorios antes de probar.</translation>
     </message>
     <message>
-        <source>%1 *</source>
-        <translation type="vanished">%1 *</translation>
-    </message>
-    <message>
-        <source>Required</source>
-        <translation type="vanished">Obligatorio</translation>
-    </message>
-    <message>
-        <source>Browse…</source>
-        <translation type="vanished">Examinar…</translation>
-    </message>
-    <message>
-        <source>Browse… (%1)</source>
-        <translation type="vanished">Examinar… (%1)</translation>
-    </message>
-    <message>
-        <source>Edit connection</source>
-        <translation type="vanished">Editar conexión</translation>
-    </message>
-    <message>
-        <source>New connection</source>
-        <translation type="vanished">Nueva conexión</translation>
-    </message>
-    <message>
         <source>Testing…</source>
         <translation>Probando…</translation>
     </message>
     <message>
         <source>Connection failed. %1 %2</source>
         <translation>La conexión ha fallado. %1 %2</translation>
-    </message>
-    <message>
-        <source>Engine</source>
-        <translation type="vanished">Motor</translation>
     </message>
     <message>
         <source>Select database</source>
@@ -885,30 +845,6 @@
         <translation>Pasos de la conexión</translation>
     </message>
     <message>
-        <source>Choose the database engine you want to connect to.</source>
-        <translation type="vanished">Elige el motor de base de datos al que quieres conectarte.</translation>
-    </message>
-    <message>
-        <source>Search databases…</source>
-        <translation type="vanished">Buscar bases de datos…</translation>
-    </message>
-    <message>
-        <source>Search databases</source>
-        <translation type="vanished">Buscar bases de datos</translation>
-    </message>
-    <message>
-        <source>Clear search</source>
-        <translation type="vanished">Borrar búsqueda</translation>
-    </message>
-    <message>
-        <source>Database engines</source>
-        <translation type="vanished">Motores de base de datos</translation>
-    </message>
-    <message>
-        <source>No database matches your search.</source>
-        <translation type="vanished">Ninguna base de datos coincide con la búsqueda.</translation>
-    </message>
-    <message>
         <source>Previous</source>
         <translation>Anterior</translation>
     </message>
@@ -919,166 +855,6 @@
     <message>
         <source>Finish</source>
         <translation>Finalizar</translation>
-    </message>
-    <message>
-        <source>Name *</source>
-        <translation type="vanished">Nombre *</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation type="vanished">Nombre</translation>
-    </message>
-    <message>
-        <source>Enter a name for the connection.</source>
-        <translation type="vanished">Escribe un nombre para la conexión.</translation>
-    </message>
-    <message>
-        <source>Advanced options</source>
-        <translation type="vanished">Opciones avanzadas</translation>
-    </message>
-    <message>
-        <source>Password</source>
-        <translation type="vanished">Contraseña</translation>
-    </message>
-    <message>
-        <source>The password was not copied from the original connection. Enter it again.</source>
-        <translation type="vanished">La contraseña no se ha copiado de la conexión original. Vuelve a escribirla.</translation>
-    </message>
-    <message>
-        <source>Password storage</source>
-        <translation type="vanished">Almacenamiento de la contraseña</translation>
-    </message>
-    <message>
-        <source>Save password in the system keychain</source>
-        <translation type="vanished">Guardar la contraseña en el llavero del sistema</translation>
-    </message>
-    <message>
-        <source>Ask every time</source>
-        <translation type="vanished">Pedir cada vez</translation>
-    </message>
-    <message>
-        <source>Used only to test; never saved</source>
-        <translation type="vanished">Solo se usa para probar; no se guarda</translation>
-    </message>
-    <message>
-        <source>Leave empty to keep the saved password</source>
-        <translation type="vanished">Déjala vacía para conservar la contraseña guardada</translation>
-    </message>
-    <message>
-        <source>The password is asked for every time you connect. It is never saved.</source>
-        <translation type="vanished">La contraseña se pide cada vez que te conectas. No se guarda nunca.</translation>
-    </message>
-    <message>
-        <source>SSH tunnel</source>
-        <translation type="vanished">Túnel SSH</translation>
-    </message>
-    <message>
-        <source>Connect through an SSH tunnel</source>
-        <translation type="vanished">Conectar a través de un túnel SSH</translation>
-    </message>
-    <message>
-        <source>The database host and port below are reached from the SSH server. The first time you connect, Quarry asks you to confirm the server&apos;s fingerprint.</source>
-        <translation type="vanished">El servidor y el puerto de la base de datos se alcanzan desde el servidor SSH. La primera vez que te conectes, Quarry te pedirá que confirmes la huella del servidor.</translation>
-    </message>
-    <message>
-        <source>SSH host</source>
-        <translation type="vanished">Servidor SSH</translation>
-    </message>
-    <message>
-        <source>SSH port</source>
-        <translation type="vanished">Puerto SSH</translation>
-    </message>
-    <message>
-        <source>SSH user</source>
-        <translation type="vanished">Usuario SSH</translation>
-    </message>
-    <message>
-        <source>Authentication</source>
-        <translation type="vanished">Autenticación</translation>
-    </message>
-    <message>
-        <source>SSH authentication</source>
-        <translation type="vanished">Autenticación SSH</translation>
-    </message>
-    <message>
-        <source>Private key</source>
-        <translation type="vanished">Clave privada</translation>
-    </message>
-    <message>
-        <source>SSH agent</source>
-        <translation type="vanished">Agente SSH</translation>
-    </message>
-    <message>
-        <source>Private key file</source>
-        <translation type="vanished">Archivo de clave privada</translation>
-    </message>
-    <message>
-        <source>Quarry only remembers where the key file is. It never reads or copies the key.</source>
-        <translation type="vanished">Quarry solo recuerda dónde está el archivo de la clave. Nunca lo lee ni lo copia.</translation>
-    </message>
-    <message>
-        <source>Quarry asks your SSH agent to sign in (Pageant or the OpenSSH agent on Windows, SSH_AUTH_SOCK on Linux and macOS). Nothing is stored.</source>
-        <translation type="vanished">Quarry pide a tu agente SSH que inicie la sesión (Pageant o el agente de OpenSSH en Windows, SSH_AUTH_SOCK en Linux y macOS). No se guarda nada.</translation>
-    </message>
-    <message>
-        <source>The SSH secret was not copied from the original connection. Enter it again.</source>
-        <translation type="vanished">El secreto SSH no se copió de la conexión original. Vuelve a escribirlo.</translation>
-    </message>
-    <message>
-        <source>SSH secret storage</source>
-        <translation type="vanished">Almacenamiento del secreto SSH</translation>
-    </message>
-    <message>
-        <source>Save in the system keychain</source>
-        <translation type="vanished">Guardar en el llavero del sistema</translation>
-    </message>
-    <message>
-        <source>Key passphrase (optional)</source>
-        <translation type="vanished">Frase de paso de la clave (opcional)</translation>
-    </message>
-    <message>
-        <source>SSH password</source>
-        <translation type="vanished">Contraseña SSH</translation>
-    </message>
-    <message>
-        <source>Key passphrase</source>
-        <translation type="vanished">Frase de paso de la clave</translation>
-    </message>
-    <message>
-        <source>Leave empty to keep the saved secret</source>
-        <translation type="vanished">Déjalo vacío para conservar el secreto guardado</translation>
-    </message>
-    <message>
-        <source>It is asked for every time you connect. It is never saved.</source>
-        <translation type="vanished">Se pide cada vez que te conectes. Nunca se guarda.</translation>
-    </message>
-    <message>
-        <source>Color</source>
-        <translation type="vanished">Color</translation>
-    </message>
-    <message>
-        <source>Production connection</source>
-        <translation type="vanished">Conexión de producción</translation>
-    </message>
-    <message>
-        <source>Shows a PRODUCTION label next to this connection and asks you to type its name before deleting it.</source>
-        <translation type="vanished">Muestra la etiqueta PRODUCCIÓN junto a esta conexión y pide escribir su nombre antes de eliminarla.</translation>
-    </message>
-    <message>
-        <source>Don&apos;t save query history for this connection</source>
-        <translation type="vanished">No guardar el historial de consultas de esta conexión</translation>
-    </message>
-    <message>
-        <source>The statements you run on this connection are not added to the history. Use it when queries may contain sensitive data.</source>
-        <translation type="vanished">Las sentencias que ejecutes en esta conexión no se añaden al historial. Úsalo cuando las consultas puedan contener datos sensibles.</translation>
-    </message>
-    <message>
-        <source>Project migrations</source>
-        <translation type="vanished">Migraciones del proyecto</translation>
-    </message>
-    <message>
-        <source>AI assistant</source>
-        <translation type="vanished">Asistente de IA</translation>
     </message>
     <message>
         <source>Test connection</source>
@@ -1099,10 +875,6 @@
     <message>
         <source>Cancel</source>
         <translation>Cancelar</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation type="vanished">Guardar</translation>
     </message>
     <message>
         <source>Discard unsaved changes?</source>
@@ -1454,200 +1226,6 @@
         <source>Nothing in the tree matches. Connect or expand a connection to search more.</source>
         <translation>Nada del árbol coincide. Conecta o expande una conexión para buscar más.</translation>
     </message>
-    <message>
-        <source>applied, batch %1</source>
-        <translation type="vanished">aplicada, lote %1</translation>
-    </message>
-    <message>
-        <source>applied</source>
-        <translation type="vanished">aplicada</translation>
-    </message>
-    <message>
-        <source>orphan: file missing, batch %1</source>
-        <translation type="vanished">huérfana: falta el archivo, lote %1</translation>
-    </message>
-    <message>
-        <source>orphan: file missing</source>
-        <translation type="vanished">huérfana: falta el archivo</translation>
-    </message>
-    <message>
-        <source>pending</source>
-        <translation type="vanished">pendiente</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n pending migration(s)</source>
-        <translation type="vanished">
-            <numerusform>%n migración pendiente</numerusform>
-            <numerusform>%n migraciones pendientes</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Database</source>
-        <translation type="vanished">Base de datos</translation>
-    </message>
-    <message>
-        <source>Schema</source>
-        <translation type="vanished">Esquema</translation>
-    </message>
-    <message>
-        <source>Table</source>
-        <translation type="vanished">Tabla</translation>
-    </message>
-    <message>
-        <source>View</source>
-        <translation type="vanished">Vista</translation>
-    </message>
-    <message>
-        <source>Materialized view</source>
-        <translation type="vanished">Vista materializada</translation>
-    </message>
-    <message>
-        <source>Column</source>
-        <translation type="vanished">Columna</translation>
-    </message>
-    <message>
-        <source>Index</source>
-        <translation type="vanished">Índice</translation>
-    </message>
-    <message>
-        <source>Foreign key</source>
-        <translation type="vanished">Clave foránea</translation>
-    </message>
-    <message>
-        <source>Function</source>
-        <translation type="vanished">Función</translation>
-    </message>
-    <message>
-        <source>Procedure</source>
-        <translation type="vanished">Procedimiento</translation>
-    </message>
-    <message>
-        <source>Sequence</source>
-        <translation type="vanished">Secuencia</translation>
-    </message>
-    <message>
-        <source>Trigger</source>
-        <translation type="vanished">Disparador</translation>
-    </message>
-    <message>
-        <source>User</source>
-        <translation type="vanished">Usuario</translation>
-    </message>
-    <message>
-        <source>Migration</source>
-        <translation type="vanished">Migración</translation>
-    </message>
-    <message>
-        <source>Migrations folder</source>
-        <translation type="vanished">Carpeta de migraciones</translation>
-    </message>
-    <message>
-        <source>Pending migrations</source>
-        <translation type="vanished">Migraciones pendientes</translation>
-    </message>
-    <message>
-        <source>Applied migrations</source>
-        <translation type="vanished">Migraciones aplicadas</translation>
-    </message>
-    <message>
-        <source>Migrations without a file</source>
-        <translation type="vanished">Migraciones sin archivo</translation>
-    </message>
-    <message>
-        <source>Error</source>
-        <translation type="vanished">Error</translation>
-    </message>
-    <message>
-        <source>Folder</source>
-        <translation type="vanished">Carpeta</translation>
-    </message>
-    <message>
-        <source>Connected</source>
-        <translation type="vanished">Conectada</translation>
-    </message>
-    <message>
-        <source>Not connected</source>
-        <translation type="vanished">Sin conexión</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n item(s)</source>
-        <translation type="vanished">
-            <numerusform>%n elemento</numerusform>
-            <numerusform>%n elementos</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Press Enter to open</source>
-        <translation type="vanished">Pulsa Intro para abrir</translation>
-    </message>
-    <message>
-        <source>level %1</source>
-        <translation type="vanished">nivel %1</translation>
-    </message>
-    <message>
-        <source>%1 of %2</source>
-        <translation type="vanished">%1 de %2</translation>
-    </message>
-    <message>
-        <source>Press Enter to retry</source>
-        <translation type="vanished">Pulsa Intro para reintentar</translation>
-    </message>
-    <message>
-        <source>production</source>
-        <translation type="vanished">producción</translation>
-    </message>
-    <message>
-        <source>batch %1</source>
-        <translation type="vanished">lote %1</translation>
-    </message>
-    <message>
-        <source>Retry</source>
-        <translation type="vanished">Reintentar</translation>
-    </message>
-    <message>
-        <source>Technical details</source>
-        <translation type="vanished">Detalles técnicos</translation>
-    </message>
-    <message>
-        <source>No connection has migrations configured</source>
-        <translation type="vanished">Ninguna conexión tiene migraciones configuradas</translation>
-    </message>
-    <message>
-        <source>Connection actions</source>
-        <translation type="vanished">Acciones de la conexión</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation type="vanished">Editar</translation>
-    </message>
-    <message>
-        <source>Duplicate</source>
-        <translation type="vanished">Duplicar</translation>
-    </message>
-    <message>
-        <source>Disconnect</source>
-        <translation type="vanished">Desconectar</translation>
-    </message>
-    <message>
-        <source>Migrations…</source>
-        <translation type="vanished">Migraciones…</translation>
-    </message>
-    <message>
-        <source>Dump…</source>
-        <translation type="vanished">Volcar…</translation>
-    </message>
-    <message>
-        <source>Restore…</source>
-        <translation type="vanished">Restaurar…</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation type="vanished">Eliminar</translation>
-    </message>
-    <message>
-        <source>Show structure</source>
-        <translation type="vanished">Mostrar estructura</translation>
-    </message>
 </context>
 <context>
     <name>ConnectionScopeMenu</name>
@@ -1879,50 +1457,6 @@
         <translation>SQL copiado al portapapeles</translation>
     </message>
     <message>
-        <source>Column %1</source>
-        <translation type="vanished">Columna %1</translation>
-    </message>
-    <message>
-        <source>Column options</source>
-        <translation type="vanished">Opciones de columna</translation>
-    </message>
-    <message>
-        <source>Sort ascending (ASC)</source>
-        <translation type="vanished">Ordenar ascendente (ASC)</translation>
-    </message>
-    <message>
-        <source>Sort descending (DESC)</source>
-        <translation type="vanished">Ordenar descendente (DESC)</translation>
-    </message>
-    <message>
-        <source>Cell value</source>
-        <translation type="vanished">Valor de celda</translation>
-    </message>
-    <message>
-        <source>Clipboard</source>
-        <translation type="vanished">Portapapeles</translation>
-    </message>
-    <message>
-        <source>Clear column</source>
-        <translation type="vanished">Limpiar columna</translation>
-    </message>
-    <message>
-        <source>= (no cell)</source>
-        <translation type="vanished">= (sin celda)</translation>
-    </message>
-    <message>
-        <source>&lt;&gt; (no cell)</source>
-        <translation type="vanished">&lt;&gt; (sin celda)</translation>
-    </message>
-    <message>
-        <source>= (empty)</source>
-        <translation type="vanished">= (vacío)</translation>
-    </message>
-    <message>
-        <source>&lt;&gt; (empty)</source>
-        <translation type="vanished">&lt;&gt; (vacío)</translation>
-    </message>
-    <message>
         <source>Table views</source>
         <translation>Vistas de la tabla</translation>
     </message>
@@ -1941,14 +1475,6 @@
     <message>
         <source>%1+</source>
         <translation>%1+</translation>
-    </message>
-    <message>
-        <source>Cancel changes</source>
-        <translation type="vanished">Cancelar cambios</translation>
-    </message>
-    <message>
-        <source>Duplicate row</source>
-        <translation type="vanished">Duplicar fila</translation>
     </message>
     <message>
         <source>Total: %1 rows</source>
@@ -1989,30 +1515,6 @@
         <translation>La columna actual no es una clave foránea.</translation>
     </message>
     <message>
-        <source>Sort and filter</source>
-        <translation type="vanished">Ordenar y filtrar</translation>
-    </message>
-    <message>
-        <source>Sort by</source>
-        <translation type="vanished">Ordenar por</translation>
-    </message>
-    <message>
-        <source>No order</source>
-        <translation type="vanished">Sin orden</translation>
-    </message>
-    <message>
-        <source>Sort direction</source>
-        <translation type="vanished">Sentido del orden</translation>
-    </message>
-    <message>
-        <source>Ascending</source>
-        <translation type="vanished">Ascendente</translation>
-    </message>
-    <message>
-        <source>Descending</source>
-        <translation type="vanished">Descendente</translation>
-    </message>
-    <message>
         <source>Filter condition</source>
         <translation>Condición del filtro</translation>
     </message>
@@ -2029,64 +1531,8 @@
         <translation>Cambiar el tamaño de la vista de registro</translation>
     </message>
     <message>
-        <source>Table editing toolbar</source>
-        <translation type="vanished">Barra de edición de la tabla</translation>
-    </message>
-    <message>
-        <source>Insert row</source>
-        <translation type="vanished">Insertar fila</translation>
-    </message>
-    <message>
-        <source>Delete rows</source>
-        <translation type="vanished">Eliminar filas</translation>
-    </message>
-    <message>
-        <source>Record view</source>
-        <translation type="vanished">Vista de registro</translation>
-    </message>
-    <message>
-        <source>Shows the fields of the current row beside the table. %1</source>
-        <translation type="vanished">Muestra los campos de la fila actual junto a la tabla. %1</translation>
-    </message>
-    <message>
-        <source>Structure</source>
-        <translation type="vanished">Estructura</translation>
-    </message>
-    <message>
-        <source>Shows the columns, indexes, foreign keys and DDL of this table. %1</source>
-        <translation type="vanished">Muestra las columnas, los índices, las claves foráneas y el DDL de esta tabla. %1</translation>
-    </message>
-    <message>
-        <source>Rows to load</source>
-        <translation type="vanished">Filas a cargar</translation>
-    </message>
-    <message>
-        <source>Number of rows to load when a table is opened</source>
-        <translation type="vanished">Número de filas que se cargan al abrir una tabla</translation>
-    </message>
-    <message>
-        <source>Stop counting</source>
-        <translation type="vanished">Detener el recuento</translation>
-    </message>
-    <message>
-        <source>Count rows</source>
-        <translation type="vanished">Contar filas</translation>
-    </message>
-    <message>
-        <source>Stop counting the rows of the table</source>
-        <translation type="vanished">Detener el recuento de las filas de la tabla</translation>
-    </message>
-    <message>
-        <source>Count the rows of the table</source>
-        <translation type="vanished">Contar las filas de la tabla</translation>
-    </message>
-    <message>
         <source>The rows could not be counted: %1</source>
         <translation>No se pudieron contar las filas: %1</translation>
-    </message>
-    <message>
-        <source>Save changes</source>
-        <translation type="vanished">Guardar cambios</translation>
     </message>
     <message>
         <source>Counting…</source>
@@ -2109,28 +1555,12 @@
         <translation>%1 filas cargadas</translation>
     </message>
     <message>
-        <source>Refresh</source>
-        <translation type="vanished">Actualizar</translation>
-    </message>
-    <message>
-        <source>Export…</source>
-        <translation type="vanished">Exportar…</translation>
-    </message>
-    <message>
-        <source>Saving…</source>
-        <translation type="vanished">Guardando…</translation>
-    </message>
-    <message>
         <source>Filter: a SQL condition, e.g. age &gt; 30 AND city = &apos;Madrid&apos;</source>
         <translation>Filtro: una condición SQL, p. ej. age &gt; 30 AND city = &apos;Madrid&apos;</translation>
     </message>
     <message>
         <source>Filter error: %1</source>
         <translation>Error del filtro: %1</translation>
-    </message>
-    <message>
-        <source>Clear filter</source>
-        <translation type="vanished">Quitar filtro</translation>
     </message>
     <message>
         <source>The table could not be read or saved</source>
@@ -2141,15 +1571,15 @@
     <name>DataTabColumnMenu</name>
     <message>
         <source>Unavailable while changes are being saved.</source>
-        <translation type="unfinished"></translation>
+        <translation>No disponible mientras se guardan los cambios.</translation>
     </message>
     <message>
         <source>Open this menu on a cell to filter by its value.</source>
-        <translation type="unfinished"></translation>
+        <translation>Abre este menú sobre una celda para filtrar por su valor.</translation>
     </message>
     <message>
         <source>The clipboard has no text.</source>
-        <translation type="unfinished"></translation>
+        <translation>El portapapeles no contiene texto.</translation>
     </message>
     <message>
         <source>Column %1</source>
@@ -2173,11 +1603,11 @@
     </message>
     <message>
         <source>= NULL</source>
-        <translation type="unfinished"></translation>
+        <translation>= NULL</translation>
     </message>
     <message>
         <source>= &apos;%1&apos;</source>
-        <translation type="unfinished"></translation>
+        <translation>= &apos;%1&apos;</translation>
     </message>
     <message>
         <source>= (no cell)</source>
@@ -2185,11 +1615,11 @@
     </message>
     <message>
         <source>&lt;&gt; NULL</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;&gt; NULL</translation>
     </message>
     <message>
         <source>&lt;&gt; &apos;%1&apos;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;&gt; &apos;%1&apos;</translation>
     </message>
     <message>
         <source>&lt;&gt; (no cell)</source>
@@ -2197,15 +1627,15 @@
     </message>
     <message>
         <source>LIKE &apos;%%1%&apos;</source>
-        <translation type="unfinished"></translation>
+        <translation>LIKE &apos;%%1%&apos;</translation>
     </message>
     <message>
         <source>LIKE &apos;%…%&apos;</source>
-        <translation type="unfinished"></translation>
+        <translation>LIKE &apos;%…%&apos;</translation>
     </message>
     <message>
         <source>NULL has no text to match.</source>
-        <translation type="unfinished"></translation>
+        <translation>NULL no tiene texto con el que comparar.</translation>
     </message>
     <message>
         <source>Clipboard</source>
@@ -2225,7 +1655,7 @@
     </message>
     <message>
         <source>This column has no filter.</source>
-        <translation type="unfinished"></translation>
+        <translation>Esta columna no tiene filtro.</translation>
     </message>
 </context>
 <context>
@@ -2376,18 +1806,6 @@
 <context>
     <name>DumpDialog</name>
     <message>
-        <source>Restore stays disabled until the phrase matches exactly, capitals included.</source>
-        <translation type="vanished">Restaurar sigue desactivado hasta que la frase coincida exactamente, mayúsculas incluidas.</translation>
-    </message>
-    <message>
-        <source>The phrase matches.</source>
-        <translation type="vanished">La frase coincide.</translation>
-    </message>
-    <message>
-        <source>Restore stays disabled until the name matches exactly, capitals included.</source>
-        <translation type="vanished">Restaurar sigue desactivado hasta que el nombre coincida exactamente, mayúsculas incluidas.</translation>
-    </message>
-    <message>
         <source>“%1” already exists. The old file is only replaced when the dump finishes without errors.</source>
         <translation>“%1” ya existe. El archivo anterior solo se reemplaza cuando el volcado termina sin errores.</translation>
     </message>
@@ -2452,244 +1870,8 @@
         <translation>Seguir</translation>
     </message>
     <message>
-        <source>Dump “%1” (%2, connection %3) to a file.</source>
-        <translation type="vanished">Vuelca “%1” (%2, conexión %3) a un archivo.</translation>
-    </message>
-    <message>
-        <source>Restore a file into “%1” (%2, connection %3).</source>
-        <translation type="vanished">Restaura un archivo en “%1” (%2, conexión %3).</translation>
-    </message>
-    <message>
-        <source>Contents</source>
-        <translation type="vanished">Contenido</translation>
-    </message>
-    <message>
-        <source>Structure and data</source>
-        <translation type="vanished">Estructura y datos</translation>
-    </message>
-    <message>
-        <source>Structure only</source>
-        <translation type="vanished">Solo estructura</translation>
-    </message>
-    <message>
-        <source>Data only</source>
-        <translation type="vanished">Solo datos</translation>
-    </message>
-    <message>
-        <source>Format</source>
-        <translation type="vanished">Formato</translation>
-    </message>
-    <message>
-        <source>Plain SQL script (.sql)</source>
-        <translation type="vanished">Script SQL plano (.sql)</translation>
-    </message>
-    <message>
-        <source>Custom archive (.dump, restored with pg_restore)</source>
-        <translation type="vanished">Archivo personalizado (.dump, se restaura con pg_restore)</translation>
-    </message>
-    <message>
-        <source>Schemas</source>
-        <translation type="vanished">Esquemas</translation>
-    </message>
-    <message>
-        <source>All schemas (or names separated by commas)</source>
-        <translation type="vanished">Todos los esquemas (o nombres separados por comas)</translation>
-    </message>
-    <message>
-        <source>Owners and privileges</source>
-        <translation type="vanished">Propietarios y permisos</translation>
-    </message>
-    <message>
-        <source>Include owners and privileges (GRANT, OWNER TO)</source>
-        <translation type="vanished">Incluir propietarios y permisos (GRANT, OWNER TO)</translation>
-    </message>
-    <message>
-        <source>Choose the tables to dump</source>
-        <translation type="vanished">Elegir las tablas que volcar</translation>
-    </message>
-    <message>
-        <source>Loading the tables… The whole database is dumped unless you choose some.</source>
-        <translation type="vanished">Cargando las tablas… Se vuelca toda la base salvo que elijas algunas.</translation>
-    </message>
-    <message>
-        <source>The tables could not be listed: %1 The whole database is dumped.</source>
-        <translation type="vanished">No se han podido listar las tablas: %1 Se vuelca toda la base.</translation>
-    </message>
-    <message>
-        <source>Connect to the database first to choose tables. The whole database is dumped.</source>
-        <translation type="vanished">Conecta antes con la base para elegir tablas. Se vuelca toda la base.</translation>
-    </message>
-    <message>
-        <source>Choosing tables is not possible for this database. The whole database is dumped.</source>
-        <translation type="vanished">No se pueden elegir tablas en esta base. Se vuelca toda la base.</translation>
-    </message>
-    <message>
-        <source>Showing the first %1 tables.</source>
-        <translation type="vanished">Se muestran las primeras %1 tablas.</translation>
-    </message>
-    <message>
-        <source>This database has no tables.</source>
-        <translation type="vanished">Esta base no tiene tablas.</translation>
-    </message>
-    <message>
-        <source>Search tables</source>
-        <translation type="vanished">Buscar tablas</translation>
-    </message>
-    <message>
-        <source>Select shown</source>
-        <translation type="vanished">Marcar las mostradas</translation>
-    </message>
-    <message>
-        <source>Clear shown</source>
-        <translation type="vanished">Desmarcar las mostradas</translation>
-    </message>
-    <message>
-        <source>Tables</source>
-        <translation type="vanished">Tablas</translation>
-    </message>
-    <message>
-        <source>included because a selected table references it</source>
-        <translation type="vanished">incluida porque una tabla elegida la referencia</translation>
-    </message>
-    <message>
-        <source>referenced</source>
-        <translation type="vanished">referenciada</translation>
-    </message>
-    <message>
-        <source>Include tables they reference</source>
-        <translation type="vanished">Incluir las tablas que referencian</translation>
-    </message>
-    <message>
-        <source>Adds the tables that the chosen ones point at through foreign keys, so the dump can be restored on its own.</source>
-        <translation type="vanished">Añade las tablas a las que apuntan las elegidas por claves foráneas, para que el volcado se pueda restaurar solo.</translation>
-    </message>
-    <message>
-        <source>No table chosen yet.</source>
-        <translation type="vanished">Aún no hay ninguna tabla elegida.</translation>
-    </message>
-    <message>
-        <source>%1 chosen, %2 more by reference.</source>
-        <translation type="vanished">%1 elegidas, %2 más por referencia.</translation>
-    </message>
-    <message>
-        <source>%1 chosen.</source>
-        <translation type="vanished">%1 elegidas.</translation>
-    </message>
-    <message>
-        <source>This writes into the database and cannot be undone, unless it fails: then everything it did is rolled back. Make a dump first if you need a way back.</source>
-        <translation type="vanished">Esto escribe en la base y no se puede deshacer, salvo que falle: entonces se deshace todo lo que hizo. Haz antes un volcado si necesitas poder volver atrás.</translation>
-    </message>
-    <message>
-        <source>A plain .sql script or a custom archive (.dump) made by pg_dump.</source>
-        <translation type="vanished">Un script .sql plano o un archivo personalizado (.dump) hecho con pg_dump.</translation>
-    </message>
-    <message>
-        <source>File to write</source>
-        <translation type="vanished">Archivo de destino</translation>
-    </message>
-    <message>
-        <source>File to restore from</source>
-        <translation type="vanished">Archivo desde el que restaurar</translation>
-    </message>
-    <message>
-        <source>Browse…</source>
-        <translation type="vanished">Examinar…</translation>
-    </message>
-    <message>
-        <source>To confirm, type %1</source>
-        <translation type="vanished">Para confirmar, escribe %1</translation>
-    </message>
-    <message>
-        <source>This is a production connection. Also type the name of the database: %1</source>
-        <translation type="vanished">Esta es una conexión de producción. Escribe también el nombre de la base: %1</translation>
-    </message>
-    <message>
-        <source>Database name</source>
-        <translation type="vanished">Nombre de la base</translation>
-    </message>
-    <message>
-        <source>Preparing…</source>
-        <translation type="vanished">Preparando…</translation>
-    </message>
-    <message>
-        <source>Dump cancelled. No file was written.</source>
-        <translation type="vanished">Volcado cancelado. No se escribió ningún archivo.</translation>
-    </message>
-    <message>
-        <source>Restore cancelled. The database was rolled back where the engine allows it.</source>
-        <translation type="vanished">Restauración cancelada. La base se deshizo hasta donde el motor lo permite.</translation>
-    </message>
-    <message>
-        <source>Cancelling…</source>
-        <translation type="vanished">Cancelando…</translation>
-    </message>
-    <message>
-        <source>Dumping…</source>
-        <translation type="vanished">Volcando…</translation>
-    </message>
-    <message>
-        <source>Restoring…</source>
-        <translation type="vanished">Restaurando…</translation>
-    </message>
-    <message>
-        <source>Dump progress</source>
-        <translation type="vanished">Progreso del volcado</translation>
-    </message>
-    <message>
-        <source>Restore progress</source>
-        <translation type="vanished">Progreso de la restauración</translation>
-    </message>
-    <message>
-        <source>In progress</source>
-        <translation type="vanished">En curso</translation>
-    </message>
-    <message>
-        <source>%1 of %2</source>
-        <translation type="vanished">%1 de %2</translation>
-    </message>
-    <message>
-        <source>The dump failed</source>
-        <translation type="vanished">El volcado ha fallado</translation>
-    </message>
-    <message>
-        <source>The restore failed</source>
-        <translation type="vanished">La restauración ha fallado</translation>
-    </message>
-    <message>
-        <source>No file was written. An existing file with that name was left as it was.</source>
-        <translation type="vanished">No se escribió ningún archivo. Un archivo existente con ese nombre se dejó como estaba.</translation>
-    </message>
-    <message>
-        <source>The restore was rolled back where the engine allows it: check the log below.</source>
-        <translation type="vanished">La restauración se deshizo hasta donde el motor lo permite: mira el registro de abajo.</translation>
-    </message>
-    <message>
-        <source>Log</source>
-        <translation type="vanished">Registro</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation type="vanished">Cancelar</translation>
-    </message>
-    <message>
-        <source>Dump</source>
-        <translation type="vanished">Volcar</translation>
-    </message>
-    <message>
-        <source>Restore</source>
-        <translation type="vanished">Restaurar</translation>
-    </message>
-    <message>
         <source>Enter the password of the connection first.</source>
         <translation>Escribe antes la contraseña de la conexión.</translation>
-    </message>
-    <message>
-        <source>This connection asks for its password every time. Enter it to continue.</source>
-        <translation type="vanished">Esta conexión pide la contraseña cada vez. Escríbela para continuar.</translation>
-    </message>
-    <message>
-        <source>Enter password…</source>
-        <translation type="vanished">Escribir contraseña…</translation>
     </message>
     <message>
         <source>Choose a file to write.</source>
@@ -2710,37 +1892,6 @@
     <message>
         <source>Type the confirmation to restore.</source>
         <translation>Escribe la confirmación para restaurar.</translation>
-    </message>
-    <message>
-        <source>File changed to %1</source>
-        <translation type="vanished">Archivo cambiado a %1</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n table(s) shown</source>
-        <translation type="vanished">
-            <numerusform>%n tabla mostrada</numerusform>
-            <numerusform>%n tablas mostradas</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Copy log</source>
-        <translation type="vanished">Copiar registro</translation>
-    </message>
-    <message>
-        <source>Log copied</source>
-        <translation type="vanished">Registro copiado</translation>
-    </message>
-    <message>
-        <source>Show in folder</source>
-        <translation type="vanished">Mostrar en la carpeta</translation>
-    </message>
-    <message>
-        <source>Back</source>
-        <translation type="vanished">Volver</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation type="vanished">Cerrar</translation>
     </message>
 </context>
 <context>
@@ -4047,362 +3198,6 @@
         <source>Metadata refreshed</source>
         <translation>Metadatos actualizados</translation>
     </message>
-    <message>
-        <source>General</source>
-        <translation type="vanished">General</translation>
-    </message>
-    <message>
-        <source>Command palette</source>
-        <translation type="vanished">Paleta de comandos</translation>
-    </message>
-    <message>
-        <source>Settings</source>
-        <translation type="vanished">Ajustes</translation>
-    </message>
-    <message>
-        <source>Check for updates</source>
-        <translation type="vanished">Buscar actualizaciones</translation>
-    </message>
-    <message>
-        <source>About Quarry</source>
-        <translation type="vanished">Acerca de Quarry</translation>
-    </message>
-    <message>
-        <source>Connection</source>
-        <translation type="vanished">Conexión</translation>
-    </message>
-    <message>
-        <source>New connection</source>
-        <translation type="vanished">Nueva conexión</translation>
-    </message>
-    <message>
-        <source>Open SQLite file</source>
-        <translation type="vanished">Abrir archivo SQLite</translation>
-    </message>
-    <message>
-        <source>Edit connection</source>
-        <translation type="vanished">Editar conexión</translation>
-    </message>
-    <message>
-        <source>Duplicate connection</source>
-        <translation type="vanished">Duplicar conexión</translation>
-    </message>
-    <message>
-        <source>Delete connection</source>
-        <translation type="vanished">Eliminar conexión</translation>
-    </message>
-    <message>
-        <source>Disconnect</source>
-        <translation type="vanished">Desconectar</translation>
-    </message>
-    <message>
-        <source>View</source>
-        <translation type="vanished">Ver</translation>
-    </message>
-    <message>
-        <source>Toggle sidebar</source>
-        <translation type="vanished">Mostrar u ocultar la barra lateral</translation>
-    </message>
-    <message>
-        <source>Toggle results panel</source>
-        <translation type="vanished">Mostrar u ocultar el panel de resultados</translation>
-    </message>
-    <message>
-        <source>Reset layout</source>
-        <translation type="vanished">Restablecer la disposición</translation>
-    </message>
-    <message>
-        <source>Zoom in</source>
-        <translation type="vanished">Aumentar zoom</translation>
-    </message>
-    <message>
-        <source>Zoom out</source>
-        <translation type="vanished">Reducir zoom</translation>
-    </message>
-    <message>
-        <source>Reset zoom</source>
-        <translation type="vanished">Restablecer zoom</translation>
-    </message>
-    <message>
-        <source>Navigate</source>
-        <translation type="vanished">Navegar</translation>
-    </message>
-    <message>
-        <source>Go to sidebar</source>
-        <translation type="vanished">Ir a la barra lateral</translation>
-    </message>
-    <message>
-        <source>Search the tree</source>
-        <translation type="vanished">Buscar en el árbol</translation>
-    </message>
-    <message>
-        <source>Go to editor</source>
-        <translation type="vanished">Ir al editor</translation>
-    </message>
-    <message>
-        <source>Go to results</source>
-        <translation type="vanished">Ir a los resultados</translation>
-    </message>
-    <message>
-        <source>Next region</source>
-        <translation type="vanished">Región siguiente</translation>
-    </message>
-    <message>
-        <source>Previous region</source>
-        <translation type="vanished">Región anterior</translation>
-    </message>
-    <message>
-        <source>New query</source>
-        <translation type="vanished">Nueva consulta</translation>
-    </message>
-    <message>
-        <source>Close query</source>
-        <translation type="vanished">Cerrar consulta</translation>
-    </message>
-    <message>
-        <source>Next query</source>
-        <translation type="vanished">Consulta siguiente</translation>
-    </message>
-    <message>
-        <source>Previous query</source>
-        <translation type="vanished">Consulta anterior</translation>
-    </message>
-    <message>
-        <source>Run current statement</source>
-        <translation type="vanished">Ejecutar la sentencia actual</translation>
-    </message>
-    <message>
-        <source>Run all statements</source>
-        <translation type="vanished">Ejecutar todas las sentencias</translation>
-    </message>
-    <message>
-        <source>Explain current statement</source>
-        <translation type="vanished">Explicar la sentencia actual</translation>
-    </message>
-    <message>
-        <source>Explain analyze current statement</source>
-        <translation type="vanished">Explicar y analizar la sentencia actual</translation>
-    </message>
-    <message>
-        <source>Cancel query</source>
-        <translation type="vanished">Cancelar consulta</translation>
-    </message>
-    <message>
-        <source>Toggle AI assistant</source>
-        <translation type="vanished">Mostrar u ocultar el asistente de IA</translation>
-    </message>
-    <message>
-        <source>Show suggestions</source>
-        <translation type="vanished">Mostrar sugerencias</translation>
-    </message>
-    <message>
-        <source>Refresh metadata</source>
-        <translation type="vanished">Actualizar metadatos</translation>
-    </message>
-    <message>
-        <source>History</source>
-        <translation type="vanished">Historial</translation>
-    </message>
-    <message>
-        <source>Show history</source>
-        <translation type="vanished">Mostrar el historial</translation>
-    </message>
-    <message>
-        <source>Show saved queries</source>
-        <translation type="vanished">Mostrar las consultas guardadas</translation>
-    </message>
-    <message>
-        <source>Save current query</source>
-        <translation type="vanished">Guardar la consulta actual</translation>
-    </message>
-    <message>
-        <source>Clear history</source>
-        <translation type="vanished">Borrar el historial</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation type="vanished">Exportar</translation>
-    </message>
-    <message>
-        <source>Export…</source>
-        <translation type="vanished">Exportar…</translation>
-    </message>
-    <message>
-        <source>Data</source>
-        <translation type="vanished">Datos</translation>
-    </message>
-    <message>
-        <source>Open data</source>
-        <translation type="vanished">Abrir los datos</translation>
-    </message>
-    <message>
-        <source>Insert row</source>
-        <translation type="vanished">Insertar fila</translation>
-    </message>
-    <message>
-        <source>Duplicate row</source>
-        <translation type="vanished">Duplicar fila</translation>
-    </message>
-    <message>
-        <source>Delete selected rows</source>
-        <translation type="vanished">Eliminar las filas seleccionadas</translation>
-    </message>
-    <message>
-        <source>Set to NULL</source>
-        <translation type="vanished">Poner a NULL</translation>
-    </message>
-    <message>
-        <source>Undo change</source>
-        <translation type="vanished">Deshacer el cambio</translation>
-    </message>
-    <message>
-        <source>Redo change</source>
-        <translation type="vanished">Rehacer el cambio</translation>
-    </message>
-    <message>
-        <source>Preview SQL</source>
-        <translation type="vanished">Vista previa del SQL</translation>
-    </message>
-    <message>
-        <source>Save changes</source>
-        <translation type="vanished">Guardar cambios</translation>
-    </message>
-    <message>
-        <source>Refresh data</source>
-        <translation type="vanished">Actualizar los datos</translation>
-    </message>
-    <message>
-        <source>Sort by current column</source>
-        <translation type="vanished">Ordenar por la columna actual</translation>
-    </message>
-    <message>
-        <source>Toggle record view</source>
-        <translation type="vanished">Mostrar u ocultar la vista de registro</translation>
-    </message>
-    <message>
-        <source>Go to related row</source>
-        <translation type="vanished">Ir a la fila relacionada</translation>
-    </message>
-    <message>
-        <source>Show structure</source>
-        <translation type="vanished">Mostrar estructura</translation>
-    </message>
-    <message>
-        <source>Toolbar</source>
-        <translation type="vanished">Barra de herramientas</translation>
-    </message>
-    <message>
-        <source>Connection of %1</source>
-        <translation type="vanished">Conexión de %1</translation>
-    </message>
-    <message>
-        <source>The connection of a data tab cannot be changed.</source>
-        <translation type="vanished">La conexión de una pestaña de datos no se puede cambiar.</translation>
-    </message>
-    <message>
-        <source>The connection of a migration tab cannot be changed.</source>
-        <translation type="vanished">La conexión de una pestaña de migración no se puede cambiar.</translation>
-    </message>
-    <message>
-        <source>The connection of a structure tab cannot be changed.</source>
-        <translation type="vanished">La conexión de una pestaña de estructura no se puede cambiar.</translation>
-    </message>
-    <message>
-        <source>Choose a connection</source>
-        <translation type="vanished">Elegir una conexión</translation>
-    </message>
-    <message>
-        <source>Resize sidebar</source>
-        <translation type="vanished">Cambiar el tamaño de la barra lateral</translation>
-    </message>
-    <message>
-        <source>Sidebar</source>
-        <translation type="vanished">Barra lateral</translation>
-    </message>
-    <message>
-        <source>Resize history panel</source>
-        <translation type="vanished">Cambiar el tamaño del panel de historial</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation type="vanished">Cancelar</translation>
-    </message>
-    <message>
-        <source>History is off for this connection</source>
-        <translation type="vanished">El historial está desactivado para esta conexión</translation>
-    </message>
-    <message>
-        <source>Connected</source>
-        <translation type="vanished">Conectada</translation>
-    </message>
-    <message>
-        <source>Selected: %1</source>
-        <translation type="vanished">Seleccionada: %1</translation>
-    </message>
-    <message>
-        <source>History off</source>
-        <translation type="vanished">Historial desactivado</translation>
-    </message>
-    <message>
-        <source>A migration is running</source>
-        <translation type="vanished">Hay una migración en marcha</translation>
-    </message>
-    <message>
-        <source>A migration is running. If you continue it is stopped, and the database may be left half migrated.</source>
-        <translation type="vanished">Hay una migración en marcha. Si continúas se detiene, y la base de datos puede quedar a medio migrar.</translation>
-    </message>
-    <message>
-        <source>Stop it and quit</source>
-        <translation type="vanished">Detenerla y salir</translation>
-    </message>
-    <message>
-        <source>Stop it and close the tab</source>
-        <translation type="vanished">Detenerla y cerrar la pestaña</translation>
-    </message>
-    <message>
-        <source>Keep it running</source>
-        <translation type="vanished">Dejarla en marcha</translation>
-    </message>
-    <message>
-        <source>Query history</source>
-        <translation type="vanished">Historial de consultas</translation>
-    </message>
-    <message>
-        <source>“%1” no longer saves query history. Delete the history it already has too?</source>
-        <translation type="vanished">«%1» ya no guarda el historial de consultas. ¿Eliminar también el que ya tiene?</translation>
-    </message>
-    <message>
-        <source>Delete history</source>
-        <translation type="vanished">Eliminar el historial</translation>
-    </message>
-    <message>
-        <source>Keep history</source>
-        <translation type="vanished">Conservar el historial</translation>
-    </message>
-    <message>
-        <source>Resize results panel</source>
-        <translation type="vanished">Cambiar el tamaño del panel de resultados</translation>
-    </message>
-    <message>
-        <source>Editor</source>
-        <translation type="vanished">Editor</translation>
-    </message>
-    <message>
-        <source>Cancel changes</source>
-        <translation type="vanished">Cancelar cambios</translation>
-    </message>
-    <message>
-        <source>Results panel</source>
-        <translation type="vanished">Panel de resultados</translation>
-    </message>
-    <message>
-        <source>Status bar</source>
-        <translation type="vanished">Barra de estado</translation>
-    </message>
-    <message>
-        <source>Not connected</source>
-        <translation type="vanished">Sin conexión</translation>
-    </message>
 </context>
 <context>
     <name>MigrationConfirmDialog</name>
@@ -5015,6 +3810,13 @@
     </message>
 </context>
 <context>
+    <name>PropertiesFilePicker</name>
+    <message>
+        <source>Choose where to save the properties</source>
+        <translation>Elige dónde guardar las propiedades</translation>
+    </message>
+</context>
+<context>
     <name>QMenuBar</name>
     <message>
         <source>Menu bar</source>
@@ -5173,14 +3975,6 @@
         <translation>Eliminada</translation>
     </message>
     <message>
-        <source>Column headers</source>
-        <translation type="vanished">Cabeceras de columna</translation>
-    </message>
-    <message>
-        <source>Left and Right choose a column, Enter or Space sorts by it, Down goes to the cells.</source>
-        <translation type="vanished">Izquierda y Derecha eligen una columna, Intro o Espacio ordena por ella, Abajo va a las celdas.</translation>
-    </message>
-    <message>
         <source>Results grid</source>
         <translation>Cuadrícula de resultados</translation>
     </message>
@@ -5195,18 +3989,6 @@
     <message>
         <source>This table has no rows.</source>
         <translation>Esta tabla no tiene filas.</translation>
-    </message>
-    <message>
-        <source>Reloading…</source>
-        <translation type="vanished">Recargando…</translation>
-    </message>
-    <message>
-        <source>Stop fetching</source>
-        <translation type="vanished">Detener la carga</translation>
-    </message>
-    <message>
-        <source>Fetch all</source>
-        <translation type="vanished">Traer todo</translation>
     </message>
 </context>
 <context>
@@ -5236,7 +4018,7 @@
     </message>
     <message>
         <source>Select all</source>
-        <translation type="unfinished"></translation>
+        <translation>Seleccionar todo</translation>
     </message>
     <message>
         <source>not sorted</source>
@@ -5871,6 +4653,45 @@
     </message>
 </context>
 <context>
+    <name>ShowSqlDialog</name>
+    <message>
+        <source>Current SQL</source>
+        <translation>SQL actual</translation>
+    </message>
+    <message>
+        <source>There is no SQL to copy.</source>
+        <translation>No hay SQL que copiar.</translation>
+    </message>
+    <message>
+        <source>Copying is not available here.</source>
+        <translation>Aquí no se puede copiar.</translation>
+    </message>
+    <message>
+        <source>No SQL statement available yet.</source>
+        <translation>Todavía no hay ninguna sentencia SQL disponible.</translation>
+    </message>
+    <message>
+        <source>Current SQL statement</source>
+        <translation>Sentencia SQL actual</translation>
+    </message>
+    <message>
+        <source>Parameters</source>
+        <translation>Parámetros</translation>
+    </message>
+    <message>
+        <source>Parameter %1 = %2</source>
+        <translation>Parámetro %1 = %2</translation>
+    </message>
+    <message>
+        <source>Copy SQL</source>
+        <translation>Copiar SQL</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+</context>
+<context>
     <name>SqlEditor</name>
     <message>
         <source>No suggestions</source>
@@ -5900,64 +4721,6 @@
         <source>No connection. Choose a connection in the tab header.</source>
         <translation>Sin conexión. Elige una conexión en la cabecera de la pestaña.</translation>
     </message>
-</context>
-<context>
-    <name>TablePropertiesView</name>
-    <message><source>Columns</source><translation>Columnas</translation></message>
-    <message><source>Keys</source><translation>Claves</translation></message>
-    <message><source>Foreign key columns</source><translation>Columnas de clave externa</translation></message>
-    <message><source>Indexes</source><translation>Índices</translation></message>
-    <message><source>References</source><translation>Referencias</translation></message>
-    <message><source>Triggers</source><translation>Disparadores</translation></message>
-    <message><source>DDL</source><translation>DDL</translation></message>
-    <message><source>Name</source><translation>Nombre</translation></message>
-    <message><source>Position</source><translation>Posición</translation></message>
-    <message><source>Data type</source><translation>Tipo de datos</translation></message>
-    <message><source>Length</source><translation>Longitud</translation></message>
-    <message><source>Not null</source><translation>No nulo</translation></message>
-    <message><source>Auto increment</source><translation>Incremento automático</translation></message>
-    <message><source>Default</source><translation>Valor predeterminado</translation></message>
-    <message><source>Description</source><translation>Descripción</translation></message>
-    <message><source>Kind</source><translation>Tipo</translation></message>
-    <message><source>Referenced table</source><translation>Tabla referenciada</translation></message>
-    <message><source>Referenced columns</source><translation>Columnas referenciadas</translation></message>
-    <message><source>Referencing table</source><translation>Tabla que hace referencia</translation></message>
-    <message><source>Its columns</source><translation>Sus columnas</translation></message>
-    <message><source>Columns of this table</source><translation>Columnas de esta tabla</translation></message>
-    <message><source>Timing</source><translation>Momento</translation></message>
-    <message><source>Event</source><translation>Evento</translation></message>
-    <message><source>Definition</source><translation>Definición</translation></message>
-    <message><source>No table references this one.</source><translation>Ninguna tabla hace referencia a esta.</translation></message>
-    <message><source>This table has no triggers.</source><translation>Esta tabla no tiene disparadores.</translation></message>
-    <message><source>Unique</source><translation>Única</translation></message>
-    <message><source>no</source><translation>no</translation></message>
-    <message><source>yes</source><translation>sí</translation></message>
-    <message><source>none</source><translation>ninguno</translation></message>
-    <message><source>This table has no columns.</source><translation>Esta tabla no tiene columnas.</translation></message>
-    <message><source>This table has no primary or unique keys.</source><translation>Esta tabla no tiene claves primarias ni únicas.</translation></message>
-    <message><source>This table has no foreign keys.</source><translation>Esta tabla no tiene claves externas.</translation></message>
-    <message><source>This table has no indexes.</source><translation>Esta tabla no tiene índices.</translation></message>
-    <message><source>The tables that reference this one are not available for this connection yet.</source><translation>Las tablas que hacen referencia a esta aún no están disponibles para esta conexión.</translation></message>
-    <message><source>The triggers of this table are not available for this connection yet.</source><translation>Los disparadores de esta tabla aún no están disponibles para esta conexión.</translation></message>
-    <message><source>Properties of %1 loaded</source><translation>Propiedades de %1 cargadas</translation></message>
-    <message><source>Type: %1</source><translation>Tipo: %1</translation></message>
-    <message><source>Description: %1</source><translation>Descripción: %1</translation></message>
-    <message><source>Description: none</source><translation>Descripción: ninguna</translation></message>
-    <message><source>Export as</source><translation>Exportar como</translation></message>
-    <message><source>Strict typing</source><translation>Tipado estricto</translation></message>
-    <message><source>The table is strict</source><translation>La tabla es estricta</translation></message>
-    <message><source>The table is not strict</source><translation>La tabla no es estricta</translation></message>
-    <message><source>Sections</source><translation>Secciones</translation></message>
-    <message><source>Up and Down choose the section shown on the right.</source><translation>Arriba y Abajo eligen la sección que se muestra a la derecha.</translation></message>
-    <message><source>%1 rows. Up and Down move between them.</source><translation>%1 filas. Arriba y Abajo se mueven entre ellas.</translation></message>
-    <message><source>Reconstructed by Quarry from the structure: it does not include CHECK constraints, triggers or engine options.</source><translation>Reconstruido por Quarry a partir de la estructura: no incluye restricciones CHECK, disparadores ni opciones del motor.</translation></message>
-    <message><source>Copy DDL</source><translation>Copiar DDL</translation></message>
-    <message><source>DDL copied</source><translation>DDL copiado</translation></message>
-    <message><source>Reconstructed DDL of %1, read only</source><translation>DDL reconstruido de %1, de solo lectura</translation></message>
-    <message><source>Loading…</source><translation>Cargando…</translation></message>
-    <message><source>Reading the properties of the table.</source><translation>Leyendo las propiedades de la tabla.</translation></message>
-    <message><source>The properties could not be read</source><translation>No se pudieron leer las propiedades</translation></message>
-    <message><source>Try again</source><translation>Reintentar</translation></message>
 </context>
 <context>
     <name>StructureTab</name>
@@ -6147,6 +4910,261 @@
     </message>
 </context>
 <context>
+    <name>TablePropertiesView</name>
+    <message>
+        <source>Columns</source>
+        <translation>Columnas</translation>
+    </message>
+    <message>
+        <source>Keys</source>
+        <translation>Claves</translation>
+    </message>
+    <message>
+        <source>Foreign key columns</source>
+        <translation>Columnas de clave externa</translation>
+    </message>
+    <message>
+        <source>Indexes</source>
+        <translation>Índices</translation>
+    </message>
+    <message>
+        <source>References</source>
+        <translation>Referencias</translation>
+    </message>
+    <message>
+        <source>Triggers</source>
+        <translation>Disparadores</translation>
+    </message>
+    <message>
+        <source>DDL</source>
+        <translation>DDL</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nombre</translation>
+    </message>
+    <message>
+        <source>Position</source>
+        <translation>Posición</translation>
+    </message>
+    <message>
+        <source>Data type</source>
+        <translation>Tipo de datos</translation>
+    </message>
+    <message>
+        <source>Length</source>
+        <translation>Longitud</translation>
+    </message>
+    <message>
+        <source>Not null</source>
+        <translation>No nulo</translation>
+    </message>
+    <message>
+        <source>Auto increment</source>
+        <translation>Incremento automático</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Valor predeterminado</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Descripción</translation>
+    </message>
+    <message>
+        <source>Kind</source>
+        <translation>Tipo</translation>
+    </message>
+    <message>
+        <source>Referenced table</source>
+        <translation>Tabla referenciada</translation>
+    </message>
+    <message>
+        <source>Referenced columns</source>
+        <translation>Columnas referenciadas</translation>
+    </message>
+    <message>
+        <source>Referencing table</source>
+        <translation>Tabla que hace referencia</translation>
+    </message>
+    <message>
+        <source>Its columns</source>
+        <translation>Sus columnas</translation>
+    </message>
+    <message>
+        <source>Columns of this table</source>
+        <translation>Columnas de esta tabla</translation>
+    </message>
+    <message>
+        <source>Timing</source>
+        <translation>Momento</translation>
+    </message>
+    <message>
+        <source>Event</source>
+        <translation>Evento</translation>
+    </message>
+    <message>
+        <source>Definition</source>
+        <translation>Definición</translation>
+    </message>
+    <message>
+        <source>No table references this one.</source>
+        <translation>Ninguna tabla hace referencia a esta.</translation>
+    </message>
+    <message>
+        <source>This table has no triggers.</source>
+        <translation>Esta tabla no tiene disparadores.</translation>
+    </message>
+    <message>
+        <source>Unique</source>
+        <translation>Única</translation>
+    </message>
+    <message>
+        <source>no</source>
+        <translation>no</translation>
+    </message>
+    <message>
+        <source>yes</source>
+        <translation>sí</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>ninguno</translation>
+    </message>
+    <message>
+        <source>This table has no columns.</source>
+        <translation>Esta tabla no tiene columnas.</translation>
+    </message>
+    <message>
+        <source>This table has no primary or unique keys.</source>
+        <translation>Esta tabla no tiene claves primarias ni únicas.</translation>
+    </message>
+    <message>
+        <source>This table has no foreign keys.</source>
+        <translation>Esta tabla no tiene claves externas.</translation>
+    </message>
+    <message>
+        <source>This table has no indexes.</source>
+        <translation>Esta tabla no tiene índices.</translation>
+    </message>
+    <message>
+        <source>The tables that reference this one are not available for this connection yet.</source>
+        <translation>Las tablas que hacen referencia a esta aún no están disponibles para esta conexión.</translation>
+    </message>
+    <message>
+        <source>The triggers of this table are not available for this connection yet.</source>
+        <translation>Los disparadores de esta tabla aún no están disponibles para esta conexión.</translation>
+    </message>
+    <message>
+        <source>%1 files (*.%2)</source>
+        <translation>Archivos %1 (*.%2)</translation>
+    </message>
+    <message>
+        <source>Properties exported to %1</source>
+        <translation>Propiedades exportadas a %1</translation>
+    </message>
+    <message>
+        <source>Properties of %1 loaded</source>
+        <translation>Propiedades de %1 cargadas</translation>
+    </message>
+    <message>
+        <source>Type: %1</source>
+        <translation>Tipo: %1</translation>
+    </message>
+    <message>
+        <source>Description: %1</source>
+        <translation>Descripción: %1</translation>
+    </message>
+    <message>
+        <source>Description: none</source>
+        <translation>Descripción: ninguna</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Exportar</translation>
+    </message>
+    <message>
+        <source>Export the columns of this table as CSV, JSON, HTML or Markdown</source>
+        <translation>Exporta las columnas de esta tabla como CSV, JSON, HTML o Markdown</translation>
+    </message>
+    <message>
+        <source>Export as</source>
+        <translation>Exportar como</translation>
+    </message>
+    <message>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
+    <message>
+        <source>JSON</source>
+        <translation>JSON</translation>
+    </message>
+    <message>
+        <source>HTML</source>
+        <translation>HTML</translation>
+    </message>
+    <message>
+        <source>Markdown</source>
+        <translation>Markdown</translation>
+    </message>
+    <message>
+        <source>Strict typing</source>
+        <translation>Tipado estricto</translation>
+    </message>
+    <message>
+        <source>The table is strict</source>
+        <translation>La tabla es estricta</translation>
+    </message>
+    <message>
+        <source>The table is not strict</source>
+        <translation>La tabla no es estricta</translation>
+    </message>
+    <message>
+        <source>Sections</source>
+        <translation>Secciones</translation>
+    </message>
+    <message>
+        <source>Up and Down choose the section shown on the right.</source>
+        <translation>Arriba y Abajo eligen la sección que se muestra a la derecha.</translation>
+    </message>
+    <message>
+        <source>%1 rows. Up and Down move between them.</source>
+        <translation>%1 filas. Arriba y Abajo se mueven entre ellas.</translation>
+    </message>
+    <message>
+        <source>Reconstructed by Quarry from the structure: it does not include CHECK constraints, triggers or engine options.</source>
+        <translation>Reconstruido por Quarry a partir de la estructura: no incluye restricciones CHECK, disparadores ni opciones del motor.</translation>
+    </message>
+    <message>
+        <source>Copy DDL</source>
+        <translation>Copiar DDL</translation>
+    </message>
+    <message>
+        <source>DDL copied</source>
+        <translation>DDL copiado</translation>
+    </message>
+    <message>
+        <source>Reconstructed DDL of %1, read only</source>
+        <translation>DDL reconstruido de %1, de solo lectura</translation>
+    </message>
+    <message>
+        <source>Loading…</source>
+        <translation>Cargando…</translation>
+    </message>
+    <message>
+        <source>Reading the properties of the table.</source>
+        <translation>Leyendo las propiedades de la tabla.</translation>
+    </message>
+    <message>
+        <source>The properties could not be read</source>
+        <translation>No se pudieron leer las propiedades</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Reintentar</translation>
+    </message>
+</context>
+<context>
     <name>Theme</name>
     <message>
         <source>Red</source>
@@ -6186,134 +5204,124 @@
     </message>
 </context>
 <context>
-    <name>quarry::DumpRunner</name>
+    <name>TransposedGrid</name>
     <message>
-        <source>%1 was not found at the path set in the dump settings.</source>
-        <translation>No se encontró %1 en la ruta indicada en los ajustes de dump.</translation>
+        <source>Field</source>
+        <translation>Campo</translation>
     </message>
     <message>
-        <source>%1 was not found. Install the PostgreSQL client tools or set their folder in the dump settings.</source>
-        <translation>No se encontró %1. Instala las herramientas cliente de PostgreSQL o indica su carpeta en los ajustes de dump.</translation>
+        <source>Row %1</source>
+        <translation>Fila %1</translation>
     </message>
     <message>
-        <source>Dump and restore are not available for this engine yet.</source>
-        <translation>El dump y el restore todavía no están disponibles para este motor.</translation>
+        <source>Copied %1 cells</source>
+        <translation>Se copiaron %1 celdas</translation>
     </message>
     <message>
-        <source>Choose where to save the dump.</source>
-        <translation>Elige dónde guardar el dump.</translation>
+        <source>Record table</source>
+        <translation>Tabla de registro</translation>
     </message>
     <message>
-        <source>SQLite dumps are always SQL scripts.</source>
-        <translation>Los dumps de SQLite siempre son scripts SQL.</translation>
+        <source>%1 fields, %2 rows. Arrow keys move, Ctrl+C copies, Tab returns to the table view.</source>
+        <translation>%1 campos, %2 filas. Las flechas mueven, Ctrl+C copia, Tab vuelve a la vista de tabla.</translation>
+    </message>
+</context>
+<context>
+    <name>TypeToConfirm</name>
+    <message>
+        <source>The button stays enabled only when the text matches exactly, capitals included.</source>
+        <translation>El botón solo se activa cuando el texto coincide exactamente, mayúsculas incluidas.</translation>
     </message>
     <message>
-        <source>Dump and restore do not work through an SSH tunnel yet.</source>
-        <translation>El dump y el restore todavía no funcionan a través de un túnel SSH.</translation>
+        <source>The name matches.</source>
+        <translation>El nombre coincide.</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateDialog</name>
+    <message>
+        <source>Checking for updates…</source>
+        <translation>Buscando actualizaciones…</translation>
     </message>
     <message>
-        <source>The dump file does not exist.</source>
-        <translation>El archivo de dump no existe.</translation>
+        <source>Quarry is up to date</source>
+        <translation>Quarry está al día</translation>
     </message>
     <message>
-        <source>A temporary file for the password could not be created.</source>
-        <translation>No se pudo crear un archivo temporal para la contraseña.</translation>
+        <source>Quarry %1 is available</source>
+        <translation>Quarry %1 está disponible</translation>
     </message>
     <message>
-        <source>%1 could not be started.</source>
-        <translation>No se pudo iniciar %1.</translation>
+        <source>Downloading Quarry %1…</source>
+        <translation>Descargando Quarry %1…</translation>
     </message>
     <message>
-        <source>[log truncated]</source>
-        <translation>[registro recortado]</translation>
+        <source>Quarry %1 is ready to install</source>
+        <translation>Quarry %1 está listo para instalar</translation>
     </message>
     <message>
-        <source>The dump file could not be written.</source>
-        <translation>No se pudo escribir el archivo de dump.</translation>
+        <source>The update did not work</source>
+        <translation>La actualización no funcionó</translation>
     </message>
     <message>
-        <source>%1 stopped unexpectedly.</source>
-        <translation>%1 se detuvo de forma inesperada.</translation>
+        <source>Updates</source>
+        <translation>Actualizaciones</translation>
     </message>
     <message>
-        <source>%1 failed with exit code %2.</source>
-        <translation>%1 falló con el código de salida %2.</translation>
+        <source>Looking for a newer version.</source>
+        <translation>Buscando una versión más reciente.</translation>
     </message>
     <message>
-        <source>%1 is older than the server or the file. Install a newer PostgreSQL client or set its folder in the dump settings.</source>
-        <translation>%1 es más antiguo que el servidor o que el archivo. Instala un cliente de PostgreSQL más reciente o indica su carpeta en los ajustes de dump.</translation>
+        <source>You have the latest version (%1).</source>
+        <translation>Tienes la última versión (%1).</translation>
     </message>
     <message>
-        <source>The server rejected the user or the password.</source>
-        <translation>El servidor rechazó el usuario o la contraseña.</translation>
+        <source>You have version %1. Update now downloads it and then asks to restart Quarry.</source>
+        <translation>Tienes la versión %1. «Actualizar ahora» la descarga y después pide reiniciar Quarry.</translation>
     </message>
     <message>
-        <source>%1 could not connect to the server.</source>
-        <translation>%1 no pudo conectar con el servidor.</translation>
+        <source>You have version %1. There is no package for this system yet; the release page has the details.</source>
+        <translation>Tienes la versión %1. Todavía no hay paquete para este sistema; la página de la versión tiene los detalles.</translation>
     </message>
     <message>
-        <source>Cancelled.</source>
-        <translation>Cancelado.</translation>
+        <source>%1% downloaded.</source>
+        <translation>%1% descargado.</translation>
     </message>
     <message>
-        <source>The table could not be read.</source>
-        <translation>No se pudo leer la tabla.</translation>
+        <source>Quarry will close, run the installer and open again. Save your work first: unsaved changes in data tabs are not kept.</source>
+        <translation>Quarry se cerrará, ejecutará el instalador y volverá a abrirse. Guarda antes tu trabajo: los cambios sin aplicar en las pestañas de datos no se conservan.</translation>
     </message>
     <message>
-        <source>The database file does not exist.</source>
-        <translation>El archivo de la base de datos no existe.</translation>
+        <source>Release notes</source>
+        <translation>Notas de la versión</translation>
     </message>
     <message>
-        <source>The database could not be opened.</source>
-        <translation>No se pudo abrir la base de datos.</translation>
+        <source>Later</source>
+        <translation>Más tarde</translation>
     </message>
     <message>
-        <source>The database could not be read.</source>
-        <translation>No se pudo leer la base de datos.</translation>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
     </message>
     <message>
-        <source>A selected table does not exist.</source>
-        <translation>Una de las tablas elegidas no existe.</translation>
+        <source>Close</source>
+        <translation>Cerrar</translation>
     </message>
     <message>
-        <source>The dump file could not be created.</source>
-        <translation>No se pudo crear el archivo de dump.</translation>
+        <source>Update now</source>
+        <translation>Actualizar ahora</translation>
     </message>
     <message>
-        <source>%1: %2 rows</source>
-        <translation>%1: %2 filas</translation>
+        <source>Open release page</source>
+        <translation>Abrir la página de la versión</translation>
     </message>
     <message>
-        <source>Indexes, triggers and views</source>
-        <translation>Índices, triggers y vistas</translation>
+        <source>Install and restart</source>
+        <translation>Instalar y reiniciar</translation>
     </message>
     <message>
-        <source>The dump file could not be opened.</source>
-        <translation>No se pudo abrir el archivo de dump.</translation>
-    </message>
-    <message>
-        <source>This file is a PostgreSQL archive: it can only be restored into PostgreSQL.</source>
-        <translation>Este archivo es un archivo de PostgreSQL: solo se puede restaurar en PostgreSQL.</translation>
-    </message>
-    <message>
-        <source>The connection has no database file.</source>
-        <translation>La conexión no tiene archivo de base de datos.</translation>
-    </message>
-    <message>
-        <source>The script failed and was rolled back: the database is as it was before.</source>
-        <translation>El script falló y se deshizo: la base de datos está como antes.</translation>
-    </message>
-    <message>
-        <source>The script failed partway: what ran before the error stays in the database.</source>
-        <translation>El script falló a medias: lo que se ejecutó antes del error se queda en la base de datos.</translation>
-    </message>
-    <message>
-        <source>Line %1: %2</source>
-        <translation>Línea %1: %2</translation>
-    </message>
-    <message>
-        <source>The script ended without COMMIT.</source>
-        <translation>El script terminó sin COMMIT.</translation>
+        <source>Try again</source>
+        <translation>Reintentar</translation>
     </message>
 </context>
 <context>
@@ -7350,45 +6358,6 @@
     </message>
 </context>
 <context>
-    <name>ShowSqlDialog</name>
-    <message>
-        <source>Current SQL</source>
-        <translation>SQL actual</translation>
-    </message>
-    <message>
-        <source>There is no SQL to copy.</source>
-        <translation>No hay SQL que copiar.</translation>
-    </message>
-    <message>
-        <source>Copying is not available here.</source>
-        <translation>Aquí no se puede copiar.</translation>
-    </message>
-    <message>
-        <source>No SQL statement available yet.</source>
-        <translation>Todavía no hay ninguna sentencia SQL disponible.</translation>
-    </message>
-    <message>
-        <source>Current SQL statement</source>
-        <translation>Sentencia SQL actual</translation>
-    </message>
-    <message>
-        <source>Parameters</source>
-        <translation>Parámetros</translation>
-    </message>
-    <message>
-        <source>Parameter %1 = %2</source>
-        <translation>Parámetro %1 = %2</translation>
-    </message>
-    <message>
-        <source>Copy SQL</source>
-        <translation>Copiar SQL</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Cerrar</translation>
-    </message>
-</context>
-<context>
     <name>quarry::ui::QueryController</name>
     <message>
         <source>The database engine is not ready yet. Try again in a moment.</source>
@@ -7971,6 +6940,22 @@
         <translation>La conexión se cerró antes de leer la estructura.</translation>
     </message>
     <message>
+        <source>Unknown export format.</source>
+        <translation>Formato de exportación desconocido.</translation>
+    </message>
+    <message>
+        <source>Choose a file to export to.</source>
+        <translation>Elige un archivo al que exportar.</translation>
+    </message>
+    <message>
+        <source>The properties are not loaded yet.</source>
+        <translation>Las propiedades aún no se han cargado.</translation>
+    </message>
+    <message>
+        <source>The file could not be written: %1</source>
+        <translation>No se pudo escribir el archivo: %1</translation>
+    </message>
+    <message>
         <source>Primary key</source>
         <translation>Clave primaria</translation>
     </message>
@@ -8179,37 +7164,6 @@
     </message>
 </context>
 <context>
-    <name>quarry::ui::ValueViewer</name>
-    <message>
-        <source>%1 more characters not shown. Copy takes the whole value.</source>
-        <translation>%1 caracteres más sin mostrar. Copiar toma el valor completo.</translation>
-    </message>
-    <message>
-        <source>Too large to format. Showing the first %1 characters as they are.</source>
-        <translation>Demasiado grande para darle formato. Se muestran los primeros %1 caracteres tal cual.</translation>
-    </message>
-    <message>
-        <source>This is not valid JSON (%1). Showing the text as it is.</source>
-        <translation>Esto no es JSON válido (%1). Se muestra el texto tal cual.</translation>
-    </message>
-    <message>
-        <source>This is not well-formed XML (%1). Showing the text as it is.</source>
-        <translation>Esto no es XML bien formado (%1). Se muestra el texto tal cual.</translation>
-    </message>
-    <message>
-        <source>1 byte</source>
-        <translation>1 byte</translation>
-    </message>
-    <message>
-        <source>%1 bytes</source>
-        <translation>%1 bytes</translation>
-    </message>
-    <message>
-        <source>%1 more bytes not shown. Copy takes the whole value.</source>
-        <translation>%1 bytes más sin mostrar. Copiar toma el valor completo.</translation>
-    </message>
-</context>
-<context>
     <name>quarry::ui::UpdateChecker</name>
     <message>
         <source>The update server sent an answer Quarry does not understand.</source>
@@ -8245,124 +7199,53 @@
     </message>
 </context>
 <context>
-    <name>UpdateDialog</name>
+    <name>quarry::ui::ValueViewer</name>
     <message>
-        <source>Checking for updates…</source>
-        <translation>Buscando actualizaciones…</translation>
+        <source>%1 more characters not shown. Copy takes the whole value.</source>
+        <translation>%1 caracteres más sin mostrar. Copiar toma el valor completo.</translation>
     </message>
     <message>
-        <source>Quarry is up to date</source>
-        <translation>Quarry está al día</translation>
+        <source>Too large to format. Showing the first %1 characters as they are.</source>
+        <translation>Demasiado grande para darle formato. Se muestran los primeros %1 caracteres tal cual.</translation>
     </message>
     <message>
-        <source>Quarry %1 is available</source>
-        <translation>Quarry %1 está disponible</translation>
+        <source>This is not valid JSON (%1). Showing the text as it is.</source>
+        <translation>Esto no es JSON válido (%1). Se muestra el texto tal cual.</translation>
     </message>
     <message>
-        <source>Downloading Quarry %1…</source>
-        <translation>Descargando Quarry %1…</translation>
+        <source>This is not well-formed XML (%1). Showing the text as it is.</source>
+        <translation>Esto no es XML bien formado (%1). Se muestra el texto tal cual.</translation>
     </message>
     <message>
-        <source>Quarry %1 is ready to install</source>
-        <translation>Quarry %1 está listo para instalar</translation>
+        <source>1 byte</source>
+        <translation>1 byte</translation>
     </message>
     <message>
-        <source>The update did not work</source>
-        <translation>La actualización no funcionó</translation>
+        <source>%1 bytes</source>
+        <translation>%1 bytes</translation>
     </message>
     <message>
-        <source>Updates</source>
-        <translation>Actualizaciones</translation>
-    </message>
-    <message>
-        <source>Looking for a newer version.</source>
-        <translation>Buscando una versión más reciente.</translation>
-    </message>
-    <message>
-        <source>You have the latest version (%1).</source>
-        <translation>Tienes la última versión (%1).</translation>
-    </message>
-    <message>
-        <source>You have version %1. Update now downloads it and then asks to restart Quarry.</source>
-        <translation>Tienes la versión %1. «Actualizar ahora» la descarga y después pide reiniciar Quarry.</translation>
-    </message>
-    <message>
-        <source>You have version %1. There is no package for this system yet; the release page has the details.</source>
-        <translation>Tienes la versión %1. Todavía no hay paquete para este sistema; la página de la versión tiene los detalles.</translation>
-    </message>
-    <message>
-        <source>%1% downloaded.</source>
-        <translation>%1% descargado.</translation>
-    </message>
-    <message>
-        <source>Quarry will close, run the installer and open again. Save your work first: unsaved changes in data tabs are not kept.</source>
-        <translation>Quarry se cerrará, ejecutará el instalador y volverá a abrirse. Guarda antes tu trabajo: los cambios sin aplicar en las pestañas de datos no se conservan.</translation>
-    </message>
-    <message>
-        <source>Release notes</source>
-        <translation>Notas de la versión</translation>
-    </message>
-    <message>
-        <source>Later</source>
-        <translation>Más tarde</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Cerrar</translation>
-    </message>
-    <message>
-        <source>Update now</source>
-        <translation>Actualizar ahora</translation>
-    </message>
-    <message>
-        <source>Open release page</source>
-        <translation>Abrir la página de la versión</translation>
-    </message>
-    <message>
-        <source>Install and restart</source>
-        <translation>Instalar y reiniciar</translation>
-    </message>
-    <message>
-        <source>Try again</source>
-        <translation>Reintentar</translation>
+        <source>%1 more bytes not shown. Copy takes the whole value.</source>
+        <translation>%1 bytes más sin mostrar. Copiar toma el valor completo.</translation>
     </message>
 </context>
 <context>
-    <name>TypeToConfirm</name>
-    <message>
-        <source>The button stays enabled only when the text matches exactly, capitals included.</source>
-        <translation>El botón solo se activa cuando el texto coincide exactamente, mayúsculas incluidas.</translation>
-    </message>
-    <message>
-        <source>The name matches.</source>
-        <translation>El nombre coincide.</translation>
-    </message>
-</context>
-<context>
-    <name>TransposedGrid</name>
+    <name>quarry::ui::properties_export</name>
     <message>
         <source>Field</source>
         <translation>Campo</translation>
     </message>
     <message>
-        <source>Row %1</source>
-        <translation>Fila %1</translation>
+        <source>Type</source>
+        <translation>Tipo</translation>
     </message>
     <message>
-        <source>Copied %1 cells</source>
-        <translation>Se copiaron %1 celdas</translation>
+        <source>Comment</source>
+        <translation>Comentario</translation>
     </message>
     <message>
-        <source>Record table</source>
-        <translation>Tabla de registro</translation>
-    </message>
-    <message>
-        <source>%1 fields, %2 rows. Arrow keys move, Ctrl+C copies, Tab returns to the table view.</source>
-        <translation>%1 campos, %2 filas. Las flechas mueven, Ctrl+C copia, Tab vuelve a la vista de tabla.</translation>
+        <source>Nullability</source>
+        <translation>Admite nulos</translation>
     </message>
 </context>
 </TS>
