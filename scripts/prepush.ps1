@@ -11,7 +11,8 @@
   one by one when you touch QML (docs/SETUP.md).
 
 .PARAMETER Preset
-  CMake preset to build and test (default windows-debug).
+  CMake preset to build and test. Default: windows-debug-cc if your CMakeUserPresets.json defines it
+  (as CLAUDE.md asks), otherwise windows-debug.
 .PARAMETER SkipTests
   Skip ctest.
 .PARAMETER SkipTidy
@@ -20,7 +21,7 @@
   Base of the clang-tidy file list (default origin/main).
 #>
 param(
-    [string]$Preset = 'windows-debug',
+    [string]$Preset = '',
     [switch]$SkipTests,
     [switch]$SkipTidy,
     [string]$Base = 'origin/main'
@@ -29,7 +30,16 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
-function Find-Tool([string]$name) {
+if (-not $Preset) {
+    $Preset = 'windows-debug'
+    if ((Test-Path 'CMakeUserPresets.json') -and
+        (Select-String -Path 'CMakeUserPresets.json' -Pattern '"windows-debug-cc"' -Quiet)) {
+        $Preset = 'windows-debug-cc'
+    }
+}
+Write-Host "preset: $Preset"
+
+function Find-Tool([string]$name, [switch]$Optional) {
     $cmd = Get-Command $name -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
     # pip puts the Python tools here when --user is used
@@ -39,6 +49,7 @@ function Find-Tool([string]$name) {
         $candidate = Join-Path $dir "$name.exe"
         if (Test-Path $candidate) { return $candidate }
     }
+    if ($Optional) { return $null }
     throw "$name not found. Install it with: python -m pip install --user $name==18.1.8"
 }
 
@@ -54,20 +65,30 @@ if (-not $env:VSCMD_VER) {
 $env:VSLANG = '1033'
 if (-not $env:VCPKG_ROOT) { $env:VCPKG_ROOT = 'C:\vcpkg' }
 
-Step 'clang-format (whole repository)'
+Step 'clang-format (whole repository, check only: nothing is rewritten)'
 $clangFormat = Find-Tool 'clang-format'
 $files = @(git ls-files '*.h' '*.cpp')
 $bad = @()
 for ($i = 0; $i -lt $files.Count; $i += 60) {
     $chunk = $files[$i..([Math]::Min($i + 59, $files.Count - 1))]
-    $out = & $clangFormat --dry-run --Werror @chunk 2>&1
-    if ($LASTEXITCODE) {
-        $bad += $out | Where-Object { $_ -match 'error: code should be clang-formatted' } |
-            ForEach-Object { ($_ -split ':')[0..1] -join ':' } | Select-Object -Unique
+    # Windows PowerShell 5.1 turns native stderr into a terminating error under 'Stop'.
+    $ErrorActionPreference = 'Continue'
+    $out = @(& $clangFormat --dry-run --Werror @chunk 2>&1 | ForEach-Object { "$_" })
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($code) {
+        $found = @($out | Where-Object { $_ -match 'error: code should be clang-formatted' } |
+            ForEach-Object { ($_ -split ':')[0..1] -join ':' } | Select-Object -Unique)
+        if (-not $found) {
+            # clang-format itself failed (bad .clang-format, missing file...): do not report "all formatted".
+            $out | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
+            exit $code
+        }
+        $bad += $found
     }
 }
 if ($bad) { $bad | ForEach-Object { Write-Host "  needs clang-format: $_" -ForegroundColor Red }; exit 1 }
-Write-Host "  $($files.Count) files formatted"
+Write-Host "  $($files.Count) files checked, all formatted"
 
 Step "build ($Preset)"
 cmake --build --preset $Preset -- -j 2
@@ -81,22 +102,52 @@ if (-not $SkipTests) {
 
 if (-not $SkipTidy) {
     Step "clang-tidy (files changed since $Base)"
-    $tidy = Find-Tool 'clang-tidy'
-    # Git's bash: a plain `bash` on PATH can be the WSL one.
-    $bash = Join-Path (Split-Path (Split-Path (Get-Command git).Source)) 'bin\bash.exe'
-    if (-not (Test-Path $bash)) { $bash = 'bash' }
-    $list = & $bash scripts/ci-tidy-files.sh $Base HEAD false
-    if (-not $list) {
-        Write-Host '  no C++ file to analyse'
-    } else {
-        $list = @($list)
-        Write-Host "  $($list.Count) file(s)"
-        $extra = @()
-        if ($env:OS -eq 'Windows_NT') { $extra = @('--extra-arg=-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH') }
-        & $tidy -p "build/$Preset" --quiet @extra @list
-        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    $tidy = Find-Tool 'clang-tidy' -Optional
+    $tidyMajor = 0
+    if ($tidy) {
+        $prev = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        $ver = & $tidy --version 2>&1 | Out-String
+        $ErrorActionPreference = $prev
+        if ($ver -match 'version (\d+)') { $tidyMajor = [int]$Matches[1] }
     }
-    Write-Host "  (the Windows clang-tidy does not see everything the Linux one does)"
+    if (-not $tidy -and $env:OS -ne 'Windows_NT') {
+        Write-Host '  clang-tidy not found' -ForegroundColor Red
+        exit 1
+    } elseif ($env:OS -eq 'Windows_NT' -and (-not $tidy -or $tidyMajor -lt 19)) {
+        if (-not $tidy) {
+            Write-Host '  SKIPPED: clang-tidy not found (Windows needs version 19 or newer). The CI runs it.' -ForegroundColor Yellow
+        } else {
+            Write-Host "  SKIPPED: clang-tidy $tidyMajor on Windows cannot parse the MSVC STL (needs 19 or newer). The CI runs it." -ForegroundColor Yellow
+        }
+    } else {
+        # (MSVC's STL, STL1000, needs Clang 19+, hence the skip above.)
+        # Git's bash: a plain `bash` on PATH can be the WSL one.
+        $bash = Join-Path (Split-Path (Split-Path (Get-Command git).Source)) 'bin\bash.exe'
+        if (-not (Test-Path $bash)) { $bash = 'bash' }
+        # Windows PowerShell 5.1 turns native stderr into a terminating error under 'Stop'.
+        $prev = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        $raw = & $bash scripts/ci-tidy-files.sh $Base HEAD false 2>&1
+        $code = $LASTEXITCODE
+        $ErrorActionPreference = $prev
+        $raw | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] } |
+            ForEach-Object { Write-Host "  $($_.Exception.Message)" }
+        if ($code) { Write-Host 'ci-tidy-files.sh failed' -ForegroundColor Red; exit $code }
+        $list = @($raw | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] -and "$_".Trim() })
+        if (-not $list) {
+            Write-Host '  no C++ file to analyse'
+        } else {
+            Write-Host "  $($list.Count) file(s)"
+            $extra = @()
+            if ($env:OS -eq 'Windows_NT') { $extra = @('--extra-arg=-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH') }
+            $ErrorActionPreference = 'Continue'
+            & $tidy -p "build/$Preset" --quiet @extra @list 2>&1 | ForEach-Object { "$_" }
+            $code = $LASTEXITCODE
+            $ErrorActionPreference = $prev
+            if ($code) { exit $code }
+        }
+    }
 }
 
 Write-Host "`nAll local checks passed. Push once per logical step; the CI decides its level (docs/SETUP.md)." -ForegroundColor Green
