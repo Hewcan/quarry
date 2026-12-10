@@ -47,10 +47,11 @@ ConnectionController::ConnectionController(QObject *parent)
     : QObject(parent)
     , m_model({}, this)
     , m_form(this)
+    , m_core(&m_registry)
     , m_tester(m_registry, this)
     , m_credentials(this)
     , m_preflight(this)
-    , m_tree(&m_model, &m_registry, this)
+    , m_tree(&m_model, &m_registry, &m_core, this)
 {
     m_backend.write
         = [this](QUuid id, QString pw) { m_credentials.writePassword(id, std::move(pw)); };

@@ -7,6 +7,7 @@
 
 #include <quarry/connection_profile.h>
 #include <quarry/connection_tester.h>
+#include <quarry/core_service.h>
 #include <quarry/credential_store.h>
 #include <quarry/provider_registry.h>
 
@@ -98,6 +99,8 @@ public:
     QStringList lastSecretKeys() const { return m_lastSecretKeys; }
     void setCredentialBackend(CredentialBackend backend) { m_backend = std::move(backend); }
     quarry::ProviderRegistry &registry() { return m_registry; }
+    // How the UI opens connections and talks to them (commands in, events out).
+    quarry::CoreService *core() { return &m_core; }
     // For the UI thread: the engine's provider when its plugin is loaded; otherwise nullptr, and
     // the load starts on a pool thread (providerLoaded() follows). Never waits for a library.
     quarry::IDatabaseProvider *providerNow(const QString &providerId);
@@ -216,6 +219,7 @@ private:
     ConnectionListModel m_model;
     ConnectionFormModel m_form;
     quarry::ProviderRegistry m_registry;
+    quarry::CoreService m_core; // after the registry (sessions run its plugins), before the tree
     quarry::ConnectionTester m_tester;
     quarry::CredentialStore m_credentials;
     CredentialBackend m_backend;

@@ -3,6 +3,7 @@
 # MODULE plugins on Linux.
 add_library(quarry_provider_api STATIC
     api/include/quarry/cancellation.h
+    api/include/quarry/core_api.h
     api/include/quarry/column_buffer.h
     api/include/quarry/explain_plan.h
     api/include/quarry/object_path.h
@@ -11,6 +12,7 @@ add_library(quarry_provider_api STATIC
     api/include/quarry/result_batch.h
     api/include/quarry/value_type.h
     api/src/column_buffer.cpp
+    api/src/core_api.cpp
 )
 target_include_directories(quarry_provider_api PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/api/include)
 target_link_libraries(quarry_provider_api PUBLIC Qt6::Core)
@@ -31,6 +33,7 @@ qt_add_library(quarry_core STATIC
     include/quarry/connection_profile.h
     include/quarry/connection_store.h
     include/quarry/connection_tester.h
+    include/quarry/core_service.h
     include/quarry/completion.h
     include/quarry/credential_store.h
     include/quarry/ddl_builder.h
@@ -69,6 +72,7 @@ qt_add_library(quarry_core STATIC
     src/connection_store_worker.h
     src/connection_store_worker.cpp
     src/connection_tester.cpp
+    src/core_service.cpp
     src/completion.cpp
     src/credential_store.cpp
     src/ddl_builder.cpp
