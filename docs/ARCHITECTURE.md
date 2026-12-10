@@ -157,7 +157,9 @@ struct ProviderInfo {
     QString displayName;        // "PostgreSQL"
     QVersionNumber version;
     Capabilities caps;          // flags: Schemas, MultipleDatabases, Transactions, Cancel,
-                                //        Explain, ServerSideCursor, MultipleResultSets, Ssh, …
+                                //        Explain, ServerSideCursor, MultipleResultSets, Ssh, Users,
+                                //        Dump (dump/restore), Routines (Function/Procedure nodes), …
+                                // La UI oculta lo que el motor no declara (H17).
 };
 
 // Describe el formulario de conexión; app lo genera sin conocer el motor.

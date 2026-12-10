@@ -353,4 +353,10 @@ std::optional<QString> SqliteDialect::rowIdentifier() const
     return QStringLiteral("rowid");
 }
 
+QStringList SqliteDialect::typeNames() const
+{
+    return { QStringLiteral("integer"), QStringLiteral("real"), QStringLiteral("text"),
+             QStringLiteral("blob"), QStringLiteral("numeric") };
+}
+
 } // namespace quarry::sqlite

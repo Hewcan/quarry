@@ -416,4 +416,13 @@ std::optional<QString> MssqlDialect::rowIdentifier() const
     return std::nullopt;
 }
 
+QStringList MssqlDialect::typeNames() const
+{
+    return { QStringLiteral("tinyint"),  QStringLiteral("smallint"),  QStringLiteral("int"),
+             QStringLiteral("bigint"),   QStringLiteral("decimal"),   QStringLiteral("float"),
+             QStringLiteral("bit"),      QStringLiteral("char"),      QStringLiteral("varchar"),
+             QStringLiteral("nvarchar"), QStringLiteral("varbinary"), QStringLiteral("date"),
+             QStringLiteral("time"),     QStringLiteral("datetime2"), QStringLiteral("uniqueidentifier") };
+}
+
 } // namespace quarry::mssql

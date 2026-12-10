@@ -281,7 +281,9 @@ void TstOdbcProvider::pluginMetadata()
     const ProviderInfo info = m_provider->info();
     QCOMPARE(info.id, QStringLiteral("odbc"));
     QVERIFY(info.caps.testFlag(Capability::Cancel));
-    QVERIFY(info.caps.testFlag(Capability::Transactions));
+    QVERIFY(!info.caps.testFlag(Capability::Dump));
+    QVERIFY(!info.caps.testFlag(Capability::Routines));
+    QVERIFY(m_provider->dialect().typeNames().isEmpty());    QVERIFY(info.caps.testFlag(Capability::Transactions));
     QVERIFY(info.caps.testFlag(Capability::MultipleResultSets));
     QVERIFY(!info.caps.testFlag(Capability::Schemas));
     QVERIFY(!info.caps.testFlag(Capability::MultipleDatabases));
