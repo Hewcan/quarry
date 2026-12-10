@@ -42,7 +42,7 @@ QJsonArray strings(const QStringList &list)
 QStringList stringsOf(const QJsonValue &v)
 {
     QStringList out;
-    for (const QJsonValue &s : v.toArray())
+    for (const auto &s : v.toArray())
         out.append(s.toString());
     return out;
 }
@@ -316,7 +316,7 @@ std::optional<Command> commandFromJson(const QJsonObject &o)
     if (type == QLatin1String("applyChanges")) {
         ApplyChanges c;
         c.session = session;
-        for (const QJsonValue &v : o.value(QLatin1String("statements")).toArray()) {
+        for (const auto &v : o.value(QLatin1String("statements")).toArray()) {
             const QJsonObject s = v.toObject();
             c.statements.push_back({ str(s, "sql"),
                                      s.value(QLatin1String("parameters")).toArray().toVariantList(),
@@ -366,7 +366,7 @@ std::optional<Event> eventFromJson(const QJsonObject &o)
         e.session = session;
         e.requestId = request;
         e.parent = pathFrom(o.value("parent"_L1));
-        for (const QJsonValue &v : o.value(QLatin1String("nodes")).toArray()) {
+        for (const auto &v : o.value(QLatin1String("nodes")).toArray()) {
             const QJsonObject n = v.toObject();
             e.nodes.push_back({ pathFrom(n.value("path"_L1)), str(n, "name"),
                                 n.value(QLatin1String("hasChildren")).toBool(), str(n, "detail") });

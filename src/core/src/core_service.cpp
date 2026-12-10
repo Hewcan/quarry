@@ -118,6 +118,7 @@ void CoreService::forward(api::SessionId id, Session *s)
     });
 }
 
+// NOLINTBEGIN(clang-analyzer-cplusplus.NewDelete): QPointer false positive
 void CoreService::openSession(const api::OpenConnection &command, const Secrets &secrets,
                               QObject *context, Created created)
 {
@@ -158,6 +159,7 @@ void CoreService::openSession(const api::OpenConnection &command, const Secrets 
     };
     m_registry->loadAsync(profile.providerId, this, std::move(finish));
 }
+// NOLINTEND(clang-analyzer-cplusplus.NewDelete)
 
 void CoreService::dispatch(const api::Command &command)
 {
@@ -207,6 +209,7 @@ void CoreService::dispatch(const api::Command &command)
                     m_requests.insert({ c.session, s->describe(c.table) }, c.requestId);
                 } else if constexpr (std::is_same_v<T, ApplyChanges>) {
                     std::vector<PlannedStatement> planned;
+                    planned.reserve(c.statements.size());
                     int index = 0;
                     for (const PlannedChange &p : c.statements)
                         planned.push_back(PlannedStatement { Statement { p.sql, p.parameters, 500 },

@@ -44,7 +44,8 @@ private slots:
         // Through text, as a transport would do.
         const QByteArray bytes = QJsonDocument(json).toJson(QJsonDocument::Compact);
         const auto back = commandFromJson(QJsonDocument::fromJson(bytes).object());
-        QVERIFY(back.has_value());
+        if (!back.has_value())
+            QFAIL("command did not round-trip");
         QCOMPARE(back->index(), original.index());
         QCOMPARE(toJson(*back), json);
         QCOMPARE(sessionOf(*back), sessionOf(original));
@@ -101,7 +102,8 @@ private slots:
             const auto back = eventFromJson(
                 QJsonDocument::fromJson(QJsonDocument(json).toJson(QJsonDocument::Compact))
                     .object());
-            QVERIFY2(back.has_value(), qPrintable(json.value("type").toString()));
+            if (!back.has_value())
+                QFAIL(qPrintable(json.value("type").toString()));
             QCOMPARE(back->index(), e.index());
             QCOMPARE(toJson(*back), json);
             QCOMPARE(sessionOf(*back), quint64(2));
