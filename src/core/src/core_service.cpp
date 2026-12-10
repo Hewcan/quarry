@@ -118,7 +118,6 @@ void CoreService::forward(api::SessionId id, Session *s)
     });
 }
 
-// NOLINTBEGIN(clang-analyzer-cplusplus.NewDelete): QPointer false positive
 void CoreService::openSession(const api::OpenConnection &command, const Secrets &secrets,
                               QObject *context, Created created)
 {
@@ -159,8 +158,8 @@ void CoreService::openSession(const api::OpenConnection &command, const Secrets 
     };
     m_registry->loadAsync(profile.providerId, this, std::move(finish));
 }
-// NOLINTEND(clang-analyzer-cplusplus.NewDelete)
 
+// NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDelete): QPointer false positive (openSession)
 void CoreService::dispatch(const api::Command &command)
 {
     using namespace api;
