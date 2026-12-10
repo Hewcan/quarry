@@ -40,7 +40,8 @@ class TstCoreService : public QObject
 
     OpenConnection openCommand() const
     {
-        return OpenConnection { QUuid::createUuid(), "sqlite",
+        return OpenConnection { QUuid::createUuid(),
+                                "sqlite",
                                 { { "file", m_dir.filePath("t.db") } } };
     }
 
@@ -151,7 +152,8 @@ private slots:
     {
         const SessionId id = open();
         QVERIFY(id != 0);
-        m_core->dispatch(DescribeTable { id, 5, ObjectPath { { "main", "t" }, ObjectKind::Table } });
+        m_core->dispatch(
+            DescribeTable { id, 5, ObjectPath { { "main", "t" }, ObjectKind::Table } });
         QVERIFY(waitFor<TableDescribed>(id));
         const auto d = eventsOf<TableDescribed>(id).first();
         QCOMPARE(d.requestId, quint64(5));

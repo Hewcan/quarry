@@ -52,7 +52,8 @@ private slots:
 
     void commandsDoNotCarrySecrets()
     {
-        const QJsonObject json = toJson(Command { OpenConnection { QUuid::createUuid(), "pg", {} } });
+        const QJsonObject json
+            = toJson(Command { OpenConnection { QUuid::createUuid(), "pg", {} } });
         QVERIFY(!json.contains("password"));
         QVERIFY(!json.contains("secrets"));
     }
@@ -72,7 +73,7 @@ private slots:
         described.session = 2;
         described.requestId = 5;
         described.table = path;
-        described.details.columns.push_back(ColumnDef { "id" });
+        described.details.columns.push_back(ColumnDef { .name = "id" });
         described.details.primaryKey = QStringList { "id" };
         const std::vector<Event> events {
             SessionOpened { 2, { "SQLite", "3.50" } },

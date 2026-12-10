@@ -1,6 +1,5 @@
-#include <quarry/core_service.h>
-
 #include <quarry/connection_profile.h>
+#include <quarry/core_service.h>
 #include <quarry/provider_registry.h>
 
 #include <QCoreApplication>
@@ -88,8 +87,8 @@ void CoreService::forward(api::SessionId id, Session *s)
     connect(s, &Session::cancelled, this, [this, id] { emitEvent(QueryCancelled { id }); });
     connect(s, &Session::childrenReady, this,
             [this, id](quint64 request, const ObjectPath &parent, std::vector<SchemaNode> nodes) {
-                emitEvent(ChildrenListed { id, callerRequest(id, request), parent,
-                                           std::move(nodes) });
+                emitEvent(
+                    ChildrenListed { id, callerRequest(id, request), parent, std::move(nodes) });
             });
     connect(s, &Session::childrenFailed, this,
             [this, id](quint64 request, const ObjectPath &parent, const Error &error) {
@@ -210,8 +209,8 @@ void CoreService::dispatch(const api::Command &command)
                     std::vector<PlannedStatement> planned;
                     int index = 0;
                     for (const PlannedChange &p : c.statements)
-                        planned.push_back(PlannedStatement {
-                            Statement { p.sql, p.parameters, 500 }, index++, p.expectOneRow });
+                        planned.push_back(PlannedStatement { Statement { p.sql, p.parameters, 500 },
+                                                             index++, p.expectOneRow });
                     s->applyChanges(std::move(planned));
                 } else if constexpr (std::is_same_v<T, CancelOperation>) {
                     s->cancel();

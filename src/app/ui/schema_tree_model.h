@@ -3,10 +3,10 @@
 #include "connection_list_model.h"
 #include "connection_preflight.h"
 
+#include <quarry/core_service.h>
 #include <quarry/migration_source.h>
 #include <quarry/object_path.h>
 #include <quarry/provider_api.h>
-#include <quarry/core_service.h>
 #include <quarry/provider_registry.h>
 #include <quarry/result.h>
 #include <quarry/session.h>

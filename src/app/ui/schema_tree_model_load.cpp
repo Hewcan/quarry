@@ -250,22 +250,22 @@ void SchemaTreeModel::connectWith(Node *root, const ConnectionProfile &profile,
     // started again meanwhile, the serial no longer matches and the late answer is dropped.
     const quint64 serial = ++m_nextToken;
     c.loadSerial = serial;
-    m_core->openSession(
-        api::OpenConnection { profile.id, profile.providerId, profile.values }, secrets, this,
-        [this, id = c.id, serial](const Result<api::SessionId> &created) {
-            Node *node = rootById(id);
-            if (node == nullptr || node->conn->loadSerial != serial
-                || node->conn->stage != ConnData::Stage::Opening)
-                return false;
-            node->conn->loadSerial = 0;
-            if (!created) {
-                node->conn->stage = ConnData::Stage::None;
-                failNode(node, created.error());
-                return false;
-            }
-            openSession(node, created.value());
-            return true;
-        });
+    m_core->openSession(api::OpenConnection { profile.id, profile.providerId, profile.values },
+                        secrets, this,
+                        [this, id = c.id, serial](const Result<api::SessionId> &created) {
+                            Node *node = rootById(id);
+                            if (node == nullptr || node->conn->loadSerial != serial
+                                || node->conn->stage != ConnData::Stage::Opening)
+                                return false;
+                            node->conn->loadSerial = 0;
+                            if (!created) {
+                                node->conn->stage = ConnData::Stage::None;
+                                failNode(node, created.error());
+                                return false;
+                            }
+                            openSession(node, created.value());
+                            return true;
+                        });
 }
 
 void SchemaTreeModel::openSession(Node *root, quarry::api::SessionId id)
