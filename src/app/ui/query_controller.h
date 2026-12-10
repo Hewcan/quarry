@@ -3,6 +3,7 @@
 #include "query_state.h"
 
 #include <quarry/connection_profile.h>
+#include <quarry/core_api.h>
 #include <quarry/history_entry.h>
 #include <quarry/result.h>
 #include <quarry/session.h>
@@ -370,10 +371,10 @@ private:
     void start(Tab &t, Plan plan);
     void openSession(Tab &t);
     void proceed(Tab &t, const QString &password);
-    // Loads the engine's plugin off the UI thread (Stage::LoadingPlugin), then openLoaded().
+    // Asks the core service for a session (the plugin loads off the UI thread,
+    // Stage::LoadingPlugin), then attachSession().
     void openWith(Tab &t, const quarry::ConnectionProfile &profile, const quarry::Secrets &secrets);
-    void openLoaded(Tab &t, const quarry::ConnectionProfile &profile,
-                    const quarry::Secrets &secrets);
+    void attachSession(Tab &t, quarry::api::SessionId sessionId);
     void dropPreflight(Tab &t);
     Tab *findByPreflight(int request);
     void onPreflightReady(int request, const quarry::Secrets &secrets);

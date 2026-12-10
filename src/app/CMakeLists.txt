@@ -31,6 +31,17 @@ set_source_files_properties(qml/Quarry/Controls/Icons.qml PROPERTIES
 set_source_files_properties(assets/icons/lucide-subset.ttf PROPERTIES
     QT_RESOURCE_ALIAS lucide-subset.ttf)
 
+# The UI reaches databases only through quarry::CoreService (commands in, events out): it must not
+# create connections itself (ARCHITECTURE.md section 2).
+file(GLOB_RECURSE _quarry_ui_sources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ui/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/*.h)
+foreach(_source IN LISTS _quarry_ui_sources)
+    file(STRINGS ${_source} _direct REGEX "createConnection\\(")
+    if(_direct)
+        message(FATAL_ERROR "${_source} creates a connection directly; use CoreService::openSession")
+    endif()
+endforeach()
+
 qt_add_library(quarry_ui STATIC)
 qt_add_qml_module(quarry_ui
     URI Quarry.Controls

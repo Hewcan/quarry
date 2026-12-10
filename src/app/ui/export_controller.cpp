@@ -775,24 +775,23 @@ void ExportController::openWith(const ConnectionProfile &profile, const Secrets 
     // serial and the late answer is dropped.
     const quint64 serial = ++m_nextLoad;
     m_loadSerial = serial;
-    conns->registry().loadAsync(
-        profile.providerId, this,
-        [this, serial, profile, secrets](quarry::IDatabaseProvider *, const QString &) {
+    conns->core()->openSession(
+        api::OpenConnection { profile.id, profile.providerId, profile.values }, secrets, this,
+        [this, serial](const Result<api::SessionId> &created) {
             ConnectionController *c = connections();
             if (m_loadSerial != serial || m_state != State::Preparing || c == nullptr)
-                return;
+                return false;
             m_loadSerial = 0;
-            auto connection = c->registry().createConnection(profile, secrets);
-            if (!connection) {
-                m_error = connection.error();
+            if (!created) {
+                m_error = created.error();
                 finishWith(State::Failed, m_error.message, true);
-                return;
+                return false;
             }
-            // No parent: the Exporter takes the session over and closes it.
-            m_session = std::make_unique<Session>(std::move(connection).value());
+            // Taken out of the core service: the Exporter takes the session over and closes it.
+            m_session = c->core()->detachSession(created.value());
             connect(m_session.get(), &Session::opened, this, &ExportController::onSessionOpened);
             connect(m_session.get(), &Session::failed, this, &ExportController::onSessionFailed);
-            m_session->open();
+            return false; // nothing left for the service to close
         });
 }
 

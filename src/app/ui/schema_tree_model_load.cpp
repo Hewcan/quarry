@@ -250,30 +250,30 @@ void SchemaTreeModel::connectWith(Node *root, const ConnectionProfile &profile,
     // started again meanwhile, the serial no longer matches and the late answer is dropped.
     const quint64 serial = ++m_nextToken;
     c.loadSerial = serial;
-    m_registry->loadAsync(
-        profile.providerId, this,
-        [this, id = c.id, serial, profile, secrets](quarry::IDatabaseProvider *, const QString &) {
+    m_core->openSession(
+        api::OpenConnection { profile.id, profile.providerId, profile.values }, secrets, this,
+        [this, id = c.id, serial](const Result<api::SessionId> &created) {
             Node *node = rootById(id);
             if (node == nullptr || node->conn->loadSerial != serial
                 || node->conn->stage != ConnData::Stage::Opening)
-                return;
+                return false;
             node->conn->loadSerial = 0;
-            auto connection = m_registry->createConnection(profile, secrets);
-            if (!connection) {
+            if (!created) {
                 node->conn->stage = ConnData::Stage::None;
-                failNode(node, connection.error());
-                return;
+                failNode(node, created.error());
+                return false;
             }
-            openSession(node, std::move(connection).value());
+            openSession(node, created.value());
+            return true;
         });
 }
 
-void SchemaTreeModel::openSession(Node *root, std::unique_ptr<IConnection> connection)
+void SchemaTreeModel::openSession(Node *root, quarry::api::SessionId id)
 {
     ConnData &c = *root->conn;
     c.token = ++m_nextToken;
     c.flatParts.clear();
-    c.session = new Session(std::move(connection), this);
+    c.session = m_core->session(id); // owned by the core service, which has started opening it
     const quint64 t = c.token;
     Session *s = c.session;
     connect(s, &Session::opened, this, [this, t] { onSessionOpened(t); });
@@ -285,7 +285,6 @@ void SchemaTreeModel::openSession(Node *root, std::unique_ptr<IConnection> conne
     connect(
         s, &Session::childrenFailed, this,
         [this, t](quint64 id, const ObjectPath &, const Error &e) { onChildrenFailed(t, id, e); });
-    s->open();
     m_requests.insert({ t, s->children(root->path) }, root);
 }
 

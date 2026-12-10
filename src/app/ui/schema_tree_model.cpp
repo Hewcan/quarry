@@ -53,10 +53,12 @@ const char *kindName(ObjectKind kind)
 } // namespace
 
 SchemaTreeModel::SchemaTreeModel(ConnectionListModel *connections,
-                                 quarry::ProviderRegistry *registry, QObject *parent)
+                                 quarry::ProviderRegistry *registry, quarry::CoreService *core,
+                                 QObject *parent)
     : QAbstractItemModel(parent)
     , m_list(connections)
     , m_registry(registry)
+    , m_core(core)
 {
     connect(m_list, &QAbstractItemModel::rowsInserted, this,
             [this](const QModelIndex &, int first, int last) { onSourceInserted(first, last); });

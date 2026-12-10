@@ -6,6 +6,7 @@
 #include <quarry/migration_source.h>
 #include <quarry/object_path.h>
 #include <quarry/provider_api.h>
+#include <quarry/core_service.h>
 #include <quarry/provider_registry.h>
 #include <quarry/result.h>
 #include <quarry/session.h>
@@ -121,8 +122,10 @@ public:
     enum FilterScope { Everything, Connections, Databases, Tables, Views, Users, Migrations };
     Q_ENUM(FilterScope)
 
+    // `registry` is only read (loaded providers' capabilities); connections are opened through
+    // `core`.
     explicit SchemaTreeModel(ConnectionListModel *connections, quarry::ProviderRegistry *registry,
-                             QObject *parent = nullptr);
+                             quarry::CoreService *core, QObject *parent = nullptr);
     // Closes every session.
     ~SchemaTreeModel() override;
 
@@ -323,7 +326,7 @@ private:
     void onPreflightFailed(int request, const quarry::Error &error);
     void onPreflightCancelled(int request);
     Node *rootByPreflight(int request) const;
-    void openSession(Node *root, std::unique_ptr<quarry::IConnection> connection);
+    void openSession(Node *root, quarry::api::SessionId id);
     void failNode(Node *n, const quarry::Error &error);
     void disposeSession(ConnData &conn);
     void dropRequests(quint64 token);
@@ -340,6 +343,7 @@ private:
 
     ConnectionListModel *m_list;
     quarry::ProviderRegistry *m_registry;
+    quarry::CoreService *m_core;
     SchemaCredentials m_credentials;
     // Only compared and called, owned by the controller that owns this model too.
     ConnectionPreflight *m_preflight = nullptr;

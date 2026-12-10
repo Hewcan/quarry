@@ -45,6 +45,17 @@ Reglas de dependencia (las verifica CMake: cada target enlaza solo lo permitido)
 - `providers/*` enlazan `quarry_core` (solo los headers de la API de provider, `quarry_provider_api`) y su driver. Nunca `app`.
 - `app` enlaza `quarry_core` y Qt Quick. **Nunca enlaza un provider**: solo los conoce por `ProviderRegistry`.
 
+### Frontera core/UI: comandos y eventos (QUA-65, H16)
+
+La UI habla con core a través de `quarry::CoreService` (`include/quarry/core_service.h`) y del contrato de datos `src/core/api/include/quarry/core_api.h`:
+
+- **Comandos** (`api::Command`): `OpenConnection`, `RunQuery`, `FetchMore`, `ListChildren` (`listTables` es un atajo), `DescribeTable`, `ApplyChanges`, `CancelOperation`, `CloseSession`. Entran por `CoreService::dispatch()`.
+- **Eventos** (`api::Event`): `SessionOpened/Failed/Closed`, `QueryStarted`, `ColumnsReady`, `BatchReceived`, `QueryFinished/Failed/Cancelled`, `ChildrenListed/Failed`, `TableDescribed`, `DescribeFailed`, `ChangesApplied/Failed`, `SchemaChanged`. Salen por la señal `CoreService::event`.
+- Ambos son valores que van y vienen en JSON (`toJson`/`commandFromJson`/`eventFromJson`), de modo que el mismo contrato sirva más adelante para otro hilo o proceso. **Los secretos nunca viajan en un comando**: `openSession(cmd, secrets)` los recibe aparte. Las filas tampoco se serializan: `BatchReceived` solo cuenta, y los datos viajan en proceso por la señal `batchReady` (un `shared_ptr<const ResultBatch>`).
+- `ListChildren` y `DescribeTable` devuelven el `requestId` que eligió quien llama. `SchemaChanged` se emite tras `ApplyChanges` y tras un `RunQuery` de DDL que termina bien (`// shortcut:` detección por la primera palabra).
+- `CoreService` es el único que crea conexiones (`ProviderRegistry::createConnection`). Un test de configuración de CMake (`src/app/CMakeLists.txt`) falla si `src/app/ui` vuelve a llamarlo.
+- Pendiente (siguiente paso de H16): los controladores aún reciben el `Session*` en proceso (`CoreService::session(id)`) para sus señales y para el streaming de filas; deben pasar a escuchar `CoreService::event` y a enviar `dispatch(...)`.
+
 ### Estructura de carpetas
 
 ```

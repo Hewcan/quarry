@@ -235,30 +235,30 @@ void QueryController::openWith(Tab &t, const ConnectionProfile &profile, const S
     // The plugin loads on a pool thread (once per engine); a cancel or a new plan in the meantime
     // changes the stage or the plan id, and the late answer is dropped.
     t.stage = Stage::LoadingPlugin;
-    conns->registry().loadAsync(profile.providerId, this,
-                                [this, tabId = t.id, planId = t.planId, profile,
-                                 secrets](IDatabaseProvider *, const QString &) {
-                                    Tab *tab = find(tabId);
-                                    if (tab == nullptr || tab->stage != Stage::LoadingPlugin
-                                        || tab->planId != planId)
-                                        return;
-                                    tab->stage = Stage::None;
-                                    openLoaded(*tab, profile, secrets);
-                                });
+    conns->core()->openSession(
+        api::OpenConnection { profile.id, profile.providerId, profile.values }, secrets, this,
+        [this, tabId = t.id, planId = t.planId](const Result<api::SessionId> &created) {
+            Tab *tab = find(tabId);
+            if (tab == nullptr || tab->stage != Stage::LoadingPlugin || tab->planId != planId)
+                return false;
+            tab->stage = Stage::None;
+            if (!created) {
+                failPlan(*tab, created.error());
+                return false;
+            }
+            attachSession(*tab, created.value());
+            return true;
+        });
 }
 
-void QueryController::openLoaded(Tab &t, const ConnectionProfile &profile, const Secrets &secrets)
+void QueryController::attachSession(Tab &t, quarry::api::SessionId sessionId)
 {
     ConnectionController *conns = connections();
     if (conns == nullptr)
         return;
-    auto connection = conns->registry().createConnection(profile, secrets);
-    if (!connection) {
-        failPlan(t, connection.error());
-        return;
-    }
     const QString id = t.id;
-    auto *s = new Session(std::move(connection).value(), this);
+    // Owned by the core service, which has started opening it.
+    Session *s = conns->core()->session(sessionId);
     t.session = s;
     t.opening = true;
     connect(s, &Session::opened, this, [this, id](const ServerInfo &info) { onOpened(id, info); });
@@ -282,7 +282,6 @@ void QueryController::openLoaded(Tab &t, const ConnectionProfile &profile, const
             [this, id](int count) { onChangesApplied(id, count); });
     connect(s, &Session::changesFailed, this,
             [this, id](int index, const Error &e) { onChangesFailed(id, index, e); });
-    s->open();
     emit sessionsChanged();
     runNext(t);
 }
