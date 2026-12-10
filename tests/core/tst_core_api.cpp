@@ -73,7 +73,9 @@ private slots:
         described.session = 2;
         described.requestId = 5;
         described.table = path;
-        described.details.columns.push_back(ColumnDef { .name = "id" });
+        ColumnDef idColumn;
+        idColumn.name = "id";
+        described.details.columns.push_back(idColumn);
         described.details.primaryKey = QStringList { "id" };
         const std::vector<Event> events {
             SessionOpened { 2, { "SQLite", "3.50" } },
