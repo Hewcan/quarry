@@ -818,6 +818,8 @@ Decidido por el agente en modo autónomo (2026-11-22), pendiente de revisión. P
   1. `CMakeLists.txt` con `quarry_add_provider(<id> SOURCES … DEPENDS <driver>)`.
   2. Implementar `IDatabaseProvider`, `IConnection`, `IResultStream` y `ISqlDialect`.
   3. Pasar la **suite de conformidad** común, `tests/providers/conformance/`: un conjunto de tests parametrizados (conectar, introspección, tipos, streaming, cancelación, errores) que cada provider instancia con su fixture.
+     - Cómo: derivar de `quarry::conformance::ProviderConformanceTest`, implementar `createFixture()` (la `Fixture` da provider, configuración de una base vacía, DDL del esquema de ejemplo y las sentencias lenta y de serie) y compilar con `QTEST_GUILESS_MAIN`; ver `tests/providers/sqlite` como referencia mínima. Los motores de servidor leen `QUARRY_TEST_<MOTOR>_URL` y se saltan sin ella; la CI los ejecuta contra contenedores.
+     - Contrato del descriptor (H19): `providerInfoContract` (id en minúsculas, nombre, versión, y `Cancel` y `Transactions` declaradas), `connectionFieldsContract` (claves únicas, enums con valores, sin secretos en `values`) y `declaredCapabilitiesMatchBehavior` (`Explain` ⇔ el dialecto construye un plan; `Users` ausente ⇒ carpeta vacía). Un driver que se desvíe falla en esos tests.
 
 ## 9. Dependencias y vcpkg
 
