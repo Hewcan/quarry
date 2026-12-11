@@ -502,4 +502,16 @@ std::optional<QString> PostgresDialect::rowIdentifier() const
     return QStringLiteral("ctid");
 }
 
+QStringList PostgresDialect::typeNames() const
+{
+    return {
+        QStringLiteral("smallint"), QStringLiteral("integer"),   QStringLiteral("bigint"),
+        QStringLiteral("numeric"),  QStringLiteral("real"),      QStringLiteral("double precision"),
+        QStringLiteral("boolean"),  QStringLiteral("text"),      QStringLiteral("varchar"),
+        QStringLiteral("char"),     QStringLiteral("bytea"),     QStringLiteral("date"),
+        QStringLiteral("time"),     QStringLiteral("timestamp"), QStringLiteral("timestamptz"),
+        QStringLiteral("uuid"),     QStringLiteral("json"),      QStringLiteral("jsonb")
+    };
+}
+
 } // namespace quarry::postgres

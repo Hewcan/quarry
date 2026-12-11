@@ -27,6 +27,7 @@ public:
     // "rowid". shortcut: a real column named rowid shadows it; callers must then pick "_rowid_"
     // or "oid" (whichever is not a column name).
     std::optional<QString> rowIdentifier() const override;
+    QStringList typeNames() const override;
 };
 
 } // namespace quarry::sqlite

@@ -30,6 +30,7 @@ public:
     QString qualifiedName(const ObjectPath &table) const override;
     // "ctid": changes on UPDATE/VACUUM FULL, so only valid for a short edit session.
     std::optional<QString> rowIdentifier() const override;
+    QStringList typeNames() const override;
 };
 
 } // namespace quarry::postgres

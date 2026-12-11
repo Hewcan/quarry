@@ -180,6 +180,9 @@ void TstSqliteProvider::pluginMetadata()
     const ProviderInfo info = m_provider->info();
     QCOMPARE(info.id, QStringLiteral("sqlite"));
     QVERIFY(info.caps.testFlag(Capability::Cancel));
+    QVERIFY(info.caps.testFlag(Capability::Dump));
+    QVERIFY(!info.caps.testFlag(Capability::Routines));
+    QVERIFY(m_provider->dialect().typeNames().contains(QStringLiteral("integer")));
 
     const auto fields = m_provider->connectionFields();
     QCOMPARE(fields.size(), size_t(3));

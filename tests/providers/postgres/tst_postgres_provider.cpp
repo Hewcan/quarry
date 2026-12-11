@@ -308,7 +308,9 @@ void TstPostgresProvider::pluginMetadata()
     QVERIFY(info.caps.testFlag(Capability::Cancel));
     QVERIFY(info.caps.testFlag(Capability::Schemas));
     QVERIFY(!info.caps.testFlag(Capability::MultipleDatabases));
-
+    QVERIFY(info.caps.testFlag(Capability::Dump));
+    QVERIFY(!info.caps.testFlag(Capability::Routines));
+    QVERIFY(m_provider->dialect().typeNames().contains(QStringLiteral("jsonb")));
     const auto fields = m_provider->connectionFields();
     QCOMPARE(fields.size(), size_t(7));
     QCOMPARE(fields[0].key, QStringLiteral("host"));

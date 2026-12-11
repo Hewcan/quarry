@@ -35,7 +35,12 @@ enum class Capability : uint32_t {
     ServerSideCursor = 1U << 5,
     MultipleResultSets = 1U << 6,
     Ssh = 1U << 7,
-    Users = 1U << 8 // children() of the Users folder lists the server's logins or roles
+    Users = 1U << 8, // children() of the Users folder lists the server's logins or roles
+    Dump = 1U << 9, // the engine can be dumped and restored (dump.h)
+    // children() of a Database or Schema node (the parent of its relations) also returns its
+    // Function and Procedure nodes: path = parent.parts + {name}, kind Function or Procedure,
+    // no children. The UI hides them otherwise.
+    Routines = 1U << 10
 };
 Q_DECLARE_FLAGS(Capabilities, Capability)
 Q_DECLARE_OPERATORS_FOR_FLAGS(Capabilities)
@@ -265,6 +270,9 @@ public:
     virtual QString qualifiedName(const ObjectPath &table) const = 0;
     // Hidden column that identifies a row of a table without primary key ("rowid" | "ctid").
     virtual std::optional<QString> rowIdentifier() const = 0;
+    // Native type names for the column editor ("integer", "varchar"), lowercase. Empty: the
+    // engine has no fixed list. Kept last so the vtable of older plugins is not shifted.
+    virtual QStringList typeNames() const { return {}; }
 };
 
 class IDatabaseProvider

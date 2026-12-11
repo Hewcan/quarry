@@ -32,6 +32,7 @@ public:
     QString qualifiedName(const ObjectPath &table) const override;
     // MySQL has no hidden row identifier: tables without a primary key are read-only.
     std::optional<QString> rowIdentifier() const override;
+    QStringList typeNames() const override;
 };
 
 } // namespace quarry::mysql
