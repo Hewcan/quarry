@@ -20,7 +20,21 @@ namespace quarry {
 
 Q_LOGGING_CATEGORY(lcRegistry, "quarry.registry")
 
-ProviderRegistry::ProviderRegistry() = default;
+const QStringList &ProviderRegistry::officialDrivers()
+{
+    static const QStringList kDrivers { QStringLiteral("sqlite"), QStringLiteral("postgres"),
+                                        QStringLiteral("mysql"), QStringLiteral("mssql"),
+                                        QStringLiteral("odbc") };
+    return kDrivers;
+}
+
+ProviderRegistry::ProviderRegistry() : m_allowed(officialDrivers()) { }
+
+void ProviderRegistry::setAllowedDrivers(const QStringList &ids)
+{
+    const std::lock_guard lock(m_mutex);
+    m_allowed = ids;
+}
 
 ProviderRegistry::~ProviderRegistry()
 {
@@ -50,11 +64,22 @@ void ProviderRegistry::scan(const QString &directory)
     clear();
 
     const std::lock_guard lock(m_mutex);
-    const QFileInfoList files = QDir(directory).entryInfoList(QDir::Files, QDir::Name);
+    const QDir dir(directory);
+    // NoSymLinks: an official driver is a real file in this folder, never a link to something else.
+    const QFileInfoList files = dir.entryInfoList(QDir::Files | QDir::NoSymLinks, QDir::Name);
+    const QString prefix = QStringLiteral("quarry_provider_");
     for (const QFileInfo &file : files) {
         const QString path = file.absoluteFilePath();
         if (!QLibrary::isLibrary(path))
             continue;
+
+        // Closed list: the file name must be quarry_provider_<official id>.
+        const QString base = file.completeBaseName();
+        const QString expectedId = base.startsWith(prefix) ? base.mid(prefix.size()) : QString();
+        if (expectedId.isEmpty() || !m_allowed.contains(expectedId) || file.isSymLink()) {
+            qCDebug(lcRegistry).noquote() << "Ignored non-official library" << path;
+            continue;
+        }
 
         auto reject = [&](const QString &reason) {
             qWarning(lcRegistry).noquote() << "Rejected plugin" << path << ":" << reason;
@@ -86,6 +111,12 @@ void ProviderRegistry::scan(const QString &directory)
         const QString name = meta.value(QLatin1String("name")).toString();
         if (id.isEmpty() || name.isEmpty()) {
             reject(QStringLiteral("The plugin metadata is missing \"id\" or \"name\"."));
+            continue;
+        }
+        // The declared id must be the one the file name was allowed under: a library with an
+        // official name cannot claim another engine's id.
+        if (id != expectedId) {
+            reject(QStringLiteral("The plugin id \"%1\" does not match its file name.").arg(id));
             continue;
         }
         if (m_slots.count(id) != 0) {
@@ -128,7 +159,14 @@ IDatabaseProvider *ProviderRegistry::providerLocked(const QString &id, QString *
     if (slot.provider)
         return slot.provider.get();
 
-    QObject *instance = slot.loader->instance();
+    // Nothing a driver does while loading may take the application down: a failure only marks
+    // this engine as unavailable.
+    QObject *instance = nullptr;
+    try {
+        instance = slot.loader->instance();
+    } catch (...) {
+        return fail(QStringLiteral("The provider plugin threw an exception while loading."));
+    }
     if (!instance)
         return fail(QStringLiteral("Could not load the provider plugin: %1")
                         .arg(slot.loader->errorString()));
@@ -142,7 +180,11 @@ IDatabaseProvider *ProviderRegistry::providerLocked(const QString &id, QString *
         && instance->thread() != QCoreApplication::instance()->thread())
         instance->moveToThread(QCoreApplication::instance()->thread());
 
-    slot.provider = plugin->createProvider();
+    try {
+        slot.provider = plugin->createProvider();
+    } catch (...) {
+        return fail(QStringLiteral("The provider plugin threw an exception on start-up."));
+    }
     if (!slot.provider)
         return fail(QStringLiteral("The plugin failed to create its provider."));
     {
@@ -223,7 +265,12 @@ ProviderRegistry::createConnection(const ConnectionProfile &profile, const Secre
         return std::unique_ptr<IConnection>(std::make_unique<SshTunnelledConnection>(
             found, std::move(config), secrets, tunnel, knownHosts()));
     }
-    std::unique_ptr<IConnection> connection = found->createConnection(config, secrets);
+    std::unique_ptr<IConnection> connection;
+    try {
+        connection = found->createConnection(config, secrets);
+    } catch (...) {
+        connection.reset();
+    }
     if (!connection)
         return fail(
             Error { ErrorKind::Internal,

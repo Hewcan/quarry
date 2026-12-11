@@ -4,6 +4,9 @@
 #include <quarry/ssh_host_key.h>
 #include <quarry/ssh_tunnel_config.h>
 
+#include <QDir>
+#include <QFile>
+#include <QLibrary>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -22,6 +25,11 @@ private slots:
     void incompatibleApiIsRejected();
     void unknownIdFails();
     void missingDirectoryIsEmpty();
+    void onlyOfficialDriversAreConsidered();
+    void officialDriversLoadFromTheFixedFolder();
+    void mixedFolderKeepsOnlyTheOfficialDriver();
+    void symlinksAreIgnored();
+    void aFailingEngineDoesNotAffectTheOthers();
     void knownHostsDefaultsAndSetter();
     void sshOnEngineWithoutCapabilityIsUnsupported();
     void sshWithIncompleteSettingsFails();
@@ -31,6 +39,7 @@ private slots:
 void TstProviderRegistry::scanListsWithoutLoading()
 {
     ProviderRegistry registry;
+    registry.setAllowedDrivers({ QStringLiteral("dummy"), QStringLiteral("dummy_future") });
     registry.scan(QStringLiteral(QUARRY_TEST_PLUGIN_DIR));
 
     QCOMPARE(registry.available().size(), size_t(1));
@@ -43,6 +52,7 @@ void TstProviderRegistry::scanListsWithoutLoading()
 void TstProviderRegistry::providerLoadsLazilyAndCaches()
 {
     ProviderRegistry registry;
+    registry.setAllowedDrivers({ QStringLiteral("dummy"), QStringLiteral("dummy_future") });
     registry.scan(QStringLiteral(QUARRY_TEST_PLUGIN_DIR));
 
     QString error;
@@ -56,6 +66,7 @@ void TstProviderRegistry::providerLoadsLazilyAndCaches()
 void TstProviderRegistry::loadAsyncLoadsOffTheCallingThread()
 {
     ProviderRegistry registry;
+    registry.setAllowedDrivers({ QStringLiteral("dummy"), QStringLiteral("dummy_future") });
     registry.scan(QStringLiteral(QUARRY_TEST_PLUGIN_DIR));
     const QString id = QStringLiteral("dummy");
     QVERIFY(registry.loadedProvider(id) == nullptr);
@@ -86,6 +97,7 @@ void TstProviderRegistry::loadAsyncLoadsOffTheCallingThread()
 void TstProviderRegistry::loadAsyncReportsAnUnknownEngine()
 {
     ProviderRegistry registry;
+    registry.setAllowedDrivers({ QStringLiteral("dummy"), QStringLiteral("dummy_future") });
     registry.scan(QStringLiteral(QUARRY_TEST_PLUGIN_DIR));
     QObject context;
     bool called = false;
@@ -105,6 +117,7 @@ void TstProviderRegistry::loadAsyncReportsAnUnknownEngine()
 void TstProviderRegistry::loadAsyncDropsTheAnswerOfADeadContext()
 {
     ProviderRegistry registry;
+    registry.setAllowedDrivers({ QStringLiteral("dummy"), QStringLiteral("dummy_future") });
     registry.scan(QStringLiteral(QUARRY_TEST_PLUGIN_DIR));
     bool called = false;
     {
@@ -121,6 +134,7 @@ void TstProviderRegistry::loadAsyncDropsTheAnswerOfADeadContext()
 void TstProviderRegistry::incompatibleApiIsRejected()
 {
     ProviderRegistry registry;
+    registry.setAllowedDrivers({ QStringLiteral("dummy"), QStringLiteral("dummy_future") });
     registry.scan(QStringLiteral(QUARRY_TEST_PLUGIN_DIR));
 
     QCOMPARE(registry.rejected().size(), size_t(1));
@@ -135,6 +149,7 @@ void TstProviderRegistry::incompatibleApiIsRejected()
 void TstProviderRegistry::unknownIdFails()
 {
     ProviderRegistry registry;
+    registry.setAllowedDrivers({ QStringLiteral("dummy"), QStringLiteral("dummy_future") });
     registry.scan(QStringLiteral(QUARRY_TEST_PLUGIN_DIR));
 
     QString error;
@@ -148,6 +163,119 @@ void TstProviderRegistry::missingDirectoryIsEmpty()
     registry.scan(QStringLiteral(QUARRY_TEST_PLUGIN_DIR "/does-not-exist"));
     QVERIFY(registry.available().empty());
     QVERIFY(registry.rejected().empty());
+}
+
+void TstProviderRegistry::onlyOfficialDriversAreConsidered()
+{
+    // The default list does not include the test plugins: they are ignored, not even rejected.
+    ProviderRegistry registry;
+    registry.scan(QStringLiteral(QUARRY_TEST_PLUGIN_DIR));
+    QVERIFY(registry.available().empty());
+    QVERIFY(registry.rejected().empty());
+    QString error;
+    QVERIFY(registry.provider(QStringLiteral("dummy"), &error) == nullptr);
+    QVERIFY(!error.isEmpty());
+}
+
+void TstProviderRegistry::officialDriversLoadFromTheFixedFolder()
+{
+    ProviderRegistry registry;
+    registry.scan(QStringLiteral(QUARRY_PLUGIN_DIR));
+    QVERIFY(registry.rejected().empty());
+    QVERIFY(!registry.available().empty());
+    for (const ProviderEntry &entry : registry.available()) {
+        QVERIFY(ProviderRegistry::officialDrivers().contains(entry.id));
+        QCOMPARE(entry.apiVersion, kProviderApiVersion);
+        QVERIFY(!registry.isLoaded(entry.id)); // loaded only when a connection needs it
+    }
+    QString error;
+    QVERIFY2(registry.provider(QStringLiteral("sqlite"), &error), qPrintable(error));
+    for (const ProviderEntry &entry : registry.available())
+        QCOMPARE(registry.isLoaded(entry.id), entry.id == QStringLiteral("sqlite"));
+}
+
+namespace {
+
+// Copies the first library in `fromDir` whose name starts with `stem` to `toDir/newName`.
+bool copyLibrary(const QString &fromDir, const QString &stem, const QString &toDir,
+                 const QString &newName)
+{
+    const QFileInfoList files = QDir(fromDir).entryInfoList(QDir::Files);
+    for (const QFileInfo &f : files) {
+        if (f.fileName().startsWith(stem) && QLibrary::isLibrary(f.absoluteFilePath()))
+            return QFile::copy(f.absoluteFilePath(),
+                               toDir + QLatin1Char('/') + newName + QLatin1Char('.')
+                                   + f.suffix());
+    }
+    return false;
+}
+
+} // namespace
+
+void TstProviderRegistry::mixedFolderKeepsOnlyTheOfficialDriver()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString plugins = QStringLiteral(QUARRY_PLUGIN_DIR);
+    const QString tests = QStringLiteral(QUARRY_TEST_PLUGIN_DIR);
+    QVERIFY(copyLibrary(plugins, QStringLiteral("quarry_provider_sqlite"), dir.path(),
+                        QStringLiteral("quarry_provider_sqlite")));
+    // A third-party library, and one that wears an official file name but declares another id.
+    QVERIFY(copyLibrary(tests, QStringLiteral("quarry_provider_dummy."), dir.path(),
+                        QStringLiteral("thirdparty")));
+    QVERIFY(copyLibrary(tests, QStringLiteral("quarry_provider_dummy."), dir.path(),
+                        QStringLiteral("quarry_provider_postgres")));
+
+    ProviderRegistry registry;
+    registry.scan(dir.path());
+    QCOMPARE(registry.available().size(), size_t(1));
+    QCOMPARE(registry.available().front().id, QStringLiteral("sqlite"));
+    QCOMPARE(registry.rejected().size(), size_t(1)); // the impostor; the third party is ignored
+    QVERIFY(registry.rejected().front().reason.contains(QStringLiteral("file name")));
+
+    QString error;
+    QVERIFY(registry.provider(QStringLiteral("postgres"), &error) == nullptr);
+    QVERIFY(registry.provider(QStringLiteral("dummy"), &error) == nullptr);
+    QVERIFY2(registry.provider(QStringLiteral("sqlite"), &error), qPrintable(error));
+}
+
+void TstProviderRegistry::symlinksAreIgnored()
+{
+#ifdef Q_OS_UNIX
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QVERIFY(copyLibrary(QStringLiteral(QUARRY_PLUGIN_DIR), QStringLiteral("quarry_provider_sqlite"),
+                        dir.path(), QStringLiteral("real_sqlite")));
+    const QFileInfoList real = QDir(dir.path()).entryInfoList(QDir::Files);
+    QCOMPARE(real.size(), 1);
+    QVERIFY(QFile::link(real.front().absoluteFilePath(),
+                        dir.filePath(QStringLiteral("quarry_provider_sqlite.") +
+                                     real.front().suffix())));
+    ProviderRegistry registry;
+    registry.scan(dir.path());
+    QVERIFY(registry.available().empty());
+    QVERIFY(registry.rejected().empty());
+#else
+    QSKIP("Real symbolic links need Unix.");
+#endif
+}
+
+void TstProviderRegistry::aFailingEngineDoesNotAffectTheOthers()
+{
+    ProviderRegistry registry;
+    registry.setAllowedDrivers({ QStringLiteral("dummy"), QStringLiteral("dummy_future") });
+    registry.scan(QStringLiteral(QUARRY_TEST_PLUGIN_DIR));
+    QString error;
+    QVERIFY(registry.provider(QStringLiteral("future"), &error) == nullptr);
+    QVERIFY(!error.isEmpty());
+    QVERIFY2(registry.provider(QStringLiteral("dummy"), &error), qPrintable(error));
+
+    ConnectionProfile profile;
+    profile.providerId = QStringLiteral("future");
+    const auto failed = registry.createConnection(profile, {});
+    QVERIFY(!failed.has_value());
+    QCOMPARE(failed.error().kind, ErrorKind::NotFound);
+    QVERIFY(registry.isLoaded(QStringLiteral("dummy")));
 }
 
 namespace {

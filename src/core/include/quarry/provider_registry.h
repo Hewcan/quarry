@@ -7,6 +7,7 @@
 #include <QObject>
 #include <QPluginLoader>
 #include <QString>
+#include <QStringList>
 #include <QVersionNumber>
 
 #include <atomic>
@@ -42,6 +43,14 @@ public:
     ~ProviderRegistry();
     ProviderRegistry(const ProviderRegistry &) = delete;
     ProviderRegistry &operator=(const ProviderRegistry &) = delete;
+
+    // The closed list of official drivers (engine ids). Only a file named
+    // `quarry_provider_<id>` with `<id>` on the list is ever considered; anything else in the
+    // plugin folder is ignored without being opened, so third-party drivers are not supported.
+    static const QStringList &officialDrivers();
+
+    // Test seam: replaces the list scan() accepts (default officialDrivers()). Call before scan().
+    void setAllowedDrivers(const QStringList &ids);
 
     // Reads embedded metadata only; never loads a library. Replaces previous results.
     void scan(const QString &directory);
@@ -101,6 +110,7 @@ private:
     std::vector<RejectedPlugin> m_rejected;
     std::map<QString, Slot> m_slots;
     std::shared_ptr<KnownHostsStore> m_knownHosts;
+    QStringList m_allowed;
 };
 
 } // namespace quarry
