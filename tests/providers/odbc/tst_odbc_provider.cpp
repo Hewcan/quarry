@@ -283,7 +283,8 @@ void TstOdbcProvider::pluginMetadata()
     QVERIFY(info.caps.testFlag(Capability::Cancel));
     QVERIFY(!info.caps.testFlag(Capability::Dump));
     QVERIFY(!info.caps.testFlag(Capability::Routines));
-    QVERIFY(m_provider->dialect().typeNames().isEmpty());    QVERIFY(info.caps.testFlag(Capability::Transactions));
+    QVERIFY(m_provider->dialect().typeNames().isEmpty());
+    QVERIFY(info.caps.testFlag(Capability::Transactions));
     QVERIFY(info.caps.testFlag(Capability::MultipleResultSets));
     QVERIFY(!info.caps.testFlag(Capability::Schemas));
     QVERIFY(!info.caps.testFlag(Capability::MultipleDatabases));

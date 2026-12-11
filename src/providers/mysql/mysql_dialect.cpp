@@ -596,11 +596,11 @@ std::optional<QString> MysqlDialect::rowIdentifier() const
 
 QStringList MysqlDialect::typeNames() const
 {
-    return { QStringLiteral("tinyint"),  QStringLiteral("smallint"), QStringLiteral("int"),
-             QStringLiteral("bigint"),   QStringLiteral("decimal"),  QStringLiteral("float"),
-             QStringLiteral("double"),   QStringLiteral("char"),     QStringLiteral("varchar"),
-             QStringLiteral("text"),     QStringLiteral("blob"),     QStringLiteral("date"),
-             QStringLiteral("time"),     QStringLiteral("datetime"), QStringLiteral("timestamp"),
+    return { QStringLiteral("tinyint"), QStringLiteral("smallint"), QStringLiteral("int"),
+             QStringLiteral("bigint"),  QStringLiteral("decimal"),  QStringLiteral("float"),
+             QStringLiteral("double"),  QStringLiteral("char"),     QStringLiteral("varchar"),
+             QStringLiteral("text"),    QStringLiteral("blob"),     QStringLiteral("date"),
+             QStringLiteral("time"),    QStringLiteral("datetime"), QStringLiteral("timestamp"),
              QStringLiteral("json") };
 }
 
