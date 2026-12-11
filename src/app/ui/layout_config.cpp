@@ -213,6 +213,7 @@ void LayoutConfig::applyTheme()
         m_theme->setZoom(*d.zoom);
 }
 
+// NOLINTBEGIN(clang-analyzer-cplusplus.NewDelete): QPointer false positive
 void LayoutConfig::createDefaultFile()
 {
     const QString dir = m_dir;
@@ -239,6 +240,7 @@ void LayoutConfig::createDefaultFile()
             Qt::QueuedConnection);
     });
 }
+// NOLINTEND(clang-analyzer-cplusplus.NewDelete)
 
 void LayoutConfig::dismissError()
 {
