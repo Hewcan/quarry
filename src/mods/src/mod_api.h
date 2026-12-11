@@ -1,0 +1,48 @@
+#pragma once
+
+#include "quarry/mods/mod_permission.h"
+
+#include <QJSValue>
+#include <QList>
+#include <QObject>
+#include <QString>
+#include <QVariant>
+
+#include <functional>
+
+namespace quarry::mods {
+
+// What the host lends to one mod. The mod never sees this object: a JS wrapper (mod_host.cpp)
+// closes over it and exposes only frozen functions, so slots like deleteLater() stay out of reach.
+struct ModApiHooks {
+    std::function<QVariant()> schema;
+    std::function<QVariant()> results;
+    std::function<void(const QString&)> notify;
+    std::function<void(const QString&)> propose;
+    std::function<void(const QString& id, const QString& title, const QJSValue& callback)>
+        registerCommand;
+    std::function<bool()> userInvoked; // true only while a human-triggered command runs
+};
+
+class ModApi : public QObject {
+    Q_OBJECT
+public:
+    ModApi(QList<ModPermission> granted, ModApiHooks hooks, QObject* parent = nullptr);
+
+    Q_INVOKABLE QJSValue schema();
+    Q_INVOKABLE QJSValue results();
+    Q_INVOKABLE void notify(const QString& text);
+    Q_INVOKABLE void propose(const QString& sql);
+    Q_INVOKABLE void registerCommand(const QString& id, const QString& title,
+                                     const QJSValue& callback);
+
+private:
+    // Throws a JS error in the calling mod and returns false when `permission` was not granted.
+    bool require(ModPermission permission);
+    void deny(const QString& message);
+
+    QList<ModPermission> m_granted;
+    ModApiHooks m_hooks;
+};
+
+} // namespace quarry::mods

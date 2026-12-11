@@ -26,6 +26,7 @@ enable_testing()
 
 add_subdirectory(src/core)
 add_subdirectory(src/ai)
+add_subdirectory(src/mods)
 add_subdirectory(src/providers)
 add_subdirectory(src/app)
 include(cmake/QuarryInstall.cmake)
