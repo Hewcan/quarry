@@ -163,7 +163,7 @@ class FakeProvider : public IDatabaseProvider
 public:
     ProviderInfo info() const override
     {
-        return { QStringLiteral("faketree"), QStringLiteral("FakeTree"), QVersionNumber(0, 1, 0),
+        return { QStringLiteral("fake_tree"), QStringLiteral("FakeTree"), QVersionNumber(0, 1, 0),
                  Capabilities(Capability::MultipleDatabases | Capability::Schemas
                               | Capability::Users) };
     }

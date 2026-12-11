@@ -140,6 +140,7 @@ private:
     void startFake(ConnectionController &c)
     {
         c.setDatabasePath(m_dir.filePath(QStringLiteral("quarry-%1.db").arg(++m_files)));
+        c.registry().setAllowedDrivers({ QStringLiteral("fake_tree") });
         c.setProviderDirectory(QStringLiteral(QUARRY_FAKE_TREE_DIR));
         c.loadProvidersNow();
         c.start();
@@ -153,7 +154,7 @@ private:
         ConnectionProfile p;
         p.id = QUuid::createUuid();
         p.name = name;
-        p.providerId = QStringLiteral("faketree");
+        p.providerId = QStringLiteral("fake_tree");
         if (!users.isEmpty())
             p.values = { { QStringLiteral("users"), users } };
         if (!database.isEmpty())
