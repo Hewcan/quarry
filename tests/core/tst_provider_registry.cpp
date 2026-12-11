@@ -204,8 +204,7 @@ bool copyLibrary(const QString &fromDir, const QString &stem, const QString &toD
     for (const QFileInfo &f : files) {
         if (f.fileName().startsWith(stem) && QLibrary::isLibrary(f.absoluteFilePath()))
             return QFile::copy(f.absoluteFilePath(),
-                               toDir + QLatin1Char('/') + newName + QLatin1Char('.')
-                                   + f.suffix());
+                               toDir + QLatin1Char('/') + newName + QLatin1Char('.') + f.suffix());
     }
     return false;
 }
@@ -248,9 +247,9 @@ void TstProviderRegistry::symlinksAreIgnored()
                         dir.path(), QStringLiteral("real_sqlite")));
     const QFileInfoList real = QDir(dir.path()).entryInfoList(QDir::Files);
     QCOMPARE(real.size(), 1);
-    QVERIFY(QFile::link(real.front().absoluteFilePath(),
-                        dir.filePath(QStringLiteral("quarry_provider_sqlite.") +
-                                     real.front().suffix())));
+    QVERIFY(QFile::link(
+        real.front().absoluteFilePath(),
+        dir.filePath(QStringLiteral("quarry_provider_sqlite.") + real.front().suffix())));
     ProviderRegistry registry;
     registry.scan(dir.path());
     QVERIFY(registry.available().empty());

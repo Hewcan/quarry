@@ -28,7 +28,9 @@ const QStringList &ProviderRegistry::officialDrivers()
     return kDrivers;
 }
 
-ProviderRegistry::ProviderRegistry() : m_allowed(officialDrivers()) { }
+ProviderRegistry::ProviderRegistry()
+    : m_allowed(officialDrivers())
+{ }
 
 void ProviderRegistry::setAllowedDrivers(const QStringList &ids)
 {
