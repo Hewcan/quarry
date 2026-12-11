@@ -6,8 +6,9 @@ using namespace quarry::mods;
 
 namespace {
 
-void writeMod(const QString& root, const QString& id, const QString& permissionsJson,
-              const QByteArray& script) {
+void writeMod(const QString &root, const QString &id, const QString &permissionsJson,
+              const QByteArray &script)
+{
     QDir().mkpath(root + QLatin1Char('/') + id);
     QFile manifest(root + QLatin1Char('/') + id + QStringLiteral("/mod.json"));
     QVERIFY(manifest.open(QIODevice::WriteOnly));
@@ -22,15 +23,18 @@ void writeMod(const QString& root, const QString& id, const QString& permissions
 
 } // namespace
 
-class TstModHost : public QObject {
+class TstModHost : public QObject
+{
     Q_OBJECT
 private slots:
-    void init() {
+    void init()
+    {
         m_dir = std::make_unique<QTemporaryDir>();
         QVERIFY(m_dir->isValid());
     }
 
-    void test_discoverReadsManifestsWithoutRunningCode() {
+    void test_discoverReadsManifestsWithoutRunningCode()
+    {
         writeMod(m_dir->path(), "good", R"(["ui.command"])", "throw new Error('must not run');");
         QDir().mkpath(m_dir->path() + "/broken");
         QFile bad(m_dir->path() + "/broken/mod.json");
@@ -45,10 +49,11 @@ private slots:
         QCOMPARE(host.state("good"), ModState::Inactive);
         QVERIFY(host.commands().isEmpty());
         const ModActivationRequest request = host.activationRequest("good");
-        QCOMPARE(request.permissions, QList<ModPermission>{ModPermission::UiCommand});
+        QCOMPARE(request.permissions, QList<ModPermission> { ModPermission::UiCommand });
     }
 
-    void test_activationNeedsTheUsersAcceptance() {
+    void test_activationNeedsTheUsersAcceptance()
+    {
         writeMod(m_dir->path(), "a", "[]", "");
         ModHost host;
         host.discover(m_dir->path());
@@ -61,7 +66,8 @@ private slots:
         QVERIFY(!host.activate("missing", true));
     }
 
-    void test_commandRunsOnlyWhenInvokedAndCanNotify() {
+    void test_commandRunsOnlyWhenInvokedAndCanNotify()
+    {
         writeMod(m_dir->path(), "cmd", R"(["ui.command","ui.notify"])",
                  "var runs = 0;"
                  "quarry.registerCommand('hello', 'Say hello', function () {"
@@ -80,13 +86,14 @@ private slots:
         QVERIFY(!host.invokeCommand("cmd", "nope"));
     }
 
-    void test_noPermissionNoData() {
+    void test_noPermissionNoData()
+    {
         writeMod(m_dir->path(), "greedy", R"(["ui.command"])", "quarry.schema();");
         int calls = 0;
         ModHost host;
         host.setSchemaProvider([&calls] {
             ++calls;
-            return QVariant(QStringList{"users"});
+            return QVariant(QStringList { "users" });
         });
         host.discover(m_dir->path());
         QSignalSpy disabled(&host, &ModHost::modDisabled);
@@ -97,13 +104,14 @@ private slots:
         QCOMPARE(disabled.count(), 1);
     }
 
-    void test_schemaWithPermission() {
+    void test_schemaWithPermission()
+    {
         writeMod(m_dir->path(), "s", R"(["schema.read","ui.command","ui.notify"])",
                  "quarry.registerCommand('t', 'Tables', function () {"
                  "  quarry.notify(quarry.schema().tables.join(',')); });");
         ModHost host;
         host.setSchemaProvider([] {
-            return QVariant(QVariantMap{{"tables", QStringList{"users", "orders"}}});
+            return QVariant(QVariantMap { { "tables", QStringList { "users", "orders" } } });
         });
         host.discover(m_dir->path());
         QSignalSpy notes(&host, &ModHost::notification);
@@ -113,7 +121,8 @@ private slots:
         QCOMPARE(notes.at(0).at(1).toString(), QStringLiteral("users,orders"));
     }
 
-    void test_resultsOnlyWhileTheUserRunsACommand() {
+    void test_resultsOnlyWhileTheUserRunsACommand()
+    {
         writeMod(m_dir->path(), "peek", R"(["results.read","ui.command"])",
                  "quarry.registerCommand('c', 'Count', function () { quarry.results(); });");
         writeMod(m_dir->path(), "early", R"(["results.read"])", "quarry.results();");
@@ -123,7 +132,7 @@ private slots:
         ModHost host;
         host.setResultsProvider([&calls] {
             ++calls;
-            return QVariant(QVariantList{1, 2});
+            return QVariant(QVariantList { 1, 2 });
         });
         host.discover(m_dir->path());
 
@@ -140,7 +149,8 @@ private slots:
         QCOMPARE(host.state("blind"), ModState::Disabled);
     }
 
-    void test_proposedSqlIsOnlyASignal() {
+    void test_proposedSqlIsOnlyASignal()
+    {
         writeMod(m_dir->path(), "p", R"(["query.propose","ui.command"])",
                  "quarry.registerCommand('c', 'Propose', function () {"
                  "  quarry.propose('DELETE FROM users'); });"
@@ -156,7 +166,8 @@ private slots:
         QCOMPARE(proposed.at(0).at(1).toString(), QStringLiteral("DELETE FROM users"));
     }
 
-    void test_aHungModIsDisabledAloneAndTheOthersKeepWorking() {
+    void test_aHungModIsDisabledAloneAndTheOthersKeepWorking()
+    {
         writeMod(m_dir->path(), "hang", "[]", "while (true) {}");
         writeMod(m_dir->path(), "fine", R"(["ui.command"])",
                  "quarry.registerCommand('c', 'Fine', function () {});");
@@ -173,7 +184,8 @@ private slots:
         QVERIFY(host.invokeCommand("fine", "c"));
     }
 
-    void test_aHangingCommandAndAThrowingCommandDisableOnlyTheirMod() {
+    void test_aHangingCommandAndAThrowingCommandDisableOnlyTheirMod()
+    {
         writeMod(m_dir->path(), "slow", R"(["ui.command"])",
                  "quarry.registerCommand('c', 'Slow', function () { for (;;) {} });");
         writeMod(m_dir->path(), "boom", R"(["ui.command"])",
@@ -183,7 +195,7 @@ private slots:
         ModHost host;
         host.setTimeLimit(std::chrono::milliseconds(200));
         host.discover(m_dir->path());
-        for (const char* id : {"slow", "boom", "ok"}) {
+        for (const char *id : { "slow", "boom", "ok" }) {
             QVERIFY(host.activate(id, true));
         }
         QCOMPARE(host.commands().size(), 3);
@@ -199,11 +211,13 @@ private slots:
         QVERIFY(host.activate("boom", true));
     }
 
-    void test_theModSeesOnlyTheFrozenApi() {
-        writeMod(m_dir->path(), "probe", R"(["ui.notify"])",
-                 "quarry.notify(Object.keys(quarry).sort().join(','));"
-                 "quarry.notify(String(typeof quarry.deleteLater) + typeof require + typeof process);"
-                 "try { quarry.extra = 1; } catch (e) {} quarry.notify(String(quarry.extra));");
+    void test_theModSeesOnlyTheFrozenApi()
+    {
+        writeMod(
+            m_dir->path(), "probe", R"(["ui.notify"])",
+            "quarry.notify(Object.keys(quarry).sort().join(','));"
+            "quarry.notify(String(typeof quarry.deleteLater) + typeof require + typeof process);"
+            "try { quarry.extra = 1; } catch (e) {} quarry.notify(String(quarry.extra));");
         ModHost host;
         host.discover(m_dir->path());
         QSignalSpy notes(&host, &ModHost::notification);
@@ -215,17 +229,18 @@ private slots:
         QCOMPARE(notes.at(2).at(1).toString(), QStringLiteral("undefined"));
     }
 
-    void test_idleHostHasNoTimersOrThreads() {
+    void test_idleHostHasNoTimersOrThreads()
+    {
         writeMod(m_dir->path(), "idle", R"(["ui.command"])",
                  "quarry.registerCommand('c', 'C', function () {});");
         ModHost host;
         host.discover(m_dir->path());
         QVERIFY(host.activate("idle", true));
-        QVERIFY(host.findChildren<QTimer*>().isEmpty());
-        QVERIFY(host.findChildren<QThread*>().isEmpty());
+        QVERIFY(host.findChildren<QTimer *>().isEmpty());
+        QVERIFY(host.findChildren<QThread *>().isEmpty());
         // The watchdog thread of the call is gone; the process has no extra Qt threads.
         QVERIFY(host.invokeCommand("idle", "c"));
-        QVERIFY(host.findChildren<QThread*>().isEmpty());
+        QVERIFY(host.findChildren<QThread *>().isEmpty());
     }
 
 private:

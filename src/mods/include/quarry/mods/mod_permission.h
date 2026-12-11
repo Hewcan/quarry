@@ -11,10 +11,10 @@ namespace quarry::mods {
 // What a mod may ask for in its manifest. Nothing is granted by default: every API call checks the
 // permission the user accepted before the mod was activated (ARCHITECTURE §6.15).
 enum class ModPermission {
-    SchemaRead,   // table and column names (metadata only, never rows)
-    ResultsRead,  // the current result set, only while the user runs one of the mod's commands
-    UiCommand,    // register commands in the command palette
-    UiNotify,     // show short messages
+    SchemaRead, // table and column names (metadata only, never rows)
+    ResultsRead, // the current result set, only while the user runs one of the mod's commands
+    UiCommand, // register commands in the command palette
+    UiNotify, // show short messages
     QueryPropose, // hand SQL text to the editor for the user to review; never runs it
 };
 

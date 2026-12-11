@@ -4,7 +4,8 @@
 
 namespace quarry::mods {
 
-QString modPermissionId(ModPermission permission) {
+QString modPermissionId(ModPermission permission)
+{
     switch (permission) {
     case ModPermission::SchemaRead:
         return QStringLiteral("schema.read");
@@ -20,7 +21,8 @@ QString modPermissionId(ModPermission permission) {
     return {};
 }
 
-std::optional<ModPermission> modPermissionFromId(QStringView id) {
+std::optional<ModPermission> modPermissionFromId(QStringView id)
+{
     for (ModPermission permission : allModPermissions()) {
         if (modPermissionId(permission) == id) {
             return permission;
@@ -29,14 +31,15 @@ std::optional<ModPermission> modPermissionFromId(QStringView id) {
     return std::nullopt;
 }
 
-QString modPermissionDescription(ModPermission permission) {
+QString modPermissionDescription(ModPermission permission)
+{
     switch (permission) {
     case ModPermission::SchemaRead:
-        return QCoreApplication::translate("ModPermission",
-                                           "Read the names of tables and columns");
+        return QCoreApplication::translate("ModPermission", "Read the names of tables and columns");
     case ModPermission::ResultsRead:
         return QCoreApplication::translate(
-            "ModPermission", "Read the rows of the current result when you run one of its commands");
+            "ModPermission",
+            "Read the rows of the current result when you run one of its commands");
     case ModPermission::UiCommand:
         return QCoreApplication::translate("ModPermission", "Add commands to the command palette");
     case ModPermission::UiNotify:
@@ -48,13 +51,15 @@ QString modPermissionDescription(ModPermission permission) {
     return {};
 }
 
-bool modPermissionExposesData(ModPermission permission) {
+bool modPermissionExposesData(ModPermission permission)
+{
     return permission == ModPermission::ResultsRead;
 }
 
-QList<ModPermission> allModPermissions() {
-    return {ModPermission::SchemaRead, ModPermission::ResultsRead, ModPermission::UiCommand,
-            ModPermission::UiNotify, ModPermission::QueryPropose};
+QList<ModPermission> allModPermissions()
+{
+    return { ModPermission::SchemaRead, ModPermission::ResultsRead, ModPermission::UiCommand,
+             ModPermission::UiNotify, ModPermission::QueryPropose };
 }
 
 } // namespace quarry::mods

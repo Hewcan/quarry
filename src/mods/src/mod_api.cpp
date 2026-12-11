@@ -11,16 +11,21 @@ constexpr qsizetype kMaxCommandIdLength = 64;
 constexpr qsizetype kMaxTextLength = 1 << 20;
 } // namespace
 
-ModApi::ModApi(QList<ModPermission> granted, ModApiHooks hooks, QObject* parent)
-    : QObject(parent), m_granted(std::move(granted)), m_hooks(std::move(hooks)) {}
+ModApi::ModApi(QList<ModPermission> granted, ModApiHooks hooks, QObject *parent)
+    : QObject(parent)
+    , m_granted(std::move(granted))
+    , m_hooks(std::move(hooks))
+{ }
 
-void ModApi::deny(const QString& message) {
-    if (QJSEngine* engine = qjsEngine(this)) {
+void ModApi::deny(const QString &message)
+{
+    if (QJSEngine *engine = qjsEngine(this)) {
         engine->throwError(message);
     }
 }
 
-bool ModApi::require(ModPermission permission) {
+bool ModApi::require(ModPermission permission)
+{
     if (m_granted.contains(permission)) {
         return true;
     }
@@ -29,14 +34,16 @@ bool ModApi::require(ModPermission permission) {
     return false;
 }
 
-QJSValue ModApi::schema() {
+QJSValue ModApi::schema()
+{
     if (!require(ModPermission::SchemaRead) || !m_hooks.schema) {
         return QJSValue(QJSValue::UndefinedValue);
     }
     return qjsEngine(this)->toScriptValue(m_hooks.schema());
 }
 
-QJSValue ModApi::results() {
+QJSValue ModApi::results()
+{
     if (!require(ModPermission::ResultsRead)) {
         return QJSValue(QJSValue::UndefinedValue);
     }
@@ -52,13 +59,15 @@ QJSValue ModApi::results() {
     return qjsEngine(this)->toScriptValue(m_hooks.results());
 }
 
-void ModApi::notify(const QString& text) {
+void ModApi::notify(const QString &text)
+{
     if (require(ModPermission::UiNotify) && m_hooks.notify) {
         m_hooks.notify(text.left(kMaxTextLength));
     }
 }
 
-void ModApi::propose(const QString& sql) {
+void ModApi::propose(const QString &sql)
+{
     if (!require(ModPermission::QueryPropose)) {
         return;
     }
@@ -73,12 +82,13 @@ void ModApi::propose(const QString& sql) {
     }
 }
 
-void ModApi::registerCommand(const QString& id, const QString& title, const QJSValue& callback) {
+void ModApi::registerCommand(const QString &id, const QString &title, const QJSValue &callback)
+{
     if (!require(ModPermission::UiCommand)) {
         return;
     }
-    if (id.isEmpty() || id.size() > kMaxCommandIdLength || title.trimmed().isEmpty() ||
-        !callback.isCallable()) {
+    if (id.isEmpty() || id.size() > kMaxCommandIdLength || title.trimmed().isEmpty()
+        || !callback.isCallable()) {
         deny(QStringLiteral("registerCommand needs an id, a title and a function"));
         return;
     }

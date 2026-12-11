@@ -22,14 +22,16 @@ enum class ModState {
     Disabled, // failed or timed out; stays off until the user activates it again
 };
 
-struct ModCommand {
+struct ModCommand
+{
     QString modId;
     QString id;
     QString title;
 };
 
 // What the UI shows before the user lets a mod run.
-struct ModActivationRequest {
+struct ModActivationRequest
+{
     QString modId;
     QString name;
     QString description;
@@ -43,10 +45,11 @@ struct ModActivationRequest {
 //   - Mods see no data without a granted permission, and nothing here can run a query: `propose`
 //     only emits `queryProposed` for the user to review.
 // This library links only Qt6::Core and Qt6::Qml: it has no access to sessions or result types.
-class ModHost : public QObject {
+class ModHost : public QObject
+{
     Q_OBJECT
 public:
-    explicit ModHost(QObject* parent = nullptr);
+    explicit ModHost(QObject *parent = nullptr);
     ~ModHost() override;
 
     // Per script call (activation or one command). Default 2 s.
@@ -59,47 +62,47 @@ public:
 
     // Reads `<root>/<folder>/mod.json` for every folder; returns how many mods are valid.
     // Invalid ones are listed in `problems()`. Rescanning keeps active mods running.
-    int discover(const QString& root);
+    int discover(const QString &root);
     [[nodiscard]] QStringList problems() const { return m_problems; }
 
     [[nodiscard]] QList<ModManifest> mods() const;
-    [[nodiscard]] std::optional<ModManifest> manifest(const QString& modId) const;
-    [[nodiscard]] ModState state(const QString& modId) const;
-    [[nodiscard]] QString disabledReason(const QString& modId) const;
-    [[nodiscard]] ModActivationRequest activationRequest(const QString& modId) const;
+    [[nodiscard]] std::optional<ModManifest> manifest(const QString &modId) const;
+    [[nodiscard]] ModState state(const QString &modId) const;
+    [[nodiscard]] QString disabledReason(const QString &modId) const;
+    [[nodiscard]] ModActivationRequest activationRequest(const QString &modId) const;
 
     // Loads and runs the mod's main file. `permissionsAccepted` must be true: it is the user's
     // answer to `activationRequest`. Returns false (and `lastError()` says why) when the mod
     // is unknown, the user did not accept, or the script failed (the mod is then Disabled).
-    bool activate(const QString& modId, bool permissionsAccepted);
-    void deactivate(const QString& modId);
+    bool activate(const QString &modId, bool permissionsAccepted);
+    void deactivate(const QString &modId);
     [[nodiscard]] QString lastError() const { return m_lastError; }
 
     [[nodiscard]] QList<ModCommand> commands() const;
     // The only way a mod's command runs: called because a human chose it.
-    bool invokeCommand(const QString& modId, const QString& commandId);
+    bool invokeCommand(const QString &modId, const QString &commandId);
 
 signals:
-    void stateChanged(const QString& modId);
+    void stateChanged(const QString &modId);
     void commandsChanged();
-    void modDisabled(const QString& modId, const QString& reason);
-    void notification(const QString& modId, const QString& text);
+    void modDisabled(const QString &modId, const QString &reason);
+    void notification(const QString &modId, const QString &text);
     // SQL a mod suggests. The receiver puts it in the editor; it is never executed from here.
-    void queryProposed(const QString& modId, const QString& sql);
+    void queryProposed(const QString &modId, const QString &sql);
 
 private:
     struct LoadedMod;
 
-    LoadedMod* loaded(const QString& modId) const;
-    void disable(const QString& modId, const QString& reason);
-    void release(const QString& modId);
+    LoadedMod *loaded(const QString &modId) const;
+    void disable(const QString &modId, const QString &reason);
+    void release(const QString &modId);
 
     std::map<QString, ModManifest> m_manifests;
     std::map<QString, std::unique_ptr<LoadedMod>> m_loaded;
     std::map<QString, QString> m_disabledReasons;
     QStringList m_problems;
     QString m_lastError;
-    std::chrono::milliseconds m_limit{2000};
+    std::chrono::milliseconds m_limit { 2000 };
     std::function<QVariant()> m_schemaProvider;
     std::function<QVariant()> m_resultsProvider;
 };

@@ -11,11 +11,13 @@ namespace quarry::mods {
 
 namespace {
 
-QString tr(const char* text) {
+QString tr(const char *text)
+{
     return QCoreApplication::translate("ModManifest", text);
 }
 
-ModManifestParse fail(const QString& message) {
+ModManifestParse fail(const QString &message)
+{
     ModManifestParse result;
     result.error = message;
     return result;
@@ -23,7 +25,8 @@ ModManifestParse fail(const QString& message) {
 
 } // namespace
 
-ModManifestParse parseModManifest(const QByteArray& json, const QString& directory) {
+ModManifestParse parseModManifest(const QByteArray &json, const QString &directory)
+{
     QJsonParseError parseError;
     const QJsonDocument document = QJsonDocument::fromJson(json, &parseError);
     if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
@@ -47,10 +50,10 @@ ModManifestParse parseModManifest(const QByteArray& json, const QString& directo
     manifest.description = object.value(QLatin1String("description")).toString();
 
     // The script must live inside the mod's own folder.
-    const QString cleaned =
-        QDir::cleanPath(object.value(QLatin1String("main")).toString(QStringLiteral("main.js")));
-    if (cleaned.isEmpty() || QDir::isAbsolutePath(cleaned) || cleaned.startsWith(QLatin1String("..")) ||
-        cleaned.contains(QLatin1Char(':'))) {
+    const QString cleaned
+        = QDir::cleanPath(object.value(QLatin1String("main")).toString(QStringLiteral("main.js")));
+    if (cleaned.isEmpty() || QDir::isAbsolutePath(cleaned)
+        || cleaned.startsWith(QLatin1String("..")) || cleaned.contains(QLatin1Char(':'))) {
         return fail(tr("The mod's main file must be a relative path inside its folder."));
     }
     manifest.mainFile = cleaned;
@@ -59,7 +62,7 @@ ModManifestParse parseModManifest(const QByteArray& json, const QString& directo
     if (!permissions.isUndefined() && !permissions.isArray()) {
         return fail(tr("The mod's permissions must be a list."));
     }
-    for (const QJsonValue& value : permissions.toArray()) {
+    for (const QJsonValue &value : permissions.toArray()) {
         const std::optional<ModPermission> permission = modPermissionFromId(value.toString());
         if (!permission) {
             return fail(tr("The mod asks for an unknown permission: %1").arg(value.toString()));

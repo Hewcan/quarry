@@ -18,16 +18,18 @@ namespace quarry::mods {
 
 namespace {
 
-constexpr qint64 kMaxScriptBytes = 1 << 20;   // shortcut: one source file per mod, 1 MiB; raise if bundles appear
+constexpr qint64 kMaxScriptBytes = 1
+    << 20; // shortcut: one source file per mod, 1 MiB; raise if bundles appear
 constexpr qint64 kMaxManifestBytes = 64 << 10;
 constexpr qsizetype kMaxCommandsPerMod = 64;
 
-QString tr(const char* text) {
+QString tr(const char *text)
+{
     return QCoreApplication::translate("ModHost", text);
 }
 
 // The mod only ever receives these frozen closures; `raw` (the QObject) stays unreachable.
-const char* const kWrapperSource = R"JS(
+const char *const kWrapperSource = R"JS(
 (function (raw) {
     'use strict';
     return Object.freeze({
@@ -40,15 +42,17 @@ const char* const kWrapperSource = R"JS(
 })
 )JS";
 
-QString describeError(const QJSValue& error) {
+QString describeError(const QJSValue &error)
+{
     const int line = error.property(QStringLiteral("lineNumber")).toInt();
     const QString message = error.toString();
     return line > 0 ? QStringLiteral("%1 (line %2)").arg(message).arg(line) : message;
 }
 
 // Reads a file inside `directory` (symlinks that leave it are refused).
-std::optional<QByteArray> readInside(const QString& directory, const QString& relative,
-                                     qint64 maxBytes, QString* error) {
+std::optional<QByteArray> readInside(const QString &directory, const QString &relative,
+                                     qint64 maxBytes, QString *error)
+{
     const QFileInfo info(QDir(directory).filePath(relative));
     const QString canonicalDir = QDir(directory).canonicalPath();
     const QString canonicalFile = info.canonicalFilePath();
@@ -74,8 +78,10 @@ std::optional<QByteArray> readInside(const QString& directory, const QString& re
 
 } // namespace
 
-struct ModHost::LoadedMod {
-    struct Command {
+struct ModHost::LoadedMod
+{
+    struct Command
+    {
         QString id;
         QString title;
         QJSValue callback;
@@ -89,32 +95,38 @@ struct ModHost::LoadedMod {
     bool userInvoked = false;
 };
 
-ModHost::ModHost(QObject* parent) : QObject(parent) {}
+ModHost::ModHost(QObject *parent)
+    : QObject(parent)
+{ }
 
 ModHost::~ModHost() = default;
 
-void ModHost::setTimeLimit(std::chrono::milliseconds limit) {
+void ModHost::setTimeLimit(std::chrono::milliseconds limit)
+{
     m_limit = limit;
 }
 
-void ModHost::setSchemaProvider(std::function<QVariant()> provider) {
+void ModHost::setSchemaProvider(std::function<QVariant()> provider)
+{
     m_schemaProvider = std::move(provider);
 }
 
-void ModHost::setResultsProvider(std::function<QVariant()> provider) {
+void ModHost::setResultsProvider(std::function<QVariant()> provider)
+{
     m_resultsProvider = std::move(provider);
 }
 
-int ModHost::discover(const QString& root) {
+int ModHost::discover(const QString &root)
+{
     m_problems.clear();
     std::map<QString, ModManifest> found;
     const QDir rootDir(root);
     const QStringList folders = rootDir.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
-    for (const QString& folder : folders) {
+    for (const QString &folder : folders) {
         const QString directory = rootDir.filePath(folder);
         QString error;
-        const std::optional<QByteArray> json =
-            readInside(directory, QStringLiteral("mod.json"), kMaxManifestBytes, &error);
+        const std::optional<QByteArray> json
+            = readInside(directory, QStringLiteral("mod.json"), kMaxManifestBytes, &error);
         if (!json) {
             // A folder without mod.json is not a mod; one with a broken file is worth reporting.
             if (QFileInfo::exists(QDir(directory).filePath(QStringLiteral("mod.json")))) {
@@ -136,7 +148,7 @@ int ModHost::discover(const QString& root) {
     }
 
     // A running mod keeps the manifest whose permissions the user accepted.
-    for (const auto& [id, mod] : m_loaded) {
+    for (const auto &[id, mod] : m_loaded) {
         found.insert_or_assign(id, mod->manifest);
     }
     const int count = static_cast<int>(found.size());
@@ -147,15 +159,17 @@ int ModHost::discover(const QString& root) {
     return count;
 }
 
-QList<ModManifest> ModHost::mods() const {
+QList<ModManifest> ModHost::mods() const
+{
     QList<ModManifest> result;
-    for (const auto& [id, manifest] : m_manifests) {
+    for (const auto &[id, manifest] : m_manifests) {
         result.append(manifest);
     }
     return result;
 }
 
-std::optional<ModManifest> ModHost::manifest(const QString& modId) const {
+std::optional<ModManifest> ModHost::manifest(const QString &modId) const
+{
     const auto it = m_manifests.find(modId);
     if (it == m_manifests.end()) {
         return std::nullopt;
@@ -163,24 +177,28 @@ std::optional<ModManifest> ModHost::manifest(const QString& modId) const {
     return it->second;
 }
 
-ModHost::LoadedMod* ModHost::loaded(const QString& modId) const {
+ModHost::LoadedMod *ModHost::loaded(const QString &modId) const
+{
     const auto it = m_loaded.find(modId);
     return it == m_loaded.end() ? nullptr : it->second.get();
 }
 
-ModState ModHost::state(const QString& modId) const {
+ModState ModHost::state(const QString &modId) const
+{
     if (loaded(modId) != nullptr) {
         return ModState::Active;
     }
     return m_disabledReasons.count(modId) != 0 ? ModState::Disabled : ModState::Inactive;
 }
 
-QString ModHost::disabledReason(const QString& modId) const {
+QString ModHost::disabledReason(const QString &modId) const
+{
     const auto it = m_disabledReasons.find(modId);
     return it == m_disabledReasons.end() ? QString() : it->second;
 }
 
-ModActivationRequest ModHost::activationRequest(const QString& modId) const {
+ModActivationRequest ModHost::activationRequest(const QString &modId) const
+{
     ModActivationRequest request;
     const auto it = m_manifests.find(modId);
     if (it != m_manifests.end()) {
@@ -192,7 +210,8 @@ ModActivationRequest ModHost::activationRequest(const QString& modId) const {
     return request;
 }
 
-bool ModHost::activate(const QString& modId, bool permissionsAccepted) {
+bool ModHost::activate(const QString &modId, bool permissionsAccepted)
+{
     m_lastError.clear();
     const auto known = m_manifests.find(modId);
     if (known == m_manifests.end()) {
@@ -209,8 +228,8 @@ bool ModHost::activate(const QString& modId, bool permissionsAccepted) {
     const ModManifest manifest = known->second;
 
     QString error;
-    const std::optional<QByteArray> source =
-        readInside(manifest.directory, manifest.mainFile, kMaxScriptBytes, &error);
+    const std::optional<QByteArray> source
+        = readInside(manifest.directory, manifest.mainFile, kMaxScriptBytes, &error);
     if (!source) {
         disable(modId, error);
         m_lastError = error;
@@ -218,7 +237,7 @@ bool ModHost::activate(const QString& modId, bool permissionsAccepted) {
     }
 
     auto mod = std::make_unique<LoadedMod>();
-    LoadedMod* raw = mod.get();
+    LoadedMod *raw = mod.get();
     raw->manifest = manifest;
 
     ModApiHooks hooks;
@@ -226,36 +245,35 @@ bool ModHost::activate(const QString& modId, bool permissionsAccepted) {
     hooks.results = [this] { return m_resultsProvider ? m_resultsProvider() : QVariant(); };
     hooks.userInvoked = [raw] { return raw->userInvoked; };
     // Signals reach the UI queued, so a slot cannot tear the mod down in the middle of its call.
-    hooks.notify = [this, modId](const QString& text) {
+    hooks.notify = [this, modId](const QString &text) {
         QMetaObject::invokeMethod(
             this, [this, modId, text] { emit notification(modId, text); }, Qt::QueuedConnection);
     };
-    hooks.propose = [this, modId](const QString& sql) {
+    hooks.propose = [this, modId](const QString &sql) {
         QMetaObject::invokeMethod(
             this, [this, modId, sql] { emit queryProposed(modId, sql); }, Qt::QueuedConnection);
     };
-    hooks.registerCommand = [this, raw](const QString& id, const QString& title,
-                                        const QJSValue& callback) {
+    hooks.registerCommand = [this, raw](const QString &id, const QString &title,
+                                        const QJSValue &callback) {
         auto existing = std::find_if(raw->commands.begin(), raw->commands.end(),
-                                     [&](const LoadedMod::Command& c) { return c.id == id; });
+                                     [&](const LoadedMod::Command &c) { return c.id == id; });
         if (existing != raw->commands.end()) {
             existing->title = title;
             existing->callback = callback;
         } else if (raw->commands.size() < kMaxCommandsPerMod) {
-            raw->commands.append({id, title, callback});
+            raw->commands.append({ id, title, callback });
         } else {
             qjsEngine(raw->api.get())->throwError(QStringLiteral("Too many commands"));
             return;
         }
-        QMetaObject::invokeMethod(
-            this, [this] { emit commandsChanged(); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(this, [this] { emit commandsChanged(); }, Qt::QueuedConnection);
     };
 
     raw->engine = std::make_unique<QJSEngine>();
     raw->api = std::make_unique<ModApi>(manifest.permissions, std::move(hooks));
     QJSEngine::setObjectOwnership(raw->api.get(), QJSEngine::CppOwnership);
     const QJSValue factory = raw->engine->evaluate(QString::fromLatin1(kWrapperSource));
-    const QJSValue wrapper = factory.call({raw->engine->newQObject(raw->api.get())});
+    const QJSValue wrapper = factory.call({ raw->engine->newQObject(raw->api.get()) });
     raw->engine->globalObject().setProperty(QStringLiteral("quarry"), wrapper);
 
     m_loaded.emplace(modId, std::move(mod));
@@ -281,14 +299,16 @@ bool ModHost::activate(const QString& modId, bool permissionsAccepted) {
     return true;
 }
 
-void ModHost::release(const QString& modId) {
+void ModHost::release(const QString &modId)
+{
     const auto it = m_loaded.find(modId);
     if (it != m_loaded.end()) {
         m_loaded.erase(it);
     }
 }
 
-void ModHost::deactivate(const QString& modId) {
+void ModHost::deactivate(const QString &modId)
+{
     if (loaded(modId) == nullptr) {
         return;
     }
@@ -297,7 +317,8 @@ void ModHost::deactivate(const QString& modId) {
     emit commandsChanged();
 }
 
-void ModHost::disable(const QString& modId, const QString& reason) {
+void ModHost::disable(const QString &modId, const QString &reason)
+{
     release(modId);
     m_disabledReasons[modId] = reason;
     emit modDisabled(modId, reason);
@@ -305,25 +326,27 @@ void ModHost::disable(const QString& modId, const QString& reason) {
     emit commandsChanged();
 }
 
-QList<ModCommand> ModHost::commands() const {
+QList<ModCommand> ModHost::commands() const
+{
     QList<ModCommand> result;
-    for (const auto& [id, mod] : m_loaded) {
-        for (const LoadedMod::Command& command : mod->commands) {
-            result.append({id, command.id, command.title});
+    for (const auto &[id, mod] : m_loaded) {
+        for (const LoadedMod::Command &command : mod->commands) {
+            result.append({ id, command.id, command.title });
         }
     }
     return result;
 }
 
-bool ModHost::invokeCommand(const QString& modId, const QString& commandId) {
+bool ModHost::invokeCommand(const QString &modId, const QString &commandId)
+{
     m_lastError.clear();
-    LoadedMod* mod = loaded(modId);
+    LoadedMod *mod = loaded(modId);
     if (mod == nullptr) {
         m_lastError = tr("This mod is not active.");
         return false;
     }
     const auto it = std::find_if(mod->commands.begin(), mod->commands.end(),
-                                 [&](const LoadedMod::Command& c) { return c.id == commandId; });
+                                 [&](const LoadedMod::Command &c) { return c.id == commandId; });
     if (it == mod->commands.end()) {
         m_lastError = tr("The mod has no such command.");
         return false;
