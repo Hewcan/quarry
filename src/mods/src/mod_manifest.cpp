@@ -62,7 +62,7 @@ ModManifestParse parseModManifest(const QByteArray &json, const QString &directo
     if (!permissions.isUndefined() && !permissions.isArray()) {
         return fail(tr("The mod's permissions must be a list."));
     }
-    for (const QJsonValue &value : permissions.toArray()) {
+    for (const auto &value : permissions.toArray()) {
         const std::optional<ModPermission> permission = modPermissionFromId(value.toString());
         if (!permission) {
             return fail(tr("The mod asks for an unknown permission: %1").arg(value.toString()));
