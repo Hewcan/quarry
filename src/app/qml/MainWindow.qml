@@ -707,6 +707,9 @@ Item {
     Component.onCompleted: {
         for (const c of ownCommands)
             CommandRegistry.registerCommand(c);
+        // After the commands exist, so the shortcuts of the layout file find them.
+        LayoutConfig.attach(CommandRegistry, Theme);
+        LayoutConfig.start();
         // The rows a data tab loads when its table opens: a setting, brought into range.
         const stored = parseInt(LayoutStore.value("dataPageRows", queryCtl.dataPageRows), 10);
         if (!isNaN(stored))
@@ -716,6 +719,35 @@ Item {
         tabsModel.flush();
         for (const c of ownCommands)
             CommandRegistry.unregisterCommand(c.commandId);
+    }
+
+    // The layout file (docs/LAYOUTS.md): only the keys it sets arrive, on start and on each save.
+    // Sizes go through LayoutStore too, so the next start keeps them until the file changes.
+    Connections {
+        target: LayoutConfig
+
+        function onApplyRequested(values) {
+            if (values.sidebarVisible !== undefined)
+                shell.sidebarVisible = values.sidebarVisible;
+            if (values.resultsVisible !== undefined && values.resultsVisible !== shell.resultsVisible) {
+                if (shell.resultsVisible)
+                    shell.leaveRegion(2);
+                shell.resultsVisible = values.resultsVisible;
+            }
+            if (values.sidebarWidth !== undefined) {
+                LayoutStore.setValue("sidebarWidth", values.sidebarWidth);
+                mainLayout.sidebarRegion.T.SplitView.preferredWidth = values.sidebarWidth;
+            }
+            if (values.resultsHeight !== undefined) {
+                LayoutStore.setValue("resultsHeight", values.resultsHeight);
+                mainLayout.resultsRegion.T.SplitView.preferredHeight = values.resultsHeight;
+            }
+            // These panels read their width when they open.
+            if (values.aiChatWidth !== undefined)
+                LayoutStore.setValue("aiChatWidth", values.aiChatWidth);
+            if (values.recordWidth !== undefined)
+                LayoutStore.setValue("recordPanelWidth", values.recordWidth);
+        }
     }
 
     // Waits for the layout to settle after a resize, then stores the sizes of the visible panes.

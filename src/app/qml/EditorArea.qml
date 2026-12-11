@@ -203,7 +203,7 @@ ColumnLayout {
 
                     text: displayTitle
                     fullTitle: title
-                    closable: true
+                    closable: LayoutConfig.showTabCloseButtons
                     fitContent: true
                     tintColor: tint.fill
                     tintInk: tint.ink
