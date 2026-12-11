@@ -101,6 +101,9 @@ private slots:
     void init();
     void cleanup();
 
+    void providerInfoContract();
+    void connectionFieldsContract();
+    void declaredCapabilitiesMatchBehavior();
     void openCloseServerInfo();
     void emptyResultKeepsColumns();
     void typesRoundTripWithNulls();

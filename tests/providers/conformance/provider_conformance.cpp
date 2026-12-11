@@ -128,6 +128,75 @@ QString ProviderConformanceTest::drainAsText(IConnection &connection, const QStr
     return rows.join(QLatin1Char('\n'));
 }
 
+// The descriptor the registry and the UI rely on (ARCHITECTURE section 4).
+void ProviderConformanceTest::providerInfoContract()
+{
+    const ProviderInfo info = fixture().provider().info();
+    QVERIFY(!info.id.isEmpty());
+    QCOMPARE(info.id, info.id.toLower());
+    QVERIFY2(!info.id.contains(QLatin1Char(' ')), "the id is a plain token");
+    QVERIFY(!info.displayName.isEmpty());
+    QVERIFY(!info.version.isNull());
+    // Every official engine runs the cancellation and transaction tests unconditionally.
+    QVERIFY2(info.caps.testFlag(Capability::Cancel), "Cancel must be declared");
+    QVERIFY2(info.caps.testFlag(Capability::Transactions), "Transactions must be declared");
+    // Stable across calls: the UI caches it.
+    const ProviderInfo again = fixture().provider().info();
+    QCOMPARE(again.id, info.id);
+    QVERIFY(again.caps == info.caps);
+}
+
+// The connection form is generated from these fields, so they must be coherent.
+void ProviderConformanceTest::connectionFieldsContract()
+{
+    const auto fields = fixture().provider().connectionFields();
+    QVERIFY(!fields.empty());
+    QSet<QString> keys;
+    for (const ConnectionField &field : fields) {
+        QVERIFY(!field.key.isEmpty());
+        QVERIFY2(!keys.contains(field.key),
+                 qPrintable(QStringLiteral("duplicate key ") + field.key));
+        keys.insert(field.key);
+        QVERIFY2(!field.label.isEmpty(), qPrintable(field.key));
+        if (field.kind == ConnectionField::Kind::Enum) {
+            QVERIFY2(!field.enumValues.isEmpty(), qPrintable(field.key));
+            const QString def = field.defaultValue.toString();
+            if (!def.isEmpty())
+                QVERIFY2(field.enumValues.contains(def), qPrintable(field.key));
+        }
+        // A required field is never hidden under the advanced options.
+        QVERIFY2(!(field.required && field.advanced), qPrintable(field.key));
+    }
+    // The fixture's config only uses declared keys, and secrets never travel in values.
+    const ConnectionConfig config = fixture().config();
+    for (auto it = config.values.cbegin(); it != config.values.cend(); ++it)
+        QVERIFY2(keys.contains(it.key()), qPrintable(QStringLiteral("undeclared key ") + it.key()));
+    for (const ConnectionField &field : fields)
+        if (field.kind == ConnectionField::Kind::Secret)
+            QVERIFY2(!config.values.contains(field.key), qPrintable(field.key));
+}
+
+// A declared capability is a promise the UI acts on: Explain <-> the dialect builds a plan
+// statement; Users is exercised by usersFolder().
+void ProviderConformanceTest::declaredCapabilitiesMatchBehavior()
+{
+    const Capabilities caps = fixture().provider().info().caps;
+    const QString plan = fixture().provider().dialect().explainStatement(
+        QStringLiteral("SELECT 1"), ExplainMode::Plan, QStringLiteral("test"));
+    QCOMPARE(!plan.isEmpty(), caps.testFlag(Capability::Explain));
+
+    auto connection = openConnection(false);
+    QVERIFY(connection);
+    auto roots = connection->children(ObjectPath { {}, ObjectKind::Database }, {});
+    QVERIFY2(roots, qPrintable(roots ? QString() : roots.error().message));
+    QVERIFY(!roots.value().empty());
+    if (!caps.testFlag(Capability::Users)) {
+        auto users = connection->children(
+            ObjectPath { { QStringLiteral("Users") }, ObjectKind::Folder }, {});
+        QVERIFY(users && users.value().empty());
+    }
+}
+
 void ProviderConformanceTest::openCloseServerInfo()
 {
     auto connection

@@ -34,6 +34,10 @@ ColumnLayout {
         Layout.fillWidth: true
     }
 
+    LayoutErrorBanner {
+        Layout.fillWidth: true
+    }
+
     Rectangle {
         id: toolbarArea
 

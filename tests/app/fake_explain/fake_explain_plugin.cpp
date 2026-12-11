@@ -222,7 +222,7 @@ class FakeProvider : public IDatabaseProvider
 public:
     ProviderInfo info() const override
     {
-        return { QStringLiteral("fakeexplain"), QStringLiteral("FakeDB"), QVersionNumber(0, 1, 0),
+        return { QStringLiteral("fake_explain"), QStringLiteral("FakeDB"), QVersionNumber(0, 1, 0),
                  Capabilities(Capability::Explain) };
     }
     std::vector<ConnectionField> connectionFields() const override { return {}; }

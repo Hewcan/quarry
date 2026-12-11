@@ -22,6 +22,7 @@ Estados: `pendiente` · `en curso` · `hecho` · `bloqueado`
 | H12 | Integración con migraciones de Laravel | hecho (2026-11-22; sin probar con PHP ni Laravel reales) |
 | H13 | Integración de Claude Code (chat con el esquema y edición de scripts) | hecho (2026-11-22; la salida real de `claude -p` se ve en la primera prueba del usuario) |
 | H14 | Dump y restore (PostgreSQL y SQLite) | en curso (fases A y B hechas; pendiente de CI completa y del visto bueno) |
+| H20 | Layouts en archivos TOML con recarga en caliente ([LAYOUTS.md](LAYOUTS.md)) | en curso (código y tests hechos; pendiente de CI completa, de la prueba manual en la ventana y del visto bueno) |
 | — | Oracle (ODPI-C) | sin fecha |
 
 ---

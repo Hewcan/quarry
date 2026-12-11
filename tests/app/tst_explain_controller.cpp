@@ -52,7 +52,7 @@ private:
         ConnectionProfile p;
         p.id = QUuid::createUuid();
         p.name = name;
-        p.providerId = QStringLiteral("fakeexplain");
+        p.providerId = QStringLiteral("fake_explain");
         p.passwordMode = PasswordMode::None;
         c.model()->store()->save(p);
         const QString id = p.id.toString(QUuid::WithoutBraces);
@@ -84,6 +84,8 @@ private:
         e.controller = std::make_unique<ConnectionController>();
         e.controller->setDatabasePath(
             m_dir.filePath(QStringLiteral("quarry-%1.db").arg(++m_files)));
+        if (fake)
+            e.controller->registry().setAllowedDrivers({ QStringLiteral("fake_explain") });
         e.controller->setProviderDirectory(
             QString::fromUtf8(fake ? QUARRY_FAKE_PLUGIN_DIR : QUARRY_PLUGIN_DIR));
         e.controller->loadProvidersNow();

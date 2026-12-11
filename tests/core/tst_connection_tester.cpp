@@ -100,6 +100,7 @@ void TstConnectionTester::unknownProviderFails()
 void TstConnectionTester::cancelEmitsCancelled()
 {
     ProviderRegistry registry;
+    registry.setAllowedDrivers({ QStringLiteral("slow") });
     registry.scan(QStringLiteral(QUARRY_SLOW_PLUGIN_DIR));
     ConnectionTester tester(registry);
     QSignalSpy ok(&tester, &ConnectionTester::succeeded);
@@ -126,6 +127,7 @@ void TstConnectionTester::cancelWhenIdleIsSilent()
 void TstConnectionTester::timeoutFails()
 {
     ProviderRegistry registry;
+    registry.setAllowedDrivers({ QStringLiteral("slow") });
     registry.scan(QStringLiteral(QUARRY_SLOW_PLUGIN_DIR));
     ConnectionTester tester(registry);
     tester.setTimeoutMs(300);
@@ -141,6 +143,7 @@ void TstConnectionTester::timeoutFails()
 void TstConnectionTester::newTestReplacesPrevious()
 {
     ProviderRegistry registry;
+    registry.setAllowedDrivers({ QStringLiteral("slow") });
     registry.scan(QStringLiteral(QUARRY_SLOW_PLUGIN_DIR));
     ConnectionTester tester(registry);
     QSignalSpy ok(&tester, &ConnectionTester::succeeded);
