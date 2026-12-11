@@ -53,7 +53,7 @@ struct Reader
         for (auto it = table.begin(); it != table.end() && !failed(); ++it) {
             if (!known.contains(it.key()))
                 error = tr("Unknown key \"%1\" in [%2]. Known keys: %3.")
-                                .arg(it.key(), name, known.join(QLatin1String(", ")));
+                            .arg(it.key(), name, known.join(QLatin1String(", ")));
         }
     }
 
@@ -78,9 +78,9 @@ struct Reader
         const QVariant v = t.value(key);
         if (v.typeId() != QMetaType::LongLong || v.toLongLong() < min || v.toLongLong() > max) {
             error = tr("[%1] %2 must be a whole number from %3 to %4.")
-                            .arg(sec, key)
-                            .arg(min)
-                            .arg(max);
+                        .arg(sec, key)
+                        .arg(min)
+                        .arg(max);
             return;
         }
         out = int(v.toLongLong());
@@ -94,7 +94,7 @@ struct Reader
         const QVariant v = t.value(key);
         if (v.typeId() != QMetaType::QString || !choices.contains(v.toString())) {
             error = tr("[%1] %2 must be one of: %3.")
-                            .arg(sec, key, choices.join(QLatin1String(", ")));
+                        .arg(sec, key, choices.join(QLatin1String(", ")));
             return;
         }
         out = v.toString();
@@ -127,34 +127,34 @@ QVariantMap LayoutDocument::toMap() const
 QString defaultLayoutText()
 {
     return QStringLiteral(
-            "# Quarry layout. Save this file and the change applies at once; if it has an\n"
-            "# error, the last valid layout stays and the error is shown. See docs/LAYOUTS.md.\n"
-            "version = 1\n"
-            "\n"
-            "[sidebar]\n"
-            "visible = true\n"
-            "# width = 320          # pixels, 120 to 2000\n"
-            "\n"
-            "[results]\n"
-            "visible = false\n"
-            "# height = 256         # pixels, 120 to 2000\n"
-            "\n"
-            "[panels]\n"
-            "# ai_chat_width = 380  # the AI chat panel\n"
-            "# record_width = 320   # the record panel of a data tab\n"
-            "\n"
-            "[tabs]\n"
-            "show_close_buttons = true\n"
-            "\n"
-            "[theme]\n"
-            "# mode = \"system\"      # system, light, dark or high-contrast\n"
-            "# density = \"compact\"  # compact or comfortable\n"
-            "# animations = \"system\" # system, on or off\n"
-            "# zoom = 1.0           # 0.8 to 2.0\n"
-            "\n"
-            "[shortcuts]\n"
-            "# \"command.id\" = \"Ctrl+K\"   # \"\" removes the shortcut of that command\n"
-            "# \"editor.runStatement\" = \"Ctrl+Return\"\n");
+        "# Quarry layout. Save this file and the change applies at once; if it has an\n"
+        "# error, the last valid layout stays and the error is shown. See docs/LAYOUTS.md.\n"
+        "version = 1\n"
+        "\n"
+        "[sidebar]\n"
+        "visible = true\n"
+        "# width = 320          # pixels, 120 to 2000\n"
+        "\n"
+        "[results]\n"
+        "visible = false\n"
+        "# height = 256         # pixels, 120 to 2000\n"
+        "\n"
+        "[panels]\n"
+        "# ai_chat_width = 380  # the AI chat panel\n"
+        "# record_width = 320   # the record panel of a data tab\n"
+        "\n"
+        "[tabs]\n"
+        "show_close_buttons = true\n"
+        "\n"
+        "[theme]\n"
+        "# mode = \"system\"      # system, light, dark or high-contrast\n"
+        "# density = \"compact\"  # compact or comfortable\n"
+        "# animations = \"system\" # system, on or off\n"
+        "# zoom = 1.0           # 0.8 to 2.0\n"
+        "\n"
+        "[shortcuts]\n"
+        "# \"command.id\" = \"Ctrl+K\"   # \"\" removes the shortcut of that command\n"
+        "# \"editor.runStatement\" = \"Ctrl+Return\"\n");
 }
 
 LayoutParseResult parseLayout(const QString &text)
@@ -234,7 +234,7 @@ LayoutParseResult parseLayout(const QString &text)
         const QString seq = it.value().toString();
         if (!seq.isEmpty() && !validSequence(seq)) {
             r.error = tr("[shortcuts] \"%1\": \"%2\" is not a valid key combination.")
-                              .arg(it.key(), seq);
+                          .arg(it.key(), seq);
             break;
         }
         d.shortcuts.insert(it.key(), seq);

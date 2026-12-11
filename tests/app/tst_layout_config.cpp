@@ -49,7 +49,8 @@ private slots:
                                                       "list = [1,\n 2, # c\n 3,]\n"));
         QVERIFY2(r.ok(), qPrintable(r.error));
         QCOMPARE(r.table.value(QStringLiteral("top")).toInt(), 10);
-        const QVariantMap b = r.table.value(QStringLiteral("a")).toMap().value(QStringLiteral("b")).toMap();
+        const QVariantMap b
+            = r.table.value(QStringLiteral("a")).toMap().value(QStringLiteral("b")).toMap();
         QCOMPARE(b.value(QStringLiteral("s")).toString(), QStringLiteral("x\ty"));
         QCOMPARE(b.value(QStringLiteral("lit")).toString(), QStringLiteral("C:\\raw"));
         QCOMPARE(b.value(QStringLiteral("f")).toDouble(), 1.5);
@@ -118,8 +119,8 @@ private slots:
     void documentReadsValues()
     {
         const LayoutParseResult r = parseLayout(QStringLiteral(
-                "[sidebar]\nwidth = 300\n[theme]\nmode = \"dark\"\nzoom = 1\n"
-                "[shortcuts]\n\"editor.runAll\" = \"Ctrl+Shift+R\"\n\"view.zoomIn\" = \"\"\n"));
+            "[sidebar]\nwidth = 300\n[theme]\nmode = \"dark\"\nzoom = 1\n"
+            "[shortcuts]\n\"editor.runAll\" = \"Ctrl+Shift+R\"\n\"view.zoomIn\" = \"\"\n"));
         QVERIFY2(r.ok(), qPrintable(r.error));
         QCOMPARE(r.document.sidebarWidth, std::optional<int>(300));
         QCOMPARE(r.document.zoom, std::optional<double>(1.0));
@@ -174,7 +175,8 @@ private slots:
         QTRY_COMPARE(reloaded.count(), 3);
         QVERIFY(!reloaded.last().at(0).toBool());
         QVERIFY(config.hasError());
-        QVERIFY2(config.error().contains(QLatin1String("layout.toml:3")), qPrintable(config.error()));
+        QVERIFY2(config.error().contains(QLatin1String("layout.toml:3")),
+                 qPrintable(config.error()));
         QCOMPARE(applied.count(), appliedBefore);
         QCOMPARE(cmd->shortcut(), QStringLiteral("Ctrl+R"));
         QCOMPARE(config.current().sidebarWidth, std::optional<int>(280));
@@ -186,7 +188,8 @@ private slots:
         QVERIFY(!config.hasError());
         QCOMPARE(cmd->shortcut(), QStringLiteral("Ctrl+Shift+Return"));
         QCOMPARE(cmd->alternateShortcut(), QStringLiteral("F5"));
-        QCOMPARE(applied.last().at(0).toMap().value(QStringLiteral("sidebarVisible")).toBool(), false);
+        QCOMPARE(applied.last().at(0).toMap().value(QStringLiteral("sidebarVisible")).toBool(),
+                 false);
     }
 
     void configAppliesTheme()

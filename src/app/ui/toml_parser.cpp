@@ -88,7 +88,7 @@ private:
     static bool isBare(QChar c)
     {
         return (c.unicode() < 128 && c.isLetterOrNumber()) || c == QLatin1Char('_')
-                || c == QLatin1Char('-');
+            || c == QLatin1Char('-');
     }
 
     QString parseKey()
@@ -125,12 +125,23 @@ private:
             const QChar e = peek();
             ++m_pos;
             switch (e.unicode()) {
-            case 'n': out += QLatin1Char('\n'); break;
-            case 't': out += QLatin1Char('\t'); break;
-            case 'r': out += QLatin1Char('\r'); break;
-            case '"': out += QLatin1Char('"'); break;
-            case '\\': out += QLatin1Char('\\'); break;
-            default: fail(tr("Unknown escape sequence in the string."));
+            case 'n':
+                out += QLatin1Char('\n');
+                break;
+            case 't':
+                out += QLatin1Char('\t');
+                break;
+            case 'r':
+                out += QLatin1Char('\r');
+                break;
+            case '"':
+                out += QLatin1Char('"');
+                break;
+            case '\\':
+                out += QLatin1Char('\\');
+                break;
+            default:
+                fail(tr("Unknown escape sequence in the string."));
             }
         }
     }
@@ -163,8 +174,8 @@ private:
             return i;
         // toDouble accepts "nan" and "inf"; layouts have no use for them.
         const bool numeric = !num.isEmpty()
-                && (num.at(0).isDigit() || num.at(0) == QLatin1Char('-')
-                    || num.at(0) == QLatin1Char('+') || num.at(0) == QLatin1Char('.'));
+            && (num.at(0).isDigit() || num.at(0) == QLatin1Char('-')
+                || num.at(0) == QLatin1Char('+') || num.at(0) == QLatin1Char('.'));
         const double d = num.toDouble(&ok);
         if (ok && numeric && !num.contains(QLatin1Char('n')) && !num.contains(QLatin1Char('N')))
             return d;

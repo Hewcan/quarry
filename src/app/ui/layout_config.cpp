@@ -103,11 +103,12 @@ void LayoutConfig::readNow()
         if (!self)
             return;
         QMetaObject::invokeMethod(
-                self.data(), [self, generation, result] {
-                    if (self)
-                        self->handleRead(generation, result);
-                },
-                Qt::QueuedConnection);
+            self.data(),
+            [self, generation, result] {
+                if (self)
+                    self->handleRead(generation, result);
+            },
+            Qt::QueuedConnection);
     });
 }
 
@@ -124,8 +125,8 @@ void LayoutConfig::handleRead(quint64 generation, const ReadResult &result)
     }
     if (result.exists && !result.parsed.ok()) {
         const QString where = result.parsed.errorLine > 0
-                ? QStringLiteral("%1:%2: ").arg(QLatin1String(kFileName)).arg(result.parsed.errorLine)
-                : QStringLiteral("%1: ").arg(QLatin1String(kFileName));
+            ? QStringLiteral("%1:%2: ").arg(QLatin1String(kFileName)).arg(result.parsed.errorLine)
+            : QStringLiteral("%1: ").arg(QLatin1String(kFileName));
         setError(where + result.parsed.error);
         emit reloaded(false);
         return;
@@ -200,13 +201,13 @@ void LayoutConfig::applyTheme()
     }
     if (d.density)
         m_theme->setDensity(*d.density == QLatin1String("comfortable")
-                                    ? ThemeManager::Density::Comfortable
-                                    : ThemeManager::Density::Compact);
+                                ? ThemeManager::Density::Comfortable
+                                : ThemeManager::Density::Compact);
     if (d.animations) {
         m_theme->setAnimations(*d.animations == QLatin1String("on") ? ThemeManager::Animations::On
-                                       : *d.animations == QLatin1String("off")
-                                       ? ThemeManager::Animations::Off
-                                       : ThemeManager::Animations::System);
+                                   : *d.animations == QLatin1String("off")
+                                   ? ThemeManager::Animations::Off
+                                   : ThemeManager::Animations::System);
     }
     if (d.zoom)
         m_theme->setZoom(*d.zoom);
@@ -223,18 +224,19 @@ void LayoutConfig::createDefaultFile()
             QDir().mkpath(dir);
             QSaveFile file(path);
             ok = file.open(QIODevice::WriteOnly | QIODevice::Text)
-                    && file.write(defaultLayoutText().toUtf8()) >= 0 && file.commit();
+                && file.write(defaultLayoutText().toUtf8()) >= 0 && file.commit();
         }
         if (!self)
             return;
         QMetaObject::invokeMethod(
-                self.data(), [self, ok] {
-                    if (!self)
-                        return;
-                    emit self->defaultFileCreated(ok);
-                    self->readNow();
-                },
-                Qt::QueuedConnection);
+            self.data(),
+            [self, ok] {
+                if (!self)
+                    return;
+                emit self->defaultFileCreated(ok);
+                self->readNow();
+            },
+            Qt::QueuedConnection);
     });
 }
 
