@@ -261,7 +261,7 @@ qt_add_qml_module(quarry
     DEPENDENCIES QtQuick QtQuick.Controls.Basic QtQuick.Layouts QtQml Quarry.Controls
 )
 
-target_link_libraries(quarry PRIVATE quarry_core quarry_ui quarry_uiplugin Qt6::Quick Qt6::QuickControls2)
+target_link_libraries(quarry PRIVATE quarry_core quarry_cli quarry_ui quarry_uiplugin Qt6::Quick Qt6::QuickControls2)
 
 # The About dialog reads the licenses of what is shipped from :/licenses/THIRD_PARTY_LICENSES.txt
 # (generated at configure time, cmake/ThirdPartyLicenses.cmake).

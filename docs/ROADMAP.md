@@ -541,6 +541,11 @@ Criterios: tamaño de los paquetes dentro del presupuesto; instalación y arranq
 - **Alcance de esta fase:** solo la librería y su contrato; el cableado en `src/app` queda fuera y debe abrir su propia tarjeta (como el cableado de H21). La carga bajo demanda se comprueba en `tst_mod_host` cargando el QML devuelto por `panelSource` con un `QQmlComponent`.
 - **Pendiente:** cableado en la app (cargar el QML de `panelSource` en un panel del layout de H20, entradas en menús contextuales, temas en `ThemeManager`, atajos en `CommandRegistry` con resolución de conflictos, textos en `quarry_es.ts`); ejemplo de mod en el repositorio.
 
+## H23 — Herramientas y guía para crear mods (tarjeta QUA-72, 2026-12-12)
+- **Fase A, hecha:** API de mods v2 (`kModApiVersion` = 2): `quarry.log` y `console.*` sin permiso (500 líneas de 4096 caracteres por mod, conservadas tras un fallo), `quarry.copyText` con el permiso `clipboard.write` (solo durante un comando del usuario) y `ModHost::logs` / señales `logged`, `clipboardRequested`. Tests en `tst_mod_host`.
+- **Fase B, hecha:** `src/cli` (`quarry --docs`, `quarry mod new|validate|test`, `quarry.com` en Windows), `docs/AUTHORING.md` (guía inicial), `quarry::configDir()`, y `AGENTS.md` al crear un mod. Tests: `tst_cli`.
+- **Pendiente:** fase C (cableado de `ModHost` en la app: carpeta `<config>/mods`, diálogo de permisos, paleta, `queryProposed`, portapapeles, temas y la consola de mods con logs y errores; `AGENTS.md` al arrancar, después del primer frame); fase D (tres mods de ejemplo y un layout `.toml`, tokens de tema y formato de layout en la guía, `tst_example_mods`). Sin ejecutar: `clang-format` y la suite completa.
+
 ## Pausas
 - **macOS en pausa en la CI (2026-11-24, pedido por el usuario).** El nivel completo solo construye Windows y Linux (con servidores y Flatpak); macOS arm64, macOS x64, el `.dmg` universal y su prueba en Intel se activan a demanda (`workflow_dispatch` con la casilla `macos`, o `[macos-ci]`). Motivo: centrar los esfuerzos en Windows y Linux; el `.dmg` superó los 60 MB con QUA-23 (la CI de la PR #5 falló solo ahí). **Hay que volver a decidir** si se sube el presupuesto, se recorta el bundle o se retoma macOS, y reactivarlo por defecto (`scripts/ci-plan.sh`, `inputs.macos`). Detalle en `SETUP.md` (CI).
 

@@ -27,6 +27,7 @@ Linux/macOS: `linux-debug` / `macos-debug` (y `*-release`). Linux sin pantalla: 
 src/core/include/quarry/   API pública de core (contrato con app y providers)
 src/core/api/              quarry_provider_api (headers de la interfaz de plugin)
 src/core/src/              implementación de core (solo Qt6::Core)
+src/mods/  src/cli/        host de mods JS y línea de comandos (`quarry --docs`, `quarry mod ...`)
 src/providers/<id>/        un plugin MODULE por motor
 src/app/                   ejecutable: main.cpp, viewmodels/, qml/Quarry/{Controls,Views}/, i18n/
 tests/{core,providers/conformance,providers/<id>,app}/
