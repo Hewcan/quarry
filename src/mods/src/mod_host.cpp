@@ -500,7 +500,7 @@ QList<ModShortcut> ModHost::shortcuts() const
     return result;
 }
 
-bool ModHost::runUserCallback(const QString &modId, LoadedMod *mod, QJSValue callback)
+bool ModHost::runUserCallback(const QString &modId, LoadedMod *mod, const QJSValue &callback)
 {
     QJSValue result;
     bool timedOut = false;

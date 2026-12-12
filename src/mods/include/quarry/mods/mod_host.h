@@ -141,7 +141,7 @@ private:
 
     LoadedMod *loaded(const QString &modId) const;
     // Runs a callback a human chose, under the time limit; disables the mod if it fails.
-    bool runUserCallback(const QString &modId, LoadedMod *mod, QJSValue callback);
+    bool runUserCallback(const QString &modId, LoadedMod *mod, const QJSValue &callback);
     void disable(const QString &modId, const QString &reason);
     void release(const QString &modId);
 
