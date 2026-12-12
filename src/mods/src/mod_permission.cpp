@@ -25,6 +25,8 @@ QString modPermissionId(ModPermission permission)
         return QStringLiteral("ui.theme");
     case ModPermission::UiShortcut:
         return QStringLiteral("ui.shortcut");
+    case ModPermission::ClipboardWrite:
+        return QStringLiteral("clipboard.write");
     }
     return {};
 }
@@ -66,6 +68,9 @@ QString modPermissionDescription(ModPermission permission)
     case ModPermission::UiShortcut:
         return QCoreApplication::translate("ModPermission",
                                            "Assign keyboard shortcuts to its commands");
+    case ModPermission::ClipboardWrite:
+        return QCoreApplication::translate(
+            "ModPermission", "Copy text to the clipboard when you run one of its commands");
     }
     return {};
 }
@@ -80,7 +85,8 @@ QList<ModPermission> allModPermissions()
 {
     return { ModPermission::SchemaRead, ModPermission::ResultsRead,  ModPermission::UiCommand,
              ModPermission::UiNotify,   ModPermission::QueryPropose, ModPermission::UiPanel,
-             ModPermission::UiMenu,     ModPermission::UiTheme,      ModPermission::UiShortcut };
+             ModPermission::UiMenu,     ModPermission::UiTheme,      ModPermission::UiShortcut,
+             ModPermission::ClipboardWrite };
 }
 
 } // namespace quarry::mods

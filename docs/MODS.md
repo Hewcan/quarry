@@ -1,6 +1,8 @@
-# API de mods (versión 1)
+# API de mods (versión 2)
 
-Referencia para quien escribe un mod. Diseño interno del host: ARCHITECTURE §6.15. La versión actual de la API es `quarry::mods::kModApiVersion` (hoy **1**) y un mod puede leerla en `quarry.apiVersion`.
+Referencia para quien escribe un mod. Diseño interno del host: ARCHITECTURE §6.15. La versión actual de la API es `quarry::mods::kModApiVersion` (hoy **2**) y un mod puede leerla en `quarry.apiVersion`.
+
+**Novedades de la v2** (solo adiciones: un mod de la v1 sigue funcionando sin cambios): `quarry.log` y `console.*` (sin permiso), `quarry.copyText` y el permiso `clipboard.write`. Un mod que las usa debe declarar `"apiVersion": 2`.
 
 ## Estructura de un mod
 
@@ -40,6 +42,7 @@ Cada punto de extensión exige un permiso que el usuario acepta antes de activar
 | `ui.menu` | `registerContextAction` |
 | `ui.theme` | `registerTheme` |
 | `ui.shortcut` | `registerShortcut` |
+| `clipboard.write` | `copyText` (v2) |
 | `ui.notify`, `query.propose`, `schema.read`, `results.read` | ver ARCHITECTURE §6.15 |
 
 ## Puntos de extensión
@@ -55,6 +58,28 @@ quarry.registerCommand('hola', 'Say hello', function () {
 ```
 
 Solo se ejecuta cuando el usuario lo elige (`ModHost::invokeCommand`).
+
+### Log (sin permiso, v2)
+
+```js
+quarry.log('warn', 'Table has no primary key');   // 'info' | 'warn' | 'error'; otro valor cuenta como 'info'
+console.log('rows', 3, { a: 1 });                  // también info, warn, error y debug
+```
+
+- Cada mod tiene su propio log: máximo 500 líneas (se descartan las más antiguas) y 4096 caracteres por línea (el resto se corta). Varios argumentos se unen con un espacio; los objetos salen como JSON.
+- El log sobrevive a la desactivación y a los fallos: cuando el host desactiva un mod (excepción, tiempo agotado, archivo ilegible) escribe el motivo como línea `error`. La app lo muestra en la consola de mods (`ModHost::logs`, señal `logged`).
+- No exige permiso: un mod siempre puede escribir en su propio log, y el log no sale de la app.
+
+### Copiar al portapapeles (`clipboard.write`, v2)
+
+```js
+quarry.registerCommand('copiar', 'Copy structure', function () {
+    quarry.copyText('# Tables\n- users');
+});
+```
+
+- Igual que `propose`: solo funciona mientras el usuario ejecuta un comando o acción del mod; al cargar el mod lanza un error JS. El texto se corta a 1 MiB.
+- El host solo emite `clipboardRequested(modId, text)`; la app decide cómo y cuándo copiar.
 
 ### Panel (`ui.panel`)
 

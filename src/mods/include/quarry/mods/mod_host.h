@@ -12,6 +12,7 @@
 #include <QVariantMap>
 
 #include <chrono>
+#include <deque>
 #include <functional>
 #include <map>
 #include <memory>
@@ -61,6 +62,22 @@ struct ModShortcut
     QString modId;
     QString commandId;
     QString sequence; // "Mod+Shift+K"; the app decides about conflicts
+};
+
+enum class ModLogLevel {
+    Info,
+    Warn,
+    Error,
+};
+
+// One line of a mod's log: what the mod wrote with `quarry.log` / `console.*`, plus the host's own
+// notes about it (failures, timeouts).
+struct ModLogEntry
+{
+    QString modId;
+    ModLogLevel level = ModLogLevel::Info;
+    QString text;
+    qint64 timestampMs = 0; // msecs since the epoch
 };
 
 // What the UI shows before the user lets a mod run.
@@ -126,6 +143,13 @@ public:
     [[nodiscard]] QList<ModTheme> themes() const;
     [[nodiscard]] QList<ModShortcut> shortcuts() const;
 
+    // The mod's log, oldest first, at most `kMaxLogEntriesPerMod` lines. It outlives deactivation
+    // and failure so the user can read why a mod stopped; `discover` drops it for mods that are gone.
+    // An empty `modId` returns every mod's lines in time order.
+    static constexpr int kMaxLogEntriesPerMod = 500;
+    [[nodiscard]] QList<ModLogEntry> logs(const QString &modId = {}) const;
+    void clearLogs(const QString &modId = {});
+
 signals:
     void stateChanged(const QString &modId);
     void commandsChanged();
@@ -135,8 +159,15 @@ signals:
     void notification(const QString &modId, const QString &text);
     // SQL a mod suggests. The receiver puts it in the editor; it is never executed from here.
     void queryProposed(const QString &modId, const QString &sql);
+    // Text a mod wants on the clipboard (needs clipboard.write, only during a user command).
+    void clipboardRequested(const QString &modId, const QString &text);
+    // A line was added to a mod's log (also emitted for `logs()` entries the host wrote itself).
+    void logged(const QString &modId, const quarry::mods::ModLogEntry &entry);
+    void logsCleared(const QString &modId);
 
 private:
+    void appendLog(const QString &modId, ModLogLevel level, const QString &text);
+
     struct LoadedMod;
 
     LoadedMod *loaded(const QString &modId) const;
@@ -148,6 +179,7 @@ private:
     std::map<QString, ModManifest> m_manifests;
     std::map<QString, std::unique_ptr<LoadedMod>> m_loaded;
     std::map<QString, QString> m_disabledReasons;
+    std::map<QString, std::deque<ModLogEntry>> m_logs;
     QStringList m_problems;
     QString m_lastError;
     std::chrono::milliseconds m_limit { 2000 };

@@ -20,6 +20,7 @@ enum class ModPermission {
     UiMenu, // add actions to context menus
     UiTheme, // add colour themes
     UiShortcut, // bind keys to the mod's own commands
+    ClipboardWrite, // put text on the clipboard, only while the user runs one of the mod's commands
 };
 
 [[nodiscard]] QString modPermissionId(ModPermission permission);

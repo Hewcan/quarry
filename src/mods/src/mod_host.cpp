@@ -4,6 +4,7 @@
 #include "watchdog.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -32,7 +33,18 @@ QString tr(const char *text)
 const char *const kWrapperSource = R"JS(
 (function (raw) {
     'use strict';
-    return Object.freeze({
+    function text(args) {
+        return Array.prototype.map.call(args, function (a) {
+            if (typeof a === 'string') return a;
+            if (a instanceof Error) return a.toString();
+            try { var s = JSON.stringify(a); return s === undefined ? String(a) : s; }
+            catch (e) { return String(a); }
+        }).join(' ');
+    }
+    function at(level) { return function () { raw.log(level, text(arguments)); }; }
+    const api = Object.freeze({
+        log: function (level, message) { raw.log(String(level), String(message)); },
+        copyText: function (value) { raw.copyText(String(value)); },
         registerCommand: function (id, title, fn) { return raw.registerCommand(String(id), String(title), fn); },
         schema: function () { return raw.schema(); },
         results: function () { return raw.results(); },
@@ -44,6 +56,10 @@ const char *const kWrapperSource = R"JS(
         registerShortcut: function (commandId, sequence) { raw.registerShortcut(String(commandId), String(sequence)); },
         apiVersion: %1
     });
+    const console = Object.freeze({
+        log: at('info'), info: at('info'), debug: at('info'), warn: at('warn'), error: at('error')
+    });
+    return { quarry: api, console: console };
 })
 )JS";
 
@@ -161,6 +177,9 @@ int ModHost::discover(const QString &root)
     for (const auto &[id, mod] : m_loaded) {
         found.insert_or_assign(id, mod->manifest);
     }
+    for (auto it = m_logs.begin(); it != m_logs.end();) {
+        it = found.count(it->first) == 0 ? m_logs.erase(it) : std::next(it);
+    }
     const int count = static_cast<int>(found.size());
     for (auto it = m_disabledReasons.begin(); it != m_disabledReasons.end();) {
         it = found.count(it->first) == 0 ? m_disabledReasons.erase(it) : std::next(it);
@@ -263,6 +282,18 @@ bool ModHost::activate(const QString &modId, bool permissionsAccepted)
         QMetaObject::invokeMethod(
             this, [this, modId, sql] { emit queryProposed(modId, sql); }, Qt::QueuedConnection);
     };
+    hooks.copyText = [this, modId](const QString &text) {
+        QMetaObject::invokeMethod(
+            this, [this, modId, text] { emit clipboardRequested(modId, text); },
+            Qt::QueuedConnection);
+    };
+    hooks.log = [this, modId](const QString &level, const QString &text) {
+        appendLog(modId,
+                  level == QLatin1String("error")  ? ModLogLevel::Error
+                      : level == QLatin1String("warn") ? ModLogLevel::Warn
+                                                       : ModLogLevel::Info,
+                  text);
+    };
     hooks.registerCommand = [this, raw](const QString &id, const QString &title,
                                         const QJSValue &callback) {
         auto existing = std::find_if(raw->commands.begin(), raw->commands.end(),
@@ -339,7 +370,10 @@ bool ModHost::activate(const QString &modId, bool permissionsAccepted)
     const QJSValue factory
         = raw->engine->evaluate(QString::fromLatin1(kWrapperSource).arg(kModApiVersion));
     const QJSValue wrapper = factory.call({ raw->engine->newQObject(raw->api.get()) });
-    raw->engine->globalObject().setProperty(QStringLiteral("quarry"), wrapper);
+    raw->engine->globalObject().setProperty(QStringLiteral("quarry"),
+                                            wrapper.property(QStringLiteral("quarry")));
+    raw->engine->globalObject().setProperty(QStringLiteral("console"),
+                                            wrapper.property(QStringLiteral("console")));
 
     m_loaded.emplace(modId, std::move(mod));
     m_disabledReasons.erase(modId);
@@ -387,6 +421,7 @@ void ModHost::disable(const QString &modId, const QString &reason)
 {
     release(modId);
     m_disabledReasons[modId] = reason;
+    appendLog(modId, ModLogLevel::Error, reason);
     emit modDisabled(modId, reason);
     emit stateChanged(modId);
     emit commandsChanged();
@@ -498,6 +533,45 @@ QList<ModShortcut> ModHost::shortcuts() const
         result.append(mod->shortcuts);
     }
     return result;
+}
+
+void ModHost::appendLog(const QString &modId, ModLogLevel level, const QString &text)
+{
+    ModLogEntry entry { modId, level, text, QDateTime::currentMSecsSinceEpoch() };
+    std::deque<ModLogEntry> &lines = m_logs[modId];
+    lines.push_back(entry);
+    while (lines.size() > static_cast<std::size_t>(kMaxLogEntriesPerMod)) {
+        lines.pop_front();
+    }
+    // Queued like the other mod signals: a slot must not run in the middle of the mod's call.
+    QMetaObject::invokeMethod(
+        this, [this, modId, entry] { emit logged(modId, entry); }, Qt::QueuedConnection);
+}
+
+QList<ModLogEntry> ModHost::logs(const QString &modId) const
+{
+    QList<ModLogEntry> result;
+    for (const auto &[id, lines] : m_logs) {
+        if (modId.isEmpty() || id == modId) {
+            result.append(QList<ModLogEntry>(lines.begin(), lines.end()));
+        }
+    }
+    if (modId.isEmpty()) {
+        std::stable_sort(result.begin(), result.end(), [](const ModLogEntry &a, const ModLogEntry &b) {
+            return a.timestampMs < b.timestampMs;
+        });
+    }
+    return result;
+}
+
+void ModHost::clearLogs(const QString &modId)
+{
+    if (modId.isEmpty()) {
+        m_logs.clear();
+    } else {
+        m_logs.erase(modId);
+    }
+    emit logsCleared(modId);
 }
 
 bool ModHost::runUserCallback(const QString &modId, LoadedMod *mod, const QJSValue &callback)
