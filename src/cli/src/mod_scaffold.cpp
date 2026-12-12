@@ -67,14 +67,15 @@ ScaffoldResult createModTemplate(const QString &parentDir, const QString &id)
 )")
                                  .arg(id, displayName(id));
 
-    const QString mainJs = QStringLiteral(R"(// %1. Made by `quarry mod new`; the full guide is `quarry --docs`.
+    const QString mainJs
+        = QStringLiteral(R"(// %1. Made by `quarry mod new`; the full guide is `quarry --docs`.
 // A mod only does what the permissions in mod.json allow, and its commands run when you choose them.
 quarry.registerCommand('hello', 'Say hello', function () {
     console.log('hello ran');
     quarry.notify('Hello from %1');
 });
 )")
-                                .arg(id);
+              .arg(id);
 
     const QString testJs = QStringLiteral(R"(// Run with: quarry mod test <this folder>
 // `mod` drives the mod with fake data; `test` and `assert` are the whole test API.
@@ -84,7 +85,7 @@ test('hello is a command and notifies', function () {
     assert.equal(mod.notifications, ['Hello from %1']);
 });
 )")
-                                .arg(id);
+                               .arg(id);
 
     const QList<std::pair<QString, QString>> files = {
         { QStringLiteral("mod.json"), manifest },

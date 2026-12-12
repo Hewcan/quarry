@@ -1,7 +1,6 @@
 #include "quarry/cli/cli.h"
 
 #include "mod_tools.h"
-
 #include "quarry/config_dir.h"
 
 #include <QDir>
@@ -57,7 +56,8 @@ int modNew(const QStringList &rest, QTextStream &out, QTextStream &err)
         }
     }
     if (id.isEmpty()) {
-        return usage(err, QStringLiteral("mod new needs an id, for example: quarry mod new acme.notes"));
+        return usage(err,
+                     QStringLiteral("mod new needs an id, for example: quarry mod new acme.notes"));
     }
     const ScaffoldResult result = createModTemplate(parent, id);
     if (!result.ok()) {

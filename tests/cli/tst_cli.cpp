@@ -1,5 +1,4 @@
 #include "mod_tools.h"
-
 #include "quarry/cli/cli.h"
 #include "quarry/mods/mod_manifest.h"
 
@@ -107,8 +106,8 @@ private slots:
         }
         for (const char *call :
              { "registerCommand", "notify", "propose", "copyText", "schema", "results",
-               "registerContextAction", "registerShortcut", "registerPanel", "registerTheme",
-               "log", "console.log", "apiVersion" }) {
+               "registerContextAction", "registerShortcut", "registerPanel", "registerTheme", "log",
+               "console.log", "apiVersion" }) {
             QVERIFY2(guide.contains(QLatin1String(call)), call);
         }
         QVERIFY(guide.contains(QStringLiteral("la versión actual es **%1**").arg(kModApiVersion)));
@@ -124,7 +123,8 @@ private slots:
         QVERIFY(QFileInfo(dir + "/tests/main.test.js").isFile());
         QVERIFY(readAll(m_dir->filePath("config/AGENTS.md")).startsWith("# Guía"));
 
-        const auto parsed = quarry::mods::parseModManifest(readAll(dir + "/mod.json").toUtf8(), dir);
+        const auto parsed
+            = quarry::mods::parseModManifest(readAll(dir + "/mod.json").toUtf8(), dir);
         QVERIFY2(parsed.ok(), qPrintable(parsed.error));
         QCOMPARE(parsed.manifest.id, QStringLiteral("acme.sql-notes"));
         QCOMPARE(parsed.manifest.name, QStringLiteral("Sql notes"));
@@ -152,7 +152,8 @@ private slots:
         const Output again = runCommand({ "mod", "new", "acme.one" });
         QCOMPARE(again.code, 1);
         QVERIFY(again.err.contains("already exists"));
-        QCOMPARE(readAll(m_dir->filePath("config/mods/acme.one/main.js")), QStringLiteral("// edited"));
+        QCOMPARE(readAll(m_dir->filePath("config/mods/acme.one/main.js")),
+                 QStringLiteral("// edited"));
 
         QCOMPARE(runCommand({ "mod", "new", "acme.two" }).code, 0);
         QCOMPARE(readAll(agents), QStringLiteral("my own notes"));
@@ -168,7 +169,8 @@ private slots:
         const QString other = m_dir->filePath("elsewhere");
         QCOMPARE(runCommand({ "mod", "new", "acme.x", "--dir", other }).code, 0);
         QVERIFY(QFileInfo(other + "/acme.x/mod.json").isFile());
-        QVERIFY(!QFileInfo::exists(m_dir->filePath("config/AGENTS.md"))); // only for the config folder
+        QVERIFY(
+            !QFileInfo::exists(m_dir->filePath("config/AGENTS.md"))); // only for the config folder
     }
 
     void test_usageErrors()
@@ -205,17 +207,18 @@ private slots:
 
     void test_validateFindsSyntaxErrorsWithLineNumbersAndNeverRunsTheMod()
     {
-        const QString broken
-            = makeMod(m_dir->path(), "broken", "[]", "var a = 1;\nvar b = ;\n");
+        const QString broken = makeMod(m_dir->path(), "broken", "[]", "var a = 1;\nvar b = ;\n");
         const ValidationReport report = validateModDirectory(broken);
         QVERIFY(hasIssue(report, true, "syntax error"));
         QVERIFY(hasIssue(report, true, "line 2"));
 
         // Parsed, never run: top-level code that would throw is fine.
-        const QString inert = makeMod(m_dir->path(), "inert", "[]", "throw new Error('must not run');");
+        const QString inert
+            = makeMod(m_dir->path(), "inert", "[]", "throw new Error('must not run');");
         QVERIFY(validateModDirectory(inert).ok());
         // A trailing line comment must not swallow the wrapper.
-        QVERIFY(validateModDirectory(makeMod(m_dir->path(), "tail", "[]", "var a = 1; // end")).ok());
+        QVERIFY(
+            validateModDirectory(makeMod(m_dir->path(), "tail", "[]", "var a = 1; // end")).ok());
 
         const QString badTest = makeMod(m_dir->path(), "badtest", "[]", "");
         write(badTest + "/tests/x.test.js", "test('x', function () {");
@@ -227,12 +230,15 @@ private slots:
         const QString missing = makeMod(m_dir->path(), "missing", R"(["ui.notify"])",
                                         "quarry.notify('a'); quarry.propose('SELECT 1');");
         const ValidationReport a = validateModDirectory(missing);
-        QVERIFY(a.ok()); // a missing permission is a warning: the call may be on a path that never runs
-        QVERIFY(hasIssue(a, false, "quarry.propose() but mod.json does not ask for 'query.propose'"));
+        QVERIFY(
+            a.ok()); // a missing permission is a warning: the call may be on a path that never runs
+        QVERIFY(
+            hasIssue(a, false, "quarry.propose() but mod.json does not ask for 'query.propose'"));
 
         const QString unused = makeMod(m_dir->path(), "unused", R"(["ui.notify","schema.read"])",
                                        "quarry.notify('a');");
-        QVERIFY(hasIssue(validateModDirectory(unused), false, "'schema.read' but the code never uses it"));
+        QVERIFY(hasIssue(validateModDirectory(unused), false,
+                         "'schema.read' but the code never uses it"));
 
         const QString v1 = makeMod(m_dir->path(), "v1", R"(["clipboard.write"])",
                                    "quarry.copyText('a'); console.log('x');", 1);
@@ -249,7 +255,8 @@ private slots:
 
     void test_validateCommandSetsExitCodes()
     {
-        const QString good = makeMod(m_dir->path(), "good", R"(["ui.notify"])", "quarry.notify('a');");
+        const QString good
+            = makeMod(m_dir->path(), "good", R"(["ui.notify"])", "quarry.notify('a');");
         const Output ok = runCommand({ "mod", "validate", good });
         QCOMPARE(ok.code, 0);
         QVERIFY(ok.out.contains("OK: 0 error(s), 0 warning(s)"));
@@ -261,9 +268,10 @@ private slots:
 
     void test_modTestRunsCommandsAndFailsLoudly()
     {
-        const QString dir = makeMod(m_dir->path(), "boom", R"(["ui.command"])",
-                                    "quarry.registerCommand('ok', 'Ok', function () {});"
-                                    "quarry.registerCommand('bad', 'Bad', function () { throw new Error('bang'); });");
+        const QString dir = makeMod(
+            m_dir->path(), "boom", R"(["ui.command"])",
+            "quarry.registerCommand('ok', 'Ok', function () {});"
+            "quarry.registerCommand('bad', 'Bad', function () { throw new Error('bang'); });");
         QString text;
         QTextStream out(&text);
         const TestSummary summary = runModTests(dir, out);
@@ -271,7 +279,8 @@ private slots:
         QCOMPARE(summary.passed, 2); // activate + command ok
         QCOMPARE(summary.failed, 1);
         QVERIFY(text.contains("ok - command ok"));
-        QVERIFY2(text.contains("not ok - command bad: The mod failed: Error: bang"), qPrintable(text));
+        QVERIFY2(text.contains("not ok - command bad: The mod failed: Error: bang"),
+                 qPrintable(text));
         QCOMPARE(runCommand({ "mod", "test", dir }).code, 1);
     }
 
@@ -289,7 +298,8 @@ private slots:
     void test_testFilesDriveTheModWithSampleAndCustomData()
     {
         const QString dir = makeMod(
-            m_dir->path(), "tables", R"(["ui.command","schema.read","results.read","query.propose","clipboard.write","ui.notify"])",
+            m_dir->path(), "tables",
+            R"(["ui.command","schema.read","results.read","query.propose","clipboard.write","ui.notify"])",
             "quarry.registerCommand('md', 'Markdown', function () {"
             "  var names = quarry.schema().tables.map(function (t) { return t.name; });"
             "  quarry.copyText(names.join(','));"

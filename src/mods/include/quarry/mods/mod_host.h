@@ -144,8 +144,8 @@ public:
     [[nodiscard]] QList<ModShortcut> shortcuts() const;
 
     // The mod's log, oldest first, at most `kMaxLogEntriesPerMod` lines. It outlives deactivation
-    // and failure so the user can read why a mod stopped; `discover` drops it for mods that are gone.
-    // An empty `modId` returns every mod's lines in time order.
+    // and failure so the user can read why a mod stopped; `discover` drops it for mods that are
+    // gone. An empty `modId` returns every mod's lines in time order.
     static constexpr int kMaxLogEntriesPerMod = 500;
     [[nodiscard]] QList<ModLogEntry> logs(const QString &modId = {}) const;
     void clearLogs(const QString &modId = {});

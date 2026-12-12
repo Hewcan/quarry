@@ -1,5 +1,4 @@
 #include "mod_tools.h"
-
 #include "quarry/mods/mod_manifest.h"
 
 #include <QDir>
@@ -105,7 +104,8 @@ ValidationReport validateModDirectory(const QString &directory)
     ValidationReport report;
     const QDir dir(directory);
     if (!dir.exists()) {
-        add(report, true, QStringLiteral("%1 is not a folder").arg(QDir::toNativeSeparators(directory)));
+        add(report, true,
+            QStringLiteral("%1 is not a folder").arg(QDir::toNativeSeparators(directory)));
         return report;
     }
 
@@ -133,12 +133,14 @@ ValidationReport validateModDirectory(const QString &directory)
     const QFileInfo mainInfo(dir.filePath(manifest.mainFile));
     const QString canonicalDir = QDir(dir.absolutePath()).canonicalPath();
     if (mainInfo.canonicalFilePath().isEmpty() || !mainInfo.isFile()) {
-        add(report, true, QStringLiteral("The main file '%1' was not found").arg(manifest.mainFile));
+        add(report, true,
+            QStringLiteral("The main file '%1' was not found").arg(manifest.mainFile));
         return report;
     }
     if (!mainInfo.canonicalFilePath().startsWith(canonicalDir + QLatin1Char('/'))) {
         add(report, true,
-            QStringLiteral("The main file '%1' is outside the mod's folder").arg(manifest.mainFile));
+            QStringLiteral("The main file '%1' is outside the mod's folder")
+                .arg(manifest.mainFile));
         return report;
     }
     const std::optional<QByteArray> source
@@ -219,8 +221,7 @@ ValidationReport validateModDirectory(const QString &directory)
         }
         const QString testSyntax = jsSyntaxError(*testSource, QStringLiteral("tests/") + file);
         if (!testSyntax.isEmpty()) {
-            add(report, true,
-                QStringLiteral("tests/%1: syntax error: %2").arg(file, testSyntax));
+            add(report, true, QStringLiteral("tests/%1: syntax error: %2").arg(file, testSyntax));
         }
     }
     return report;

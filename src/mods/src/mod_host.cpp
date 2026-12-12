@@ -78,15 +78,16 @@ std::optional<QByteArray> readInside(const QString &directory, const QString &re
     const QString canonicalDir = QDir(directory).canonicalPath();
     const QString canonicalFile = info.canonicalFilePath();
     if (canonicalFile.isEmpty() || !info.isFile()) {
-        *error = tr("The mod's main file was not found.");
+        *error = QCoreApplication::translate("ModHost", "The mod's main file was not found.");
         return std::nullopt;
     }
     if (!canonicalFile.startsWith(canonicalDir + QLatin1Char('/'))) {
-        *error = tr("The mod's main file is outside its folder.");
+        *error
+            = QCoreApplication::translate("ModHost", "The mod's main file is outside its folder.");
         return std::nullopt;
     }
     if (info.size() > maxBytes) {
-        *error = tr("The mod's main file is too large.");
+        *error = QCoreApplication::translate("ModHost", "The mod's main file is too large.");
         return std::nullopt;
     }
     QFile file(canonicalFile);
@@ -289,7 +290,7 @@ bool ModHost::activate(const QString &modId, bool permissionsAccepted)
     };
     hooks.log = [this, modId](const QString &level, const QString &text) {
         appendLog(modId,
-                  level == QLatin1String("error")  ? ModLogLevel::Error
+                  level == QLatin1String("error")      ? ModLogLevel::Error
                       : level == QLatin1String("warn") ? ModLogLevel::Warn
                                                        : ModLogLevel::Info,
                   text);
@@ -557,9 +558,10 @@ QList<ModLogEntry> ModHost::logs(const QString &modId) const
         }
     }
     if (modId.isEmpty()) {
-        std::stable_sort(result.begin(), result.end(), [](const ModLogEntry &a, const ModLogEntry &b) {
-            return a.timestampMs < b.timestampMs;
-        });
+        std::stable_sort(result.begin(), result.end(),
+                         [](const ModLogEntry &a, const ModLogEntry &b) {
+                             return a.timestampMs < b.timestampMs;
+                         });
     }
     return result;
 }

@@ -1,5 +1,4 @@
 #include "mod_tools.h"
-
 #include "quarry/mods/mod_host.h"
 
 #include <QCoreApplication>
@@ -16,38 +15,40 @@ using namespace quarry::mods;
 
 QVariantMap sampleSchema()
 {
-    const auto column = [](const QString &name, const QString &type, bool primaryKey,
-                           bool nullable) {
-        return QVariantMap { { QStringLiteral("name"), name },
-                             { QStringLiteral("type"), type },
-                             { QStringLiteral("primaryKey"), primaryKey },
-                             { QStringLiteral("nullable"), nullable } };
-    };
+    const auto column
+        = [](const QString &name, const QString &type, bool primaryKey, bool nullable) {
+              return QVariantMap { { QStringLiteral("name"), name },
+                                   { QStringLiteral("type"), type },
+                                   { QStringLiteral("primaryKey"), primaryKey },
+                                   { QStringLiteral("nullable"), nullable } };
+          };
     const auto table = [](const QString &name, const QString &kind, const QVariantList &columns) {
         return QVariantMap { { QStringLiteral("schema"), QStringLiteral("main") },
                              { QStringLiteral("name"), name },
                              { QStringLiteral("kind"), kind },
                              { QStringLiteral("columns"), columns } };
     };
-    return { { QStringLiteral("tables"),
-               QVariantList {
-                   table(QStringLiteral("users"), QStringLiteral("table"),
-                         { column(QStringLiteral("id"), QStringLiteral("INTEGER"), true, false),
-                           column(QStringLiteral("name"), QStringLiteral("TEXT"), false, false),
-                           column(QStringLiteral("email"), QStringLiteral("TEXT"), false, true) }),
-                   table(QStringLiteral("orders"), QStringLiteral("table"),
-                         { column(QStringLiteral("id"), QStringLiteral("INTEGER"), true, false),
-                           column(QStringLiteral("user_id"), QStringLiteral("INTEGER"), false,
-                                  false),
-                           column(QStringLiteral("total"), QStringLiteral("REAL"), false, false) }),
-                   table(QStringLiteral("active_users"), QStringLiteral("view"),
-                         { column(QStringLiteral("id"), QStringLiteral("INTEGER"), false, true) }),
-               } } };
+    return {
+        { QStringLiteral("tables"),
+          QVariantList {
+              table(QStringLiteral("users"), QStringLiteral("table"),
+                    { column(QStringLiteral("id"), QStringLiteral("INTEGER"), true, false),
+                      column(QStringLiteral("name"), QStringLiteral("TEXT"), false, false),
+                      column(QStringLiteral("email"), QStringLiteral("TEXT"), false, true) }),
+              table(QStringLiteral("orders"), QStringLiteral("table"),
+                    { column(QStringLiteral("id"), QStringLiteral("INTEGER"), true, false),
+                      column(QStringLiteral("user_id"), QStringLiteral("INTEGER"), false, false),
+                      column(QStringLiteral("total"), QStringLiteral("REAL"), false, false) }),
+              table(QStringLiteral("active_users"), QStringLiteral("view"),
+                    { column(QStringLiteral("id"), QStringLiteral("INTEGER"), false, true) }),
+          } }
+    };
 }
 
 QVariantMap sampleResults()
 {
-    return { { QStringLiteral("columns"), QStringList { QStringLiteral("id"), QStringLiteral("name") } },
+    return { { QStringLiteral("columns"),
+               QStringList { QStringLiteral("id"), QStringLiteral("name") } },
              { QStringLiteral("rows"),
                QVariantList { QVariantList { 1, QStringLiteral("Ada") },
                               QVariantList { 2, QStringLiteral("Grace") } } },
@@ -79,9 +80,8 @@ public:
                 [this](const QString &, const QString &text) { m_copied.append(text); });
         connect(host, &ModHost::logged, this, [this](const QString &, const ModLogEntry &entry) {
             static const char *const names[] = { "info", "warn", "error" };
-            m_logs.append(QStringLiteral("%1: %2")
-                              .arg(QLatin1String(names[static_cast<int>(entry.level)]),
-                                   entry.text));
+            m_logs.append(QStringLiteral("%1: %2").arg(
+                QLatin1String(names[static_cast<int>(entry.level)]), entry.text));
         });
     }
 
@@ -186,8 +186,8 @@ assert.throws = function (fn, message) {
 QString describe(const QJSValue &error)
 {
     const int line = error.property(QStringLiteral("lineNumber")).toInt();
-    const QString message = error.isError() ? error.property(QStringLiteral("message")).toString()
-                                            : error.toString();
+    const QString message
+        = error.isError() ? error.property(QStringLiteral("message")).toString() : error.toString();
     return line > 0 ? QStringLiteral("%1 (line %2)").arg(message).arg(line) : message;
 }
 
@@ -212,7 +212,8 @@ TestSummary runModTests(const QString &directory, QTextStream &out)
     ModHost host;
     QDir parent = dir;
     if (!parent.cdUp()) {
-        report(out, summary, false, QStringLiteral("find the mod"), QStringLiteral("no parent folder"));
+        report(out, summary, false, QStringLiteral("find the mod"),
+               QStringLiteral("no parent folder"));
         return summary;
     }
     host.discover(parent.absolutePath());
@@ -223,7 +224,8 @@ TestSummary runModTests(const QString &directory, QTextStream &out)
         }
     }
     if (modId.isEmpty()) {
-        QString why = QStringLiteral("no valid mod.json in %1").arg(QDir::toNativeSeparators(dir.path()));
+        QString why
+            = QStringLiteral("no valid mod.json in %1").arg(QDir::toNativeSeparators(dir.path()));
         for (const QString &problem : host.problems()) {
             if (problem.startsWith(dir.dirName() + QLatin1Char(':'))) {
                 why = problem;
@@ -277,15 +279,16 @@ TestSummary runModTests(const QString &directory, QTextStream &out)
         const QJSValue loaded
             = engine.evaluate(QString::fromUtf8(source.readAll()), QStringLiteral("tests/") + file);
         if (loaded.isError()) {
-            report(out, summary, false, QStringLiteral("load tests/%1").arg(file), describe(loaded));
+            report(out, summary, false, QStringLiteral("load tests/%1").arg(file),
+                   describe(loaded));
             continue;
         }
         const QJSValue tests = engine.globalObject().property(QStringLiteral("__tests"));
         const int count = tests.property(QStringLiteral("length")).toInt();
         for (int i = 0; i < count; ++i) {
             const QJSValue entry = tests.property(static_cast<quint32>(i));
-            const QString name = QStringLiteral("%1 > %2")
-                                     .arg(file, entry.property(QStringLiteral("name")).toString());
+            const QString name = QStringLiteral("%1 > %2").arg(
+                file, entry.property(QStringLiteral("name")).toString());
             if (!bridge.fresh(&error)) {
                 report(out, summary, false, name, error);
                 continue;
