@@ -37,7 +37,12 @@ const char *const kWrapperSource = R"JS(
         schema: function () { return raw.schema(); },
         results: function () { return raw.results(); },
         notify: function (text) { raw.notify(String(text)); },
-        propose: function (sql) { raw.propose(String(sql)); }
+        propose: function (sql) { raw.propose(String(sql)); },
+        registerPanel: function (id, title, qml) { raw.registerPanel(String(id), String(title), String(qml)); },
+        registerContextAction: function (id, title, target, fn) { return raw.registerContextAction(String(id), String(title), String(target), fn); },
+        registerTheme: function (id, name, tokens) { raw.registerTheme(String(id), String(name), tokens); },
+        registerShortcut: function (commandId, sequence) { raw.registerShortcut(String(commandId), String(sequence)); },
+        apiVersion: %1
     });
 })
 )JS";
@@ -92,6 +97,11 @@ struct ModHost::LoadedMod
     std::unique_ptr<QJSEngine> engine;
     std::unique_ptr<ModApi> api;
     QList<Command> commands;
+    QList<Command> contextCallbacks; // callbacks of `contextActions`, matched by id
+    QList<ModPanel> panels;
+    QList<ModContextAction> contextActions;
+    QList<ModTheme> themes;
+    QList<ModShortcut> shortcuts;
     bool userInvoked = false;
 };
 
@@ -269,10 +279,65 @@ bool ModHost::activate(const QString &modId, bool permissionsAccepted)
         QMetaObject::invokeMethod(this, [this] { emit commandsChanged(); }, Qt::QueuedConnection);
     };
 
+    auto changed = [this] {
+        QMetaObject::invokeMethod(this, [this] { emit extensionsChanged(); }, Qt::QueuedConnection);
+    };
+    // Same id again replaces the earlier entry; a mod can only hold so many of each kind.
+    auto upsert = [raw](auto &list, const QString &id, auto &&entry, auto idOf) {
+        auto existing = std::find_if(list.begin(), list.end(),
+                                     [&](const auto &item) { return idOf(item) == id; });
+        if (existing != list.end()) {
+            *existing = std::forward<decltype(entry)>(entry);
+            return true;
+        }
+        if (list.size() >= kMaxCommandsPerMod) {
+            qjsEngine(raw->api.get())->throwError(QStringLiteral("Too many extensions"));
+            return false;
+        }
+        list.append(std::forward<decltype(entry)>(entry));
+        return true;
+    };
+    hooks.registerPanel = [raw, modId, upsert, changed](const QString &id, const QString &title,
+                                                        const QString &qml) {
+        if (upsert(raw->panels, id, ModPanel { modId, id, title, qml },
+                   [](const ModPanel &p) { return p.id; })) {
+            changed();
+        }
+    };
+    hooks.registerContextAction
+        = [raw, modId, upsert, changed](const QString &id, const QString &title,
+                                        const QString &target, const QJSValue &callback) {
+              if (upsert(raw->contextActions, id, ModContextAction { modId, id, title, target },
+                         [](const ModContextAction &a) { return a.id; })) {
+                  upsert(raw->contextCallbacks, id, LoadedMod::Command { id, {}, callback },
+                         [](const LoadedMod::Command &c) { return c.id; });
+                  changed();
+              }
+          };
+    hooks.registerTheme = [raw, modId, upsert, changed](const QString &id, const QString &name,
+                                                        const QVariantMap &tokens) {
+        if (upsert(raw->themes, id, ModTheme { modId, id, name, tokens },
+                   [](const ModTheme &t) { return t.id; })) {
+            changed();
+        }
+    };
+    hooks.hasCommand = [raw](const QString &commandId) {
+        return std::any_of(raw->commands.begin(), raw->commands.end(),
+                           [&](const LoadedMod::Command &c) { return c.id == commandId; });
+    };
+    hooks.registerShortcut
+        = [raw, modId, upsert, changed](const QString &commandId, const QString &sequence) {
+              if (upsert(raw->shortcuts, commandId, ModShortcut { modId, commandId, sequence },
+                         [](const ModShortcut &s) { return s.commandId; })) {
+                  changed();
+              }
+          };
+
     raw->engine = std::make_unique<QJSEngine>();
     raw->api = std::make_unique<ModApi>(manifest.permissions, std::move(hooks));
     QJSEngine::setObjectOwnership(raw->api.get(), QJSEngine::CppOwnership);
-    const QJSValue factory = raw->engine->evaluate(QString::fromLatin1(kWrapperSource));
+    const QJSValue factory
+        = raw->engine->evaluate(QString::fromLatin1(kWrapperSource).arg(kModApiVersion));
     const QJSValue wrapper = factory.call({ raw->engine->newQObject(raw->api.get()) });
     raw->engine->globalObject().setProperty(QStringLiteral("quarry"), wrapper);
 
@@ -315,6 +380,7 @@ void ModHost::deactivate(const QString &modId)
     release(modId);
     emit stateChanged(modId);
     emit commandsChanged();
+    emit extensionsChanged();
 }
 
 void ModHost::disable(const QString &modId, const QString &reason)
@@ -324,6 +390,7 @@ void ModHost::disable(const QString &modId, const QString &reason)
     emit modDisabled(modId, reason);
     emit stateChanged(modId);
     emit commandsChanged();
+    emit extensionsChanged();
 }
 
 QList<ModCommand> ModHost::commands() const
@@ -351,8 +418,90 @@ bool ModHost::invokeCommand(const QString &modId, const QString &commandId)
         m_lastError = tr("The mod has no such command.");
         return false;
     }
-    QJSValue callback = it->callback;
+    return runUserCallback(modId, mod, it->callback);
+}
 
+QList<ModPanel> ModHost::panels() const
+{
+    QList<ModPanel> result;
+    for (const auto &[id, mod] : m_loaded) {
+        result.append(mod->panels);
+    }
+    return result;
+}
+
+QUrl ModHost::panelSource(const QString &modId, const QString &panelId) const
+{
+    const LoadedMod *mod = loaded(modId);
+    if (mod == nullptr) {
+        return {};
+    }
+    const auto it = std::find_if(mod->panels.begin(), mod->panels.end(),
+                                 [&](const ModPanel &p) { return p.id == panelId; });
+    if (it == mod->panels.end()) {
+        return {};
+    }
+    // Same containment rule as the main file: the canonical path must stay in the mod's folder.
+    const QFileInfo info(QDir(mod->manifest.directory).filePath(it->qmlFile));
+    const QString canonicalDir = QDir(mod->manifest.directory).canonicalPath();
+    const QString canonicalFile = info.canonicalFilePath();
+    if (canonicalFile.isEmpty() || !info.isFile()
+        || !canonicalFile.startsWith(canonicalDir + QLatin1Char('/'))) {
+        return {};
+    }
+    return QUrl::fromLocalFile(canonicalFile);
+}
+
+QList<ModContextAction> ModHost::contextActions(const QString &target) const
+{
+    QList<ModContextAction> result;
+    for (const auto &[id, mod] : m_loaded) {
+        for (const ModContextAction &action : mod->contextActions) {
+            if (target.isEmpty() || action.target == target) {
+                result.append(action);
+            }
+        }
+    }
+    return result;
+}
+
+bool ModHost::invokeContextAction(const QString &modId, const QString &actionId)
+{
+    m_lastError.clear();
+    LoadedMod *mod = loaded(modId);
+    if (mod == nullptr) {
+        m_lastError = tr("This mod is not active.");
+        return false;
+    }
+    const auto it = std::find_if(mod->contextCallbacks.begin(), mod->contextCallbacks.end(),
+                                 [&](const LoadedMod::Command &c) { return c.id == actionId; });
+    if (it == mod->contextCallbacks.end()) {
+        m_lastError = tr("The mod has no such action.");
+        return false;
+    }
+    return runUserCallback(modId, mod, it->callback);
+}
+
+QList<ModTheme> ModHost::themes() const
+{
+    QList<ModTheme> result;
+    for (const auto &[id, mod] : m_loaded) {
+        result.append(mod->themes);
+    }
+    return result;
+}
+
+QList<ModShortcut> ModHost::shortcuts() const
+{
+    QList<ModShortcut> result;
+    for (const auto &[id, mod] : m_loaded) {
+        result.append(mod->shortcuts);
+    }
+    return result;
+}
+
+bool ModHost::runUserCallback(const QString &modId, LoadedMod *mod, const QJSValue &callback)
+{
     QJSValue result;
     bool timedOut = false;
     mod->userInvoked = true;

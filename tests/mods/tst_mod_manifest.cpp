@@ -31,9 +31,32 @@ private slots:
         QVERIFY(parsed.manifest.permissions.isEmpty());
     }
 
+    void test_apiVersion()
+    {
+        QCOMPARE(parseModManifest(R"({"id":"a"})", QDir::tempPath()).manifest.apiVersion,
+                 kModApiVersion);
+        const auto current = parseModManifest(
+            QStringLiteral(R"({"id":"a","apiVersion":%1})").arg(kModApiVersion).toUtf8(),
+            QDir::tempPath());
+        QVERIFY(current.ok());
+        const auto future = parseModManifest(
+            QStringLiteral(R"({"id":"a","apiVersion":%1})").arg(kModApiVersion + 1).toUtf8(),
+            QDir::tempPath());
+        QVERIFY(!future.ok());
+        QVERIFY(future.error.contains(QString::number(kModApiVersion + 1)));
+    }
+
     void test_rejectsBadManifests_data()
     {
         QTest::addColumn<QByteArray>("json");
+        QTest::newRow("api version text") << QByteArray(R"({"id":"a","apiVersion":"1"})");
+        QTest::newRow("api version huge") << QByteArray(R"({"id":"a","apiVersion":3000000000})");
+        QTest::newRow("api version 1e20") << QByteArray(R"({"id":"a","apiVersion":1e20})");
+        QTest::newRow("api version negative huge")
+            << QByteArray(R"({"id":"a","apiVersion":-3000000000})");
+        QTest::newRow("api version zero") << QByteArray(R"({"id":"a","apiVersion":0})");
+        QTest::newRow("api version fraction") << QByteArray(R"({"id":"a","apiVersion":1.5})");
+        QTest::newRow("api version too new") << QByteArray(R"({"id":"a","apiVersion":9999})");
         QTest::newRow("not json") << QByteArray("nope");
         QTest::newRow("not an object") << QByteArray("[]");
         QTest::newRow("no id") << QByteArray(R"({"name":"x"})");
@@ -63,6 +86,7 @@ private slots:
         }
         QVERIFY(!modPermissionFromId(u"nope").has_value());
         QVERIFY(modPermissionExposesData(ModPermission::ResultsRead));
+        QVERIFY(modPermissionExposesData(ModPermission::UiPanel));
         QVERIFY(!modPermissionExposesData(ModPermission::UiCommand));
     }
 };

@@ -7,6 +7,8 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 
+#include <cmath>
+
 namespace quarry::mods {
 
 namespace {
@@ -41,6 +43,28 @@ ModManifestParse parseModManifest(const QByteArray &json, const QString &directo
     if (!idPattern.match(manifest.id).hasMatch()) {
         return fail(tr("The mod id is missing or invalid (use lowercase letters, digits, '.', '_' "
                        "and '-', up to 64 characters)."));
+    }
+    const QJsonValue apiVersion = object.value(QLatin1String("apiVersion"));
+    if (!apiVersion.isUndefined()) {
+        const double value = apiVersion.toDouble(-1);
+        // Range-check before converting: an out-of-range double to int is undefined behaviour.
+        if (!apiVersion.isDouble() || !std::isfinite(value) || std::trunc(value) != value
+            || value < 1 || value > 1e9) {
+            return fail(tr("The mod's apiVersion must be a whole number of 1 or more."));
+        }
+        manifest.apiVersion = static_cast<int>(value);
+    }
+    if (manifest.apiVersion > kModApiVersion) {
+        return fail(tr("This mod needs mod API version %1, but this Quarry offers version %2. "
+                       "Update Quarry or use an older version of the mod.")
+                        .arg(manifest.apiVersion)
+                        .arg(kModApiVersion));
+    }
+    if (manifest.apiVersion < kMinModApiVersion) {
+        return fail(tr("This mod was written for mod API version %1, which this Quarry no longer "
+                       "supports (it offers version %2). Look for a newer version of the mod.")
+                        .arg(manifest.apiVersion)
+                        .arg(kModApiVersion));
     }
     manifest.name = object.value(QLatin1String("name")).toString().trimmed();
     if (manifest.name.isEmpty()) {

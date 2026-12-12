@@ -1,6 +1,9 @@
 #include "mod_api.h"
 
+#include <QDir>
 #include <QJSEngine>
+#include <QRegularExpression>
+#include <QSet>
 
 #include <utility>
 
@@ -9,6 +12,7 @@ namespace quarry::mods {
 namespace {
 constexpr qsizetype kMaxCommandIdLength = 64;
 constexpr qsizetype kMaxTextLength = 1 << 20;
+constexpr qsizetype kMaxThemeTokens = 64;
 } // namespace
 
 ModApi::ModApi(QList<ModPermission> granted, ModApiHooks hooks, QObject *parent)
@@ -79,6 +83,106 @@ void ModApi::propose(const QString &sql)
     }
     if (m_hooks.propose) {
         m_hooks.propose(sql.left(kMaxTextLength));
+    }
+}
+
+QStringList modContextTargets()
+{
+    return { QStringLiteral("schema"), QStringLiteral("editor"), QStringLiteral("results") };
+}
+
+void ModApi::registerPanel(const QString &id, const QString &title, const QString &qmlFile)
+{
+    if (!require(ModPermission::UiPanel)) {
+        return;
+    }
+    const QString cleaned = QDir::cleanPath(qmlFile);
+    if (id.isEmpty() || id.size() > kMaxCommandIdLength || title.trimmed().isEmpty()
+        || cleaned.isEmpty() || QDir::isAbsolutePath(cleaned)
+        || cleaned.startsWith(QLatin1String("..")) || cleaned.contains(QLatin1Char(':'))
+        || !cleaned.endsWith(QLatin1String(".qml"), Qt::CaseInsensitive)) {
+        deny(QStringLiteral("registerPanel needs an id, a title and a relative path to a .qml "
+                            "file inside the mod's folder"));
+        return;
+    }
+    if (m_hooks.registerPanel) {
+        m_hooks.registerPanel(id, title, cleaned);
+    }
+}
+
+void ModApi::registerContextAction(const QString &id, const QString &title, const QString &target,
+                                   const QJSValue &callback)
+{
+    if (!require(ModPermission::UiMenu)) {
+        return;
+    }
+    if (id.isEmpty() || id.size() > kMaxCommandIdLength || title.trimmed().isEmpty()
+        || !callback.isCallable()) {
+        deny(QStringLiteral("registerContextAction needs an id, a title, a target and a function"));
+        return;
+    }
+    if (!modContextTargets().contains(target)) {
+        deny(QStringLiteral("Unknown context menu target '%1' (use %2)")
+                 .arg(target, modContextTargets().join(QStringLiteral(", "))));
+        return;
+    }
+    if (m_hooks.registerContextAction) {
+        m_hooks.registerContextAction(id, title, target, callback);
+    }
+}
+
+void ModApi::registerTheme(const QString &id, const QString &name, const QVariantMap &tokens)
+{
+    if (!require(ModPermission::UiTheme)) {
+        return;
+    }
+    static const QRegularExpression tokenName(QStringLiteral("^[A-Za-z][A-Za-z0-9]{0,31}$"));
+    static const QRegularExpression color(QStringLiteral("^#[0-9a-fA-F]{6}$"));
+    bool valid = !id.isEmpty() && id.size() <= kMaxCommandIdLength && !name.trimmed().isEmpty()
+        && !tokens.isEmpty() && tokens.size() <= kMaxThemeTokens;
+    for (auto it = tokens.cbegin(); valid && it != tokens.cend(); ++it) {
+        valid
+            = tokenName.match(it.key()).hasMatch() && color.match(it.value().toString()).hasMatch();
+    }
+    if (!valid) {
+        deny(QStringLiteral("registerTheme needs an id, a name and colour tokens written as "
+                            "\"#rrggbb\" (up to 64)"));
+        return;
+    }
+    if (m_hooks.registerTheme) {
+        m_hooks.registerTheme(id, name, tokens);
+    }
+}
+
+void ModApi::registerShortcut(const QString &commandId, const QString &sequence)
+{
+    if (!require(ModPermission::UiShortcut)) {
+        return;
+    }
+    if (!m_hooks.hasCommand || !m_hooks.hasCommand(commandId)) {
+        deny(QStringLiteral("registerShortcut needs the id of a command this mod already "
+                            "registered"));
+        return;
+    }
+    // Mod is Ctrl on Windows and Linux and Cmd on macOS, like the app's own shortcuts. A plain
+    // letter would steal typing, so it needs Mod or Alt unless it is a function key.
+    static const QRegularExpression pattern(
+        QStringLiteral("^((?:(?:Mod|Alt|Shift)\\+){0,3})([A-Z0-9]|F(?:[1-9]|1[0-2]))$"));
+    const QRegularExpressionMatch match = pattern.match(sequence);
+    const QString modifiers = match.hasMatch() ? match.captured(1) : QString();
+    // Each modifier at most once ("Mod+Mod+K" is a typo, not a sequence).
+    const QStringList parts = modifiers.split(QLatin1Char('+'), Qt::SkipEmptyParts);
+    const bool duplicated = QSet<QString>(parts.begin(), parts.end()).size() != parts.size();
+    const bool functionKey = match.hasMatch() && match.captured(2).size() > 1;
+    const bool safe = modifiers.contains(QLatin1String("Mod+"))
+        || modifiers.contains(QLatin1String("Alt+")) || functionKey;
+    if (!match.hasMatch() || !safe || duplicated) {
+        deny(QStringLiteral("registerShortcut needs a sequence like \"Mod+Shift+K\" (with Mod or "
+                            "Alt, or a function key)"));
+        return;
+    }
+    if (m_hooks.registerShortcut) {
+        m_hooks.registerShortcut(commandId, sequence);
     }
 }
 
