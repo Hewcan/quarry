@@ -1,0 +1,9 @@
+{
+  "id": "example.dusk-theme",
+  "name": "Dusk theme",
+  "version": "1.0.0",
+  "description": "A dark blue colour theme. Choose it from the command palette: Theme: Dusk.",
+  "apiVersion": 2,
+  "main": "main.js",
+  "permissions": ["ui.theme"]
+}

@@ -1,0 +1,25 @@
+# Focus layout: no sidebar, a tall results area and compact controls, for working in the editor.
+# Copy this file to <config>/layout.toml (~/.config/quarry/layout.toml, or $QUARRY_CONFIG_DIR);
+# Quarry applies it as soon as you save it. Format: docs/LAYOUTS.md.
+version = 1
+
+[sidebar]
+visible = false
+width = 280
+
+[results]
+visible = true
+height = 360
+
+[panels]
+ai_chat_width = 420
+record_width = 360
+
+[tabs]
+show_close_buttons = false     # Ctrl+W still closes a tab
+
+[theme]
+density = "compact"
+
+[shortcuts]
+"view.zoomIn" = "Ctrl+="

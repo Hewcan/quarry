@@ -127,6 +127,17 @@ public:
         }
         return ids;
     }
+    // The themes the mod registered: [{ id, name, tokens: { token: '#rrggbb' } }].
+    Q_INVOKABLE QVariantList themes() const
+    {
+        QVariantList list;
+        for (const ModTheme &theme : m_host->themes()) {
+            list.append(QVariantMap { { QStringLiteral("id"), theme.id },
+                                      { QStringLiteral("name"), theme.name },
+                                      { QStringLiteral("tokens"), theme.tokens } });
+        }
+        return list;
+    }
     Q_INVOKABLE void invoke(const QString &commandId)
     {
         finish(m_host->invokeCommand(m_modId, commandId));

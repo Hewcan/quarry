@@ -140,6 +140,7 @@ mod.invokeContextAction('id')
 mod.setSchema(obj)  mod.setResults(obj)    // sustituyen los datos de ejemplo
 mod.notifications   mod.proposed           // lo que el mod notificó / propuso (arrays de texto)
 mod.copied          mod.logs               // lo que copió / escribió en su log ("nivel: texto")
+mod.themes()                               // temas registrados: [{ id, name, tokens: { token: '#rrggbb' } }]
 ```
 
 Ejemplo (el de la plantilla):
@@ -153,13 +154,90 @@ test('hello is a command and notifies', function () {
 
 La salida es una línea por comprobación (`ok - ...` / `not ok - ...: motivo`) y un resumen. Cuando algo falla, `quarry mod validate` suele decir por qué: avisa si el código usa una llamada sin pedir su permiso, si pide un permiso que no usa o si necesita `apiVersion` 2.
 
-## 8. Dónde se carga y cómo se prueba a mano
+## 8. Temas (`ui.theme`)
+
+```js
+quarry.registerTheme('dusk', 'Dusk', { bgCanvas: '#1b1d2a', fgDefault: '#e8e9f3', accent: '#8aa4ff', fgOnAccent: '#10121c' });
+```
+
+- El `id` y el nombre los ve el usuario como el comando de la paleta **Theme: <nombre>**; **Theme: Default** vuelve al tema normal. Un tema de mod no se guarda entre sesiones.
+- Hasta 64 tokens; el nombre del token empieza por letra (letras y dígitos, máx. 32) y el valor es `#rrggbb`. Los nombres no distinguen mayúsculas. Los que Quarry no conoce se ignoran.
+- **Tokens que Quarry acepta** (primero los de fondo, luego texto, bordes y colores de estado):
+
+| Token | Para qué |
+|---|---|
+| `bgCanvas` (alias `background`) | fondo principal |
+| `bgSurface` (alias `surface`) | paneles |
+| `bgRaised`, `bgHover`, `bgPressed` | superficies elevadas y estados de ratón |
+| `fgDefault` (alias `text`) | texto normal |
+| `fgMuted`, `fgDisabled` | texto secundario y desactivado |
+| `fgOnAccent` | texto sobre el color de acento |
+| `borderDefault`, `borderStrong` | bordes |
+| `focusRing` | anillo de foco del teclado |
+| `accent`, `accentHover` | color de acento |
+| `danger`, `warning`, `success`, `info` | estados (nunca se transmiten solo por color) |
+| `selectionBg`, `selectionFg` | texto seleccionado |
+| `gridNull` | el `NULL` de las tablas de resultados |
+| `connProduction` | marca de las conexiones de producción |
+
+- **Contraste:** Quarry aplica tu paleta sobre el tema claro o el oscuro (según la luminosidad de `bgCanvas`), de modo que los colores de sintaxis y los que no definas siguen siendo legibles. Rechaza el tema, sin cambiar nada, si `fgDefault` sobre `bgCanvas` o `fgOnAccent` sobre `accent` no llegan a **4,5:1**, y con el modo de alto contraste activo.
+- Prueba el contraste en un test con `mod.themes()` (ver `examples/mods/example.dusk-theme/tests/main.test.js`).
+
+## 9. Layouts (un archivo TOML, no un mod)
+
+Un mod **no** define layouts: la disposición de la ventana es un archivo `layout.toml` que la persona deja en `<config>/layout.toml` y que Quarry aplica al guardarlo, sin reiniciar. Referencia completa: `docs/LAYOUTS.md`. Esqueleto (todas las claves son opcionales; una clave desconocida o fuera de rango rechaza el archivo entero y se avisa con `layout.toml:<línea>: motivo`):
+
+```toml
+version = 1                  # la única versión
+
+[sidebar]
+visible = true
+width = 320                  # píxeles, 120 a 2000
+
+[results]
+visible = false
+height = 256                 # píxeles, 120 a 2000
+
+[panels]
+ai_chat_width = 380
+record_width = 320
+
+[tabs]
+show_close_buttons = true
+
+[theme]
+mode = "dark"                # system | light | dark | high-contrast
+density = "compact"          # compact | comfortable
+animations = "system"        # system | on | off
+zoom = 1.0                   # 0.8 a 2.0
+
+[shortcuts]
+"editor.runAll" = "Ctrl+Shift+R"   # reemplaza el atajo; "" lo quita
+```
+
+- TOML reducido: comentarios, `[tablas]`, textos, enteros, decimales, booleanos y listas. Sin fechas, tablas en línea, `[[arrays de tablas]]` ni claves con puntos.
+- **Atajos:** la clave es el id de un comando; un id desconocido no invalida el archivo, solo aparece como aviso. Ids habituales: `editor.runAll`, `editor.runStatement`, `editor.newTab`, `editor.closeTab`, `editor.nextTab`, `editor.previousTab`, `editor.explain`, `palette.open`, `view.toggleSidebar`, `view.toggleResults`, `view.zoomIn`, `view.zoomOut`, `view.zoomReset`, `view.resetLayout`, `focus.editor`, `focus.results`, `focus.sidebar`, `ai.toggleChat`, `history.show`, `saved.show`, `settings.open`, `mods.openConsole`. La paleta de comandos muestra todos. (Los comandos de los mods se registran al activarlos, después de aplicar el layout, así que un atajo de `layout.toml` no los alcanza.)
+- Ejemplo listo para copiar: `examples/layouts/focus.toml`.
+
+## 10. Dónde se carga y cómo se prueba a mano
 
 1. Deja la carpeta del mod en `<config>/mods/`.
-2. Abre Quarry: al activarlo, el usuario ve los permisos y decide.
-3. La **consola de mods** muestra el log y los errores de cada mod; un mod que falla o se cuelga se desactiva solo y deja el motivo en el log.
+2. Abre Quarry y la **consola de mods** (paleta: *Open console*, o el menú View). Activa el mod: el usuario ve los permisos y decide. Los permisos aceptados se recuerdan mientras el manifiesto no pida otros.
+3. La consola muestra el log y los errores de cada mod; un mod que falla o se cuelga se desactiva solo y deja el motivo en el log.
+4. Los comandos del mod aparecen en la paleta con el nombre del mod como categoría.
 
-## 9. Recomendaciones
+## 11. Ejemplos del repositorio
+
+| Carpeta | Enseña |
+|---|---|
+| `examples/mods/example.schema-markdown` | `schema.read`, `clipboard.write`: copia la estructura como Markdown |
+| `examples/mods/example.sql-snippets` | `schema.read`, `query.propose`: propone consultas en una pestaña nueva |
+| `examples/mods/example.dusk-theme` | `ui.theme`: un tema oscuro con el contraste exigido |
+| `examples/layouts/focus.toml` | un layout alternativo (sin barra lateral, resultados altos) |
+
+Cópialos a `<config>/mods/` (los mods) o a `<config>/layout.toml` (el layout). Cada mod trae su `tests/main.test.js`, y `quarry mod validate` y `quarry mod test` los dan por buenos; la CI lo comprueba.
+
+## 12. Recomendaciones
 
 - Pide los permisos mínimos; los que exponen datos (`results.read`, `ui.panel`) se destacan al usuario.
 - Mantén los comandos rápidos (límite de 2 s) y sin bucles infinitos.
