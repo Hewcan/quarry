@@ -78,9 +78,9 @@ bool modPermissionExposesData(ModPermission permission)
 
 QList<ModPermission> allModPermissions()
 {
-    return { ModPermission::SchemaRead, ModPermission::ResultsRead, ModPermission::UiCommand,
-             ModPermission::UiNotify, ModPermission::QueryPropose, ModPermission::UiPanel,
-             ModPermission::UiMenu, ModPermission::UiTheme, ModPermission::UiShortcut };
+    return { ModPermission::SchemaRead, ModPermission::ResultsRead,  ModPermission::UiCommand,
+             ModPermission::UiNotify,   ModPermission::QueryPropose, ModPermission::UiPanel,
+             ModPermission::UiMenu,     ModPermission::UiTheme,      ModPermission::UiShortcut };
 }
 
 } // namespace quarry::mods

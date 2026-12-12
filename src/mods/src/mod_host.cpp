@@ -298,25 +298,24 @@ bool ModHost::activate(const QString &modId, bool permissionsAccepted)
         return true;
     };
     hooks.registerPanel = [raw, modId, upsert, changed](const QString &id, const QString &title,
-                                                       const QString &qml) {
+                                                        const QString &qml) {
         if (upsert(raw->panels, id, ModPanel { modId, id, title, qml },
                    [](const ModPanel &p) { return p.id; })) {
             changed();
         }
     };
-    hooks.registerContextAction = [raw, modId, upsert, changed](const QString &id,
-                                                               const QString &title,
-                                                               const QString &target,
-                                                               const QJSValue &callback) {
-        if (upsert(raw->contextActions, id, ModContextAction { modId, id, title, target },
-                   [](const ModContextAction &a) { return a.id; })) {
-            upsert(raw->contextCallbacks, id, LoadedMod::Command { id, {}, callback },
-                   [](const LoadedMod::Command &c) { return c.id; });
-            changed();
-        }
-    };
+    hooks.registerContextAction
+        = [raw, modId, upsert, changed](const QString &id, const QString &title,
+                                        const QString &target, const QJSValue &callback) {
+              if (upsert(raw->contextActions, id, ModContextAction { modId, id, title, target },
+                         [](const ModContextAction &a) { return a.id; })) {
+                  upsert(raw->contextCallbacks, id, LoadedMod::Command { id, {}, callback },
+                         [](const LoadedMod::Command &c) { return c.id; });
+                  changed();
+              }
+          };
     hooks.registerTheme = [raw, modId, upsert, changed](const QString &id, const QString &name,
-                                                       const QVariantMap &tokens) {
+                                                        const QVariantMap &tokens) {
         if (upsert(raw->themes, id, ModTheme { modId, id, name, tokens },
                    [](const ModTheme &t) { return t.id; })) {
             changed();
@@ -326,18 +325,19 @@ bool ModHost::activate(const QString &modId, bool permissionsAccepted)
         return std::any_of(raw->commands.begin(), raw->commands.end(),
                            [&](const LoadedMod::Command &c) { return c.id == commandId; });
     };
-    hooks.registerShortcut = [raw, modId, upsert, changed](const QString &commandId,
-                                                          const QString &sequence) {
-        if (upsert(raw->shortcuts, commandId, ModShortcut { modId, commandId, sequence },
-                   [](const ModShortcut &s) { return s.commandId; })) {
-            changed();
-        }
-    };
+    hooks.registerShortcut
+        = [raw, modId, upsert, changed](const QString &commandId, const QString &sequence) {
+              if (upsert(raw->shortcuts, commandId, ModShortcut { modId, commandId, sequence },
+                         [](const ModShortcut &s) { return s.commandId; })) {
+                  changed();
+              }
+          };
 
     raw->engine = std::make_unique<QJSEngine>();
     raw->api = std::make_unique<ModApi>(manifest.permissions, std::move(hooks));
     QJSEngine::setObjectOwnership(raw->api.get(), QJSEngine::CppOwnership);
-    const QJSValue factory = raw->engine->evaluate(QString::fromLatin1(kWrapperSource).arg(kModApiVersion));
+    const QJSValue factory
+        = raw->engine->evaluate(QString::fromLatin1(kWrapperSource).arg(kModApiVersion));
     const QJSValue wrapper = factory.call({ raw->engine->newQObject(raw->api.get()) });
     raw->engine->globalObject().setProperty(QStringLiteral("quarry"), wrapper);
 

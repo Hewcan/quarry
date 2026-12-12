@@ -141,8 +141,8 @@ void ModApi::registerTheme(const QString &id, const QString &name, const QVarian
     bool valid = !id.isEmpty() && id.size() <= kMaxCommandIdLength && !name.trimmed().isEmpty()
         && !tokens.isEmpty() && tokens.size() <= kMaxThemeTokens;
     for (auto it = tokens.cbegin(); valid && it != tokens.cend(); ++it) {
-        valid = tokenName.match(it.key()).hasMatch()
-            && color.match(it.value().toString()).hasMatch();
+        valid
+            = tokenName.match(it.key()).hasMatch() && color.match(it.value().toString()).hasMatch();
     }
     if (!valid) {
         deny(QStringLiteral("registerTheme needs an id, a name and colour tokens written as "

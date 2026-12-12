@@ -265,7 +265,8 @@ private slots:
 
     void test_modReadsTheApiVersion()
     {
-        writeMod(m_dir->path(), "v", R"(["ui.notify"])", "quarry.notify(String(quarry.apiVersion));");
+        writeMod(m_dir->path(), "v", R"(["ui.notify"])",
+                 "quarry.notify(String(quarry.apiVersion));");
         ModHost host;
         host.discover(m_dir->path());
         QSignalSpy notes(&host, &ModHost::notification);
@@ -316,8 +317,7 @@ private slots:
 
     void test_extensionPointsNeedTheirPermission()
     {
-        writeMod(m_dir->path(), "none", "[]",
-                 "quarry.registerPanel('p', 'P', 'p.qml');");
+        writeMod(m_dir->path(), "none", "[]", "quarry.registerPanel('p', 'P', 'p.qml');");
         ModHost host;
         host.discover(m_dir->path());
         QVERIFY(!host.activate("none", true));
@@ -326,13 +326,15 @@ private slots:
 
     void test_contextActionsThemesAndShortcuts()
     {
-        writeMod(m_dir->path(), "ext", R"(["ui.menu","ui.theme","ui.shortcut","ui.command","ui.notify"])",
-                 "quarry.registerCommand('hello', 'Hello', function () { quarry.notify('cmd'); });"
-                 "quarry.registerShortcut('hello', 'Mod+Shift+H');"
-                 "quarry.registerContextAction('copy', 'Copy name', 'schema',"
-                 " function () { quarry.notify('action'); });"
-                 "quarry.registerContextAction('other', 'Other', 'editor', function () {});"
-                 "quarry.registerTheme('dusk', 'Dusk', { background: '#101820', text: '#f0f0f0' });");
+        writeMod(
+            m_dir->path(), "ext",
+            R"(["ui.menu","ui.theme","ui.shortcut","ui.command","ui.notify"])",
+            "quarry.registerCommand('hello', 'Hello', function () { quarry.notify('cmd'); });"
+            "quarry.registerShortcut('hello', 'Mod+Shift+H');"
+            "quarry.registerContextAction('copy', 'Copy name', 'schema',"
+            " function () { quarry.notify('action'); });"
+            "quarry.registerContextAction('other', 'Other', 'editor', function () {});"
+            "quarry.registerTheme('dusk', 'Dusk', { background: '#101820', text: '#f0f0f0' });");
         ModHost host;
         host.discover(m_dir->path());
         QSignalSpy notes(&host, &ModHost::notification);
@@ -365,7 +367,8 @@ private slots:
                  "t(function () { quarry.registerShortcut('c', 'K'); });" // plain letter
                  "t(function () { quarry.registerShortcut('c', 'Mod+Nope'); });"
                  "t(function () { quarry.registerShortcut('ghost', 'Mod+K'); });" // no such command
-                 "t(function () { quarry.registerContextAction('x', 'X', 'desktop', function () {}); });");
+                 "t(function () { quarry.registerContextAction('x', 'X', 'desktop', function () "
+                 "{}); });");
         ModHost host;
         host.discover(m_dir->path());
         QVERIFY2(host.activate("bad", true), qPrintable(host.lastError()));
@@ -458,7 +461,8 @@ private slots:
     void test_aFailingActionDisablesOnlyItsMod()
     {
         writeMod(m_dir->path(), "boom", R"(["ui.menu"])",
-                 "quarry.registerContextAction('x', 'X', 'editor', function () { throw new Error('boom'); });");
+                 "quarry.registerContextAction('x', 'X', 'editor', function () { throw new "
+                 "Error('boom'); });");
         writeMod(m_dir->path(), "slow", R"(["ui.menu"])",
                  "quarry.registerContextAction('x', 'X', 'editor', function () { for (;;) {} });");
         writeMod(m_dir->path(), "fine", R"(["ui.menu"])",
@@ -520,7 +524,8 @@ private slots:
         QFETCH(bool, accepted);
         writeMod(m_dir->path(), "sc", R"(["ui.command","ui.shortcut"])",
                  ("quarry.registerCommand('c', 'C', function () {});"
-                  "try { quarry.registerShortcut('c', '" + sequence + "'); } catch (e) {}")
+                  "try { quarry.registerShortcut('c', '"
+                  + sequence + "'); } catch (e) {}")
                      .toUtf8());
         ModHost host;
         host.discover(m_dir->path());
