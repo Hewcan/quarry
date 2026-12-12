@@ -20,9 +20,10 @@ QtObject {
     readonly property var aboutLoader: shell.aboutLoader
     readonly property var updateLoader: shell.updateLoader
     readonly property var pickerLoader: shell.pickerLoader
+    readonly property var modConsoleLoader: shell.modConsoleLoader
 
     // What MainWindow registers in CommandRegistry (cmdCheckUpdates is not one of them).
-    readonly property list<Command> all: [cmdPalette, cmdSettings, cmdAbout, cmdNewConnection, cmdOpenSqlite, cmdEditConnection, cmdDuplicateConnection, cmdDeleteConnection, cmdDisconnect, cmdSidebar, cmdResults, cmdResetLayout, cmdZoomIn, cmdZoomOut, cmdZoomReset, cmdFocusSidebar, cmdFocusEditor, cmdFocusResults, cmdFocusTreeSearch, cmdNextRegion, cmdPreviousRegion, cmdNewTab, cmdCloseTab, cmdNextTab, cmdPreviousTab, cmdRunStatement, cmdRunAll, cmdExplain, cmdExplainAnalyze, cmdCancelQuery, cmdSuggest, cmdAiChat, cmdRefreshMetadata, cmdOpenData, cmdInsertRow, cmdDuplicateRow, cmdDeleteRows, cmdSetNull, cmdUndo, cmdRedo, cmdPreview, cmdApply, cmdDiscard, cmdRefresh, cmdToggleRecord, cmdGoToRelated, cmdSortByColumn, cmdShowStructure, cmdHistory, cmdSavedShow, cmdSaveQuery, cmdClearHistory, cmdExport]
+    readonly property list<Command> all: [cmdPalette, cmdSettings, cmdAbout, cmdNewConnection, cmdOpenSqlite, cmdEditConnection, cmdDuplicateConnection, cmdDeleteConnection, cmdDisconnect, cmdSidebar, cmdResults, cmdResetLayout, cmdZoomIn, cmdZoomOut, cmdZoomReset, cmdFocusSidebar, cmdFocusEditor, cmdFocusResults, cmdFocusTreeSearch, cmdNextRegion, cmdPreviousRegion, cmdNewTab, cmdCloseTab, cmdNextTab, cmdPreviousTab, cmdRunStatement, cmdRunAll, cmdExplain, cmdExplainAnalyze, cmdCancelQuery, cmdSuggest, cmdAiChat, cmdRefreshMetadata, cmdOpenData, cmdInsertRow, cmdDuplicateRow, cmdDeleteRows, cmdSetNull, cmdUndo, cmdRedo, cmdPreview, cmdApply, cmdDiscard, cmdRefresh, cmdToggleRecord, cmdGoToRelated, cmdSortByColumn, cmdShowStructure, cmdHistory, cmdSavedShow, cmdSaveQuery, cmdClearHistory, cmdExport, cmdModsConsole]
 
     readonly property Command cmdPalette: Command {
         commandId: "palette.open"
@@ -372,6 +373,15 @@ QtObject {
         shortcut: "Ctrl+Shift+E"
         enabled: exportCtl.info.available && !exportCtl.busy
         onTriggered: shell.openExport()
+    }
+
+    // ---- mods (H23) --------------------------------------------------------------------------
+
+    readonly property Command cmdModsConsole: Command {
+        commandId: "mods.openConsole"
+        category: qsTr("Mods")
+        title: qsTr("Open console")
+        onTriggered: shell.showOverlay(modConsoleLoader)
     }
 
     // ---- data tabs (H2) ----------------------------------------------------------------------

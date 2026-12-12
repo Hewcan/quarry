@@ -97,6 +97,13 @@ qt_add_qml_module(quarry_ui
         ui/migration_controller_run.cpp
         ui/migration_name.cpp
         ui/migration_name.h
+        ui/mod_controller.cpp
+        ui/mod_controller.h
+        ui/mod_controller_data.cpp
+        ui/mod_list_model.cpp
+        ui/mod_list_model.h
+        ui/mod_log_model.cpp
+        ui/mod_log_model.h
         ui/plan_model.cpp
         ui/plan_model.h
         ui/query_controller.cpp
@@ -152,12 +159,14 @@ target_include_directories(quarry_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_
 # KSyntaxHighlighting is dynamic (vcpkg, built against our Qt); it is found below.
 # quarry_ai stays isolated from core (it links only Qt6::Core): the app is what joins the two
 # (AiController, AiSchemaAdapter).
-target_link_libraries(quarry_ui PUBLIC quarry_core quarry_ai Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick KF6::SyntaxHighlighting)
+target_include_directories(quarry_ui PRIVATE ${PROJECT_SOURCE_DIR}/src/common/include)
+# quarry_mods (the mod host) and quarry_cli (AGENTS.md) are as isolated as quarry_ai: the app joins them.
+target_link_libraries(quarry_ui PUBLIC quarry_core quarry_ai quarry_mods quarry_cli Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick KF6::SyntaxHighlighting)
 quarry_app_warnings(
     ui/about_info.cpp ui/ai_chat_controller.cpp ui/ai_controller.cpp ui/ai_record_model.cpp ui/ai_schema_adapter.cpp ui/ai_script_diff.cpp ui/command.cpp ui/command_registry.cpp ui/completion_controller.cpp ui/completion_model.cpp
     ui/connection_controller.cpp ui/connection_form_model.cpp ui/connection_preflight.cpp
     ui/connection_list_model.cpp ui/dump_controller.cpp ui/editor_tabs_model.cpp ui/export_controller.cpp ui/history_model.cpp ui/language_manager.cpp ui/layout_config.cpp ui/layout_document.cpp ui/layout_store.cpp
-    ui/migration_name.cpp ui/plan_model.cpp ui/query_controller.cpp ui/query_controller_count.cpp ui/query_controller_explain.cpp ui/query_controller_run.cpp ui/query_controller_view.cpp ui/query_messages_model.cpp ui/query_state.cpp ui/result_table_model.cpp
+    ui/migration_name.cpp ui/mod_controller.cpp ui/mod_controller_data.cpp ui/mod_list_model.cpp ui/mod_log_model.cpp ui/plan_model.cpp ui/query_controller.cpp ui/query_controller_count.cpp ui/query_controller_explain.cpp ui/query_controller_run.cpp ui/query_controller_view.cpp ui/query_messages_model.cpp ui/query_state.cpp ui/result_table_model.cpp
     ui/properties_export.cpp ui/saved_queries_model.cpp
     ui/schema_tree_model.cpp ui/schema_tree_model_filter.cpp ui/schema_tree_model_load.cpp ui/schema_tree_model_migrations.cpp ui/sql_document.cpp ui/structure_controller.cpp ui/table_edit_model.cpp
     ui/theme_manager.cpp ui/theme_tokens.cpp ui/toml_parser.cpp ui/transposed_table_model.cpp ui/update_checker.cpp ui/value_viewer.cpp)
@@ -258,6 +267,9 @@ qt_add_qml_module(quarry
         qml/DumpProgress.qml
         qml/DumpFooter.qml
         qml/DumpFilePicker.qml
+        qml/ModPermissionDialog.qml
+        qml/ModConsole.qml
+        qml/ModLogView.qml
     DEPENDENCIES QtQuick QtQuick.Controls.Basic QtQuick.Layouts QtQml Quarry.Controls
 )
 
@@ -285,7 +297,7 @@ set_target_properties(quarry PROPERTIES WIN32_EXECUTABLE ON)
 # After changing any visible string: cmake --build <dir> --target update_translations
 find_package(Qt6 REQUIRED COMPONENTS LinguistTools)
 qt_add_translations(quarry_ui
-    SOURCE_TARGETS quarry quarry_ui
+    SOURCE_TARGETS quarry quarry_ui quarry_mods
     TS_FILES i18n/quarry_es.ts
     RESOURCE_PREFIX /i18n
     LUPDATE_OPTIONS -locations none

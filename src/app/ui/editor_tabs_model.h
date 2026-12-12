@@ -100,6 +100,8 @@ public:
     // node (`treeConnectionId`, "" = none), else the one of the current tab, else none. Returns
     // its row.
     Q_INVOKABLE int openTab(const QString &treeConnectionId);
+    // The same with `text` already in it (a query a mod proposed). Nothing runs.
+    Q_INVOKABLE int openTabWithText(const QString &treeConnectionId, const QString &text);
     // Opens (or shows, when it is open already) the data tab of a table, view or materialized view
     // of a connection, and asks for its rows with dataRequested(). `kind` is the tree's kind name
     // ("table", "view", "materializedView"). Returns its row, -1 when the arguments make no sense.

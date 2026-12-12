@@ -117,6 +117,10 @@ void ThemeManager::refresh()
         tokens = fixedTokens(id);
     }
     watchPalette(fromPalette);
+    // A mod's colors go over the normal theme, never over high contrast (that mode is there so
+    // that nothing can make the text harder to read).
+    if (!hc && !m_custom.isEmpty())
+        composeCustom(m_custom, tokens, dark, id);
 
     const bool reduced = m_animations == Animations::Off
         || (m_animations == Animations::System
@@ -155,6 +159,63 @@ bool ThemeManager::eventFilter(QObject *watched, QEvent *event)
         && watched == QCoreApplication::instance())
         refresh();
     return QObject::eventFilter(watched, event);
+}
+
+// The colors of a mod over the light or the dark theme, whichever its canvas colour calls for: the
+// syntax colors, which a mod does not set, keep their guaranteed contrast on that canvas.
+void ThemeManager::composeCustom(const QHash<int, QRgb> &custom, TokenSet &tokens, bool &dark,
+                                 ThemeId &id)
+{
+    const auto canvas = custom.constFind(static_cast<int>(Token::BgCanvas));
+    if (canvas != custom.constEnd()) {
+        dark = QColor::fromRgba(canvas.value()).lightness() < 128;
+        id = dark ? ThemeId::Dark : ThemeId::Light;
+        tokens = fixedTokens(id);
+    }
+    for (auto it = custom.constBegin(); it != custom.constEnd(); ++it)
+        tokens[static_cast<std::size_t>(it.key())] = it.value();
+}
+
+bool ThemeManager::setCustomTokens(const QHash<int, QRgb> &overrides, QString *error)
+{
+    const auto fail = [error](const QString &why) {
+        if (error != nullptr)
+            *error = why;
+        return false;
+    };
+    if (overrides.isEmpty())
+        return fail(tr("The theme sets no colors Quarry knows."));
+    if (m_highContrast)
+        return fail(tr("High contrast is on, and a mod theme would not keep it readable."));
+
+    // What the app would show with these colors, checked before anything changes.
+    const SystemState sys = systemState();
+    const bool dark = m_mode == Mode::Dark
+        || (m_mode != Mode::Light && sys.colorScheme == Qt::ColorScheme::Dark);
+    TokenSet tokens = fixedTokens(dark ? ThemeId::Dark : ThemeId::Light);
+    bool candidateDark = dark;
+    ThemeId id = dark ? ThemeId::Dark : ThemeId::Light;
+    composeCustom(overrides, tokens, candidateDark, id);
+
+    const auto at = [&tokens](Token t) { return QColor::fromRgba(tokens[tokenIndex(t)]); };
+    constexpr double kMinContrast = 4.5;
+    if (contrastRatio(at(Token::FgDefault), at(Token::BgCanvas)) < kMinContrast)
+        return fail(tr("The text color does not stand out enough from the background (4.5:1 "
+                       "needed)."));
+    if (contrastRatio(at(Token::FgOnAccent), at(Token::Accent)) < kMinContrast)
+        return fail(tr("The text on the accent color does not stand out enough (4.5:1 needed)."));
+
+    m_custom = overrides;
+    refresh();
+    return true;
+}
+
+void ThemeManager::clearCustomTokens()
+{
+    if (m_custom.isEmpty())
+        return;
+    m_custom.clear();
+    refresh();
 }
 
 void ThemeManager::setMode(Mode mode)

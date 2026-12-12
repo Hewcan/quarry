@@ -1,10 +1,8 @@
-#include "ui/language_manager.h"
-
 #include "quarry/cli/cli.h"
+#include "ui/language_manager.h"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
-#include <QTextStream>
 #include <QFile>
 #include <QGuiApplication>
 #include <QIcon>
@@ -12,6 +10,7 @@
 #include <QQmlError>
 #include <QQuickWindow>
 #include <QStyleHints>
+#include <QTextStream>
 #include <QTimer>
 #include <QtSystemDetection>
 

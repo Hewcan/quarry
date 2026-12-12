@@ -2993,6 +2993,14 @@
         <source>Show structure</source>
         <translation>Mostrar estructura</translation>
     </message>
+    <message>
+        <source>Mods</source>
+        <translation>Mods</translation>
+    </message>
+    <message>
+        <source>Open console</source>
+        <translation>Abrir consola</translation>
+    </message>
 </context>
 <context>
     <name>MainLayout</name>
@@ -3489,6 +3497,214 @@
     <message>
         <source>Try again</source>
         <translation>Reintentar</translation>
+    </message>
+</context>
+<context>
+    <name>ModConsole</name>
+    <message>
+        <source>Mods</source>
+        <translation>Mods</translation>
+    </message>
+    <message>
+        <source>The mods Quarry found and what they log.</source>
+        <translation>Los mods que Quarry ha encontrado y lo que registran.</translation>
+    </message>
+    <message>
+        <source>Installed mods</source>
+        <translation>Mods instalados</translation>
+    </message>
+    <message>
+        <source>%1 mods</source>
+        <translation>%1 mods</translation>
+    </message>
+    <message>
+        <source>%1, version %2, %3</source>
+        <translation>%1, versión %2, %3</translation>
+    </message>
+    <message>
+        <source>%1  ·  version %2  ·  %3</source>
+        <translation>%1  ·  versión %2  ·  %3</translation>
+    </message>
+    <message>
+        <source>Turned off: %1</source>
+        <translation>Desactivado: %1</translation>
+    </message>
+    <message>
+        <source>Deactivate</source>
+        <translation>Desactivar</translation>
+    </message>
+    <message>
+        <source>Activate</source>
+        <translation>Activar</translation>
+    </message>
+    <message>
+        <source>Deactivate %1</source>
+        <translation>Desactivar %1</translation>
+    </message>
+    <message>
+        <source>Activate %1</source>
+        <translation>Activar %1</translation>
+    </message>
+    <message>
+        <source>No mods found. Put each mod in its own folder inside %1, or create one with “quarry mod new &lt;id&gt;”.</source>
+        <translation>No se ha encontrado ningún mod. Pon cada mod en su propia carpeta dentro de %1, o crea uno con “quarry mod new &lt;id&gt;”.</translation>
+    </message>
+    <message>
+        <source>Some folders are not valid mods:</source>
+        <translation>Algunas carpetas no son mods válidos:</translation>
+    </message>
+    <message>
+        <source>Folders that are not valid mods</source>
+        <translation>Carpetas que no son mods válidos</translation>
+    </message>
+    <message>
+        <source>Log</source>
+        <translation>Registro</translation>
+    </message>
+    <message>
+        <source>All mods</source>
+        <translation>Todos los mods</translation>
+    </message>
+    <message>
+        <source>Show the log of</source>
+        <translation>Mostrar el registro de</translation>
+    </message>
+    <message>
+        <source>Show lines of level</source>
+        <translation>Mostrar líneas de nivel</translation>
+    </message>
+    <message>
+        <source>All levels</source>
+        <translation>Todos los niveles</translation>
+    </message>
+    <message>
+        <source>Warnings and errors</source>
+        <translation>Avisos y errores</translation>
+    </message>
+    <message>
+        <source>Errors only</source>
+        <translation>Solo errores</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Vaciar</translation>
+    </message>
+    <message>
+        <source>Clears the log of %1</source>
+        <translation>Vacía el registro de %1</translation>
+    </message>
+    <message>
+        <source>Clears the log of every mod</source>
+        <translation>Vacía el registro de todos los mods</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <source>Copies the lines shown to the clipboard</source>
+        <translation>Copia al portapapeles las líneas mostradas</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+</context>
+<context>
+    <name>ModLogView</name>
+    <message>
+        <source>Mod log</source>
+        <translation>Registro de mods</translation>
+    </message>
+    <message>
+        <source>%1 lines</source>
+        <translation>%1 líneas</translation>
+    </message>
+    <message>
+        <source>No log lines yet. What a mod writes with quarry.log or console.log appears here, and so do its errors.</source>
+        <translation>Aún no hay líneas de registro. Lo que un mod escribe con quarry.log o console.log aparece aquí, igual que sus errores.</translation>
+    </message>
+</context>
+<context>
+    <name>ModPermission</name>
+    <message>
+        <source>Read the names of tables and columns</source>
+        <translation>Leer los nombres de tablas y columnas</translation>
+    </message>
+    <message>
+        <source>Read the rows of the current result when you run one of its commands</source>
+        <translation>Leer las filas del resultado actual cuando ejecutas uno de sus comandos</translation>
+    </message>
+    <message>
+        <source>Add commands to the command palette</source>
+        <translation>Añadir comandos a la paleta de comandos</translation>
+    </message>
+    <message>
+        <source>Show short messages</source>
+        <translation>Mostrar mensajes cortos</translation>
+    </message>
+    <message>
+        <source>Suggest SQL for the editor (it never runs without you)</source>
+        <translation>Sugerir SQL para el editor (nunca se ejecuta sin ti)</translation>
+    </message>
+    <message>
+        <source>Show its own panels (QML code that runs with the same access as Quarry itself)</source>
+        <translation>Mostrar sus propios paneles (código QML que se ejecuta con el mismo acceso que Quarry)</translation>
+    </message>
+    <message>
+        <source>Add actions to context menus</source>
+        <translation>Añadir acciones a los menús contextuales</translation>
+    </message>
+    <message>
+        <source>Add colour themes</source>
+        <translation>Añadir temas de color</translation>
+    </message>
+    <message>
+        <source>Assign keyboard shortcuts to its commands</source>
+        <translation>Asignar atajos de teclado a sus comandos</translation>
+    </message>
+    <message>
+        <source>Copy text to the clipboard when you run one of its commands</source>
+        <translation>Copiar texto al portapapeles cuando ejecutas uno de sus comandos</translation>
+    </message>
+</context>
+<context>
+    <name>ModPermissionDialog</name>
+    <message>
+        <source>Activate “%1”?</source>
+        <translation>¿Activar “%1”?</translation>
+    </message>
+    <message>
+        <source>Permissions requested: %1</source>
+        <translation>Permisos solicitados: %1</translation>
+    </message>
+    <message>
+        <source>The mod asks for no permissions.</source>
+        <translation>El mod no solicita permisos.</translation>
+    </message>
+    <message>
+        <source>%1 (version %2)</source>
+        <translation>%1 (versión %2)</translation>
+    </message>
+    <message>
+        <source>If you allow it, this mod will be able to:</source>
+        <translation>Si lo permites, este mod podrá:</translation>
+    </message>
+    <message>
+        <source>This mod asks for no permissions. Its code runs when you activate it.</source>
+        <translation>Este mod no solicita permisos. Su código se ejecuta cuando lo activas.</translation>
+    </message>
+    <message>
+        <source>Permissions</source>
+        <translation>Permisos</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Allow and activate</source>
+        <translation>Permitir y activar</translation>
     </message>
 </context>
 <context>
@@ -6303,6 +6519,119 @@
     </message>
 </context>
 <context>
+    <name>quarry::ui::ModController</name>
+    <message>
+        <source>Runs code with the same access as Quarry</source>
+        <translation>Ejecuta código con el mismo acceso que Quarry</translation>
+    </message>
+    <message>
+        <source>Can read your data</source>
+        <translation>Puede leer tus datos</translation>
+    </message>
+    <message>
+        <source>This mod is not installed.</source>
+        <translation>Este mod no está instalado.</translation>
+    </message>
+    <message>
+        <source>%1 activated</source>
+        <translation>%1 activado</translation>
+    </message>
+    <message>
+        <source>%1 could not be activated: %2</source>
+        <translation>No se pudo activar %1: %2</translation>
+    </message>
+    <message>
+        <source>%1 deactivated</source>
+        <translation>%1 desactivado</translation>
+    </message>
+    <message>
+        <source>%1 was turned off: %2</source>
+        <translation>%1 se desactivó: %2</translation>
+    </message>
+    <message>
+        <source>Log cleared</source>
+        <translation>Registro vaciado</translation>
+    </message>
+    <message>
+        <source>Log copied to the clipboard</source>
+        <translation>Registro copiado al portapapeles</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>%1 proposed a query, but no editor is available.</source>
+        <translation>%1 propuso una consulta, pero no hay editor disponible.</translation>
+    </message>
+    <message>
+        <source>%1 proposed a query. It is in a new tab and has not been run.</source>
+        <translation>%1 propuso una consulta. Está en una pestaña nueva y no se ha ejecutado.</translation>
+    </message>
+    <message>
+        <source>%1 copied text to the clipboard</source>
+        <translation>%1 copió texto al portapapeles</translation>
+    </message>
+    <message>
+        <source>Theme</source>
+        <translation>Tema</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Predeterminado</translation>
+    </message>
+    <message>
+        <source>The mod's theme is no longer available. Back to the default theme.</source>
+        <translation>El tema del mod ya no está disponible. Se vuelve al tema predeterminado.</translation>
+    </message>
+    <message>
+        <source>&lt;%1 bytes&gt;</source>
+        <translation>&lt;%1 bytes&gt;</translation>
+    </message>
+    <message>
+        <source>Theme %1 was not applied: %2</source>
+        <translation>No se aplicó el tema %1: %2</translation>
+    </message>
+    <message>
+        <source>Theme %1 applied</source>
+        <translation>Tema %1 aplicado</translation>
+    </message>
+    <message>
+        <source>Default theme restored</source>
+        <translation>Tema predeterminado restaurado</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ui::ModListModel</name>
+    <message>
+        <source>Active</source>
+        <translation>Activo</translation>
+    </message>
+    <message>
+        <source>Disabled</source>
+        <translation>Desactivado</translation>
+    </message>
+    <message>
+        <source>Inactive</source>
+        <translation>Inactivo</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ui::ModLogModel</name>
+    <message>
+        <source>Error</source>
+        <translation>Error</translation>
+    </message>
+    <message>
+        <source>Warning</source>
+        <translation>Aviso</translation>
+    </message>
+    <message>
+        <source>Info</source>
+        <translation>Información</translation>
+    </message>
+</context>
+<context>
     <name>quarry::ui::PlanModel</name>
     <message>
         <source>cost %1</source>
@@ -7161,6 +7490,25 @@
     <message>
         <source>Redone: %1</source>
         <translation>Rehecho: %1</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ui::ThemeManager</name>
+    <message>
+        <source>The theme sets no colors Quarry knows.</source>
+        <translation>El tema no define ningún color que Quarry conozca.</translation>
+    </message>
+    <message>
+        <source>High contrast is on, and a mod theme would not keep it readable.</source>
+        <translation>El alto contraste está activado y un tema de mod no garantizaría que se lea bien.</translation>
+    </message>
+    <message>
+        <source>The text color does not stand out enough from the background (4.5:1 needed).</source>
+        <translation>El color del texto no destaca lo suficiente sobre el fondo (se necesita 4,5:1).</translation>
+    </message>
+    <message>
+        <source>The text on the accent color does not stand out enough (4.5:1 needed).</source>
+        <translation>El texto sobre el color de acento no destaca lo suficiente (se necesita 4,5:1).</translation>
     </message>
 </context>
 <context>
