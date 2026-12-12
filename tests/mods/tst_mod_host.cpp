@@ -1,6 +1,10 @@
 #include "quarry/mods/mod_host.h"
 
+#include <QQmlComponent>
+#include <QQmlEngine>
 #include <QtTest>
+
+#include <filesystem>
 
 using namespace quarry::mods;
 
@@ -224,7 +228,8 @@ private slots:
         QVERIFY2(host.activate("probe", true), qPrintable(host.lastError()));
         QTRY_COMPARE(notes.count(), 3);
         QCOMPARE(notes.at(0).at(1).toString(),
-                 QStringLiteral("notify,propose,registerCommand,results,schema"));
+                 QStringLiteral("apiVersion,notify,propose,registerCommand,registerContextAction,"
+                                "registerPanel,registerShortcut,registerTheme,results,schema"));
         QCOMPARE(notes.at(1).at(1).toString(), QStringLiteral("undefinedundefinedundefined"));
         QCOMPARE(notes.at(2).at(1).toString(), QStringLiteral("undefined"));
     }
@@ -241,6 +246,286 @@ private slots:
         // The watchdog thread of the call is gone; the process has no extra Qt threads.
         QVERIFY(host.invokeCommand("idle", "c"));
         QVERIFY(host.findChildren<QThread *>().isEmpty());
+    }
+
+    void test_incompatibleApiVersionIsRejectedWithAClearMessage()
+    {
+        QDir().mkpath(m_dir->path() + "/future");
+        QFile manifest(m_dir->path() + "/future/mod.json");
+        QVERIFY(manifest.open(QIODevice::WriteOnly));
+        manifest.write(R"({"id":"future","apiVersion":99})");
+        manifest.close();
+        ModHost host;
+        QCOMPARE(host.discover(m_dir->path()), 0);
+        QCOMPARE(host.problems().size(), 1);
+        QVERIFY(host.problems().first().contains("API version 99"));
+        QVERIFY(host.problems().first().contains(QString::number(kModApiVersion)));
+        QVERIFY(!host.activate("future", true));
+    }
+
+    void test_modReadsTheApiVersion()
+    {
+        writeMod(m_dir->path(), "v", R"(["ui.notify"])", "quarry.notify(String(quarry.apiVersion));");
+        ModHost host;
+        host.discover(m_dir->path());
+        QSignalSpy notes(&host, &ModHost::notification);
+        QVERIFY(host.activate("v", true));
+        QTRY_COMPARE(notes.count(), 1);
+        QCOMPARE(notes.at(0).at(1).toString(), QString::number(kModApiVersion));
+    }
+
+    void test_panelsLoadOnDemandAndStayInsideTheModFolder()
+    {
+        writeMod(m_dir->path(), "p", R"(["ui.panel"])",
+                 "quarry.registerPanel('main', 'Notes', 'ui/Notes.qml');"
+                 "quarry.registerPanel('gone', 'Gone', 'missing.qml');");
+        QDir().mkpath(m_dir->path() + "/p/ui");
+        QFile qml(m_dir->path() + "/p/ui/Notes.qml");
+        QVERIFY(qml.open(QIODevice::WriteOnly));
+        qml.write("import QtQuick\nItem {}\n");
+        qml.close();
+        ModHost host;
+        host.discover(m_dir->path());
+        QVERIFY(host.panels().isEmpty());
+        QVERIFY(host.panelSource("p", "main").isEmpty()); // not active: nothing is read
+        QSignalSpy changed(&host, &ModHost::extensionsChanged);
+        QVERIFY2(host.activate("p", true), qPrintable(host.lastError()));
+        QTRY_VERIFY(changed.count() >= 1);
+        QCOMPARE(host.panels().size(), 2);
+        QCOMPARE(host.panels().first().title, QStringLiteral("Notes"));
+        const QUrl source = host.panelSource("p", "main");
+        QVERIFY(source.isLocalFile());
+        QVERIFY(source.path().endsWith("/p/ui/Notes.qml"));
+        QVERIFY(host.panelSource("p", "gone").isEmpty()); // file missing
+        QVERIFY(host.panelSource("p", "nope").isEmpty());
+        host.deactivate("p");
+        QVERIFY(host.panels().isEmpty());
+    }
+
+    void test_panelPathsOutsideTheFolderAreRefused()
+    {
+        writeMod(m_dir->path(), "esc", R"(["ui.panel"])",
+                 "var bad = ['../x.qml', '/abs/x.qml', 'C:/x.qml', 'x.js'];"
+                 "var n = 0; bad.forEach(function (p) {"
+                 " try { quarry.registerPanel('p' + n++, 'T', p); } catch (e) {} });");
+        ModHost host;
+        host.discover(m_dir->path());
+        QVERIFY2(host.activate("esc", true), qPrintable(host.lastError()));
+        QVERIFY(host.panels().isEmpty());
+    }
+
+    void test_extensionPointsNeedTheirPermission()
+    {
+        writeMod(m_dir->path(), "none", "[]",
+                 "quarry.registerPanel('p', 'P', 'p.qml');");
+        ModHost host;
+        host.discover(m_dir->path());
+        QVERIFY(!host.activate("none", true));
+        QVERIFY(host.disabledReason("none").contains("ui.panel"));
+    }
+
+    void test_contextActionsThemesAndShortcuts()
+    {
+        writeMod(m_dir->path(), "ext", R"(["ui.menu","ui.theme","ui.shortcut","ui.command","ui.notify"])",
+                 "quarry.registerCommand('hello', 'Hello', function () { quarry.notify('cmd'); });"
+                 "quarry.registerShortcut('hello', 'Mod+Shift+H');"
+                 "quarry.registerContextAction('copy', 'Copy name', 'schema',"
+                 " function () { quarry.notify('action'); });"
+                 "quarry.registerContextAction('other', 'Other', 'editor', function () {});"
+                 "quarry.registerTheme('dusk', 'Dusk', { background: '#101820', text: '#f0f0f0' });");
+        ModHost host;
+        host.discover(m_dir->path());
+        QSignalSpy notes(&host, &ModHost::notification);
+        QVERIFY2(host.activate("ext", true), qPrintable(host.lastError()));
+
+        QCOMPARE(host.contextActions().size(), 2);
+        QCOMPARE(host.contextActions("schema").size(), 1);
+        QCOMPARE(host.contextActions("schema").first().title, QStringLiteral("Copy name"));
+        QVERIFY(host.invokeContextAction("ext", "copy"));
+        QTRY_COMPARE(notes.count(), 1);
+        QCOMPARE(notes.at(0).at(1).toString(), QStringLiteral("action"));
+        QVERIFY(!host.invokeContextAction("ext", "nope"));
+
+        QCOMPARE(host.themes().size(), 1);
+        QCOMPARE(host.themes().first().tokens.value("background").toString(),
+                 QStringLiteral("#101820"));
+
+        QCOMPARE(host.shortcuts().size(), 1);
+        QCOMPARE(host.shortcuts().first().commandId, QStringLiteral("hello"));
+        QCOMPARE(host.shortcuts().first().sequence, QStringLiteral("Mod+Shift+H"));
+    }
+
+    void test_invalidThemesShortcutsAndTargetsAreRefused()
+    {
+        writeMod(m_dir->path(), "bad", R"(["ui.menu","ui.theme","ui.shortcut","ui.command"])",
+                 "quarry.registerCommand('c', 'C', function () {});"
+                 "function t(f) { try { f(); } catch (e) {} }"
+                 "t(function () { quarry.registerTheme('a', 'A', { background: 'red' }); });"
+                 "t(function () { quarry.registerTheme('b', 'B', {}); });"
+                 "t(function () { quarry.registerShortcut('c', 'K'); });" // plain letter
+                 "t(function () { quarry.registerShortcut('c', 'Mod+Nope'); });"
+                 "t(function () { quarry.registerShortcut('ghost', 'Mod+K'); });" // no such command
+                 "t(function () { quarry.registerContextAction('x', 'X', 'desktop', function () {}); });");
+        ModHost host;
+        host.discover(m_dir->path());
+        QVERIFY2(host.activate("bad", true), qPrintable(host.lastError()));
+        QVERIFY(host.themes().isEmpty());
+        QVERIFY(host.shortcuts().isEmpty());
+        QVERIFY(host.contextActions().isEmpty());
+    }
+
+    void test_panelQmlLoadsOnDemandFromTheReturnedUrl()
+    {
+        writeMod(m_dir->path(), "q", R"(["ui.panel"])",
+                 "quarry.registerPanel('main', 'Q', 'Panel.qml');");
+        const QString qmlPath = m_dir->path() + "/q/Panel.qml";
+        QFile qml(qmlPath);
+        QVERIFY(qml.open(QIODevice::WriteOnly));
+        qml.write("import QtQml\nQtObject { property string hello: \"hi\" }\n");
+        qml.close();
+        ModHost host;
+        host.discover(m_dir->path());
+        QVERIFY(host.activate("q", true));
+        QQmlEngine engine;
+        QQmlComponent component(&engine, host.panelSource("q", "main"));
+        QVERIFY2(component.status() == QQmlComponent::Ready, qPrintable(component.errorString()));
+        std::unique_ptr<QObject> object(component.create());
+        QVERIFY(object);
+        QCOMPARE(object->property("hello").toString(), QStringLiteral("hi"));
+    }
+
+    void test_panelSymlinkLeavingTheFolderIsRefused()
+    {
+        writeMod(m_dir->path(), "link", R"(["ui.panel"])",
+                 "quarry.registerPanel('main', 'L', 'Evil.qml');");
+        QTemporaryDir outside;
+        QVERIFY(outside.isValid());
+        QFile target(outside.path() + "/Secret.qml");
+        QVERIFY(target.open(QIODevice::WriteOnly));
+        target.write("import QtQml\nQtObject {}\n");
+        target.close();
+        std::error_code error;
+        std::filesystem::create_symlink(target.fileName().toStdString(),
+                                        (m_dir->path() + "/link/Evil.qml").toStdString(), error);
+        if (error) {
+            QSKIP("Symbolic links are not available here");
+        }
+        ModHost host;
+        host.discover(m_dir->path());
+        QVERIFY(host.activate("link", true));
+        QVERIFY(host.panelSource("link", "main").isEmpty());
+    }
+
+    void test_deniedWithoutPermission_data()
+    {
+        QTest::addColumn<QString>("call");
+        QTest::addColumn<QString>("permission");
+        QTest::newRow("menu") << "quarry.registerContextAction('a', 'A', 'schema', function () {});"
+                              << "ui.menu";
+        QTest::newRow("theme") << "quarry.registerTheme('t', 'T', { background: '#000000' });"
+                               << "ui.theme";
+        QTest::newRow("shortcut") << "quarry.registerShortcut('c', 'Mod+K');" << "ui.shortcut";
+    }
+
+    void test_deniedWithoutPermission()
+    {
+        QFETCH(QString, call);
+        QFETCH(QString, permission);
+        // ui.command is granted so that the shortcut fails for the missing permission only.
+        writeMod(m_dir->path(), "deny", R"(["ui.command"])",
+                 ("quarry.registerCommand('c', 'C', function () {});" + call).toUtf8());
+        ModHost host;
+        host.discover(m_dir->path());
+        QVERIFY(!host.activate("deny", true));
+        QVERIFY(host.disabledReason("deny").contains(permission));
+    }
+
+    void test_sameIdReplacesAndEachKindIsLimited()
+    {
+        writeMod(m_dir->path(), "many", R"(["ui.panel"])",
+                 "quarry.registerPanel('a', 'First', 'a.qml');"
+                 "quarry.registerPanel('a', 'Second', 'a.qml');"
+                 "var failed = 0;"
+                 "for (var i = 0; i < 100; ++i) {"
+                 " try { quarry.registerPanel('p' + i, 'T', 'p.qml'); } catch (e) { ++failed; } }");
+        ModHost host;
+        host.discover(m_dir->path());
+        QVERIFY2(host.activate("many", true), qPrintable(host.lastError()));
+        QCOMPARE(host.panels().size(), 64);
+        QCOMPARE(host.panels().first().title, QStringLiteral("Second"));
+    }
+
+    void test_aFailingActionDisablesOnlyItsMod()
+    {
+        writeMod(m_dir->path(), "boom", R"(["ui.menu"])",
+                 "quarry.registerContextAction('x', 'X', 'editor', function () { throw new Error('boom'); });");
+        writeMod(m_dir->path(), "slow", R"(["ui.menu"])",
+                 "quarry.registerContextAction('x', 'X', 'editor', function () { for (;;) {} });");
+        writeMod(m_dir->path(), "fine", R"(["ui.menu"])",
+                 "quarry.registerContextAction('x', 'X', 'editor', function () {});");
+        ModHost host;
+        host.setTimeLimit(std::chrono::milliseconds(150));
+        host.discover(m_dir->path());
+        QVERIFY(host.activate("boom", true));
+        QVERIFY(host.activate("slow", true));
+        QVERIFY(host.activate("fine", true));
+        QVERIFY(!host.invokeContextAction("boom", "x"));
+        QVERIFY(!host.invokeContextAction("slow", "x"));
+        QCOMPARE(host.state("boom"), ModState::Disabled);
+        QCOMPARE(host.state("slow"), ModState::Disabled);
+        QVERIFY(host.invokeContextAction("fine", "x"));
+        QCOMPARE(host.contextActions().size(), 1); // disabled mods contribute nothing
+    }
+
+    void test_resultsAndProposeWorkInsideAContextAction()
+    {
+        writeMod(m_dir->path(), "ctx", R"(["ui.menu","results.read","query.propose"])",
+                 "var seen = null;"
+                 "quarry.registerContextAction('go', 'Go', 'results', function () {"
+                 " seen = quarry.results(); quarry.propose('select 1'); });"
+                 "try { quarry.results(); } catch (e) { quarry.registerContextAction("
+                 "'late', 'Late', 'results', function () {}); }");
+        ModHost host;
+        host.setResultsProvider([] { return QVariant(QVariantList { 1, 2 }); });
+        host.discover(m_dir->path());
+        QSignalSpy proposed(&host, &ModHost::queryProposed);
+        QVERIFY2(host.activate("ctx", true), qPrintable(host.lastError()));
+        // During activation results() throws, so the fallback action was registered.
+        QCOMPARE(host.contextActions("results").size(), 2);
+        QVERIFY(host.invokeContextAction("ctx", "go"));
+        QTRY_COMPARE(proposed.count(), 1);
+        QCOMPARE(proposed.at(0).at(1).toString(), QStringLiteral("select 1"));
+    }
+
+    void test_shortcutSequences_data()
+    {
+        QTest::addColumn<QString>("sequence");
+        QTest::addColumn<bool>("accepted");
+        QTest::newRow("F1 alone") << "F1" << true;
+        QTest::newRow("F12 alone") << "F12" << true;
+        QTest::newRow("F13") << "F13" << false;
+        QTest::newRow("Shift+K") << "Shift+K" << false;
+        QTest::newRow("Shift+F5") << "Shift+F5" << true;
+        QTest::newRow("Alt+K") << "Alt+K" << true;
+        QTest::newRow("Mod+Shift+Alt+K") << "Mod+Shift+Alt+K" << true;
+        QTest::newRow("Mod+Mod+K") << "Mod+Mod+K" << false;
+        QTest::newRow("Shift+Shift+F1") << "Shift+Shift+F1" << false;
+        QTest::newRow("lowercase") << "Mod+k" << false;
+        QTest::newRow("empty") << "" << false;
+    }
+
+    void test_shortcutSequences()
+    {
+        QFETCH(QString, sequence);
+        QFETCH(bool, accepted);
+        writeMod(m_dir->path(), "sc", R"(["ui.command","ui.shortcut"])",
+                 ("quarry.registerCommand('c', 'C', function () {});"
+                  "try { quarry.registerShortcut('c', '" + sequence + "'); } catch (e) {}")
+                     .toUtf8());
+        ModHost host;
+        host.discover(m_dir->path());
+        QVERIFY(host.activate("sc", true));
+        QCOMPARE(host.shortcuts().size(), accepted ? 1 : 0);
     }
 
 private:

@@ -8,12 +8,18 @@
 
 namespace quarry::mods {
 
+// Version of the public mod API (docs/MODS.md). Bump kModApiVersion on any change a mod written for
+// the previous version could notice; raise kMinModApiVersion when the old one is dropped.
+inline constexpr int kModApiVersion = 1;
+inline constexpr int kMinModApiVersion = 1;
+
 // A mod's `mod.json`. Reading it never runs the mod's code.
 struct ModManifest
 {
     QString id; // [a-z0-9][a-z0-9._-]{0,63}
     QString name;
     QString version;
+    int apiVersion = kModApiVersion; // `apiVersion` in mod.json; absent means the current one
     QString description;
     QString mainFile; // relative to `directory`, inside it
     QString directory; // absolute

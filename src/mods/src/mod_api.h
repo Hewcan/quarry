@@ -6,7 +6,9 @@
 #include <QList>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QVariant>
+#include <QVariantMap>
 
 #include <functional>
 
@@ -22,8 +24,21 @@ struct ModApiHooks
     std::function<void(const QString &)> propose;
     std::function<void(const QString &id, const QString &title, const QJSValue &callback)>
         registerCommand;
+    // Extension points (API v1). Arguments are already validated by ModApi.
+    std::function<void(const QString &id, const QString &title, const QString &qmlFile)>
+        registerPanel;
+    std::function<void(const QString &id, const QString &title, const QString &target,
+                       const QJSValue &callback)>
+        registerContextAction;
+    std::function<void(const QString &id, const QString &name, const QVariantMap &tokens)>
+        registerTheme;
+    std::function<bool(const QString &commandId)> hasCommand;
+    std::function<void(const QString &commandId, const QString &sequence)> registerShortcut;
     std::function<bool()> userInvoked; // true only while a human-triggered command runs
 };
+
+// Where a context-menu action can appear.
+[[nodiscard]] QStringList modContextTargets(); // "schema", "editor", "results"
 
 class ModApi : public QObject
 {
@@ -37,6 +52,12 @@ public:
     Q_INVOKABLE void propose(const QString &sql);
     Q_INVOKABLE void registerCommand(const QString &id, const QString &title,
                                      const QJSValue &callback);
+    Q_INVOKABLE void registerPanel(const QString &id, const QString &title, const QString &qmlFile);
+    Q_INVOKABLE void registerContextAction(const QString &id, const QString &title,
+                                           const QString &target, const QJSValue &callback);
+    Q_INVOKABLE void registerTheme(const QString &id, const QString &name,
+                                   const QVariantMap &tokens);
+    Q_INVOKABLE void registerShortcut(const QString &commandId, const QString &sequence);
 
 private:
     // Throws a JS error in the calling mod and returns false when `permission` was not granted.

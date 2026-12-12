@@ -2,11 +2,14 @@
 
 #include "quarry/mods/mod_manifest.h"
 
+#include <QJSValue>
 #include <QList>
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QUrl>
 #include <QVariant>
+#include <QVariantMap>
 
 #include <chrono>
 #include <functional>
@@ -27,6 +30,37 @@ struct ModCommand
     QString modId;
     QString id;
     QString title;
+};
+
+struct ModPanel
+{
+    QString modId;
+    QString id;
+    QString title;
+    QString qmlFile; // relative to the mod's folder; resolved by `ModHost::panelSource`
+};
+
+struct ModContextAction
+{
+    QString modId;
+    QString id;
+    QString title;
+    QString target; // "schema", "editor" or "results"
+};
+
+struct ModTheme
+{
+    QString modId;
+    QString id;
+    QString name;
+    QVariantMap tokens; // token name -> "#rrggbb"; the app maps them onto its own Theme
+};
+
+struct ModShortcut
+{
+    QString modId;
+    QString commandId;
+    QString sequence; // "Mod+Shift+K"; the app decides about conflicts
 };
 
 // What the UI shows before the user lets a mod run.
@@ -82,9 +116,21 @@ public:
     // The only way a mod's command runs: called because a human chose it.
     bool invokeCommand(const QString &modId, const QString &commandId);
 
+    // Extension points (docs/MODS.md). Only active mods contribute.
+    [[nodiscard]] QList<ModPanel> panels() const;
+    // Absolute file URL of a panel's QML, or an empty URL when the mod is not active, has no such
+    // panel or the file is missing or outside the mod's folder. The app loads it on demand.
+    [[nodiscard]] QUrl panelSource(const QString &modId, const QString &panelId) const;
+    [[nodiscard]] QList<ModContextAction> contextActions(const QString &target = {}) const;
+    bool invokeContextAction(const QString &modId, const QString &actionId);
+    [[nodiscard]] QList<ModTheme> themes() const;
+    [[nodiscard]] QList<ModShortcut> shortcuts() const;
+
 signals:
     void stateChanged(const QString &modId);
     void commandsChanged();
+    // Panels, context actions, themes or shortcuts changed.
+    void extensionsChanged();
     void modDisabled(const QString &modId, const QString &reason);
     void notification(const QString &modId, const QString &text);
     // SQL a mod suggests. The receiver puts it in the editor; it is never executed from here.
@@ -94,6 +140,8 @@ private:
     struct LoadedMod;
 
     LoadedMod *loaded(const QString &modId) const;
+    // Runs a callback a human chose, under the time limit; disables the mod if it fails.
+    bool runUserCallback(const QString &modId, LoadedMod *mod, QJSValue callback);
     void disable(const QString &modId, const QString &reason);
     void release(const QString &modId);
 

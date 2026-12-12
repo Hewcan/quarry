@@ -17,6 +17,14 @@ QString modPermissionId(ModPermission permission)
         return QStringLiteral("ui.notify");
     case ModPermission::QueryPropose:
         return QStringLiteral("query.propose");
+    case ModPermission::UiPanel:
+        return QStringLiteral("ui.panel");
+    case ModPermission::UiMenu:
+        return QStringLiteral("ui.menu");
+    case ModPermission::UiTheme:
+        return QStringLiteral("ui.theme");
+    case ModPermission::UiShortcut:
+        return QStringLiteral("ui.shortcut");
     }
     return {};
 }
@@ -47,19 +55,32 @@ QString modPermissionDescription(ModPermission permission)
     case ModPermission::QueryPropose:
         return QCoreApplication::translate(
             "ModPermission", "Suggest SQL for the editor (it never runs without you)");
+    case ModPermission::UiPanel:
+        return QCoreApplication::translate(
+            "ModPermission",
+            "Show its own panels (QML code that runs with the same access as Quarry itself)");
+    case ModPermission::UiMenu:
+        return QCoreApplication::translate("ModPermission", "Add actions to context menus");
+    case ModPermission::UiTheme:
+        return QCoreApplication::translate("ModPermission", "Add colour themes");
+    case ModPermission::UiShortcut:
+        return QCoreApplication::translate("ModPermission",
+                                           "Assign keyboard shortcuts to its commands");
     }
     return {};
 }
 
 bool modPermissionExposesData(ModPermission permission)
 {
-    return permission == ModPermission::ResultsRead;
+    // A panel's QML runs with the app's own rights, so it can reach anything the user can.
+    return permission == ModPermission::ResultsRead || permission == ModPermission::UiPanel;
 }
 
 QList<ModPermission> allModPermissions()
 {
     return { ModPermission::SchemaRead, ModPermission::ResultsRead, ModPermission::UiCommand,
-             ModPermission::UiNotify, ModPermission::QueryPropose };
+             ModPermission::UiNotify, ModPermission::QueryPropose, ModPermission::UiPanel,
+             ModPermission::UiMenu, ModPermission::UiTheme, ModPermission::UiShortcut };
 }
 
 } // namespace quarry::mods
