@@ -13,11 +13,6 @@ namespace quarry::mods {
 
 namespace {
 
-QString tr(const char *text)
-{
-    return QCoreApplication::translate("ModManifest", text);
-}
-
 ModManifestParse fail(const QString &message)
 {
     ModManifestParse result;

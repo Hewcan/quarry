@@ -47,7 +47,8 @@ ColumnDetail parseDetail(QString detail)
 
 QVariant nullValue()
 {
-    return QVariant::fromValue(nullptr);
+    // Not fromValue(nullptr): that instantiation trips MSVC's C4702 in release (-WX in the CI).
+    return QVariant(QMetaType::fromType<std::nullptr_t>());
 }
 
 } // namespace

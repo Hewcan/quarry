@@ -24,11 +24,6 @@ constexpr qint64 kMaxScriptBytes = 1
 constexpr qint64 kMaxManifestBytes = 64 << 10;
 constexpr qsizetype kMaxCommandsPerMod = 64;
 
-QString tr(const char *text)
-{
-    return QCoreApplication::translate("ModHost", text);
-}
-
 // The mod only ever receives these frozen closures; `raw` (the QObject) stays unreachable.
 const char *const kWrapperSource = R"JS(
 (function (raw) {
@@ -92,7 +87,7 @@ std::optional<QByteArray> readInside(const QString &directory, const QString &re
     }
     QFile file(canonicalFile);
     if (!file.open(QIODevice::ReadOnly)) {
-        *error = tr("The mod's main file could not be read.");
+        *error = QCoreApplication::translate("ModHost", "The mod's main file could not be read.");
         return std::nullopt;
     }
     return file.readAll();
