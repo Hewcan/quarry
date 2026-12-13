@@ -35,7 +35,7 @@ QHash<QString, QStringList> readAccepted(const QString &path)
         = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("mods")).toObject();
     for (auto it = mods.begin(); it != mods.end(); ++it) {
         QStringList ids;
-        for (const QJsonValue &v : it.value().toArray())
+        for (const auto &v : it.value().toArray())
             ids << v.toString();
         ids.sort();
         out.insert(it.key(), ids);
@@ -135,6 +135,7 @@ QString ModController::modsRoot() const
 
 void ModController::attach(CommandRegistry *commands, ThemeManager *theme)
 {
+    // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDelete): QPointer false positive
     m_registry = commands;
     m_theme = theme;
     rebuildCommands();

@@ -145,7 +145,7 @@ int run(const QStringList &args, QTextStream &out, QTextStream &err)
         if (rest.size() < 2) {
             return usage(err, QStringLiteral("mod needs a command: new, validate or test"));
         }
-        const QString command = rest.at(1);
+        const QString &command = rest.at(1);
         const QStringList tail = rest.mid(2);
         if (command == QLatin1String("new")) {
             return modNew(tail, out, err);

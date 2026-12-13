@@ -27,6 +27,7 @@ void ModLogModel::setHost(ModHost *host)
 {
     if (m_host)
         disconnect(m_host, nullptr, this, nullptr);
+    // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDelete): QPointer false positive
     m_host = host;
     if (m_host) {
         connect(m_host, &ModHost::logged, this,

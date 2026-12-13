@@ -75,7 +75,7 @@ QVariant ModListModel::data(const QModelIndex &index, int role) const
 {
     if (!m_host || !index.isValid() || index.row() >= count())
         return {};
-    const QString id = m_ids.at(index.row());
+    const QString &id = m_ids.at(index.row());
     const auto manifest = m_host->manifest(id);
     if (!manifest)
         return {};

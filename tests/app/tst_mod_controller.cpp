@@ -491,7 +491,6 @@ private slots:
         QVERIFY(e.registry.find(washed) != nullptr);
         QVERIFY(e.registry.find(normal) != nullptr);
         const QColor before = e.theme.bgCanvas();
-        QCOMPARE(before, QColor(Qt::white).isValid() ? before : before);
 
         QVERIFY(e.registry.trigger(dusk));
         QCOMPARE(e.theme.bgCanvas(), QColor(QStringLiteral("#101820")));
