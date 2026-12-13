@@ -1,5 +1,7 @@
+#include "quarry/cli/cli.h"
 #include "ui/language_manager.h"
 
+#include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QGuiApplication>
@@ -8,6 +10,7 @@
 #include <QQmlError>
 #include <QQuickWindow>
 #include <QStyleHints>
+#include <QTextStream>
 #include <QTimer>
 #include <QtSystemDetection>
 
@@ -24,6 +27,22 @@ int main(int argc, char *argv[])
     if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORMTHEME"))
         qputenv("QT_QPA_PLATFORMTHEME", "xdgdesktopportal");
 #endif
+    {
+        // `quarry --docs` and `quarry mod ...` need no window: answer before the GUI starts.
+        // (Windows: this binary has no console; quarry.com, built from the same code, prints.)
+        QStringList args;
+        for (int i = 0; i < argc; ++i)
+            args.append(QString::fromLocal8Bit(argv[i]));
+        if (quarry::cli::isCliInvocation(args)) {
+            QCoreApplication cliApp(argc, argv);
+            QTextStream out(stdout);
+            QTextStream err(stderr);
+            const int code = quarry::cli::run(cliApp.arguments(), out, err);
+            out.flush();
+            err.flush();
+            return code;
+        }
+    }
     QGuiApplication app(argc, argv);
     // --bench-startup also prints where the time goes, to stderr.
     const bool bench = app.arguments().contains(QStringLiteral("--bench-startup"));

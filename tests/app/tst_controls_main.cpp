@@ -115,6 +115,20 @@ public:
             qputenv(name.toUtf8().constData(), value.toUtf8());
     }
 
+    // A mod folder for the mods tests: `<config>/mods/<id>/mod.json` and `main.js`.
+    Q_INVOKABLE void writeMod(const QString &config, const QString &id, const QString &manifest,
+                              const QString &script) const
+    {
+        const QString dir = config + QStringLiteral("/mods/") + id;
+        QDir().mkpath(dir);
+        for (const auto &[name, text] : { std::pair { QStringLiteral("/mod.json"), manifest },
+                                          std::pair { QStringLiteral("/main.js"), script } }) {
+            QFile f(dir + name);
+            if (f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                f.write(text.toUtf8());
+        }
+    }
+
     // Plain files for the export tests: read what was written, make an existing file, lock it.
     Q_INVOKABLE QString readFile(const QString &path) const
     {
@@ -295,6 +309,8 @@ public slots:
         // Qt's own file dialog (the fallback offscreen) is built on the Basic style.
         qputenv("QT_QUICK_CONTROLS_STYLE", "Basic");
         QStandardPaths::setTestModeEnabled(true); // never the user's real data directory
+        // layout.toml, AGENTS.md, mods.json and the mods folder: never the user's real ones.
+        qputenv("QUARRY_CONFIG_DIR", m_config.path().toUtf8());
         QGuiApplication::styleHints()->setTabFocusBehavior(Qt::TabFocusAllControls);
         // The tests read English strings whatever the language of the machine running them.
         QSettings().setValue(QStringLiteral("ui/language"), QStringLiteral("English"));
@@ -305,6 +321,7 @@ public slots:
     void qmlEngineAvailable(QQmlEngine *engine)
     {
         engine->rootContext()->setContextProperty(QStringLiteral("testTempDir"), m_work.path());
+        engine->rootContext()->setContextProperty(QStringLiteral("testConfigDir"), m_config.path());
         engine->rootContext()->setContextProperty(QStringLiteral("testPluginDir"),
                                                   QStringLiteral(QUARRY_PLUGIN_DIR));
         const QString sample = m_work.filePath(QStringLiteral("sample.db"));
@@ -367,6 +384,7 @@ public slots:
 private:
     QTemporaryDir m_dir;
     QTemporaryDir m_work;
+    QTemporaryDir m_config;
 };
 
 QUICK_TEST_MAIN_WITH_SETUP(tst_controls, Setup)

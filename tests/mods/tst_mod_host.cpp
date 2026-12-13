@@ -228,8 +228,9 @@ private slots:
         QVERIFY2(host.activate("probe", true), qPrintable(host.lastError()));
         QTRY_COMPARE(notes.count(), 3);
         QCOMPARE(notes.at(0).at(1).toString(),
-                 QStringLiteral("apiVersion,notify,propose,registerCommand,registerContextAction,"
-                                "registerPanel,registerShortcut,registerTheme,results,schema"));
+                 QStringLiteral("apiVersion,copyText,log,notify,propose,registerCommand,"
+                                "registerContextAction,registerPanel,registerShortcut,"
+                                "registerTheme,results,schema"));
         QCOMPARE(notes.at(1).at(1).toString(), QStringLiteral("undefinedundefinedundefined"));
         QCOMPARE(notes.at(2).at(1).toString(), QStringLiteral("undefined"));
     }
@@ -531,6 +532,137 @@ private slots:
         host.discover(m_dir->path());
         QVERIFY(host.activate("sc", true));
         QCOMPARE(host.shortcuts().size(), accepted ? 1 : 0);
+    }
+
+    void test_logAndConsoleNeedNoPermission()
+    {
+        writeMod(m_dir->path(), "chatty", "[]",
+                 "quarry.log('warn', 'careful');"
+                 "console.log('a', 1, { b: 2 }); console.error(new Error('bad'));"
+                 "quarry.log('nonsense', 'x'); quarry.log('ERROR', 'y');");
+        ModHost host;
+        host.discover(m_dir->path());
+        QSignalSpy logged(&host, &ModHost::logged);
+        QVERIFY2(host.activate("chatty", true), qPrintable(host.lastError()));
+        const QList<ModLogEntry> lines = host.logs("chatty");
+        QCOMPARE(lines.size(), 5);
+        QCOMPARE(lines.at(0).level, ModLogLevel::Warn);
+        QCOMPARE(lines.at(0).text, QStringLiteral("careful"));
+        QCOMPARE(lines.at(1).level, ModLogLevel::Info);
+        QCOMPARE(lines.at(1).text, QStringLiteral("a 1 {\"b\":2}"));
+        QCOMPARE(lines.at(2).level, ModLogLevel::Error);
+        QCOMPARE(lines.at(2).text, QStringLiteral("Error: bad"));
+        QCOMPARE(lines.at(3).level, ModLogLevel::Info); // unknown level
+        QCOMPARE(lines.at(4).level, ModLogLevel::Error); // levels are case-insensitive
+        QVERIFY(lines.at(0).timestampMs > 0);
+        QTRY_COMPARE(logged.count(), 5);
+    }
+
+    void test_logLinesAreCappedInSizeAndCount()
+    {
+        writeMod(m_dir->path(), "flood", "[]",
+                 "quarry.log('info', 'x'.repeat(100000));"
+                 "for (var i = 0; i < 700; i++) console.log('n' + i);");
+        ModHost host;
+        host.discover(m_dir->path());
+        QVERIFY(host.activate("flood", true));
+        const QList<ModLogEntry> lines = host.logs("flood");
+        QCOMPARE(lines.size(), ModHost::kMaxLogEntriesPerMod);
+        QCOMPARE(lines.last().text, QStringLiteral("n699"));
+        QCOMPARE(lines.first().text, QStringLiteral("n200"));
+
+        writeMod(m_dir->path(), "big", "[]", "quarry.log('info', 'x'.repeat(100000));");
+        host.discover(m_dir->path());
+        QVERIFY(host.activate("big", true));
+        QCOMPARE(host.logs("big").first().text.size(), 4096);
+    }
+
+    void test_failuresAreLoggedAndTheLogSurvivesThem()
+    {
+        writeMod(m_dir->path(), "boom", R"(["ui.command"])",
+                 "console.log('hello');"
+                 "quarry.registerCommand('c', 'C', function () { throw new Error('bang'); });");
+        ModHost host;
+        host.discover(m_dir->path());
+        QVERIFY(host.activate("boom", true));
+        QVERIFY(!host.invokeCommand("boom", "c"));
+        const QList<ModLogEntry> lines = host.logs("boom");
+        QCOMPARE(lines.size(), 2);
+        QCOMPARE(lines.at(1).level, ModLogLevel::Error);
+        QVERIFY(lines.at(1).text.contains("bang"));
+
+        // Another mod's log is separate; an empty id returns all lines.
+        writeMod(m_dir->path(), "other", "[]", "console.log('hi');");
+        host.discover(m_dir->path());
+        QVERIFY(host.activate("other", true));
+        QCOMPARE(host.logs("other").size(), 1);
+        QCOMPARE(host.logs().size(), 3);
+
+        QSignalSpy cleared(&host, &ModHost::logsCleared);
+        host.clearLogs("boom");
+        QVERIFY(host.logs("boom").isEmpty());
+        QCOMPARE(host.logs("other").size(), 1);
+        QCOMPARE(cleared.count(), 1);
+
+        // A mod that disappears from disk takes its log with it (a running one stays known).
+        host.deactivate("other");
+        QVERIFY(QDir(m_dir->path() + "/other").removeRecursively());
+        host.discover(m_dir->path());
+        QVERIFY(host.logs("other").isEmpty());
+    }
+
+    void test_aHungModLogsWhyItWasStopped()
+    {
+        writeMod(m_dir->path(), "hang", "[]", "console.log('start'); while (true) {}");
+        ModHost host;
+        host.setTimeLimit(std::chrono::milliseconds(200));
+        host.discover(m_dir->path());
+        QVERIFY(!host.activate("hang", true));
+        const QList<ModLogEntry> lines = host.logs("hang");
+        QCOMPARE(lines.size(), 2);
+        QCOMPARE(lines.last().level, ModLogLevel::Error);
+    }
+
+    void test_copyTextNeedsPermissionAndAUserCommand()
+    {
+        writeMod(m_dir->path(), "cp", R"(["clipboard.write","ui.command"])",
+                 "quarry.registerCommand('c', 'Copy', function () { quarry.copyText('# Doc'); });"
+                 "try { quarry.copyText('early'); } catch (e) { console.log('refused'); }");
+        writeMod(m_dir->path(), "nope", R"(["ui.command"])",
+                 "quarry.registerCommand('c', 'Copy', function () { quarry.copyText('x'); });");
+        ModHost host;
+        host.discover(m_dir->path());
+        QSignalSpy copied(&host, &ModHost::clipboardRequested);
+        QVERIFY(host.activate("cp", true));
+        QTest::qWait(10);
+        QCOMPARE(copied.count(), 0); // load time is not a user command
+        QCOMPARE(host.logs("cp").first().text, QStringLiteral("refused"));
+        QVERIFY(host.invokeCommand("cp", "c"));
+        QTRY_COMPARE(copied.count(), 1);
+        QCOMPARE(copied.at(0).at(0).toString(), QStringLiteral("cp"));
+        QCOMPARE(copied.at(0).at(1).toString(), QStringLiteral("# Doc"));
+
+        QVERIFY(host.activate("nope", true));
+        QVERIFY(!host.invokeCommand("nope", "c"));
+        QVERIFY(host.disabledReason("nope").contains("clipboard.write"));
+        QCOMPARE(copied.count(), 1);
+    }
+
+    void test_apiVersionIsTwoAndV1ModsStillLoad()
+    {
+        QCOMPARE(kModApiVersion, 2);
+        QDir().mkpath(m_dir->path() + "/old");
+        QFile manifest(m_dir->path() + "/old/mod.json");
+        QVERIFY(manifest.open(QIODevice::WriteOnly));
+        manifest.write(R"({"id":"old","apiVersion":1,"permissions":["ui.command"]})");
+        manifest.close();
+        QFile main(m_dir->path() + "/old/main.js");
+        QVERIFY(main.open(QIODevice::WriteOnly));
+        main.write("quarry.registerCommand('c', 'C', function () {});");
+        main.close();
+        ModHost host;
+        QCOMPARE(host.discover(m_dir->path()), 1);
+        QVERIFY(host.activate("old", true));
     }
 
 private:

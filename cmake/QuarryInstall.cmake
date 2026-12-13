@@ -16,6 +16,11 @@ install(TARGETS quarry
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
     BUNDLE DESTINATION .)
 
+if(WIN32)
+    # quarry.com: the console twin that prints `quarry --docs` and `quarry mod ...` in a terminal.
+    install(TARGETS quarry_console RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+endif()
+
 foreach(_id IN LISTS _quarry_providers)
     install(TARGETS quarry_provider_${_id}
         LIBRARY DESTINATION "${CMAKE_INSTALL_BINDIR}/plugins/quarry"

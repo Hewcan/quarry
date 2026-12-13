@@ -3,6 +3,7 @@
 #include "theme_tokens.h"
 
 #include <QColor>
+#include <QHash>
 #include <QObject>
 #include <QString>
 #include <QtQml/qqmlregistration.h>
@@ -154,6 +155,14 @@ public:
     // (fg.default or bg.surface) when one does, else black or white.
     Q_INVOKABLE QColor onColor(const QColor &background) const;
 
+    // Colors a mod supplies (Token index -> ARGB), laid over the light or dark theme. Refused, with
+    // the reason in `error`, while high contrast is on and when the text does not reach 4.5:1 on
+    // the background (or the text on the accent): nothing changes then. Not stored: the next start
+    // has the normal theme.
+    bool setCustomTokens(const QHash<int, QRgb> &overrides, QString *error = nullptr);
+    void clearCustomTokens();
+    bool hasCustomTokens() const { return !m_custom.isEmpty(); }
+
     void setSystemStateOverride(const SystemState &state);
     void clearSystemStateOverride();
 
@@ -172,6 +181,8 @@ private:
     QColor color(Token t) const { return QColor::fromRgba(m_tokens[tokenIndex(t)]); }
     SystemState systemState() const;
     void refresh();
+    static void composeCustom(const QHash<int, QRgb> &custom, TokenSet &tokens, bool &dark,
+                              ThemeId &id);
     void watchPalette(bool on);
 
     Mode m_mode = Mode::System;
@@ -181,6 +192,7 @@ private:
     qreal m_basePointSize = 9.0;
     QString m_monoFamily;
 
+    QHash<int, QRgb> m_custom; // mod colors, see setCustomTokens
     SystemState m_override;
     bool m_hasOverride = false;
     bool m_watchingPalette = false;

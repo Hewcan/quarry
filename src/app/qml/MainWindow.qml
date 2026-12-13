@@ -52,6 +52,9 @@ Item {
     readonly property alias structure: structureCtl
     readonly property alias ai: aiCtl
     readonly property alias completion: completionCtl
+    readonly property alias mods: modsCtl
+    readonly property var modConsoleDialog: overlays.modConsoleLoader.item
+    readonly property var modPermissionDialog: overlays.modPermissionLoader.item
     readonly property alias resultsPanel: mainLayout.resultsPanel
     readonly property alias statusItem: mainLayout.statusItem
     readonly property alias menuBar: mainLayout.menuBar
@@ -63,6 +66,7 @@ Item {
     readonly property var aboutLoader: overlays.aboutLoader
     readonly property var updateLoader: overlays.updateLoader
     readonly property var pickerLoader: overlays.pickerLoader
+    readonly property var modConsoleLoader: overlays.modConsoleLoader
     // The connection chooser of the current editor tab, in the toolbar.
     readonly property alias connectionCombo: mainLayout.connectionCombo
     // Where the connections live; empty = the application's own. Tests use a temporary one.
@@ -102,6 +106,12 @@ Item {
     function showOverlay(loader) {
         loader.active = true;
         loader.item.open();
+    }
+
+    // A mod asks for permissions the user has not accepted yet (or that changed).
+    function askModPermission(request) {
+        overlays.modPermissionLoader.active = true;
+        overlays.modPermissionLoader.item.openFor(request);
     }
 
     function openConnectionDialog(id, copied) {
@@ -709,6 +719,7 @@ Item {
             CommandRegistry.registerCommand(c);
         // After the commands exist, so the shortcuts of the layout file find them.
         LayoutConfig.attach(CommandRegistry, Theme);
+        modsCtl.attach(CommandRegistry, Theme);
         LayoutConfig.start();
         // The rows a data tab loads when its table opens: a setting, brought into range.
         const stored = parseInt(LayoutStore.value("dataPageRows", queryCtl.dataPageRows), 10);
@@ -889,7 +900,21 @@ Item {
             connectionsCtl.start();
             tabsModel.start();
             migrationsCtl.start();
+            modsCtl.start();
         }
+    }
+
+    // The JavaScript mods: nothing is read before the first frame and no mod runs until the user
+    // activates it from the console.
+    ModController {
+        id: modsCtl
+
+        tabs: tabsModel
+        queries: queryCtl
+        completion: completionCtl
+
+        onAnnouncement: (text, assertive) => mainLayout.editorArea.announce(text, assertive)
+        onPermissionRequested: request => shell.askModPermission(request)
     }
 
     MigrationController {

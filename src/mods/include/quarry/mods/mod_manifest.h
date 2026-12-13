@@ -10,7 +10,7 @@ namespace quarry::mods {
 
 // Version of the public mod API (docs/MODS.md). Bump kModApiVersion on any change a mod written for
 // the previous version could notice; raise kMinModApiVersion when the old one is dropped.
-inline constexpr int kModApiVersion = 1;
+inline constexpr int kModApiVersion = 2; // v2: quarry.log, console.*, quarry.copyText
 inline constexpr int kMinModApiVersion = 1;
 
 // A mod's `mod.json`. Reading it never runs the mod's code.

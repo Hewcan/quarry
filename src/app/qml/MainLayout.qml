@@ -401,11 +401,11 @@ ColumnLayout {
                 id: statusItem
 
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.max(Theme.controlHeight, statusText.implicitHeight + Theme.spacing * 2)
+                Layout.preferredHeight: Math.max(Theme.controlHeight, Math.max(statusText.implicitHeight, modNotice.visible ? modNotice.implicitHeight : 0) + Theme.spacing * 2)
                 activeFocusOnTab: true
 
                 Accessible.role: Accessible.StaticText
-                Accessible.name: (statusRegion.queryShown ? shell.queries.current.statusText + ". " : "") + statusText.text + (sidebar.hasCurrent ? ". " + shell.selectedSummary : "") + (shell.tabHistoryOff ? ". " + qsTr("History is off for this connection") : "") + (shell.cursorSummary !== "" ? ". " + shell.cursorSummary : "")
+                Accessible.name: (statusRegion.queryShown ? shell.queries.current.statusText + ". " : "") + statusText.text + (sidebar.hasCurrent ? ". " + shell.selectedSummary : "") + (shell.tabHistoryOff ? ". " + qsTr("History is off for this connection") : "") + (shell.mods.notice !== "" ? ". " + shell.mods.notice : "") + (shell.cursorSummary !== "" ? ". " + shell.cursorSummary : "")
                 Accessible.focusable: true
 
                 RowLayout {
@@ -455,6 +455,30 @@ ColumnLayout {
                             text: qsTr("History off")
                             font.pointSize: Theme.fontSize
                             color: Theme.fgMuted
+                            Accessible.ignored: true
+                        }
+                    }
+
+                    // What a mod said or the app did about one; it goes away by itself.
+                    RowLayout {
+                        visible: shell.mods.notice !== ""
+                        Layout.maximumWidth: Theme.controlHeight * 24
+                        spacing: Theme.spacing
+
+                        Icon {
+                            Layout.alignment: Qt.AlignTop
+                            text: Icons.info
+                            color: Theme.fgMuted
+                        }
+
+                        Text {
+                            id: modNotice
+
+                            Layout.fillWidth: true
+                            text: shell.mods.notice
+                            font.pointSize: Theme.fontSize
+                            color: Theme.fgMuted
+                            wrapMode: Text.WordWrap
                             Accessible.ignored: true
                         }
                     }

@@ -2,6 +2,7 @@
 
 #include "command.h"
 #include "command_registry.h"
+#include "quarry/config_dir.h"
 #include "theme_manager.h"
 
 #include <QCoreApplication>
@@ -19,19 +20,11 @@ namespace {
 constexpr auto kFileName = "layout.toml";
 constexpr int kDebounceMs = 150; // editors write a save in several steps
 
-QString defaultDir()
-{
-    const QString fromEnv = qEnvironmentVariable("QUARRY_CONFIG_DIR");
-    if (!fromEnv.isEmpty())
-        return QDir::cleanPath(fromEnv);
-    return QDir::homePath() + QLatin1String("/.config/quarry");
-}
-
 } // namespace
 
 LayoutConfig::LayoutConfig(QObject *parent)
     : QObject(parent)
-    , m_dir(defaultDir())
+    , m_dir(quarry::configDir())
 {
     m_debounce.setSingleShot(true);
     m_debounce.setInterval(kDebounceMs);

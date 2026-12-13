@@ -12,6 +12,7 @@ namespace quarry::mods {
 namespace {
 constexpr qsizetype kMaxCommandIdLength = 64;
 constexpr qsizetype kMaxTextLength = 1 << 20;
+constexpr qsizetype kMaxLogLength = 4096;
 constexpr qsizetype kMaxThemeTokens = 64;
 } // namespace
 
@@ -83,6 +84,32 @@ void ModApi::propose(const QString &sql)
     }
     if (m_hooks.propose) {
         m_hooks.propose(sql.left(kMaxTextLength));
+    }
+}
+
+void ModApi::log(const QString &level, const QString &message)
+{
+    if (!m_hooks.log) {
+        return;
+    }
+    const QString normalized = level.toLower();
+    const bool known = normalized == QLatin1String("warn") || normalized == QLatin1String("error");
+    m_hooks.log(known ? normalized : QStringLiteral("info"), message.left(kMaxLogLength));
+}
+
+void ModApi::copyText(const QString &text)
+{
+    if (!require(ModPermission::ClipboardWrite)) {
+        return;
+    }
+    // Same rule as `propose`: the clipboard only changes because a human ran a command.
+    if (!m_hooks.userInvoked || !m_hooks.userInvoked()) {
+        deny(QStringLiteral("Text can only be copied while the user runs one of this mod's "
+                            "commands"));
+        return;
+    }
+    if (m_hooks.copyText) {
+        m_hooks.copyText(text.left(kMaxTextLength));
     }
 }
 

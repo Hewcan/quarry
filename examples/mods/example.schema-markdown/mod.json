@@ -1,0 +1,9 @@
+{
+  "id": "example.schema-markdown",
+  "name": "Schema to Markdown",
+  "version": "1.0.0",
+  "description": "Copies the structure of the tables you have open as a Markdown document.",
+  "apiVersion": 2,
+  "main": "main.js",
+  "permissions": ["ui.command", "ui.notify", "schema.read", "clipboard.write"]
+}

@@ -73,7 +73,7 @@ TestCase {
     }
 
     function overlays() {
-        return [shell.paletteDialog, shell.settingsDialog, shell.aboutDialog, shell.connectionDialog, shell.deleteDialog, ...shell.menuBar.topMenus, shell.historyOptOutDialog, shell.library?.historyView.clearConfirm];
+        return [shell.paletteDialog, shell.settingsDialog, shell.aboutDialog, shell.connectionDialog, shell.deleteDialog, shell.modConsoleDialog, shell.modPermissionDialog, ...shell.menuBar.topMenus, shell.historyOptOutDialog, shell.library?.historyView.clearConfirm];
     }
 
     function closeOverlays() {

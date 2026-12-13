@@ -46,6 +46,27 @@ Item {
     readonly property alias sshSecretLoader: sshSecretLoader
     readonly property alias hostKeyLoader: hostKeyLoader
     readonly property alias pickerLoader: pickerLoader
+    readonly property alias modConsoleLoader: modConsoleLoader
+    readonly property alias modPermissionLoader: modPermissionLoader
+
+    // The mods console and the question it asks before a mod runs: built when first used.
+    Loader {
+        id: modConsoleLoader
+
+        active: false
+        sourceComponent: ModConsole {
+            mods: shell.mods
+        }
+    }
+
+    Loader {
+        id: modPermissionLoader
+
+        active: false
+        sourceComponent: ModPermissionDialog {
+            onActivationConfirmed: modId => shell.mods.confirmActivation(modId)
+        }
+    }
 
     Loader {
         id: paletteLoader

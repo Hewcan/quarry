@@ -1,0 +1,9 @@
+{
+  "id": "example.sql-snippets",
+  "name": "SQL snippets",
+  "version": "1.0.0",
+  "description": "Writes handy queries for the tables you have open into a new editor tab. It never runs them.",
+  "apiVersion": 2,
+  "main": "main.js",
+  "permissions": ["ui.command", "ui.notify", "schema.read", "query.propose"]
+}

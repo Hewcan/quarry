@@ -288,6 +288,11 @@ QString EditorTabsModel::nextTitle() const
 
 int EditorTabsModel::openTab(const QString &treeConnectionId)
 {
+    return openTabWithText(treeConnectionId, {});
+}
+
+int EditorTabsModel::openTabWithText(const QString &treeConnectionId, const QString &text)
+{
     std::optional<QUuid> connection;
     if (!treeConnectionId.isEmpty()) {
         const QUuid id = QUuid::fromString(treeConnectionId);
@@ -302,6 +307,7 @@ int EditorTabsModel::openTab(const QString &treeConnectionId)
     tab.data.id = QUuid::createUuid();
     tab.data.connectionId = connection;
     tab.data.title = nextTitle();
+    tab.data.text = text; // before the editor exists, so it opens with it
     tab.data.position = count();
     const int row = count();
     beginInsertRows({}, row, row);

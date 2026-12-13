@@ -35,6 +35,9 @@ struct ModApiHooks
     std::function<bool(const QString &commandId)> hasCommand;
     std::function<void(const QString &commandId, const QString &sequence)> registerShortcut;
     std::function<bool()> userInvoked; // true only while a human-triggered command runs
+    // API v2. `log` takes an already-validated level ("info", "warn" or "error").
+    std::function<void(const QString &level, const QString &text)> log;
+    std::function<void(const QString &)> copyText;
 };
 
 // Where a context-menu action can appear.
@@ -50,6 +53,9 @@ public:
     Q_INVOKABLE QJSValue results();
     Q_INVOKABLE void notify(const QString &text);
     Q_INVOKABLE void propose(const QString &sql);
+    // No permission: a mod may always write to its own log. Unknown levels count as "info".
+    Q_INVOKABLE void log(const QString &level, const QString &message);
+    Q_INVOKABLE void copyText(const QString &text);
     Q_INVOKABLE void registerCommand(const QString &id, const QString &title,
                                      const QJSValue &callback);
     Q_INVOKABLE void registerPanel(const QString &id, const QString &title, const QString &qmlFile);
