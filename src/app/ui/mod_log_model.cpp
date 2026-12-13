@@ -23,11 +23,11 @@ ModLogModel::ModLogModel(QObject *parent)
     : QAbstractListModel(parent)
 { }
 
+// NOLINTBEGIN(clang-analyzer-cplusplus.NewDelete): QPointer false positive
 void ModLogModel::setHost(ModHost *host)
 {
     if (m_host)
         disconnect(m_host, nullptr, this, nullptr);
-    // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDelete): QPointer false positive
     m_host = host;
     if (m_host) {
         connect(m_host, &ModHost::logged, this,
@@ -54,6 +54,7 @@ void ModLogModel::reload()
     if (count() != before)
         emit countChanged();
 }
+// NOLINTEND(clang-analyzer-cplusplus.NewDelete)
 
 bool ModLogModel::passes(const ModLogEntry &entry) const
 {

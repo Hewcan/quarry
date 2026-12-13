@@ -13,6 +13,7 @@ ModListModel::ModListModel(QObject *parent)
     : QAbstractListModel(parent)
 { }
 
+// NOLINTBEGIN(clang-analyzer-cplusplus.NewDelete): QPointer false positive
 void ModListModel::setHost(ModHost *host)
 {
     if (m_host)
@@ -22,6 +23,7 @@ void ModListModel::setHost(ModHost *host)
         connect(m_host, &ModHost::stateChanged, this, &ModListModel::onStateChanged);
     reload();
 }
+// NOLINTEND(clang-analyzer-cplusplus.NewDelete)
 
 void ModListModel::reload()
 {
