@@ -59,6 +59,9 @@ public:
     virtual bool hasRowIdentifier() const { return true; }
     // False for engines whose syntax errors carry no position (MySQL).
     virtual bool reportsErrorPosition() const { return true; }
+    // True for engines whose default isolation makes a reader wait for an uncommitted writer
+    // (SQL Server, READ COMMITTED with locks): another connection cannot read the row meanwhile.
+    virtual bool readersBlockOnUncommittedWrites() const { return false; }
     virtual ObjectPath booksPath() const = 0;
     virtual ObjectPath viewPath() const = 0;
     // Type of the literal 2.5: SQLite and MySQL give a double, PostgreSQL an exact numeric.

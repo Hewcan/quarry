@@ -533,11 +533,11 @@ TestCase {
         for (const c of CommandRegistry.commands.slice()) {
             // Connection commands that act on the selected connection are disabled here: the
             // palette lists them but must not run them (tst_connections.qml covers them enabled).
-            // query.cancel is only enabled while a query runs (tst_query.qml); data.* need a data tab (tst_data_tab.qml); table.showStructure a table (tst_structure.qml);
+            // query.cancel is only enabled while a query runs (tst_query.qml); query.manualTransactions/commit/rollback need a query tab (tst_query_controller.cpp covers the state); data.* need a data tab (tst_data_tab.qml); table.showStructure a table (tst_structure.qml);
             // saved.saveCurrent needs an open query (tst_library.qml); export.open needs a result (tst_export.qml).
             // editor.explain* need a tab with a connection (tst_plan.qml); ai.toggleChat needs a query tab (tst_ai_chat.qml).
             if (!c.enabled) {
-                verify(c.commandId === "ai.toggleChat" || c.commandId.startsWith("connection.") || c.commandId.startsWith("data.") || c.commandId === "table.showStructure" || c.commandId === "query.cancel" || c.commandId === "saved.saveCurrent" || c.commandId === "export.open" || c.commandId.startsWith("editor.explain"), c.commandId + " is disabled");
+                verify(c.commandId === "ai.toggleChat" || c.commandId.startsWith("connection.") || c.commandId.startsWith("data.") || c.commandId === "table.showStructure" || c.commandId === "query.cancel" || c.commandId === "query.manualTransactions" || c.commandId === "query.commit" || c.commandId === "query.rollback" || c.commandId === "saved.saveCurrent" || c.commandId === "export.open" || c.commandId.startsWith("editor.explain"), c.commandId + " is disabled");
                 continue;
             }
             // The platform file dialog cannot be dismissed reliably offscreen: only check that

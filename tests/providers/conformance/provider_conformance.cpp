@@ -1267,11 +1267,14 @@ void ProviderConformanceTest::manualTransactionIsolatesUntilCommit()
         Statement { QStringLiteral("UPDATE books SET title = 'pending' WHERE id = 1"), {}, 500 });
     QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 15000);
 
-    // Another connection on the same database does not see the uncommitted change.
+    // Another connection on the same database does not see the uncommitted change. Where a reader
+    // would wait for the writer's lock (SQL Server) the check is skipped: it would hang.
     auto other = openConnection(false);
     QVERIFY(other);
-    QCOMPARE(scalar(*other, QStringLiteral("SELECT title FROM books WHERE id = 1")),
-             QStringLiteral("a"));
+    if (!m_fixture->readersBlockOnUncommittedWrites()) {
+        QCOMPARE(scalar(*other, QStringLiteral("SELECT title FROM books WHERE id = 1")),
+                 QStringLiteral("a"));
+    }
 
     session.commitTransaction();
     QTRY_COMPARE_WITH_TIMEOUT(changed.count(), 3, 15000);
