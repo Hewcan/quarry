@@ -115,7 +115,7 @@ private:
         if (m_pending.newlines > 1) {
             m_out += u'\n';
         }
-        m_out += QString(m_pending.indent * m_width, u' ');
+        m_out += QString(static_cast<qsizetype>(m_pending.indent) * m_width, u' ');
         m_lineIndent = m_pending.indent;
         m_pending = {};
     }
@@ -175,9 +175,7 @@ private:
                 return false;
             }
             clause = Clause::From;
-        } else if (w("WHERE")) {
-            clause = Clause::Where;
-        } else if (w("HAVING")) {
+        } else if (w("WHERE") || w("HAVING")) {
             clause = Clause::Where;
         } else if (w("GROUP") || w("ORDER")) {
             clause = Clause::Group;
