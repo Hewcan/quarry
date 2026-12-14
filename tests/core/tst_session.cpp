@@ -28,6 +28,10 @@ struct FakeState
     std::atomic<bool> blockOnDescribe { false };
     std::atomic<bool> inDescribe { false };
     std::atomic<int> describeCalls { 0 };
+    std::atomic<int> begins { 0 };
+    std::atomic<int> commits { 0 };
+    std::atomic<int> rollbacks { 0 };
+    std::atomic<bool> failCommit { false };
     std::atomic<bool> destroyed { false };
     std::atomic<QThread *> destroyThread { nullptr };
 
@@ -164,9 +168,23 @@ public:
         m_state->cancelRequested = true;
     }
 
-    Result<void> begin() override { return {}; }
-    Result<void> commit() override { return {}; }
-    Result<void> rollback() override { return {}; }
+    Result<void> begin() override
+    {
+        ++m_state->begins;
+        return {};
+    }
+    Result<void> commit() override
+    {
+        ++m_state->commits;
+        if (m_state->failCommit)
+            return fail(Error { ErrorKind::Driver, QStringLiteral("commit failed"), {}, {}, {} });
+        return {};
+    }
+    Result<void> rollback() override
+    {
+        ++m_state->rollbacks;
+        return {};
+    }
 
 private:
     std::shared_ptr<FakeState> m_state;
@@ -200,6 +218,12 @@ private slots:
     void cancelFailsPendingDescribeOnce();
     void cancelStopsRunningDescribeOnce();
     void closeStopsRunningDescribeOnce();
+    void transactionCountsStatementsAndCommits();
+    void transactionRollback();
+    void transactionMisuseFails();
+    void failedCommitKeepsTransactionOpen();
+    void applyChangesRefusedInsideTransaction();
+    void cancelledStatementKeepsTransactionOpen();
 };
 
 void TstSession::streamsFirstBatchThenFetchMore()
@@ -543,6 +567,125 @@ void TstSession::closeStopsRunningDescribeOnce()
     QCOMPARE(failed.count(), 1);
     QCOMPARE(failed.at(0).at(2).value<Error>().kind, ErrorKind::Cancelled);
     QCOMPARE(described.count(), 0);
+}
+
+void TstSession::transactionCountsStatementsAndCommits()
+{
+    auto state = std::make_shared<FakeState>();
+    state->totalRows = 3;
+    auto session = makeSession(state);
+    QSignalSpy changed(session.get(), &Session::transactionChanged);
+    QSignalSpy finished(session.get(), &Session::finished);
+    session->open();
+    session->beginTransaction();
+    QTRY_COMPARE(changed.count(), 1);
+    QCOMPARE(changed.at(0).at(0).toBool(), true);
+    QCOMPARE(changed.at(0).at(1).toInt(), 0);
+
+    session->execute(Statement { QStringLiteral("a"), {}, 500 });
+    QTRY_COMPARE(finished.count(), 1);
+    session->execute(Statement { QStringLiteral("b"), {}, 500 });
+    QTRY_COMPARE(finished.count(), 2);
+    QCOMPARE(changed.count(), 3);
+    QCOMPARE(changed.at(2).at(1).toInt(), 2);
+
+    session->commitTransaction();
+    QTRY_COMPARE(changed.count(), 4);
+    QCOMPARE(changed.at(3).at(0).toBool(), false);
+    QCOMPARE(state->begins.load(), 1);
+    QCOMPARE(state->commits.load(), 1);
+    QCOMPARE(state->rollbacks.load(), 0);
+}
+
+void TstSession::transactionRollback()
+{
+    auto state = std::make_shared<FakeState>();
+    auto session = makeSession(state);
+    QSignalSpy changed(session.get(), &Session::transactionChanged);
+    session->open();
+    session->beginTransaction();
+    session->rollbackTransaction();
+    QTRY_COMPARE(changed.count(), 2);
+    QCOMPARE(changed.at(1).at(0).toBool(), false);
+    QCOMPARE(state->rollbacks.load(), 1);
+    QCOMPARE(state->commits.load(), 0);
+}
+
+void TstSession::transactionMisuseFails()
+{
+    auto state = std::make_shared<FakeState>();
+    auto session = makeSession(state);
+    QSignalSpy failed(session.get(), &Session::transactionFailed);
+    QSignalSpy changed(session.get(), &Session::transactionChanged);
+    session->beginTransaction(); // not open yet
+    QTRY_COMPARE(failed.count(), 1);
+    session->open();
+    session->commitTransaction(); // no transaction
+    session->rollbackTransaction();
+    QTRY_COMPARE(failed.count(), 3);
+    session->beginTransaction();
+    session->beginTransaction(); // already open
+    QTRY_COMPARE(failed.count(), 4);
+    QCOMPARE(changed.count(), 1);
+    QCOMPARE(state->begins.load(), 1);
+}
+
+void TstSession::failedCommitKeepsTransactionOpen()
+{
+    auto state = std::make_shared<FakeState>();
+    auto session = makeSession(state);
+    QSignalSpy failed(session.get(), &Session::transactionFailed);
+    QSignalSpy changed(session.get(), &Session::transactionChanged);
+    session->open();
+    session->beginTransaction();
+    state->failCommit = true;
+    session->commitTransaction();
+    QTRY_COMPARE(failed.count(), 1);
+    QCOMPARE(failed.at(0).at(0).value<Error>().message, QStringLiteral("commit failed"));
+    state->failCommit = false;
+    session->rollbackTransaction(); // still open: the way out works
+    QTRY_COMPARE(changed.count(), 2);
+    QCOMPARE(changed.at(1).at(0).toBool(), false);
+}
+
+void TstSession::applyChangesRefusedInsideTransaction()
+{
+    auto state = std::make_shared<FakeState>();
+    auto session = makeSession(state);
+    QSignalSpy changed(session.get(), &Session::transactionChanged);
+    QSignalSpy applyFailed(session.get(), &Session::changesFailed);
+    session->open();
+    session->beginTransaction();
+    QTRY_COMPARE(changed.count(), 1);
+    session->applyChanges({});
+    QTRY_COMPARE(applyFailed.count(), 1);
+    QCOMPARE(applyFailed.at(0).at(0).toInt(), -1);
+    QCOMPARE(state->begins.load(), 1); // no second begin
+    QCOMPARE(state->rollbacks.load(), 0);
+}
+
+void TstSession::cancelledStatementKeepsTransactionOpen()
+{
+    auto state = std::make_shared<FakeState>();
+    auto session = makeSession(state);
+    QSignalSpy changed(session.get(), &Session::transactionChanged);
+    QSignalSpy cancelled(session.get(), &Session::cancelled);
+    QSignalSpy finished(session.get(), &Session::finished);
+    session->open();
+    session->beginTransaction();
+    QTRY_COMPARE(changed.count(), 1);
+    state->blockOnExecute = true;
+    session->execute(Statement { QStringLiteral("slow"), {}, 500 });
+    QTRY_VERIFY(state->inExecute);
+    session->cancel();
+    QTRY_COMPARE(cancelled.count(), 1);
+    state->blockOnExecute = false;
+    session->execute(Statement { QStringLiteral("again"), {}, 500 });
+    QTRY_COMPARE(finished.count(), 1); // still usable
+    session->commitTransaction();
+    QTRY_COMPARE(changed.count(), 3); // begin, the statement, commit
+    QCOMPARE(changed.last().at(0).toBool(), false);
+    QCOMPARE(state->commits.load(), 1);
 }
 
 QTEST_GUILESS_MAIN(TstSession)

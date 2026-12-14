@@ -28,6 +28,9 @@ ColumnLayout {
     property var runCommand: null
     property var runAllCommand: null
     property var cancelCommand: null
+    property var manualCommand: null
+    property var commitCommand: null
+    property var rollbackCommand: null
     property var explainCommand: null
     property var explainAnalyzeCommand: null
     // The last thing sent to the screen reader (tests read it; it is not shown).
@@ -330,12 +333,86 @@ ColumnLayout {
             onClicked: CommandRegistry.trigger(root.explainAnalyzeCommand.commandId)
         }
 
+        QCheckBox {
+            id: manualBox
+
+            visible: root.currentEditor !== null && root.manualCommand !== null
+            text: root.manualCommand?.title ?? ""
+            enabled: root.manualCommand?.enabled ?? false
+            checked: root.queries.current.manualTransaction
+            // The command decides (it can refuse); the binding is restored after the click.
+            onToggled: {
+                CommandRegistry.trigger(root.manualCommand.commandId);
+                checked = Qt.binding(() => root.queries.current.manualTransaction);
+            }
+        }
+
+        QButton {
+            id: commitBtn
+
+            visible: manualBox.visible && root.queries.current.manualTransaction
+            text: qsTr("Commit")
+            enabled: root.commitCommand?.enabled ?? false
+            Accessible.description: qsTr("Makes the pending statements permanent.")
+            onClicked: CommandRegistry.trigger(root.commitCommand.commandId)
+        }
+
+        QButton {
+            id: rollbackBtn
+
+            visible: commitBtn.visible
+            text: qsTr("Roll back")
+            enabled: root.rollbackCommand?.enabled ?? false
+            Accessible.description: qsTr("Undoes the pending statements.")
+            onClicked: CommandRegistry.trigger(root.rollbackCommand.commandId)
+        }
+
+        // Icon and text: the state is never only a colour.
+        Row {
+            id: pendingRow
+
+            readonly property bool open: root.queries.current.transactionOpen
+
+            visible: commitBtn.visible
+            height: runBtn.height
+            spacing: Theme.spacing
+            Accessible.role: Accessible.StaticText
+            Accessible.name: pendingText.text
+
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                text: pendingRow.open ? Icons.clock : Icons.circleCheck
+                color: Theme.fgDefault
+            }
+
+            Text {
+                id: pendingText
+
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.queries.current.transactionText
+                font.pointSize: Theme.fontSize
+                color: Theme.fgDefault
+            }
+        }
+
         ProductionBadge {
             id: connectionBadge
 
             height: runBtn.height
             visible: root.currentView?.production ?? false
         }
+    }
+
+    // Engine caveat of manual mode (MySQL commits at DDL), in plain words under the toolbar.
+    Text {
+        Layout.fillWidth: true
+        Layout.leftMargin: Theme.spacing
+        Layout.rightMargin: Theme.spacing
+        visible: root.currentEditor !== null && root.queries.current.manualTransaction && text !== ""
+        text: root.queries.current.transactionNote
+        font.pointSize: Theme.fontSize
+        color: Theme.fgDefault
+        wrapMode: Text.WordWrap
     }
 
     // A button for a Command of the editor: name, tooltip shortcut and enabled state follow it.

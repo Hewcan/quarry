@@ -59,6 +59,15 @@ class QueryState : public QObject
     Q_PROPERTY(int errorLength READ errorLength NOTIFY errorChanged FINAL)
     Q_PROPERTY(int errorLine READ errorLine NOTIFY errorChanged FINAL)
     Q_PROPERTY(int errorColumn READ errorColumn NOTIFY errorChanged FINAL)
+    // Manual transactions (H24). manualTransaction: the tab is in manual mode (a run begins a
+    // transaction); transactionOpen: one is open on the session; pendingStatements: how many
+    // statements ran in it; transactionText: "3 statements pending" ("" in auto-commit mode);
+    // transactionNote: an engine caveat for the UI ("" = none), e.g. MySQL commits at DDL.
+    Q_PROPERTY(bool manualTransaction READ manualTransaction NOTIFY transactionChanged FINAL)
+    Q_PROPERTY(bool transactionOpen READ transactionOpen NOTIFY transactionChanged FINAL)
+    Q_PROPERTY(int pendingStatements READ pendingStatements NOTIFY transactionChanged FINAL)
+    Q_PROPERTY(QString transactionText READ transactionText NOTIFY transactionChanged FINAL)
+    Q_PROPERTY(QString transactionNote READ transactionNote NOTIFY transactionChanged FINAL)
 
 public:
     enum class State { Idle, Running, Done, Cancelled, Failed };
@@ -87,6 +96,12 @@ public:
     int errorLength() const { return m_errorLength; }
     int errorLine() const { return m_errorLine; }
     int errorColumn() const { return m_errorColumn; }
+    bool manualTransaction() const { return m_manual; }
+    bool transactionOpen() const { return m_txOpen; }
+    int pendingStatements() const { return m_txStatements; }
+    QString transactionText() const;
+    QString transactionNote() const { return m_txNote; }
+    void setTransaction(bool manual, bool open, int statements, const QString &note);
 
     // Seconds since begin() (whole seconds, as the status bar shows them).
     int elapsedSeconds() const;
@@ -113,8 +128,13 @@ signals:
     void countChanged();
     void filterOriginChanged();
     void errorChanged();
+    void transactionChanged();
 
 private:
+    bool m_manual = false;
+    bool m_txOpen = false;
+    int m_txStatements = 0;
+    QString m_txNote;
     State m_state = State::Idle;
     bool m_hasSummary = false;
     qint64 m_rows = 0;

@@ -236,12 +236,19 @@ Item {
     // Runs `action` for the data tab: at once when nothing is pending, else after asking.
     function askDiscard(action, tabId) {
         const n = queryCtl.pendingChanges(tabId);
-        if (n === 0) {
+        // Closing the tab closes its session: an open transaction is rolled back.
+        const tx = action === "close" ? queryCtl.pendingStatements(tabId) : 0;
+        if (n === 0 && tx === 0) {
             runDiscard(action, tabId);
             return;
         }
         overlays.discardLoader.active = true;
-        overlays.discardLoader.item.openFor(action, tabId, queryCtl.stateOf(tabId) ? tabTitleOf(tabId) : "", n);
+        overlays.discardLoader.item.openFor(action, tabId, queryCtl.stateOf(tabId) ? tabTitleOf(tabId) : "", n, tx);
+    }
+
+    function toggleManualTransactions() {
+        const id = mainLayout.editorArea.currentTabId;
+        queryCtl.setTransactionMode(id, !queryCtl.current.manualTransaction);
     }
 
     function tabTitleOf(tabId) {
@@ -284,10 +291,11 @@ Item {
             return false;
         }
         const n = queryCtl.pendingTotal();
-        if (quitConfirmed || n === 0)
+        const tx = queryCtl.pendingStatementsTotal();
+        if (quitConfirmed || (n === 0 && tx === 0))
             return true;
         overlays.discardLoader.active = true;
-        overlays.discardLoader.item.openFor("quit", "", "", n);
+        overlays.discardLoader.item.openFor("quit", "", "", n, tx);
         return false;
     }
 
@@ -515,8 +523,8 @@ Item {
             return;
         if (tabsModel.isMigration(row) && migrationsCtl.isRunning(tabsModel.connectionIdOf(row), tabsModel.migrationDatabaseOf(row), tabsModel.titleOf(row))) {
             askMigrationRunning("close", tabsModel.idOf(row), tabsModel.connectionIdOf(row), tabsModel.migrationDatabaseOf(row), tabsModel.titleOf(row));
-        } else if (tabsModel.isData(row)) {
-            askDiscard("close", tabsModel.idOf(row));
+        } else if (tabsModel.isData(row) || queryCtl.pendingStatements(tabsModel.idOf(row)) > 0) {
+            askDiscard("close", tabsModel.idOf(row)); // unsaved edits, or an open transaction
         } else if (tabsModel.hasText(row)) {
             overlays.closeTabLoader.active = true;
             overlays.closeTabLoader.item.openFor(tabsModel.idOf(row), tabsModel.titleOf(row));

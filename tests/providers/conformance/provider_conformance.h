@@ -133,6 +133,8 @@ private slots:
     void applyChangesPassesExactlyThePlannedStatements();
     void applyChangesWhileBusyFailsWithoutTouchingAnything();
     void cancelDuringApplyRollsBack();
+    void manualTransactionRollbackUndoesChanges();
+    void manualTransactionIsolatesUntilCommit();
 
 private:
     // First cell of the first row as text ("NULL" for NULL); fails the test on error.

@@ -297,6 +297,9 @@ ColumnLayout {
                     runCommand: shell.commands.cmdRunStatement
                     runAllCommand: shell.commands.cmdRunAll
                     cancelCommand: shell.commands.cmdCancelQuery
+                    manualCommand: shell.commands.cmdManualTransactions
+                    commitCommand: shell.commands.cmdCommit
+                    rollbackCommand: shell.commands.cmdRollback
                     explainCommand: shell.commands.cmdExplain
                     explainAnalyzeCommand: shell.commands.cmdExplainAnalyze
                     ai: shell.ai

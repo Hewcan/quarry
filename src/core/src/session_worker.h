@@ -33,9 +33,13 @@ public:
     void describe(quint64 requestId, const ObjectPath &table, const CancellationToken &token);
     void applyChanges(const std::vector<PlannedStatement> &statements,
                       const CancellationToken &token);
+    void beginTransaction();
+    void endTransaction(bool commit);
     void close();
 
 signals:
+    void transactionChanged(bool active, int statements);
+    void transactionFailed(quarry::Error error);
     void described(quint64 requestId, quarry::ObjectPath table, quarry::TableDetails details);
     void describeFailed(quint64 requestId, quarry::ObjectPath table, quarry::Error error);
     void changesApplied(int statements);
@@ -63,6 +67,8 @@ private:
     std::unique_ptr<IResultStream> m_stream; // declared after the connection: destroyed first
     std::shared_ptr<std::atomic<int>> m_inflight;
     std::shared_ptr<std::atomic<bool>> m_execRunning; // an execute/fetch is inside the provider
+    bool m_inTransaction = false; // a manual transaction is open
+    int m_txStatements = 0;
     bool m_openFailed = false; // a failed or cancelled open() makes queued executes fail
     qint64 m_elapsedMs = 0;
     qint64 m_rows = 0;

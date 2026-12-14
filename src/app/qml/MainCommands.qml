@@ -23,7 +23,7 @@ QtObject {
     readonly property var modConsoleLoader: shell.modConsoleLoader
 
     // What MainWindow registers in CommandRegistry (cmdCheckUpdates is not one of them).
-    readonly property list<Command> all: [cmdPalette, cmdSettings, cmdAbout, cmdNewConnection, cmdOpenSqlite, cmdEditConnection, cmdDuplicateConnection, cmdDeleteConnection, cmdDisconnect, cmdSidebar, cmdResults, cmdResetLayout, cmdZoomIn, cmdZoomOut, cmdZoomReset, cmdFocusSidebar, cmdFocusEditor, cmdFocusResults, cmdFocusTreeSearch, cmdNextRegion, cmdPreviousRegion, cmdNewTab, cmdCloseTab, cmdNextTab, cmdPreviousTab, cmdRunStatement, cmdRunAll, cmdExplain, cmdExplainAnalyze, cmdCancelQuery, cmdSuggest, cmdAiChat, cmdRefreshMetadata, cmdOpenData, cmdInsertRow, cmdDuplicateRow, cmdDeleteRows, cmdSetNull, cmdUndo, cmdRedo, cmdPreview, cmdApply, cmdDiscard, cmdRefresh, cmdToggleRecord, cmdGoToRelated, cmdSortByColumn, cmdShowStructure, cmdHistory, cmdSavedShow, cmdSaveQuery, cmdClearHistory, cmdExport, cmdModsConsole]
+    readonly property list<Command> all: [cmdPalette, cmdSettings, cmdAbout, cmdNewConnection, cmdOpenSqlite, cmdEditConnection, cmdDuplicateConnection, cmdDeleteConnection, cmdDisconnect, cmdSidebar, cmdResults, cmdResetLayout, cmdZoomIn, cmdZoomOut, cmdZoomReset, cmdFocusSidebar, cmdFocusEditor, cmdFocusResults, cmdFocusTreeSearch, cmdNextRegion, cmdPreviousRegion, cmdNewTab, cmdCloseTab, cmdNextTab, cmdPreviousTab, cmdRunStatement, cmdRunAll, cmdExplain, cmdExplainAnalyze, cmdCancelQuery, cmdManualTransactions, cmdCommit, cmdRollback, cmdSuggest, cmdAiChat, cmdRefreshMetadata, cmdOpenData, cmdInsertRow, cmdDuplicateRow, cmdDeleteRows, cmdSetNull, cmdUndo, cmdRedo, cmdPreview, cmdApply, cmdDiscard, cmdRefresh, cmdToggleRecord, cmdGoToRelated, cmdSortByColumn, cmdShowStructure, cmdHistory, cmdSavedShow, cmdSaveQuery, cmdClearHistory, cmdExport, cmdModsConsole]
 
     readonly property Command cmdPalette: Command {
         commandId: "palette.open"
@@ -296,6 +296,33 @@ QtObject {
         shortcut: "Ctrl+."
         enabled: queryCtl.current.running
         onTriggered: queryCtl.cancelCurrent()
+    }
+
+    // H24: per-tab manual transactions. Query tabs only; the data tabs save in their own one.
+    readonly property Command cmdManualTransactions: Command {
+        commandId: "query.manualTransactions"
+        category: qsTr("Editor")
+        title: qsTr("Manual transactions")
+        checkable: true
+        checked: queryCtl.current.manualTransaction
+        enabled: editorArea.currentEditor !== null && !queryCtl.current.running
+        onTriggered: shell.toggleManualTransactions()
+    }
+
+    readonly property Command cmdCommit: Command {
+        commandId: "query.commit"
+        category: qsTr("Editor")
+        title: qsTr("Commit transaction")
+        enabled: editorArea.currentEditor !== null && queryCtl.current.transactionOpen && !queryCtl.current.running
+        onTriggered: queryCtl.commitTransaction(editorArea.currentTabId)
+    }
+
+    readonly property Command cmdRollback: Command {
+        commandId: "query.rollback"
+        category: qsTr("Editor")
+        title: qsTr("Roll back transaction")
+        enabled: editorArea.currentEditor !== null && queryCtl.current.transactionOpen && !queryCtl.current.running
+        onTriggered: queryCtl.rollbackTransaction(editorArea.currentTabId)
     }
 
 

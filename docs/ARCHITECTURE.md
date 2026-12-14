@@ -248,7 +248,11 @@ public:
     // Debe hacer que la llamada bloqueada vuelva pronto con ErrorKind::Cancelled.
     virtual void requestCancel() = 0;
 
-    // Transacciones explícitas (Hito 2, edición de datos)
+    // Transacciones explícitas (Hito 2, edición de datos; H24, modo manual por pestaña).
+    // `Session` las expone como beginTransaction/commitTransaction/rollbackTransaction, con las
+    // señales transactionChanged(active, statements) y transactionFailed(error); el worker
+    // guarda si hay una abierta y cuenta las sentencias que corren dentro. applyChanges() se
+    // rechaza mientras haya una transacción manual abierta.
     virtual Result<void> begin() = 0;
     virtual Result<void> commit() = 0;
     virtual Result<void> rollback() = 0;

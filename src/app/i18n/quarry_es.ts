@@ -1775,6 +1775,18 @@
 <context>
     <name>DiscardChangesDialog</name>
     <message>
+        <source>1 uncommitted statement</source>
+        <translation>1 sentencia sin confirmar</translation>
+    </message>
+    <message>
+        <source>%1 uncommitted statements</source>
+        <translation>%1 sentencias sin confirmar</translation>
+    </message>
+    <message>
+        <source> and </source>
+        <translation> y </translation>
+    </message>
+    <message>
         <source>1 unsaved change</source>
         <translation>1 cambio sin guardar</translation>
     </message>
@@ -2203,6 +2215,22 @@
 </context>
 <context>
     <name>EditorArea</name>
+    <message>
+        <source>Commit</source>
+        <translation>Confirmar</translation>
+    </message>
+    <message>
+        <source>Makes the pending statements permanent.</source>
+        <translation>Hace permanentes las sentencias pendientes.</translation>
+    </message>
+    <message>
+        <source>Roll back</source>
+        <translation>Deshacer</translation>
+    </message>
+    <message>
+        <source>Undoes the pending statements.</source>
+        <translation>Deshace las sentencias pendientes.</translation>
+    </message>
     <message>
         <source>AI assistant opened</source>
         <translation>Asistente de IA abierto</translation>
@@ -2745,6 +2773,18 @@
 </context>
 <context>
     <name>MainCommands</name>
+    <message>
+        <source>Manual transactions</source>
+        <translation>Transacciones manuales</translation>
+    </message>
+    <message>
+        <source>Commit transaction</source>
+        <translation>Confirmar transacción</translation>
+    </message>
+    <message>
+        <source>Roll back transaction</source>
+        <translation>Deshacer transacción</translation>
+    </message>
     <message>
         <source>General</source>
         <translation>General</translation>
@@ -6689,6 +6729,34 @@
 <context>
     <name>quarry::ui::QueryController</name>
     <message>
+        <source>On this engine, statements that change the schema (CREATE, ALTER, DROP) commit the open transaction automatically.</source>
+        <translation>En este motor, las sentencias que cambian el esquema (CREATE, ALTER, DROP) confirman automáticamente la transacción abierta.</translation>
+    </message>
+    <message>
+        <source>Commit or roll back the pending statements first.</source>
+        <translation>Confirma o deshaz primero las sentencias pendientes.</translation>
+    </message>
+    <message>
+        <source>Manual transactions on. Statements wait for Commit or Rollback.</source>
+        <translation>Transacciones manuales activadas. Las sentencias esperan a Confirmar o Deshacer.</translation>
+    </message>
+    <message>
+        <source>Auto-commit on.</source>
+        <translation>Confirmación automática activada.</translation>
+    </message>
+    <message>
+        <source>There is no open transaction.</source>
+        <translation>No hay ninguna transacción abierta.</translation>
+    </message>
+    <message>
+        <source>Transaction committed</source>
+        <translation>Transacción confirmada</translation>
+    </message>
+    <message>
+        <source>Transaction rolled back</source>
+        <translation>Transacción deshecha</translation>
+    </message>
+    <message>
         <source>The database engine is not ready yet. Try again in a moment.</source>
         <translation>El motor de base de datos aún no está listo. Inténtalo de nuevo en un momento.</translation>
     </message>
@@ -7035,6 +7103,14 @@
 </context>
 <context>
     <name>quarry::ui::QueryState</name>
+    <message>
+        <source>1 statement pending</source>
+        <translation>1 sentencia pendiente</translation>
+    </message>
+    <message>
+        <source>%1 statements pending</source>
+        <translation>%1 sentencias pendientes</translation>
+    </message>
     <message>
         <source>%1+ rows</source>
         <translation>%1+ filas</translation>

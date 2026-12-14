@@ -282,6 +282,11 @@ void QueryController::attachSession(Tab &t, quarry::api::SessionId sessionId)
             [this, id](int count) { onChangesApplied(id, count); });
     connect(s, &Session::changesFailed, this,
             [this, id](int index, const Error &e) { onChangesFailed(id, index, e); });
+    connect(s, &Session::transactionChanged, this, [this, id](bool active, int statements) {
+        onTransactionChanged(id, active, statements);
+    });
+    connect(s, &Session::transactionFailed, this,
+            [this, id](const Error &e) { onTransactionFailed(id, e); });
     emit sessionsChanged();
     runNext(t);
 }
@@ -331,6 +336,11 @@ void QueryController::runNext(Tab &t)
         statement.fetchSize = m_dataPageRows;
     t.statementStart = QDateTime::currentDateTimeUtc();
     t.statementClock.start();
+    // Manual mode: queued in order before the statement, so it runs inside the transaction.
+    if (t.state->manualTransaction() && !t.plan->data && !t.txBeginSent) {
+        t.txBeginSent = true;
+        t.session->beginTransaction();
+    }
     t.session->execute(statement);
 }
 
@@ -356,6 +366,9 @@ void QueryController::onOpened(const QString &tabId, const ServerInfo &info)
     const bool wasOpening = t->opening;
     t->opening = false;
     t->product = info.product;
+    if (t->state->manualTransaction())
+        t->state->setTransaction(true, t->state->transactionOpen(), t->state->pendingStatements(),
+                                 transactionNoteFor(info.product));
     m_authFailed.remove(t->connectionId);
     if (ConnectionController *conns = connections())
         conns->preflight()->openSucceeded(QUuid::fromString(t->connectionId));
