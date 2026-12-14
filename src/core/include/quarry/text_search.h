@@ -23,8 +23,8 @@ struct SearchMatch
 struct SearchResult
 {
     std::vector<SearchMatch> matches; // in order, never empty-length, at most `limit`
-    bool truncated = false;           // more than `limit` matches exist
-    QString error;                    // invalid regex: matches is empty
+    bool truncated = false; // more than `limit` matches exist
+    QString error; // invalid regex: matches is empty
 };
 
 // All matches of `needle` in `text` (plain text or regular expression). An empty needle matches

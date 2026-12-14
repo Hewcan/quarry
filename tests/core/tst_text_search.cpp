@@ -106,8 +106,7 @@ private slots:
         o.regex = true;
         const QString text = u"ab12 cd34"_s;
         const SearchResult r = searchText(text, u"([a-z]+)(\\d+)"_s, o);
-        QCOMPARE(replacementFor(text, r.matches[1], u"([a-z]+)(\\d+)"_s, u"$2$1"_s, o),
-                 u"34cd"_s);
+        QCOMPARE(replacementFor(text, r.matches[1], u"([a-z]+)(\\d+)"_s, u"$2$1"_s, o), u"34cd"_s);
     }
 
     // Budget: a keystroke of search over 10 000 lines <= 16 ms (PERFORMANCE.md).

@@ -219,6 +219,11 @@ Rectangle {
                 Layout.fillWidth: true
                 accessibleName: qsTr("Replace with")
                 placeholderText: qsTr("Replace with")
+                // Ctrl+Enter is also "run the statement" of the window: here it replaces all.
+                Keys.onShortcutOverride: event => {
+                    if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && (event.modifiers & Qt.ControlModifier))
+                        event.accepted = true;
+                }
                 Keys.onReturnPressed: event => {
                     if (event.modifiers & Qt.ControlModifier)
                         root.replaceEverything();

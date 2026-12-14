@@ -371,9 +371,8 @@ QVariantMap SqlDocument::find(const QString &needle, bool matchCase, bool wholeW
                                      [from](const SearchMatch &m) { return m.start >= from; });
         pick = it == found.matches.end() ? 0 : it - found.matches.begin();
     } else {
-        const auto it
-            = std::find_if(found.matches.rbegin(), found.matches.rend(),
-                           [from](const SearchMatch &m) { return m.start < from; });
+        const auto it = std::find_if(found.matches.rbegin(), found.matches.rend(),
+                                     [from](const SearchMatch &m) { return m.start < from; });
         pick = it == found.matches.rend() ? count - 1 : count - 1 - (it - found.matches.rbegin());
     }
     const SearchMatch &m = found.matches[static_cast<size_t>(pick)];
@@ -391,9 +390,10 @@ int SqlDocument::replaceMatch(const QString &needle, const QString &replacement,
     const QString text = m_document->toPlainText();
     const SearchOptions options { matchCase, wholeWord, regex };
     const SearchResult found = searchText(text, needle, options);
-    const auto it = std::find_if(found.matches.begin(), found.matches.end(), [&](const SearchMatch &m) {
-        return m.start == start && m.length == length;
-    });
+    const auto it
+        = std::find_if(found.matches.begin(), found.matches.end(), [&](const SearchMatch &m) {
+              return m.start == start && m.length == length;
+          });
     if (it == found.matches.end())
         return -1;
     const QString with = replacementFor(text, *it, needle, replacement, options);

@@ -1,6 +1,6 @@
-#include <quarry/sql_formatter.h>
-
 #include "sql_lexer.h"
+
+#include <quarry/sql_formatter.h>
 
 #include <QLatin1StringView>
 
@@ -16,7 +16,7 @@ struct Tok
 {
     Kind kind = Kind::End;
     QStringView text;
-    bool gap = false;     // whitespace right before it in the input
+    bool gap = false; // whitespace right before it in the input
     bool newline = false; // ... and that whitespace holds a line break
 };
 
@@ -24,9 +24,9 @@ enum class Clause { None, Select, From, Where, Join, Group, Set, Values, With, O
 
 struct Frame
 {
-    bool sub = true;  // a query level (base, or "(SELECT ..."): clauses break lines in it
-    int indent = 0;   // indent of its clause keywords
-    int count = 0;    // tokens seen (comments excluded)
+    bool sub = true; // a query level (base, or "(SELECT ..."): clauses break lines in it
+    int indent = 0; // indent of its clause keywords
+    int count = 0; // tokens seen (comments excluded)
     Clause clause = Clause::None;
     bool between = false;
     int caseDepth = 0;
@@ -166,7 +166,8 @@ private:
             return false;
         }
         const auto w = [&](const char *s) { return isWord(t, QLatin1StringView(s)); };
-        const auto prevIs = [&](const char *s) { return prev && isWord(*prev, QLatin1StringView(s)); };
+        const auto prevIs
+            = [&](const char *s) { return prev && isWord(*prev, QLatin1StringView(s)); };
         if (w("SELECT")) {
             clause = Clause::Select;
         } else if (w("FROM")) {
@@ -260,8 +261,8 @@ private:
             if (m_pending.newlines > 0) {
                 flushBreak();
             } else {
-                const bool noSpace = t.kind == Kind::Close || isOther(t, u',') || isOther(t, u';')
-                    || m_afterOpen;
+                const bool noSpace
+                    = t.kind == Kind::Close || isOther(t, u',') || isOther(t, u';') || m_afterOpen;
                 if (!noSpace && (t.gap || m_afterComma)) {
                     m_out += u' ';
                 }
@@ -277,7 +278,8 @@ private:
         if (t.kind == Kind::Open) {
             Frame inner;
             inner.sub = next
-                && (isWord(*next, QLatin1StringView("SELECT")) || isWord(*next, QLatin1StringView("WITH"))
+                && (isWord(*next, QLatin1StringView("SELECT"))
+                    || isWord(*next, QLatin1StringView("WITH"))
                     || isWord(*next, QLatin1StringView("VALUES")));
             inner.indent = m_lineIndent + 1;
             m_frames.push_back(inner);

@@ -297,9 +297,10 @@ private slots:
                                     true, 3, 2),
                  6);
         QCOMPARE(h.doc.toPlainText(), QStringLiteral("a1 b22 a3"));
-        QCOMPARE(h.sql.replaceMatch(QStringLiteral("zzz"), QString(), false, false, false, 0, 2), -1);
-        const QVariantMap r = h.sql.replaceAll(QStringLiteral("a"), QStringLiteral("xx"), true, false,
-                                               false);
+        QCOMPARE(h.sql.replaceMatch(QStringLiteral("zzz"), QString(), false, false, false, 0, 2),
+                 -1);
+        const QVariantMap r
+            = h.sql.replaceAll(QStringLiteral("a"), QStringLiteral("xx"), true, false, false);
         QCOMPARE(r.value("count").toInt(), 2);
         QCOMPARE(h.doc.toPlainText(), QStringLiteral("xx1 b22 xx3"));
         h.doc.undo();
@@ -312,8 +313,7 @@ private slots:
         h.sql.attach(&h.doc);
         h.doc.setPlainText(QStringLiteral("select a,b from t; select 1"));
         QVariantMap r = h.sql.formatSql(0, 0);
-        QCOMPARE(h.doc.toPlainText(),
-                 QStringLiteral("select a,\n    b\nfrom t;\n\nselect 1"));
+        QCOMPARE(h.doc.toPlainText(), QStringLiteral("select a,\n    b\nfrom t;\n\nselect 1"));
         QCOMPARE(r.value("start").toInt(), 0);
         QCOMPARE(r.value("end").toInt(), int(h.doc.toPlainText().size()));
         r = h.sql.formatSql(0, 0); // already formatted: nothing to do

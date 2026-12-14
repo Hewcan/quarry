@@ -1,6 +1,6 @@
-#include <quarry/sql_formatter.h>
-
 #include "sql_lexer.h"
+
+#include <quarry/sql_formatter.h>
 
 #include <QtTest>
 
@@ -67,7 +67,8 @@ private slots:
 
     void commentsSurvive()
     {
-        const QString sql = u"select a, -- first\nb /* two */ from t -- end\n/* own line */\nwhere x = 1"_s;
+        const QString sql
+            = u"select a, -- first\nb /* two */ from t -- end\n/* own line */\nwhere x = 1"_s;
         const QString out = formatSql(sql);
         QCOMPARE(tokensOf(out), tokensOf(sql));
         QVERIFY(out.contains(u"-- first\n"_s));
@@ -77,8 +78,8 @@ private slots:
 
     void stringsAndDollarBodiesAreVerbatim()
     {
-        const QString sql =
-            u"create function f() returns int as $$ select  1 ;\n  -- not a comment to touch\n $$ language sql; select 'a  ,  b' , \"x  y\", E'it\\'s'"_s;
+        const QString sql
+            = u"create function f() returns int as $$ select  1 ;\n  -- not a comment to touch\n $$ language sql; select 'a  ,  b' , \"x  y\", E'it\\'s'"_s;
         const QString out = formatSql(sql);
         QCOMPARE(tokensOf(out), tokensOf(sql));
         QVERIFY(out.contains(u"$$ select  1 ;\n  -- not a comment to touch\n $$"_s));
@@ -117,16 +118,66 @@ private slots:
     void propertyIdempotentAndTokenPreserving()
     {
         const QStringList pieces = {
-            u"select"_s, u"from"_s, u"where"_s, u"and"_s, u"or"_s, u"between"_s, u"join"_s,
-            u"left"_s, u"outer"_s, u"on"_s, u"group by"_s, u"order by"_s, u"having"_s,
-            u"limit"_s, u"union all"_s, u"values"_s, u"insert into"_s, u"update"_s, u"set"_s,
-            u"with"_s, u"as"_s, u"case when"_s, u"then"_s, u"end"_s, u"("_s, u")"_s, u"("_s,
-            u"(select"_s, u","_s, u","_s, u";"_s, u"="_s, u"<"_s, u">"_s, u"-"_s, u"."_s,
-            u"::"_s, u"a"_s, u"b1"_s, u"1"_s, u"2.5"_s, u"$1"_s, u"'str, ing'"_s,
-            u"'it''s'"_s, u"\"Q id\""_s, u"[br ket]"_s, u"$$ body ; -- x\n $$"_s,
-            u"$t$ a $$ b $t$"_s, u"-- line comment\n"_s, u"-- tail"_s, u"/* block */"_s,
-            u"/* a\n b */"_s, u"/* /* nested */ */"_s, u"E'x\\'y'"_s, u"`mysql`"_s,
-            u"*"_s, u"/"_s, u"--"_s, u"/*"_s, u"'open"_s,
+            u"select"_s,
+            u"from"_s,
+            u"where"_s,
+            u"and"_s,
+            u"or"_s,
+            u"between"_s,
+            u"join"_s,
+            u"left"_s,
+            u"outer"_s,
+            u"on"_s,
+            u"group by"_s,
+            u"order by"_s,
+            u"having"_s,
+            u"limit"_s,
+            u"union all"_s,
+            u"values"_s,
+            u"insert into"_s,
+            u"update"_s,
+            u"set"_s,
+            u"with"_s,
+            u"as"_s,
+            u"case when"_s,
+            u"then"_s,
+            u"end"_s,
+            u"("_s,
+            u")"_s,
+            u"("_s,
+            u"(select"_s,
+            u","_s,
+            u","_s,
+            u";"_s,
+            u"="_s,
+            u"<"_s,
+            u">"_s,
+            u"-"_s,
+            u"."_s,
+            u"::"_s,
+            u"a"_s,
+            u"b1"_s,
+            u"1"_s,
+            u"2.5"_s,
+            u"$1"_s,
+            u"'str, ing'"_s,
+            u"'it''s'"_s,
+            u"\"Q id\""_s,
+            u"[br ket]"_s,
+            u"$$ body ; -- x\n $$"_s,
+            u"$t$ a $$ b $t$"_s,
+            u"-- line comment\n"_s,
+            u"-- tail"_s,
+            u"/* block */"_s,
+            u"/* a\n b */"_s,
+            u"/* /* nested */ */"_s,
+            u"E'x\\'y'"_s,
+            u"`mysql`"_s,
+            u"*"_s,
+            u"/"_s,
+            u"--"_s,
+            u"/*"_s,
+            u"'open"_s,
         };
         const QStringList seps = { u" "_s, u" "_s, u"  "_s, u"\n"_s, u"\r\n"_s, u"\t"_s, u""_s };
         std::mt19937 rng(12345);

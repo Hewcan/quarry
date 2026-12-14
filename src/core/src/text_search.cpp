@@ -35,8 +35,8 @@ QRegularExpression buildRegex(QStringView needle, const SearchOptions &options)
         pattern = QStringLiteral("(?<![\\p{L}\\p{N}_])(?:") + pattern
             + QStringLiteral(")(?![\\p{L}\\p{N}_])");
     }
-    QRegularExpression::PatternOptions po = QRegularExpression::MultilineOption
-        | QRegularExpression::UseUnicodePropertiesOption;
+    QRegularExpression::PatternOptions po
+        = QRegularExpression::MultilineOption | QRegularExpression::UseUnicodePropertiesOption;
     if (!options.matchCase) {
         po |= QRegularExpression::CaseInsensitiveOption;
     }
@@ -48,10 +48,10 @@ QString expandRegex(const QRegularExpression &re, QStringView text, const Search
                     QStringView replacement)
 {
     // The text was already matched once, so it is valid UTF-16; skip the per-call check.
-    const QRegularExpressionMatch m = re.matchView(
-        text, match.start, QRegularExpression::NormalMatch,
-        QRegularExpression::AnchoredMatchOption
-            | QRegularExpression::DontCheckSubjectStringMatchOption);
+    const QRegularExpressionMatch m
+        = re.matchView(text, match.start, QRegularExpression::NormalMatch,
+                       QRegularExpression::AnchorAtOffsetMatchOption
+                           | QRegularExpression::DontCheckSubjectStringMatchOption);
     QString out;
     for (qsizetype i = 0; i < replacement.size(); ++i) {
         const QChar c = replacement[i];
@@ -94,10 +94,10 @@ SearchResult searchText(QStringView text, QStringView needle, const SearchOption
         while (pos <= text.size()) {
             // PCRE validates the whole subject on every call, which makes a long text with many
             // matches quadratic; once is enough (the first call, pos == 0, still checks).
-            const QRegularExpressionMatch m = re.matchView(
-                text, pos, QRegularExpression::NormalMatch,
-                pos == 0 ? QRegularExpression::NoMatchOption
-                         : QRegularExpression::DontCheckSubjectStringMatchOption);
+            const QRegularExpressionMatch m
+                = re.matchView(text, pos, QRegularExpression::NormalMatch,
+                               pos == 0 ? QRegularExpression::NoMatchOption
+                                        : QRegularExpression::DontCheckSubjectStringMatchOption);
             if (!m.hasMatch()) {
                 break;
             }
@@ -179,12 +179,13 @@ ReplaceResult replaceAllText(QStringView text, QStringView needle, QStringView r
         result.error = found.error;
         return result;
     }
-    const QRegularExpression re = options.regex ? buildRegex(needle, options) : QRegularExpression();
+    const QRegularExpression re
+        = options.regex ? buildRegex(needle, options) : QRegularExpression();
     qsizetype last = 0;
     for (const SearchMatch &m : found.matches) {
         result.text += text.mid(last, m.start - last);
-        result.text += options.regex ? expandRegex(re, text, m, replacement)
-                                     : replacement.toString();
+        result.text
+            += options.regex ? expandRegex(re, text, m, replacement) : replacement.toString();
         last = m.start + m.length;
     }
     result.text += text.mid(last);
