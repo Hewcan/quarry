@@ -1212,4 +1212,75 @@ void ProviderConformanceTest::cancelDuringApplyRollsBack()
              QStringLiteral("a"));
 }
 
+void ProviderConformanceTest::manualTransactionRollbackUndoesChanges()
+{
+    auto raw = openConnection();
+    QVERIFY(raw);
+    QVERIFY(seedBooks(*raw));
+    Session session(std::move(raw));
+    QSignalSpy changed(&session, &Session::transactionChanged);
+    QSignalSpy finished(&session, &Session::finished);
+    QSignalSpy failed(&session, &Session::failed);
+    QSignalSpy txFailed(&session, &Session::transactionFailed);
+    int ran = 0;
+    const auto run = [&](const QString &sql) {
+        session.execute(Statement { sql, {}, 500 });
+        ++ran;
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), ran, 15000);
+        QCOMPARE(failed.count(), 0);
+    };
+
+    session.beginTransaction();
+    QTRY_COMPARE_WITH_TIMEOUT(changed.count(), 1, 15000);
+    run(QStringLiteral("UPDATE books SET title = 'changed' WHERE id = 1"));
+    run(QStringLiteral("DELETE FROM books WHERE id = 3"));
+    run(QStringLiteral("INSERT INTO books(id, title, author_id) VALUES (10, 'new', 1)"));
+    QCOMPARE(changed.last().value(0).toBool(), true);
+    QCOMPARE(changed.last().value(1).toInt(), 3);
+
+    session.rollbackTransaction();
+    QTRY_COMPARE_WITH_TIMEOUT(changed.count(), 5, 15000);
+    QCOMPARE(changed.last().value(0).toBool(), false);
+    QCOMPARE(txFailed.count(), 0);
+
+    auto check = openConnection(false);
+    QVERIFY(check);
+    QCOMPARE(scalar(*check, QStringLiteral("SELECT title FROM books WHERE id = 1")),
+             QStringLiteral("a"));
+    QCOMPARE(scalar(*check, QStringLiteral("SELECT count(*) FROM books")), QStringLiteral("3"));
+    QCOMPARE(scalar(*check, QStringLiteral("SELECT count(*) FROM books WHERE id = 10")),
+             QStringLiteral("0"));
+}
+
+void ProviderConformanceTest::manualTransactionIsolatesUntilCommit()
+{
+    auto raw = openConnection();
+    QVERIFY(raw);
+    QVERIFY(seedBooks(*raw));
+    Session session(std::move(raw));
+    QSignalSpy changed(&session, &Session::transactionChanged);
+    QSignalSpy finished(&session, &Session::finished);
+
+    session.beginTransaction();
+    QTRY_COMPARE_WITH_TIMEOUT(changed.count(), 1, 15000);
+    session.execute(
+        Statement { QStringLiteral("UPDATE books SET title = 'pending' WHERE id = 1"), {}, 500 });
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 15000);
+
+    // Another connection on the same database does not see the uncommitted change. Where a reader
+    // would wait for the writer's lock (SQL Server) the check is skipped: it would hang.
+    auto other = openConnection(false);
+    QVERIFY(other);
+    if (!m_fixture->readersBlockOnUncommittedWrites()) {
+        QCOMPARE(scalar(*other, QStringLiteral("SELECT title FROM books WHERE id = 1")),
+                 QStringLiteral("a"));
+    }
+
+    session.commitTransaction();
+    QTRY_COMPARE_WITH_TIMEOUT(changed.count(), 3, 15000);
+    QCOMPARE(changed.last().value(0).toBool(), false);
+    QCOMPARE(scalar(*other, QStringLiteral("SELECT title FROM books WHERE id = 1")),
+             QStringLiteral("pending"));
+}
+
 } // namespace quarry::conformance

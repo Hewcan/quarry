@@ -110,6 +110,26 @@ void QueryState::setCount(bool counting, qint64 total, const QString &error)
     emit countChanged();
 }
 
+QString QueryState::transactionText() const
+{
+    if (!m_manual)
+        return {};
+    if (m_txStatements == 1)
+        return tr("1 statement pending");
+    return tr("%1 statements pending").arg(m_txStatements);
+}
+
+void QueryState::setTransaction(bool manual, bool open, int statements, const QString &note)
+{
+    if (manual == m_manual && open == m_txOpen && statements == m_txStatements && note == m_txNote)
+        return;
+    m_manual = manual;
+    m_txOpen = open;
+    m_txStatements = statements;
+    m_txNote = note;
+    emit transactionChanged();
+}
+
 void QueryState::setFilterOrigin(const QString &text)
 {
     if (text == m_filterOrigin)

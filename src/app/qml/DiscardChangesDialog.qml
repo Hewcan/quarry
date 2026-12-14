@@ -15,8 +15,15 @@ QDialog {
     property int count: 0
     readonly property alias cancelButton: cancelBtn
     readonly property alias discardButton: discardBtn
+    // Statements of an open manual transaction (H24): closing rolls them back.
+    property int txCount: 0
     readonly property string message: {
-        const what = count === 1 ? qsTr("1 unsaved change") : qsTr("%1 unsaved changes").arg(count);
+        const parts = [];
+        if (count > 0)
+            parts.push(count === 1 ? qsTr("1 unsaved change") : qsTr("%1 unsaved changes").arg(count));
+        if (txCount > 0)
+            parts.push(txCount === 1 ? qsTr("1 uncommitted statement") : qsTr("%1 uncommitted statements").arg(txCount));
+        const what = parts.join(qsTr(" and "));
         if (action === "quit")
             return qsTr("%1 would be lost if you quit Quarry now.").arg(what);
         return qsTr("“%1” has %2. They will be lost.").arg(tabTitle).arg(what);
@@ -24,11 +31,12 @@ QDialog {
 
     signal discardConfirmed(string action, string tabId)
 
-    function openFor(what, id, title, pending) {
+    function openFor(what, id, title, pending, uncommitted) {
         action = what;
         tabId = id;
         tabTitle = title;
         count = pending;
+        txCount = uncommitted ?? 0;
         open();
     }
 

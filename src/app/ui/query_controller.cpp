@@ -366,6 +366,11 @@ void QueryController::closeSession(Tab &t)
     t.keyRequest = 0;
     t.product.clear();
     t.explainText.clear();
+    // Closing the connection discards what was not committed (the UI asked before).
+    t.txBeginSent = false;
+    t.txEnding = 0;
+    if (t.state != nullptr)
+        t.state->setTransaction(t.state->manualTransaction(), false, 0, {});
     if (t.applying && t.state != nullptr)
         t.state->edits()->setSaving(false); // the transaction ends on the worker; nobody waits
     t.applying = false;
@@ -817,6 +822,111 @@ void QueryController::onChangesFailed(const QString &tabId, int index, const Err
     if (row >= 0)
         emit edits->focusRowRequested(row);
     emit planFailed(tabId);
+}
+
+QString QueryController::transactionNoteFor(const QString &product)
+{
+    // MySQL and MariaDB commit the open transaction at CREATE, ALTER, DROP, TRUNCATE...
+    if (product.contains(QLatin1String("MySQL"), Qt::CaseInsensitive)
+        || product.contains(QLatin1String("MariaDB"), Qt::CaseInsensitive))
+        return tr("On this engine, statements that change the schema (CREATE, ALTER, DROP) "
+                  "commit the open transaction automatically.");
+    return {};
+}
+
+bool QueryController::setTransactionMode(const QString &tabId, bool manual)
+{
+    Tab *t = find(tabId);
+    if (t == nullptr || t->table)
+        return false;
+    QueryState *st = t->state;
+    if (manual == st->manualTransaction())
+        return true;
+    if (!manual && st->transactionOpen() && st->pendingStatements() > 0) {
+        announce(tabId, tr("Commit or roll back the pending statements first."), true);
+        return false;
+    }
+    if (!manual && t->session != nullptr && st->transactionOpen()) {
+        // Open but empty: nothing to lose, end it so the next statement is auto-committed.
+        t->txEnding = 2;
+        t->session->rollbackTransaction();
+    }
+    st->setTransaction(manual, st->transactionOpen(), st->pendingStatements(),
+                       manual ? transactionNoteFor(t->product) : QString());
+    announce(tabId,
+             manual ? tr("Manual transactions on. Statements wait for Commit or Rollback.")
+                    : tr("Auto-commit on."),
+             false);
+    return true;
+}
+
+bool QueryController::endTransaction(const QString &tabId, bool commit)
+{
+    Tab *t = find(tabId);
+    if (t == nullptr || t->session == nullptr || !t->state->transactionOpen()) {
+        announce(tabId, tr("There is no open transaction."), true);
+        return false;
+    }
+    if (t->txEnding != 0 || t->state->running())
+        return false;
+    t->txEnding = commit ? 1 : 2;
+    if (commit)
+        t->session->commitTransaction();
+    else
+        t->session->rollbackTransaction();
+    return true;
+}
+
+bool QueryController::commitTransaction(const QString &tabId)
+{
+    return endTransaction(tabId, true);
+}
+
+bool QueryController::rollbackTransaction(const QString &tabId)
+{
+    return endTransaction(tabId, false);
+}
+
+void QueryController::onTransactionChanged(const QString &tabId, bool active, int statements)
+{
+    Tab *t = find(tabId);
+    if (t == nullptr)
+        return;
+    const int ending = std::exchange(t->txEnding, 0);
+    t->txBeginSent = active;
+    t->state->setTransaction(t->state->manualTransaction(), active, statements,
+                             t->state->manualTransaction() ? transactionNoteFor(t->product)
+                                                           : QString());
+    if (!active && ending != 0)
+        announce(tabId, ending == 1 ? tr("Transaction committed") : tr("Transaction rolled back"),
+                 false);
+}
+
+void QueryController::onTransactionFailed(const QString &tabId, const Error &error)
+{
+    Tab *t = find(tabId);
+    if (t == nullptr)
+        return;
+    t->txEnding = 0;
+    t->txBeginSent = t->state->transactionOpen(); // a failed begin leaves nothing open
+    t->state->messages()->append(
+        { QStringLiteral("error"), kindText(error.kind), error.message, error.detail, 0, 0 });
+    announce(tabId, error.message, true);
+}
+
+int QueryController::pendingStatements(const QString &tabId)
+{
+    Tab *t = find(tabId);
+    return t != nullptr && t->state->transactionOpen() ? t->state->pendingStatements() : 0;
+}
+
+int QueryController::pendingStatementsTotal() const
+{
+    int total = 0;
+    for (const auto &entry : m_tabStates)
+        if (entry.second->state->transactionOpen())
+            total += entry.second->state->pendingStatements();
+    return total;
 }
 
 void QueryController::announce(const QString &tabId, const QString &text, bool assertive)
