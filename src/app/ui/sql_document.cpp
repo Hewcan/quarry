@@ -1,5 +1,8 @@
 #include "sql_document.h"
 
+#include <quarry/sql_formatter.h>
+#include <quarry/text_search.h>
+
 #include <QCoreApplication>
 #include <QQuickTextDocument>
 #include <QTextBlock>
@@ -15,6 +18,8 @@
 #include <memory>
 
 namespace quarry::ui {
+
+using namespace Qt::StringLiterals;
 
 namespace {
 
@@ -340,6 +345,109 @@ void SqlDocument::replace(int start, int end, const QString &text)
     cursor.setPosition(start);
     cursor.setPosition(end, QTextCursor::KeepAnchor);
     cursor.insertText(text);
+}
+
+QVariantMap SqlDocument::find(const QString &needle, bool matchCase, bool wholeWord, bool regex,
+                              int from, bool forward) const
+{
+    QVariantMap result { { u"count"_s, 0 },
+                         { u"index"_s, 0 },
+                         { u"start"_s, -1 },
+                         { u"length"_s, 0 },
+                         { u"error"_s, QString() } };
+    if (!m_document || needle.isEmpty())
+        return result;
+    const QString text = m_document->toPlainText();
+    const SearchResult found = searchText(text, needle, { matchCase, wholeWord, regex });
+    result[u"error"_s] = found.error;
+    const auto count = static_cast<qsizetype>(found.matches.size());
+    result[u"count"_s] = static_cast<int>(count);
+    if (count == 0)
+        return result;
+    qsizetype pick = 0;
+    if (forward) {
+        // First match starting at or after `from`; none left: wrap to the first.
+        const auto it = std::find_if(found.matches.begin(), found.matches.end(),
+                                     [from](const SearchMatch &m) { return m.start >= from; });
+        pick = it == found.matches.end() ? 0 : it - found.matches.begin();
+    } else {
+        const auto it = std::find_if(found.matches.rbegin(), found.matches.rend(),
+                                     [from](const SearchMatch &m) { return m.start < from; });
+        pick = it == found.matches.rend() ? count - 1 : count - 1 - (it - found.matches.rbegin());
+    }
+    const SearchMatch &m = found.matches[static_cast<size_t>(pick)];
+    result[u"index"_s] = static_cast<int>(pick + 1);
+    result[u"start"_s] = static_cast<int>(m.start);
+    result[u"length"_s] = static_cast<int>(m.length);
+    return result;
+}
+
+int SqlDocument::replaceMatch(const QString &needle, const QString &replacement, bool matchCase,
+                              bool wholeWord, bool regex, int start, int length)
+{
+    if (!m_document || needle.isEmpty() || start < 0 || length <= 0)
+        return -1;
+    const QString text = m_document->toPlainText();
+    const SearchOptions options { matchCase, wholeWord, regex };
+    const SearchResult found = searchText(text, needle, options);
+    const auto it
+        = std::find_if(found.matches.begin(), found.matches.end(), [&](const SearchMatch &m) {
+              return m.start == start && m.length == length;
+          });
+    if (it == found.matches.end())
+        return -1;
+    const QString with = replacementFor(text, *it, needle, replacement, options);
+    replace(start, start + length, with);
+    return start + static_cast<int>(with.size());
+}
+
+QVariantMap SqlDocument::replaceAll(const QString &needle, const QString &replacement,
+                                    bool matchCase, bool wholeWord, bool regex)
+{
+    QVariantMap result { { u"count"_s, 0 }, { u"error"_s, QString() } };
+    if (!m_document || needle.isEmpty())
+        return result;
+    const QString text = m_document->toPlainText();
+    const SearchOptions options { matchCase, wholeWord, regex };
+    const ReplaceResult done = replaceAllText(text, needle, replacement, options);
+    result[u"error"_s] = done.error;
+    if (!done.error.isEmpty() || done.count == 0)
+        return result;
+    // From the last match to the first, so the earlier positions stay valid; one undo step.
+    const SearchResult found = searchText(text, needle, options, text.size() + 1);
+    QTextCursor cursor(m_document);
+    cursor.beginEditBlock();
+    for (auto it = found.matches.rbegin(); it != found.matches.rend(); ++it) {
+        cursor.setPosition(static_cast<int>(it->start));
+        cursor.setPosition(static_cast<int>(it->start + it->length), QTextCursor::KeepAnchor);
+        cursor.insertText(replacementFor(text, *it, needle, replacement, options));
+    }
+    cursor.endEditBlock();
+    result[u"count"_s] = static_cast<int>(done.count);
+    return result;
+}
+
+QVariantMap SqlDocument::formatSql(int start, int end)
+{
+    QVariantMap result { { u"start"_s, -1 }, { u"end"_s, -1 } };
+    if (!m_document)
+        return result;
+    const QString text = m_document->toPlainText();
+    const int size = static_cast<int>(text.size());
+    start = std::clamp(start, 0, size);
+    end = std::clamp(end, start, size);
+    if (end == start) {
+        start = 0;
+        end = size;
+    }
+    const QString original = text.mid(start, end - start);
+    const QString formatted = quarry::formatSql(original);
+    if (formatted == original)
+        return result;
+    replace(start, end, formatted);
+    result[u"start"_s] = start;
+    result[u"end"_s] = start + static_cast<int>(formatted.size());
+    return result;
 }
 
 } // namespace quarry::ui

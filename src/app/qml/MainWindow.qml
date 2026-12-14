@@ -609,6 +609,24 @@ Item {
             mainLayout.editorArea.announce(qsTr("No query is open."));
     }
 
+    // Mod+F / Mod+H: find (and replace) in the current editor.
+    function findInEditor(withReplace) {
+        const editor = mainLayout.editorArea.currentEditor;
+        if (editor)
+            editor.openFind(withReplace);
+        else
+            mainLayout.editorArea.announce(qsTr("No query is open."));
+    }
+
+    // Mod+Shift+F: formats the SQL of the current editor.
+    function formatEditorSql() {
+        const editor = mainLayout.editorArea.currentEditor;
+        if (editor)
+            editor.formatSql();
+        else
+            mainLayout.editorArea.announce(qsTr("No query is open."));
+    }
+
     // Drops what autocompletion cached about the connection of the current tab.
     function refreshMetadata() {
         const id = tabsModel.connectionIdOf(tabsModel.currentIndex);

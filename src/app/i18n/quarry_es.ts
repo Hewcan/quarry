@@ -2938,6 +2938,18 @@
         <translation>Mostrar sugerencias</translation>
     </message>
     <message>
+        <source>Find</source>
+        <translation>Buscar</translation>
+    </message>
+    <message>
+        <source>Find and replace</source>
+        <translation>Buscar y reemplazar</translation>
+    </message>
+    <message>
+        <source>Format SQL</source>
+        <translation>Formatear SQL</translation>
+    </message>
+    <message>
         <source>Refresh metadata</source>
         <translation>Actualizar metadatos</translation>
     </message>
@@ -4948,7 +4960,100 @@
     </message>
 </context>
 <context>
+    <name>EditorFindBar</name>
+    <message>
+        <source>Invalid regular expression: %1</source>
+        <translation>Expresión regular no válida: %1</translation>
+    </message>
+    <message>
+        <source>No matches</source>
+        <translation>Sin coincidencias</translation>
+    </message>
+    <message numerus="yes">
+        <source>Match %1 of %n</source>
+        <translation>
+            <numerusform>Coincidencia %1 de %n</numerusform>
+            <numerusform>Coincidencia %1 de %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Type to search</source>
+        <translation>Escribe para buscar</translation>
+    </message>
+    <message>
+        <source>Replaced. %1</source>
+        <translation>Reemplazado. %1</translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches</source>
+        <translation>Reemplazado. No hay más coincidencias</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n occurrence(s)</source>
+        <translation>
+            <numerusform>%n ocurrencia reemplazada</numerusform>
+            <numerusform>%n ocurrencias reemplazadas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Buscar</translation>
+    </message>
+    <message>
+        <source>Previous match</source>
+        <translation>Coincidencia anterior</translation>
+    </message>
+    <message>
+        <source>Next match</source>
+        <translation>Coincidencia siguiente</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>Distinguir mayúsculas</translation>
+    </message>
+    <message>
+        <source>Whole word</source>
+        <translation>Palabra completa</translation>
+    </message>
+    <message>
+        <source>Regex</source>
+        <translation>Regex</translation>
+    </message>
+    <message>
+        <source>Regular expression</source>
+        <translation>Expresión regular</translation>
+    </message>
+    <message>
+        <source>Close find</source>
+        <translation>Cerrar la búsqueda</translation>
+    </message>
+    <message>
+        <source>Replace with</source>
+        <translation>Reemplazar por</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Reemplazar</translation>
+    </message>
+    <message>
+        <source>Replace all</source>
+        <translation>Reemplazar todo</translation>
+    </message>
+</context>
+<context>
     <name>SqlEditor</name>
+    <message>
+        <source>The SQL is already formatted</source>
+        <translation>El SQL ya está formateado</translation>
+    </message>
+    <message>
+        <source>SQL formatted</source>
+        <translation>SQL formateado</translation>
+    </message>
+    <message>
+        <source>Selection formatted</source>
+        <translation>Selección formateada</translation>
+    </message>
     <message>
         <source>No suggestions</source>
         <translation>Sin sugerencias</translation>

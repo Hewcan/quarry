@@ -537,6 +537,42 @@ TestCase {
         verify(editor().edit.activeFocus);
     }
 
+    // H25: Mod+F finds, Mod+H replaces, Mod+Shift+F formats, all from the keyboard.
+    function test_findReplaceAndFormatFromTheKeyboard() {
+        keyClick(Qt.Key_T, Qt.ControlModifier);
+        keyClick(Qt.Key_T, Qt.ControlModifier);
+        waitForViews();
+        typeText("select a,b from t where a=1");
+        keyClick(Qt.Key_F, Qt.ControlModifier);
+        const bar = editor().findBar;
+        verify(bar.visible);
+        verify(bar.findField.activeFocus);
+        typeText("a");
+        compare(bar.count, 2);
+        compare(editor().lastAnnouncement, "Match 1 of 2");
+        keyClick(Qt.Key_Return);
+        compare(bar.index, 2);
+        keyClick(Qt.Key_Return, Qt.ShiftModifier);
+        compare(bar.index, 1);
+        keyClick(Qt.Key_Escape);
+        verify(!bar.visible);
+        verify(editor().edit.activeFocus);
+        // Replace all with Mod+H.
+        keyClick(Qt.Key_H, Qt.ControlModifier);
+        verify(bar.replaceMode);
+        verify(bar.replaceField.activeFocus);
+        typeText("x");
+        keyClick(Qt.Key_Return, Qt.ControlModifier);
+        compare(editor().edit.text, "select x,b from t where x=1");
+        keyClick(Qt.Key_Escape);
+        // Format, then Undo restores the text in one step.
+        const before = editor().edit.text;
+        keyClick(Qt.Key_F, Qt.ControlModifier | Qt.ShiftModifier);
+        compare(editor().edit.text, "select x,\n    b\nfrom t\nwhere x=1");
+        keyClick(Qt.Key_Z, Qt.ControlModifier);
+        compare(editor().edit.text, before);
+    }
+
     function test_arrowKeysOnTheTabBarSwitchTabs() {
         keyClick(Qt.Key_T, Qt.ControlModifier);
         keyClick(Qt.Key_T, Qt.ControlModifier);
