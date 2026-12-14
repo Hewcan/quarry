@@ -47,6 +47,7 @@ FocusScope {
     readonly property alias edit: textEdit
     readonly property alias document: doc
     readonly property alias flick: scroller
+    readonly property alias findBar: findBar
     readonly property int line: doc.lineOf(textEdit.cursorPosition)
     readonly property int column: doc.columnOf(textEdit.cursorPosition)
     // Statement under the cursor: {index, count, startLine, endLine, ...}; index -1 = none.
@@ -249,6 +250,30 @@ FocusScope {
         const cursor = textEdit.cursorPosition;
         doc.replace(0, textEdit.length, text);
         textEdit.cursorPosition = Math.min(cursor, textEdit.length);
+    }
+
+    // Mod+F (find) and Mod+H (find and replace).
+    function openFind(withReplace) {
+        findBar.open(withReplace);
+    }
+
+    // Mod+Shift+F: formats the selection, or the whole script when nothing is selected, as ONE
+    // edit (a single Undo brings the old text back). The cursor stays at the same offset.
+    function formatSql() {
+        if (readOnly)
+            return;
+        const hadSelection = textEdit.selectionEnd > textEdit.selectionStart;
+        const cursor = textEdit.cursorPosition;
+        const r = doc.formatSql(textEdit.selectionStart, textEdit.selectionEnd);
+        if (r.start < 0) {
+            say(qsTr("The SQL is already formatted"));
+            return;
+        }
+        if (hadSelection)
+            textEdit.select(r.start, r.end);
+        else
+            textEdit.cursorPosition = Math.min(cursor, textEdit.length);
+        say(hadSelection ? qsTr("Selection formatted") : qsTr("SQL formatted"));
     }
 
     function ensureCursorVisible() {
@@ -581,6 +606,16 @@ FocusScope {
     FocusRing {
         shown: textEdit.activeFocus
         inset: true
+    }
+
+    // Mod+F / Mod+H (H25).
+    EditorFindBar {
+        id: findBar
+
+        editor: root
+        anchors.left: gutter.right
+        anchors.right: parent.right
+        anchors.top: parent.top
     }
 
     // Created the first time suggestions open, so nothing of it is on the startup path.

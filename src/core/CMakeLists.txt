@@ -57,8 +57,10 @@ qt_add_library(quarry_core STATIC
     include/quarry/saved_query_store.h
     include/quarry/session.h
     include/quarry/sql_context.h
+    include/quarry/sql_formatter.h
     include/quarry/sql_safety.h
     include/quarry/table_query.h
+    include/quarry/text_search.h
     include/quarry/ssh_host_key.h
     include/quarry/ssh_tunnel_config.h
     src/ai_settings.cpp
@@ -111,6 +113,8 @@ qt_add_library(quarry_core STATIC
     src/session_worker.cpp
     src/sql_lexer.h
     src/sql_lexer.cpp
+    src/sql_formatter.cpp
+    src/text_search.cpp
     src/sql_context.cpp
     src/sql_safety.cpp
     src/table_query.cpp
