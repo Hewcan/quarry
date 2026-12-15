@@ -59,6 +59,7 @@ qt_add_library(quarry_core STATIC
     include/quarry/sql_context.h
     include/quarry/sql_formatter.h
     include/quarry/sql_safety.h
+    include/quarry/sql_variables.h
     include/quarry/table_query.h
     include/quarry/text_search.h
     include/quarry/ssh_host_key.h
@@ -117,6 +118,7 @@ qt_add_library(quarry_core STATIC
     src/text_search.cpp
     src/sql_context.cpp
     src/sql_safety.cpp
+    src/sql_variables.cpp
     src/table_query.cpp
     src/known_hosts_store.cpp
     src/ssh_host_key_checker.cpp
