@@ -279,7 +279,7 @@ TestCase {
         compare(dlg().title, "Export");
         compare(dlg().formatList.Accessible.role, Accessible.List);
         compare(dlg().formatList.Accessible.name, "Format");
-        compare(dlg().formatList.count, 6);
+        compare(dlg().formatList.count, 9);
         compare(dlg().pathField.Accessible.name, "File");
         compare(dlg().scopeCombo.Accessible.name, "Rows to export");
         verify(dlg().pathField.text.endsWith(".csv"));
@@ -309,7 +309,10 @@ TestCase {
             ["JSON", false, false, false, false, false],
             ["JSON Lines", false, false, false, false, false],
             ["SQL INSERT", false, false, false, true, true],
-            ["Markdown", false, true, false, false, false]
+            ["Markdown", false, true, false, false, false],
+            ["XML", false, false, false, false, false],
+            ["HTML", false, true, false, false, false],
+            ["Excel (XLSX)", false, true, false, false, false]
         ];
         for (let i = 0; i < expected.length; ++i) {
             pick(i);
@@ -330,8 +333,8 @@ TestCase {
         verify(d.pathField.text.endsWith(".sql"));
         compare(d.tableField.text, "export_table");
         keyClick(Qt.Key_End);
-        compare(d.format, "Markdown");
-        verify(d.pathField.text.endsWith(".md"));
+        compare(d.format, "Excel (XLSX)");
+        verify(d.pathField.text.endsWith(".xlsx"));
         keyClick(Qt.Key_Home);
         compare(d.format, "CSV");
         // A name the user typed with another extension is left alone.

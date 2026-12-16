@@ -7,12 +7,17 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMap>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QXmlStreamReader>
+#include <QtEndian>
 #include <QtTest>
 
 #include <cmath>
 #include <limits>
+#include <optional>
 #include <sqlite3.h>
 
 using namespace quarry;
@@ -154,7 +159,181 @@ ConnectionProfile sqliteProfile()
     return p;
 }
 
-constexpr auto kHugeSql = "WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x < "
+// ---- independent readers for the XML-based formats -----------------------------------------------
+
+using Cellv = std::optional<QString>; // nullopt = NULL
+using Grid = QList<QList<Cellv>>;
+
+// What sampleTable() must read back as in every format that has a NULL notion: the text of each
+// value (as CSV shows it), nullopt for NULL.
+Grid expectedSampleGrid()
+{
+    const QString uni = QString::fromUtf8(kUnicode);
+    return {
+        { QStringLiteral("1"), QStringLiteral("plain"), QStringLiteral("1.5"), QStringLiteral("true"),
+          QStringLiteral("AP9h"), std::nullopt, QStringLiteral("12.50"), QStringLiteral("{\"a\": 1}") },
+        { QStringLiteral("-2"), QStringLiteral("has,comma"), QStringLiteral("-0.25"),
+          QStringLiteral("false"), QStringLiteral(""), QStringLiteral("line1\nline2"),
+          QStringLiteral("abc"), QStringLiteral("not json") },
+        { QStringLiteral("3"), QStringLiteral("quote\"inside"), QStringLiteral("0.1"),
+          QStringLiteral("true"), QStringLiteral("aGk="), QStringLiteral("tab\there"),
+          QStringLiteral("1e3"), QStringLiteral("[1, 2]") },
+        { std::nullopt, uni, QStringLiteral("NaN"), std::nullopt, std::nullopt,
+          QStringLiteral("pipe|here"), QStringLiteral("007"), QStringLiteral("  ") },
+    };
+}
+
+const QStringList kSampleNames = { QStringLiteral("id"),   QStringLiteral("name"),
+                                   QStringLiteral("score"), QStringLiteral("flag"),
+                                   QStringLiteral("blob"),  QStringLiteral("note"),
+                                   QStringLiteral("amount"), QStringLiteral("doc") };
+
+bool wellFormed(const QByteArray &xml)
+{
+    QXmlStreamReader reader(xml);
+    while (!reader.atEnd())
+        reader.readNext();
+    return !reader.hasError();
+}
+
+bool parseXml(const QByteArray &xml, Grid *grid, QStringList *names)
+{
+    QXmlStreamReader reader(xml);
+    while (!reader.atEnd()) {
+        reader.readNext();
+        if (!reader.isStartElement())
+            continue;
+        if (reader.name() == u"row") {
+            grid->append(QList<Cellv>());
+        } else if (reader.name() == u"field") {
+            if (grid->size() == 1)
+                names->append(reader.attributes().value(u"name").toString());
+            const bool isNull = reader.attributes().value(u"null") == u"true";
+            const QString text = reader.readElementText();
+            grid->last().append(isNull ? Cellv() : Cellv(text));
+        }
+    }
+    return !reader.hasError();
+}
+
+QString unescapeHtml(QString text)
+{
+    text.replace(QStringLiteral("&lt;"), QStringLiteral("<"));
+    text.replace(QStringLiteral("&gt;"), QStringLiteral(">"));
+    text.replace(QStringLiteral("&quot;"), QStringLiteral("\""));
+    text.replace(QStringLiteral("&#13;"), QStringLiteral("\r"));
+    text.replace(QStringLiteral("&amp;"), QStringLiteral("&"));
+    return text;
+}
+
+// A regular-expression reader of the table, deliberately not sharing code with the writer.
+void parseHtml(const QString &html, Grid *grid, QStringList *header)
+{
+    const qsizetype body = html.indexOf(QStringLiteral("<tbody>"));
+    const QString head = html.left(body);
+    const QRegularExpression th(QStringLiteral("<th>(.*?)</th>"),
+                                QRegularExpression::DotMatchesEverythingOption);
+    for (auto it = th.globalMatch(head); it.hasNext();)
+        header->append(unescapeHtml(it.next().captured(1)));
+    const QRegularExpression tr(QStringLiteral("<tr>(.*?)</tr>"),
+                                QRegularExpression::DotMatchesEverythingOption);
+    const QRegularExpression td(QStringLiteral("<td( class=\"null\")?>(.*?)</td>"),
+                                QRegularExpression::DotMatchesEverythingOption);
+    for (auto rows = tr.globalMatch(html, body); rows.hasNext();) {
+        QList<Cellv> row;
+        for (auto cells = td.globalMatch(rows.next().captured(1)); cells.hasNext();) {
+            const auto m = cells.next();
+            row.append(m.captured(1).isEmpty() ? Cellv(unescapeHtml(m.captured(2))) : Cellv());
+        }
+        grid->append(row);
+    }
+}
+
+quint32 referenceCrc32(const QByteArray &data)
+{
+    quint32 crc = 0xFFFFFFFFu;
+    for (const char b : data) {
+        crc ^= static_cast<unsigned char>(b);
+        for (int k = 0; k < 8; ++k)
+            crc = (crc & 1) ? (crc >> 1) ^ 0xEDB88320u : crc >> 1;
+    }
+    return ~crc;
+}
+
+// Reads a ZIP through its central directory, as any spreadsheet program does, and checks every
+// entry's CRC and sizes.
+bool readZip(const QByteArray &zip, QMap<QString, QByteArray> *files)
+{
+    const auto u16 = [&](qsizetype at) { return qFromLittleEndian<quint16>(zip.constData() + at); };
+    const auto u32 = [&](qsizetype at) { return qFromLittleEndian<quint32>(zip.constData() + at); };
+    qsizetype eocd = zip.size() - 22;
+    while (eocd >= 0 && u32(eocd) != 0x06054b50)
+        --eocd;
+    if (eocd < 0)
+        return false;
+    const int count = u16(eocd + 10);
+    qsizetype pos = u32(eocd + 16);
+    for (int i = 0; i < count; ++i) {
+        if (u32(pos) != 0x02014b50 || u16(pos + 10) != 0)
+            return false; // we only expect stored entries
+        const quint32 crc = u32(pos + 16);
+        const quint32 size = u32(pos + 24);
+        if (u32(pos + 20) != size)
+            return false;
+        const qsizetype nameLength = u16(pos + 28);
+        const qsizetype extraLength = u16(pos + 30);
+        const qsizetype commentLength = u16(pos + 32);
+        const qsizetype local = u32(pos + 42);
+        const QString name = QString::fromUtf8(zip.mid(pos + 46, nameLength));
+        if (u32(local) != 0x04034b50 || u32(local + 14) != crc || u32(local + 22) != size)
+            return false;
+        const qsizetype data = local + 30 + u16(local + 26) + u16(local + 28);
+        const QByteArray content = zip.mid(data, size);
+        if (content.size() != qsizetype(size) || referenceCrc32(content) != crc)
+            return false;
+        files->insert(name, content);
+        pos += 46 + nameLength + extraLength + commentLength;
+    }
+    return true;
+}
+
+struct XlsxCell
+{
+    QString type; // t attribute: "" (number), "b", "inlineStr"; "absent" when not in the sheet
+    QString text;
+    bool operator==(const XlsxCell &) const = default;
+};
+
+bool parseSheet(const QByteArray &xml, QMap<QString, XlsxCell> *cells, QMap<int, int> *rowCells)
+{
+    QXmlStreamReader reader(xml);
+    QString ref;
+    QString type;
+    int row = 0;
+    while (!reader.atEnd()) {
+        reader.readNext();
+        if (!reader.isStartElement())
+            continue;
+        if (reader.name() == u"row") {
+            row = reader.attributes().value(u"r").toInt();
+        } else if (reader.name() == u"c") {
+            ref = reader.attributes().value(u"r").toString();
+            type = reader.attributes().value(u"t").toString();
+            (*rowCells)[row]++;
+            cells->insert(ref, { type, QString() });
+        } else if (reader.name() == u"v" || reader.name() == u"t") {
+            cells->insert(ref, { type, reader.readElementText() });
+        }
+    }
+    return !reader.hasError();
+}
+
+XlsxCell cellAt(const QMap<QString, XlsxCell> &cells, const char *ref)
+{
+    return cells.value(QString::fromLatin1(ref), XlsxCell { QStringLiteral("absent"), {} });
+}
+
+constexpr auto kHugeSql ="WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x < "
                           "50000000) SELECT x, 'abcdefghij' || x AS t FROM c";
 
 } // namespace
@@ -179,6 +358,13 @@ private slots:
     void sqlInsertAnsi();
     void sqlInsertDialectRoundTrip();
     void markdownTable();
+    void xmlRoundTrip();
+    void xmlEscaping();
+    void htmlRoundTrip();
+    void xlsxRoundTrip();
+    void xlsxShapes();
+    void xlsxLargeStreams();
+    void xlsxLimitsAndEdges();
     void emptyResult();
     void mixedColumn();
     void multipleBatches();
@@ -607,6 +793,323 @@ void TstExporter::markdownTable()
     n.header = false;
     QVERIFY(exportTable(n, t, &got));
     QCOMPARE(got, lines({ "|  |", "| --- |", "| a<br>b<br>c\\|d |" }));
+}
+
+void TstExporter::xmlRoundTrip()
+{
+    QByteArray got;
+    QVERIFY(exportTable(optionsFor(ExportFormat::Xml), sampleTable(), &got));
+    QVERIFY(got.startsWith("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"));
+    Grid grid;
+    QStringList names;
+    QVERIFY(parseXml(got, &grid, &names));
+    QCOMPARE(names, kSampleNames);
+    QCOMPARE(grid, expectedSampleGrid());
+}
+
+void TstExporter::xmlEscaping()
+{
+    ResultBatch b;
+    b.rowCount = 2;
+    b.columns.resize(1);
+    b.columns[0].appendBytes(QByteArrayView("a\x01"
+                                            "b\r\nc<&>\"'"),
+                             ValueType::Text);
+    b.columns[0].appendBytes(QByteArrayView(), ValueType::Text);
+    Table t { { column(QStringLiteral("we\"ird <name>\n&"), ValueType::Text) },
+              std::make_shared<const ResultBatch>(std::move(b)) };
+    QByteArray got;
+    QVERIFY(exportTable(optionsFor(ExportFormat::Xml), t, &got));
+    Grid grid;
+    QStringList names;
+    QVERIFY(parseXml(got, &grid, &names));
+    QCOMPARE(names, QStringList { QStringLiteral("we\"ird <name>\n&") });
+    // The control character cannot exist in XML 1.0 and becomes U+FFFD; CR survives as a reference.
+    QCOMPARE(grid,
+             (Grid { { QString::fromUtf8("a\xEF\xBF\xBD"
+                                         "b\r\nc<&>\"'") },
+                     { QStringLiteral("") } }));
+
+    ExportOptions h = optionsFor(ExportFormat::Html);
+    QVERIFY(exportTable(h, t, &got));
+    QVERIFY(!got.contains('\x01'));
+    QVERIFY(got.contains("&lt;name&gt;"));
+}
+
+void TstExporter::htmlRoundTrip()
+{
+    QByteArray got;
+    QVERIFY(exportTable(optionsFor(ExportFormat::Html), sampleTable(), &got));
+    QVERIFY(got.startsWith("<!DOCTYPE html>"));
+    Grid grid;
+    QStringList header;
+    parseHtml(QString::fromUtf8(got), &grid, &header);
+    QCOMPARE(header, kSampleNames);
+    QCOMPARE(grid, expectedSampleGrid());
+
+    ExportOptions n = optionsFor(ExportFormat::Html);
+    n.header = false;
+    QVERIFY(exportTable(n, sampleTable(), &got));
+    QVERIFY(!got.contains("<thead>"));
+    grid.clear();
+    header.clear();
+    parseHtml(QString::fromUtf8(got), &grid, &header);
+    QVERIFY(header.isEmpty());
+    QCOMPARE(grid, expectedSampleGrid());
+}
+
+void TstExporter::xlsxRoundTrip()
+{
+    QByteArray got;
+    QVERIFY(exportTable(optionsFor(ExportFormat::Xlsx), sampleTable(), &got));
+    QVERIFY(got.startsWith("PK\x03\x04"));
+    QMap<QString, QByteArray> files;
+    QVERIFY(readZip(got, &files));
+    QCOMPARE(files.keys(),
+             (QStringList { QStringLiteral("[Content_Types].xml"),
+                            QStringLiteral("_rels/.rels"),
+                            QStringLiteral("xl/_rels/workbook.xml.rels"),
+                            QStringLiteral("xl/workbook.xml"),
+                            QStringLiteral("xl/worksheets/sheet1.xml") }));
+    for (const QByteArray &part : std::as_const(files))
+        QVERIFY(wellFormed(part));
+
+    QMap<QString, XlsxCell> cells;
+    QMap<int, int> rowCells;
+    QVERIFY(parseSheet(files.value(QStringLiteral("xl/worksheets/sheet1.xml")), &cells, &rowCells));
+    const auto str = [](const QString &text) { return XlsxCell { QStringLiteral("inlineStr"), text }; };
+    const auto num = [](const QString &text) { return XlsxCell { QString(), text }; };
+    const XlsxCell absent { QStringLiteral("absent"), {} };
+
+    QCOMPARE(cellAt(cells, "A1"), str(QStringLiteral("id")));
+    QCOMPARE(cellAt(cells, "H1"), str(QStringLiteral("doc")));
+    QCOMPARE(cellAt(cells, "A2"), num(QStringLiteral("1")));
+    QCOMPARE(cellAt(cells, "B2"), str(QStringLiteral("plain")));
+    QCOMPARE(cellAt(cells, "C2"), num(QStringLiteral("1.5")));
+    QCOMPARE(cellAt(cells, "D2"), (XlsxCell { QStringLiteral("b"), QStringLiteral("1") }));
+    QCOMPARE(cellAt(cells, "E2"), str(QStringLiteral("AP9h")));
+    QCOMPARE(cellAt(cells, "F2"), absent);
+    QCOMPARE(cellAt(cells, "G2"), num(QStringLiteral("12.50")));
+    QCOMPARE(cellAt(cells, "H2"), str(QStringLiteral("{\"a\": 1}")));
+    QCOMPARE(cellAt(cells, "A3"), num(QStringLiteral("-2")));
+    QCOMPARE(cellAt(cells, "D3"), (XlsxCell { QStringLiteral("b"), QStringLiteral("0") }));
+    QCOMPARE(cellAt(cells, "E3"), str(QString()));
+    QCOMPARE(cellAt(cells, "F3"), str(QStringLiteral("line1\nline2")));
+    QCOMPARE(cellAt(cells, "G3"), str(QStringLiteral("abc")));
+    QCOMPARE(cellAt(cells, "F4"), str(QStringLiteral("tab\there")));
+    QCOMPARE(cellAt(cells, "G4"), num(QStringLiteral("1e3")));
+    QCOMPARE(cellAt(cells, "A5"), absent);
+    QCOMPARE(cellAt(cells, "B5"), str(QString::fromUtf8(kUnicode)));
+    QCOMPARE(cellAt(cells, "C5"), str(QStringLiteral("NaN")));
+    QCOMPARE(cellAt(cells, "D5"), absent);
+    QCOMPARE(cellAt(cells, "E5"), absent);
+    QCOMPARE(cellAt(cells, "G5"), str(QStringLiteral("007")));
+    QCOMPARE(cellAt(cells, "H5"), str(QStringLiteral("  ")));
+    QCOMPARE(rowCells.size(), 5); // header + 4 rows, no sixth
+
+    // The same bytes every time.
+    QByteArray again;
+    QVERIFY(exportTable(optionsFor(ExportFormat::Xlsx), sampleTable(), &again));
+    QCOMPARE(again, got);
+
+    ExportOptions n = optionsFor(ExportFormat::Xlsx);
+    n.header = false;
+    QVERIFY(exportTable(n, sampleTable(), &got));
+    files.clear();
+    cells.clear();
+    rowCells.clear();
+    QVERIFY(readZip(got, &files));
+    QVERIFY(parseSheet(files.value(QStringLiteral("xl/worksheets/sheet1.xml")), &cells, &rowCells));
+    QCOMPARE(cellAt(cells, "A1"), num(QStringLiteral("1")));
+    QCOMPARE(rowCells.size(), 4);
+}
+
+void TstExporter::xlsxShapes()
+{
+    // 28 columns: the 27th and 28th are AA and AB. One batch of two rows and one of one.
+    std::vector<ColumnInfo> columns;
+    for (int c = 0; c < 28; ++c)
+        columns.push_back(column(QStringLiteral("c%1").arg(c), ValueType::Int64));
+    const auto batch = [&](int rows, int64_t first) {
+        ResultBatch b;
+        b.rowCount = rows;
+        b.columns.resize(28);
+        for (auto &col : b.columns)
+            for (int r = 0; r < rows; ++r)
+                col.append(first + r);
+        return std::make_shared<const ResultBatch>(std::move(b));
+    };
+    const int64_t big = (int64_t(1) << 53) + 1;
+    ResultBatch odd;
+    odd.rowCount = 1;
+    odd.columns.resize(28);
+    for (auto &col : odd.columns)
+        col.append(big);
+
+    ExportOptions o = optionsFor(ExportFormat::Xlsx, QStringLiteral("wide.xlsx"));
+    Exporter exporter(o);
+    Watch watch(exporter);
+    exporter.startBatches(columns, { batch(2, 10), batch(1, 20), std::make_shared<const ResultBatch>(odd) });
+    QVERIFY(watch.wait());
+    QCOMPARE(watch.finished.count(), 1);
+    QMap<QString, QByteArray> files;
+    QVERIFY(readZip(readAll(o.filePath), &files));
+    QMap<QString, XlsxCell> cells;
+    QMap<int, int> rowCells;
+    QVERIFY(parseSheet(files.value(QStringLiteral("xl/worksheets/sheet1.xml")), &cells, &rowCells));
+    QCOMPARE(rowCells.size(), 5);
+    QCOMPARE(rowCells.value(3), 28);
+    QCOMPARE(cellAt(cells, "AB1"), (XlsxCell { QStringLiteral("inlineStr"), QStringLiteral("c27") }));
+    QCOMPARE(cellAt(cells, "AA2"), (XlsxCell { QString(), QStringLiteral("10") }));
+    QCOMPARE(cellAt(cells, "AB3"), (XlsxCell { QString(), QStringLiteral("11") }));
+    QCOMPARE(cellAt(cells, "A4"), (XlsxCell { QString(), QStringLiteral("20") }));
+    // Beyond 2^53 a spreadsheet number would lose digits: it stays text.
+    QCOMPARE(cellAt(cells, "A5"),
+             (XlsxCell { QStringLiteral("inlineStr"), QString::number(big) }));
+
+    // No rows: the header alone is still a valid workbook.
+    Table t;
+    t.columns = { column(QStringLiteral("a"), ValueType::Int64),
+                  column(QStringLiteral("b"), ValueType::Text) };
+    t.batch = std::make_shared<const ResultBatch>(ResultBatch { 0, std::vector<ColumnBuffer>(2) });
+    QByteArray got;
+    QVERIFY(exportTable(optionsFor(ExportFormat::Xlsx), t, &got));
+    files.clear();
+    cells.clear();
+    rowCells.clear();
+    QVERIFY(readZip(got, &files));
+    QVERIFY(parseSheet(files.value(QStringLiteral("xl/worksheets/sheet1.xml")), &cells, &rowCells));
+    QCOMPARE(cells.size(), 2);
+    QCOMPARE(cellAt(cells, "B1"), (XlsxCell { QStringLiteral("inlineStr"), QStringLiteral("b") }));
+}
+
+// Many rows through the streaming writers: the file is right and no row is lost or repeated.
+void TstExporter::xlsxLargeStreams()
+{
+    constexpr int kBatches = 20;
+    constexpr int kRowsPerBatch = 5000;
+    std::vector<ColumnInfo> columns { column(QStringLiteral("n"), ValueType::Int64),
+                                      column(QStringLiteral("s"), ValueType::Text) };
+    std::vector<std::shared_ptr<const ResultBatch>> batches;
+    for (int k = 0; k < kBatches; ++k) {
+        ResultBatch b;
+        b.rowCount = kRowsPerBatch;
+        b.columns.resize(2);
+        for (int r = 0; r < kRowsPerBatch; ++r) {
+            const int n = k * kRowsPerBatch + r;
+            b.columns[0].append(int64_t(n));
+            b.columns[1].appendBytes(QByteArray("row ") + QByteArray::number(n), ValueType::Text);
+        }
+        batches.push_back(std::make_shared<const ResultBatch>(std::move(b)));
+    }
+    for (const ExportFormat format : { ExportFormat::Xlsx, ExportFormat::Xml, ExportFormat::Html }) {
+        ExportOptions o = optionsFor(format, QStringLiteral("large"));
+        Exporter exporter(o);
+        Watch watch(exporter);
+        exporter.startBatches(columns, batches);
+        QVERIFY(watch.wait());
+        QCOMPARE(watch.finished.count(), 1);
+        QCOMPARE(watch.stats().rows, qint64(kBatches) * kRowsPerBatch);
+        const QByteArray got = readAll(o.filePath);
+        if (format == ExportFormat::Xlsx) {
+            QMap<QString, QByteArray> files;
+            QVERIFY(readZip(got, &files));
+            QMap<QString, XlsxCell> cells;
+            QMap<int, int> rowCells;
+            QVERIFY(parseSheet(files.value(QStringLiteral("xl/worksheets/sheet1.xml")), &cells, &rowCells));
+            QCOMPARE(rowCells.size(), kBatches * kRowsPerBatch + 1);
+            QCOMPARE(cellAt(cells, "B100001"),
+                     (XlsxCell { QStringLiteral("inlineStr"), QStringLiteral("row 99999") }));
+        } else {
+            QCOMPARE(got.count(format == ExportFormat::Xml ? "<row>" : "<tr>"),
+                     kBatches * kRowsPerBatch + (format == ExportFormat::Html ? 1 : 0));
+        }
+    }
+}
+
+void TstExporter::xlsxLimitsAndEdges()
+{
+    // Over 16384 columns: a clear failure, no file and no leftover temporary.
+    {
+        std::vector<ColumnInfo> columns;
+        for (int c = 0; c < 16385; ++c)
+            columns.push_back(column(QStringLiteral("c%1").arg(c), ValueType::Int64));
+        ExportOptions o = optionsFor(ExportFormat::Xlsx, QStringLiteral("limit-cols.xlsx"));
+        Exporter exporter(o);
+        Watch watch(exporter);
+        exporter.startBatches(columns, {});
+        QVERIFY(watch.wait());
+        QCOMPARE(watch.failed.count(), 1);
+        QVERIFY(!QFileInfo::exists(o.filePath));
+    }
+    // Over 1048576 rows (the header takes one).
+    {
+        ResultBatch b;
+        b.rowCount = 1048576;
+        b.columns.resize(1);
+        for (qsizetype r = 0; r < b.rowCount; ++r)
+            b.columns[0].append(int64_t(r));
+        ExportOptions o = optionsFor(ExportFormat::Xlsx, QStringLiteral("limit-rows.xlsx"));
+        Exporter exporter(o);
+        Watch watch(exporter);
+        exporter.startBatches({ column(QStringLiteral("n"), ValueType::Int64) },
+                              { std::make_shared<const ResultBatch>(std::move(b)) });
+        QVERIFY(watch.wait());
+        QCOMPARE(watch.failed.count(), 1);
+        QVERIFY(!QFileInfo::exists(o.filePath));
+    }
+    QVERIFY(leftovers(m_dir.path()).filter(QStringLiteral("quarry-xlsx")).isEmpty());
+
+    // Edge values in one sheet.
+    ResultBatch b;
+    b.rowCount = 1;
+    b.columns.resize(5);
+    // 32766 ASCII bytes then a two-byte letter: the cut at 32767 would split it.
+    b.columns[0].appendBytes(QByteArray(32766, 'a') + QStringLiteral("é").toUtf8() + "tail",
+                             ValueType::Text);
+    b.columns[1].appendBytes(QByteArrayView("a\x01"
+                                            "b<&>"),
+                             ValueType::Text);
+    b.columns[2].appendBytes(QByteArrayView("1234567890.12345"), ValueType::Decimal);
+    b.columns[3].append(std::numeric_limits<double>::infinity());
+    b.columns[4].appendBytes(QByteArrayView("123456789012345"), ValueType::Decimal);
+    std::vector<ColumnInfo> columns;
+    for (int c = 0; c < 5; ++c)
+        columns.push_back(column(QStringLiteral("c%1").arg(c), ValueType::Other));
+    Table t { columns, std::make_shared<const ResultBatch>(std::move(b)) };
+    ExportOptions n = optionsFor(ExportFormat::Xlsx);
+    n.header = false;
+    QByteArray got;
+    QVERIFY(exportTable(n, t, &got));
+    QMap<QString, QByteArray> files;
+    QVERIFY(readZip(got, &files));
+    QMap<QString, XlsxCell> cells;
+    QMap<int, int> rowCells;
+    QVERIFY(parseSheet(files.value(QStringLiteral("xl/worksheets/sheet1.xml")), &cells, &rowCells));
+    QCOMPARE(cellAt(cells, "A1"),
+             (XlsxCell { QStringLiteral("inlineStr"), QString(32766, QLatin1Char('a')) }));
+    QCOMPARE(cellAt(cells, "B1"),
+             (XlsxCell { QStringLiteral("inlineStr"),
+                         QString::fromUtf8("a\xEF\xBF\xBD"
+                                           "b<&>") }));
+    QCOMPARE(cellAt(cells, "C1").type, QStringLiteral("inlineStr")); // 16 characters: kept as text
+    QCOMPARE(cellAt(cells, "D1"), (XlsxCell { QStringLiteral("inlineStr"), QStringLiteral("Infinity") }));
+    QCOMPARE(cellAt(cells, "E1"), (XlsxCell { QString(), QStringLiteral("123456789012345") }));
+
+    // No rows in XML and HTML.
+    Table empty;
+    empty.columns = { column(QStringLiteral("a"), ValueType::Int64) };
+    empty.batch = std::make_shared<const ResultBatch>(ResultBatch { 0, std::vector<ColumnBuffer>(1) });
+    QVERIFY(exportTable(optionsFor(ExportFormat::Xml), empty, &got));
+    Grid grid;
+    QStringList names;
+    QVERIFY(parseXml(got, &grid, &names));
+    QVERIFY(grid.isEmpty());
+    QVERIFY(exportTable(optionsFor(ExportFormat::Html), empty, &got));
+    grid.clear();
+    parseHtml(QString::fromUtf8(got), &grid, &names);
+    QVERIFY(grid.isEmpty());
+    QCOMPARE(names, QStringList { QStringLiteral("a") });
 }
 
 void TstExporter::emptyResult()

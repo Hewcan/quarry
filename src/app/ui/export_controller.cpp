@@ -31,12 +31,15 @@ struct FormatInfo
 };
 
 // In ExportFormat order: the dialog's list index is the enum value.
-constexpr std::array<FormatInfo, 6> kFormats { { { ExportFormat::Csv, "CSV", "csv" },
+constexpr std::array<FormatInfo, 9> kFormats { { { ExportFormat::Csv, "CSV", "csv" },
                                                  { ExportFormat::Tsv, "TSV", "tsv" },
                                                  { ExportFormat::Json, "JSON", "json" },
                                                  { ExportFormat::JsonLines, "JSON Lines", "jsonl" },
                                                  { ExportFormat::SqlInsert, "SQL INSERT", "sql" },
-                                                 { ExportFormat::Markdown, "Markdown", "md" } } };
+                                                 { ExportFormat::Markdown, "Markdown", "md" },
+                                                 { ExportFormat::Xml, "XML", "xml" },
+                                                 { ExportFormat::Html, "HTML", "html" },
+                                                 { ExportFormat::Xlsx, "Excel (XLSX)", "xlsx" } } };
 
 const FormatInfo *formatInfo(int index)
 {

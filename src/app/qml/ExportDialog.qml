@@ -28,7 +28,9 @@ QDialog {
     readonly property bool isTsv: root.formatIndex === 1
     readonly property bool isSql: root.formatIndex === 4
     readonly property bool isMarkdown: root.formatIndex === 5
-    readonly property bool hasHeaderOption: root.isCsv || root.isTsv || root.isMarkdown
+    readonly property bool isHtml: root.formatIndex === 7
+    readonly property bool isXlsx: root.formatIndex === 8
+    readonly property bool hasHeaderOption: root.isCsv || root.isTsv || root.isMarkdown || root.isHtml || root.isXlsx
     readonly property var scopes: root.buildScopes(root.info)
     readonly property string scope: root.scopes[scopeCombo.currentIndex]?.value ?? "current"
     // What stops the export right now, checked before the controller is asked; "" when nothing does.
@@ -336,7 +338,7 @@ QDialog {
                 ListView {
                     id: formatList
 
-                    readonly property var hints: [qsTr("For spreadsheets"), qsTr("Tab-separated text"), qsTr("One array of objects"), qsTr("One object per line"), qsTr("INSERT statements"), qsTr("A table in text")]
+                    readonly property var hints: [qsTr("For spreadsheets"), qsTr("Tab-separated text"), qsTr("One array of objects"), qsTr("One object per line"), qsTr("INSERT statements"), qsTr("A table in text"), qsTr("Structured markup"), qsTr("A table for web pages"), qsTr("An Excel workbook")]
 
                     Layout.fillWidth: true
                     Layout.preferredHeight: contentHeight
