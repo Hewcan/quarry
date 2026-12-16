@@ -7,7 +7,7 @@ namespace quarry {
 
 namespace {
 
-constexpr qint64 kChunkBytes = 64 * 1024;
+constexpr qint64 kChunkBytes = qint64(64) * 1024;
 
 Error syntaxError(const QString &message)
 {
