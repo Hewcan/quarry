@@ -368,7 +368,7 @@ public:
         const qint64 sheetSize = m_tmp->size();
         // The margin covers the fixed parts and headers (a few KiB): every offset must fit 32 bits
         // because the ZIP has no ZIP64 records.
-        if (sheetSize >= qint64(0xFFFFFFFF) - 1024 * 1024)
+        if (sheetSize >= qint64(0xFFFFFFFF) - qint64(1024) * 1024)
             throw std::runtime_error("the XLSX sheet is larger than 4 GiB");
 
         // Pass 1: CRC of the sheet.

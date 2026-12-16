@@ -935,6 +935,7 @@ void TstExporter::xlsxShapes()
 {
     // 28 columns: the 27th and 28th are AA and AB. One batch of two rows and one of one.
     std::vector<ColumnInfo> columns;
+    columns.reserve(28);
     for (int c = 0; c < 28; ++c)
         columns.push_back(column(QStringLiteral("c%1").arg(c), ValueType::Int64));
     const auto batch = [&](int rows, int64_t first) {
@@ -1042,6 +1043,7 @@ void TstExporter::xlsxLimitsAndEdges()
     // Over 16384 columns: a clear failure, no file and no leftover temporary.
     {
         std::vector<ColumnInfo> columns;
+        columns.reserve(16385);
         for (int c = 0; c < 16385; ++c)
             columns.push_back(column(QStringLiteral("c%1").arg(c), ValueType::Int64));
         ExportOptions o = optionsFor(ExportFormat::Xlsx, QStringLiteral("limit-cols.xlsx"));
@@ -1084,6 +1086,7 @@ void TstExporter::xlsxLimitsAndEdges()
     b.columns[3].append(std::numeric_limits<double>::infinity());
     b.columns[4].appendBytes(QByteArrayView("123456789012345"), ValueType::Decimal);
     std::vector<ColumnInfo> columns;
+    columns.reserve(5);
     for (int c = 0; c < 5; ++c)
         columns.push_back(column(QStringLiteral("c%1").arg(c), ValueType::Other));
     Table t { columns, std::make_shared<const ResultBatch>(std::move(b)) };
