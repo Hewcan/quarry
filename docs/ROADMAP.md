@@ -245,7 +245,7 @@ Criterios:
   - **Pendiente:** pasada manual con lectores de pantalla (History, Saved, diálogo de privacidad) y medir el arranque en una máquina en reposo (≤ 400 ms).
 
 ## H5 — Exportación
-- CSV, TSV, JSON, JSON Lines, SQL `INSERT`, Markdown. Del resultado actual o en streaming directo desde la consulta (sin cargarla en el grid).
+- CSV, TSV, JSON, JSON Lines, SQL `INSERT`, Markdown; en H28 se añaden XML, HTML y XLSX (reglas en ARCHITECTURE §14). Del resultado actual o en streaming directo desde la consulta (sin cargarla en el grid).
 
 - Decisiones (2026-11-17):
   - Streaming: "Export…" vuelve a ejecutar la sentencia en una sesión propia, con fetch por lotes directo al archivo. No toca el grid ni la pestaña, y se puede cancelar. El alcance "resultado actual" exporta lo ya cargado.

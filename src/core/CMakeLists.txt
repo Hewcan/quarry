@@ -97,6 +97,7 @@ qt_add_library(quarry_core STATIC
     src/export_text.h
     src/export_text.cpp
     src/export_writer.h
+    src/export_markup_writers.cpp
     src/export_writers.cpp
     src/exporter.cpp
     src/exporter_worker.h

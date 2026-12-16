@@ -2398,6 +2398,18 @@
         <translation>Una tabla en texto</translation>
     </message>
     <message>
+        <source>Structured markup</source>
+        <translation>Marcado estructurado</translation>
+    </message>
+    <message>
+        <source>A table for web pages</source>
+        <translation>Una tabla para páginas web</translation>
+    </message>
+    <message>
+        <source>An Excel workbook</source>
+        <translation>Un libro de Excel</translation>
+    </message>
+    <message>
         <source>Separator</source>
         <translation>Separador</translation>
     </message>
