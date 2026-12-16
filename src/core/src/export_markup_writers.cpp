@@ -156,7 +156,10 @@ public:
         }
     }
 
-    void end(ByteSink &out) override { out.append(QByteArrayView("</tbody>\n</table>\n</body>\n</html>\n")); }
+    void end(ByteSink &out) override
+    {
+        out.append(QByteArrayView("</tbody>\n</table>\n</body>\n</html>\n"));
+    }
 
 private:
     bool m_header;
@@ -275,8 +278,9 @@ public:
         : m_header(options.header)
         , m_tempTemplate(options.filePath.isEmpty()
                              ? QString()
-                             : QFileInfo(options.filePath).absoluteDir().filePath(
-                                   QStringLiteral(".quarry-xlsx-XXXXXX")))
+                             : QFileInfo(options.filePath)
+                                   .absoluteDir()
+                                   .filePath(QStringLiteral(".quarry-xlsx-XXXXXX")))
     { }
 
     void begin(const std::vector<ColumnInfo> &columns, ByteSink &) override
