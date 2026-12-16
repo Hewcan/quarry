@@ -36,6 +36,8 @@ qt_add_library(quarry_core STATIC
     include/quarry/core_service.h
     include/quarry/completion.h
     include/quarry/credential_store.h
+    include/quarry/csv_importer.h
+    include/quarry/csv_reader.h
     include/quarry/ddl_builder.h
     include/quarry/dump.h
     include/quarry/dump_runner.h
@@ -78,6 +80,10 @@ qt_add_library(quarry_core STATIC
     src/core_service.cpp
     src/completion.cpp
     src/credential_store.cpp
+    src/csv_import_worker.h
+    src/csv_import_worker.cpp
+    src/csv_importer.cpp
+    src/csv_reader.cpp
     src/ddl_builder.cpp
     src/dump.cpp
     src/dump_runner.cpp

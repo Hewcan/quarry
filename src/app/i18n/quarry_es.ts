@@ -7777,4 +7777,65 @@
         <translation>Admite nulos</translation>
     </message>
 </context>
+<context>
+    <name>quarry::CsvImportWorker</name>
+    <message>
+        <source>The file cannot be opened.</source>
+        <translation>No se puede abrir el archivo.</translation>
+    </message>
+    <message>
+        <source>The row has fewer fields than the mapping needs.</source>
+        <translation>La fila tiene menos campos de los que necesita el mapeo.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is not a boolean (column %2).</source>
+        <translation>«%1» no es un booleano (columna %2).</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is not an integer (column %2).</source>
+        <translation>«%1» no es un entero (columna %2).</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is not a number (column %2).</source>
+        <translation>«%1» no es un número (columna %2).</translation>
+    </message>
+    <message>
+        <source>The value is not valid base64 (column %1).</source>
+        <translation>El valor no es base64 válido (columna %1).</translation>
+    </message>
+    <message>
+        <source>The row has %1 fields, expected %2.</source>
+        <translation>La fila tiene %1 campos y se esperaban %2.</translation>
+    </message>
+    <message>
+        <source>The import stopped at line %1: %2</source>
+        <translation>La importación se detuvo en la línea %1: %2</translation>
+    </message>
+    <message>
+        <source>%1 rows did not fit; the limit is %2.</source>
+        <translation>%1 filas no encajaron; el límite es %2.</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::CsvImporter</name>
+    <message>
+        <source>The file cannot be opened.</source>
+        <translation>No se puede abrir el archivo.</translation>
+    </message>
+    <message>
+        <source>The import is not configured: pick a table and map at least one column.</source>
+        <translation>La importación no está configurada: elige una tabla y mapea al menos una columna.</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::CsvReader</name>
+    <message>
+        <source>The file is not valid in the selected encoding.</source>
+        <translation>El archivo no es válido en la codificación elegida.</translation>
+    </message>
+    <message>
+        <source>A quoted value is not closed (line %1).</source>
+        <translation>Un valor entre comillas no está cerrado (línea %1).</translation>
+    </message>
+</context>
 </TS>

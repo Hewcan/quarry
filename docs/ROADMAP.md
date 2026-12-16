@@ -23,6 +23,7 @@ Estados: `pendiente` · `en curso` · `hecho` · `bloqueado`
 | H13 | Integración de Claude Code (chat con el esquema y edición de scripts) | hecho (2026-11-22; la salida real de `claude -p` se ve en la primera prueba del usuario) |
 | H14 | Dump y restore (PostgreSQL y SQLite) | en curso (fases A y B hechas; pendiente de CI completa y del visto bueno) |
 | H20 | Layouts en archivos TOML con recarga en caliente ([LAYOUTS.md](LAYOUTS.md)) | en curso (código y tests hechos; pendiente de CI completa, de la prueba manual en la ventana y del visto bueno) |
+| H27 | Importación de datos CSV | en curso (core y tests hechos; falta el asistente en la app y medir 1 M de filas y PostgreSQL) |
 | — | Oracle (ODPI-C) | sin fecha |
 
 ---
@@ -558,6 +559,14 @@ Criterios: tamaño de los paquetes dentro del presupuesto; instalación y arranq
 - **Hecho (core):** `quarry/sql_variables.h` (`SqlVariables::find/names/resolve`). Reconoce `:nombre` y `${nombre}` con el lexer genérico, así que no toca cadenas, comentarios, identificadores entrecomillados ni cuerpos `$$…$$`; tampoco el cast `::tipo` ni `12:30`. `resolve` con `useParameters` cambia cada marcador por `dialect.placeholder(n)` y devuelve los valores como parámetros; sin él, escribe el valor con `dialect.quoteLiteral()` (números, booleanos y NULL sin comillas). Si falta algún valor devuelve `missing` y el texto intacto. Tests: `tst_sql_variables`.
 - **Contrato para la app:** `SqlSafety::check` se aplica al texto **resuelto**; el historial guarda el texto **original** (con los marcadores).
 - **Pendiente (cableado en `src/app`, otra tarjeta):** diálogo de valores antes de ejecutar (teclado y `Accessible`), último valor recordado por pestaña, elegir parámetros o literales según el motor (hoy no hay una capacidad que lo indique), resolver cada sentencia del plan antes de `SqlSafety` en `QueryController::onRunRequested`, textos en `quarry_es.ts`. Sin ejecutar: `clang-format` (Bash denegado tras la primera ronda) ni la suite completa.
+
+## H27 — Importación de datos CSV (tarjeta QUA-79, 2026-12-15; decidido por el agente en modo autónomo, pendiente de revisión)
+- **Origen:** análisis de brecha con DBeaver. Asistente CSV/TSV hacia una tabla existente: delimitador, cabecera, codificación, mapeo de columnas con vista previa, modo insertar, tope de errores; por lotes en una transacción, en segundo plano con progreso y cancelación. Fuera de alcance: transferencia directa entre dos conexiones.
+- **Hecho (core, ARCHITECTURE §16):** `CsvReader` (RFC 4180 incremental; UTF-8, UTF-16 y Latin-1; BOM), `previewCsv`, `suggestCsvMapping` y `CsvImporter` (hilo propio, una transacción, INSERT multifila, tope de errores, cancelación con rollback). Tests en `tst_csv_import` (22: lector, UTF-16 y secuencias truncadas, vista previa, mapeo, Bool/base64, vacíos, errores, rollback con varios lotes ya insertados, cancelación, 100 000 filas y ida y vuelta con el exportador de H5 en SQLite).
+- **Pendiente:**
+  - App: el asistente QML (`ImportController`, diálogo con pasos de archivo/formato, mapeo y vista previa, progreso accesible con `Accessible.announce`, textos en `quarry_es.ts`) y la confirmación reforzada en producción (`SqlSafety` + diálogo). Debe abrir su propia tarjeta.
+  - Medir 1 M de filas en Release (tiempo y RAM, `tools/bench`, presupuesto de PERFORMANCE.md) y la ida y vuelta en PostgreSQL (sin servidor en el entorno del agente; el código usa solo `ISqlDialect` y parámetros).
+  - Limitaciones conocidas: el CSV de H5 escribe NULL y cadena vacía (y blob vacío) igual, así que el vacío vuelve como NULL (`emptyAsNull`); sin Windows-1252 (Latin-1 sí); solo modo insertar.
 
 ## Pausas
 - **macOS en pausa en la CI (2026-11-24, pedido por el usuario).** El nivel completo solo construye Windows y Linux (con servidores y Flatpak); macOS arm64, macOS x64, el `.dmg` universal y su prueba en Intel se activan a demanda (`workflow_dispatch` con la casilla `macos`, o `[macos-ci]`). Motivo: centrar los esfuerzos en Windows y Linux; el `.dmg` superó los 60 MB con QUA-23 (la CI de la PR #5 falló solo ahí). **Hay que volver a decidir** si se sube el presupuesto, se recorta el bundle o se retoma macOS, y reactivarlo por defecto (`scripts/ci-plan.sh`, `inputs.macos`). Detalle en `SETUP.md` (CI).
