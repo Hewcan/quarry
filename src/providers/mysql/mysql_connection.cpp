@@ -100,6 +100,8 @@ Result<void> MysqlConnection::exec(const char *sql)
     MYSQL *conn = m_state->conn;
     if (!conn)
         return fail(notOpenError());
+    if (m_state->result) // an unread result makes the server answer error 2014
+        return fail(busyError());
     if (mysql_real_query(conn, sql, static_cast<unsigned long>(qstrlen(sql))) != 0)
         return fail(errorFromHandle(conn));
     if (MYSQL_RES *result = mysql_store_result(conn))
@@ -123,6 +125,8 @@ Result<QByteArray> MysqlConnection::bind(const QString &sql, const QVariantList 
 Result<MysqlConnection::Rows> MysqlConnection::runRows(const QByteArray &sql)
 {
     MYSQL *conn = m_state->conn;
+    if (m_state->result) // an unread result makes the server answer error 2014
+        return fail(busyError());
     if (mysql_real_query(conn, sql.constData(), static_cast<unsigned long>(sql.size())) != 0)
         return fail(errorFromHandle(conn));
     MYSQL_RES *result = mysql_store_result(conn);

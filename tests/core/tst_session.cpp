@@ -28,6 +28,7 @@ struct FakeState
     std::atomic<bool> blockOnDescribe { false };
     std::atomic<bool> inDescribe { false };
     std::atomic<int> describeCalls { 0 };
+    std::atomic<int> liveStreams { 0 }; // children()/describe() fail while one is open (MySQL 2014)
     std::atomic<bool> destroyed { false };
     std::atomic<QThread *> destroyThread { nullptr };
 
@@ -53,11 +54,13 @@ public:
     explicit FakeStream(std::shared_ptr<FakeState> state)
         : m_state(std::move(state))
     {
+        ++m_state->liveStreams;
         m_columns.push_back({ QStringLiteral("id"), ValueType::Int64, QStringLiteral("int8"), false,
                               std::nullopt });
         m_columns.push_back({ QStringLiteral("label"), ValueType::Text, QStringLiteral("text"),
                               true, std::nullopt });
     }
+    ~FakeStream() override { --m_state->liveStreams; }
 
     const std::vector<ColumnInfo> &columns() const override { return m_columns; }
 
@@ -120,10 +123,14 @@ public:
     bool isOpen() const override { return m_open; }
     Result<std::vector<SchemaNode>> children(const ObjectPath &, const CancellationToken &) override
     {
+        if (m_state->liveStreams > 0)
+            return fail(outOfSync());
         return std::vector<SchemaNode> {};
     }
     Result<TableDetails> describe(const ObjectPath &, const CancellationToken &token) override
     {
+        if (m_state->liveStreams > 0)
+            return fail(outOfSync());
         m_state->record();
         ++m_state->describeCalls;
         if (m_state->blockOnDescribe) {
@@ -169,6 +176,10 @@ public:
     Result<void> rollback() override { return {}; }
 
 private:
+    static Error outOfSync()
+    {
+        return Error { ErrorKind::Internal, QStringLiteral("Commands out of sync"), {}, {}, {} };
+    }
     std::shared_ptr<FakeState> m_state;
     bool m_open = false;
 };
@@ -200,6 +211,7 @@ private slots:
     void cancelFailsPendingDescribeOnce();
     void cancelStopsRunningDescribeOnce();
     void closeStopsRunningDescribeOnce();
+    void childrenAndDescribeReleaseAHalfReadStream();
 };
 
 void TstSession::streamsFirstBatchThenFetchMore()
@@ -543,6 +555,39 @@ void TstSession::closeStopsRunningDescribeOnce()
     QCOMPARE(failed.count(), 1);
     QCOMPARE(failed.at(0).at(2).value<Error>().kind, ErrorKind::Cancelled);
     QCOMPARE(described.count(), 0);
+}
+
+// The data tab asks for the columns of its table (children) while the page of the previous run is
+// still half read; MySQL answers that with error 2014.
+void TstSession::childrenAndDescribeReleaseAHalfReadStream()
+{
+    auto state = std::make_shared<FakeState>();
+    state->totalRows = 1200;
+    auto session = makeSession(state);
+    QSignalSpy finished(session.get(), &Session::finished);
+    QSignalSpy ready(session.get(), &Session::childrenReady);
+    QSignalSpy childFailed(session.get(), &Session::childrenFailed);
+    QSignalSpy described(session.get(), &Session::described);
+    QSignalSpy describeFailed(session.get(), &Session::describeFailed);
+
+    session->open();
+    session->execute(Statement { QStringLiteral("select"), {}, 500 });
+    QTRY_COMPARE(finished.count(), 1);
+    QVERIFY(!finished.at(0).at(0).value<ExecutionStats>().atEnd);
+    QCOMPARE(state->liveStreams.load(), 1);
+
+    session->children(tablePath());
+    QTRY_COMPARE(ready.count(), 1);
+    QCOMPARE(childFailed.count(), 0);
+    QCOMPARE(state->liveStreams.load(), 0);
+
+    session->execute(Statement { QStringLiteral("select"), {}, 500 });
+    QTRY_COMPARE(finished.count(), 2);
+    QCOMPARE(state->liveStreams.load(), 1);
+    session->describe(tablePath());
+    QTRY_COMPARE(described.count(), 1);
+    QCOMPARE(describeFailed.count(), 0);
+    QCOMPARE(state->liveStreams.load(), 0);
 }
 
 QTEST_GUILESS_MAIN(TstSession)

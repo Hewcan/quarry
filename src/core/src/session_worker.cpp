@@ -137,6 +137,9 @@ void SessionWorker::fetchBatch(qsizetype maxRows, const CancellationToken &token
 void SessionWorker::children(quint64 requestId, const ObjectPath &parent,
                              const CancellationToken &token)
 {
+    // A page of rows left half read keeps the connection busy: a provider that streams (MySQL)
+    // would answer "Commands out of sync". The caller is about to run another statement anyway.
+    m_stream.reset();
     // Not an execute: m_execRunning stays false so a new execute() never interrupts this call.
     auto failWith = [&](Error error) {
         endOperation();
@@ -169,6 +172,7 @@ void SessionWorker::children(quint64 requestId, const ObjectPath &parent,
 void SessionWorker::describe(quint64 requestId, const ObjectPath &table,
                              const CancellationToken &token)
 {
+    m_stream.reset(); // as in children(): a half-read result would block this call
     // Same shape as children(): not an execute, so m_execRunning stays false.
     auto failWith = [&](Error error) {
         endOperation();
