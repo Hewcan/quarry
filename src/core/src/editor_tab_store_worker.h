@@ -19,6 +19,7 @@ public:
     void load();
     void save(const EditorTab &tab);
     void remove(const QUuid &id);
+    void setCurrent(const QUuid &id);
     void closeDatabase();
 
 signals:

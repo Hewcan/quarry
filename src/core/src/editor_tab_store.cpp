@@ -67,4 +67,9 @@ void EditorTabStore::remove(QUuid id)
     post([w = m_worker, id] { w->remove(id); });
 }
 
+void EditorTabStore::setCurrent(QUuid id)
+{
+    post([w = m_worker, id] { w->setCurrent(id); });
+}
+
 } // namespace quarry

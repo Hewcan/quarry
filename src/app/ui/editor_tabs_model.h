@@ -28,16 +28,19 @@ class ConnectionController;
 // logic of the editor (current statement, what Mod+Enter would run) computed with the
 // dialect's splitStatements().
 //
-// Data tabs (H2) are rows of the same list: a table opened from the tree. They are not stored:
-// they do not survive a restart (their pending changes could not either) and quarry.db never
-// sees them.
+// Data tabs (H2) are rows of the same list: a table opened from the tree. Only the reference to
+// the object is stored (connection, path, kind), never rows, filters or pending changes. After a
+// restart the tab is back, and its rows are read when it becomes the current tab (dataRequested),
+// so starting does not connect to every database that had a tab open.
 //
 // Structure tabs (H11 phase 4) are rows of the list too: the columns, indexes, foreign keys and
-// reconstructed DDL of one table, view or materialized view of a connection, read-only. Not stored
-// either, one per object and connection, closed without asking.
+// reconstructed DDL of one table, view or materialized view of a connection, read-only. Stored as
+// a reference like the data tabs, one per object and connection, closed without asking.
 //
 // Migration tabs (H12 phase B) are rows of the list too: the code of one migration file, read-only,
-// opened from the Migrations folder of the tree. Like the data tabs they are not stored.
+// opened from the Migrations folder of the tree. They are not stored.
+//
+// The tab that was current is stored too (EditorTabStore::setCurrent) and is current again.
 //
 // Saving: an edit schedules a save `saveDelay` ms after the last one; creating a tab, closing
 // it, changing its connection and destroying the model write at once. Nothing is written
@@ -206,7 +209,8 @@ private:
         std::optional<quarry::ObjectPath> structure; // set for structure tabs, never stored either
         QString migration; // set for migration tabs, which are never stored either
         QString migrationDatabase; // migration tabs: the settings' database key
-        bool stored() const { return !table && !structure && migration.isEmpty(); }
+        bool stored() const { return migration.isEmpty(); }
+        bool dataPending = false; // restored data tab whose rows have not been requested yet
         bool computed = false; // statements holds a split (possibly of older text)
         bool stale = false; // edited since that split
         std::vector<Statement> statements;
@@ -221,6 +225,9 @@ private:
     void onStoreFailed(const quarry::Error &error);
     void onConnectionRemoved(const QString &id);
     void connectionsRefreshed();
+    // Asks for the rows of the current data tab if it was restored and is waiting for them.
+    void requestPendingData();
+    void storeCurrent();
     QString nextTitle() const;
     const quarry::ISqlDialect *dialectOf(const Tab &tab, QString *error = nullptr) const;
     void split(Tab &tab);
