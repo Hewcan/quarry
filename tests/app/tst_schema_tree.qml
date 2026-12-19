@@ -1604,11 +1604,17 @@ TestCase {
         typeText("comments");
         tryVerify(() => shell.connections.tree.filterActive, 5000);
         tryVerify(() => shell.sidebar.filterSummary === "1 result(s)", 5000);
-        tryVerify(() => rowOf("2024_04_01_000000_create_comments_table") >= 0, 5000);
+        tryVerify(() => rowOf("Migrations") >= 0, 5000);
         compare(rowOf("users"), -1); // a table does not match a migration search
         // The parents stay visible: the connection and the Migrations folder, not Tables.
-        verify(rowOf("Migrations") >= 0);
         compare(rowOf("Tables"), -1);
+        // The search leaves the nodes as they were: the state folder that holds the result was
+        // closed, so it stays closed and the result is inside it.
+        const folder = rowOf("Migrations") + 1;
+        verify(["Pending", "Applied", "Orphans"].includes(rowName(folder)), rowName(folder));
+        compare(rowOf("2024_04_01_000000_create_comments_table"), -1);
+        expandNamed(rowName(folder));
+        tryVerify(() => rowOf("2024_04_01_000000_create_comments_table") >= 0, 5000);
         // The result opens like any migration.
         shell.sidebar.focusFirstResult();
         compare(rowName(tree().cursorRow()), "2024_04_01_000000_create_comments_table");
