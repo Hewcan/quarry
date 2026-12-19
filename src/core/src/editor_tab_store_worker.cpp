@@ -48,7 +48,7 @@ EditorTab readRow(sqlite3_stmt *stmt)
     t.updatedAt = QDateTime::fromString(columnText(stmt, 6), Qt::ISODateWithMs).toUTC();
     t.kind = columnText(stmt, 7);
     t.objectKind = columnText(stmt, 8);
-    for (const QJsonValue &part : QJsonDocument::fromJson(columnText(stmt, 9).toUtf8()).array())
+    for (const auto &part : QJsonDocument::fromJson(columnText(stmt, 9).toUtf8()).array())
         t.objectParts.append(part.toString());
     t.current = sqlite3_column_int(stmt, 10) != 0;
     return t;
