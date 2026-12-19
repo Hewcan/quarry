@@ -1613,6 +1613,7 @@ TestCase {
         const folder = rowOf("Migrations") + 1;
         verify(["Pending", "Applied", "Orphans"].includes(rowName(folder)), rowName(folder));
         compare(rowOf("2024_04_01_000000_create_comments_table"), -1);
+        tree().forceActiveFocus(); // the typing left the focus in the search box, which would take the key
         expandNamed(rowName(folder));
         tryVerify(() => rowOf("2024_04_01_000000_create_comments_table") >= 0, 5000);
         // The result opens like any migration.
