@@ -36,6 +36,7 @@ Item {
     required property string migrationState
     required property int batch
     required property int filterMatches
+    required property int connectionColor
 
     readonly property bool isConnection: kind === "connection"
     // Folders of the object tree: the secondary text is how many items they hold.
@@ -49,6 +50,8 @@ Item {
     readonly property bool hasColor: colorIndex !== undefined && colorIndex >= 0
     // The connection's color is the background of its row (and of its tabs).
     readonly property bool tinted: isConnection && hasColor
+    // The rows inside a connection carry its color as a bar on their left edge.
+    readonly property bool barred: !isConnection && connectionColor >= 0
     property bool detailsOpen: false
     readonly property int pendingMigrations: isConnection ? list.pendingOf(connectionId) : -1
     readonly property string pendingText: pendingMigrations > 0 ? qsTr("%n pending migration(s)", "", pendingMigrations) : ""
@@ -227,9 +230,20 @@ Item {
             color: Qt.alpha(tint.ink, 0.16)
         }
 
+        // The color of the connection the row belongs to (the bar of its row, as in DBeaver).
+        Rectangle {
+            id: connectionBar
+
+            visible: node.barred
+            width: Theme.focusRingWidth * 2
+            height: parent.height
+            color: node.barred ? Theme.connectionColor(node.connectionColor) : Qt.alpha(Theme.bgSurface, 0)
+        }
+
         // The current row is marked by a bar as well as by its fill.
         Rectangle {
             visible: node.current
+            x: node.barred ? connectionBar.width : 0
             width: node.tinted ? Theme.focusRingWidth * 2 : Theme.focusRingWidth
             height: parent.height
             color: node.tinted ? tint.ink : Theme.accent

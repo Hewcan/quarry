@@ -112,6 +112,7 @@ public:
         BatchRole, // migration leaves with a batch: the batch, else -1
         DisplayNameRole, // what the row shows: the name, or a migration's name without its date
         FilterMatchesRole, // under a search: how many results are below this node (else 0)
+        ConnectionColorRole, // color index of the connection the node belongs to, -1 = none
     };
     Q_ENUM(Role)
 

@@ -1159,6 +1159,11 @@ void TstSchemaTreeModel::searchKeepsMatchesAndTheirAncestors()
     QCOMPARE(m->data(root, SchemaTreeModel::FilterMatchesRole).toInt(), 4);
     QCOMPARE(m->data(databases, SchemaTreeModel::FilterMatchesRole).toInt(), 4);
     QCOMPARE(m->data(orders, SchemaTreeModel::FilterMatchesRole).toInt(), 0);
+    // Every node knows the color of its connection (the bar of its row).
+    const int color = m->data(root, SchemaTreeModel::ColorIndexRole).toInt();
+    QCOMPARE(m->data(root, SchemaTreeModel::ConnectionColorRole).toInt(), color);
+    QCOMPARE(m->data(databases, SchemaTreeModel::ConnectionColorRole).toInt(), color);
+    QCOMPARE(m->data(orders, SchemaTreeModel::ConnectionColorRole).toInt(), color);
 
     // Typing on narrows it; a text that matches nothing leaves an empty tree.
     m->setFilter(QStringLiteral("orders_d"), SchemaTreeModel::Everything);
