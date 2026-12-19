@@ -481,6 +481,8 @@ QVariant SchemaTreeModel::data(const QModelIndex &index, int role) const
         return n->flavor == Flavor::Migration && n->type == Node::Type::Object
             ? shortMigrationName(n->name)
             : data(index, NameRole);
+    case FilterMatchesRole:
+        return m_filter.active ? matchesBelow(n) : 0;
     default:
         return {};
     }
@@ -505,6 +507,7 @@ QHash<int, QByteArray> SchemaTreeModel::roleNames() const
         { MigrationStateRole, "migrationState" },
         { BatchRole, "batch" },
         { DisplayNameRole, "displayName" },
+        { FilterMatchesRole, "filterMatches" },
     };
 }
 

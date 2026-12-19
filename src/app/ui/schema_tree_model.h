@@ -111,6 +111,7 @@ public:
         MigrationStateRole, // migration leaves: "pending" | "applied" | "orphan", else ""
         BatchRole, // migration leaves with a batch: the batch, else -1
         DisplayNameRole, // what the row shows: the name, or a migration's name without its date
+        FilterMatchesRole, // under a search: how many results are below this node (else 0)
     };
     Q_ENUM(Role)
 
@@ -305,6 +306,7 @@ private:
     void commitFilter(const QString &text, int scope);
     bool filterWalk(Node *n, FilterCtx &ctx, bool forced);
     bool matches(const Node *n, const FilterCtx &ctx) const;
+    static int matchesBelow(const Node *n);
     void restoreRows(Node *n);
     bool isShown(const Node *n) const;
     int visibleCount(const Node *parent) const;

@@ -35,6 +35,7 @@ Item {
     required property int setSize
     required property string migrationState
     required property int batch
+    required property int filterMatches
 
     readonly property bool isConnection: kind === "connection"
     // Folders of the object tree: the secondary text is how many items they hold.
@@ -163,6 +164,10 @@ Item {
         }
     }
 
+    // A search leaves the nodes as the user had them: a folded one says what it hides.
+    readonly property int foldedMatches: expandable && !expanded ? filterMatches : 0
+    readonly property string matchesText: qsTr("%n match(es) inside", "", foldedMatches)
+
     function describe() {
         const parts = [];
         if (isConnection)
@@ -173,6 +178,8 @@ Item {
             parts.push(kindLabel(kind), stateText, qsTr("Press Enter to open"));
         else
             parts.push(kindLabel(kind), detail);
+        if (foldedMatches > 0)
+            parts.push(matchesText);
         parts.push(qsTr("level %1").arg(depth + 1), qsTr("%1 of %2").arg(position).arg(setSize));
         if (isError)
             parts.push(qsTr("Press Enter to retry"));
@@ -357,6 +364,16 @@ Item {
                     color: node.mutedColor
                     Accessible.ignored: true // in the item's description
                 }
+            }
+
+            Text {
+                Layout.alignment: Qt.AlignTop
+                visible: node.foldedMatches > 0
+                text: node.matchesText
+                font.pointSize: Theme.fontSize
+                font.bold: true
+                color: node.textColor
+                Accessible.ignored: true // in the item's description
             }
 
             Text {

@@ -1154,6 +1154,11 @@ void TstSchemaTreeModel::searchKeepsMatchesAndTheirAncestors()
     // The branches the view must open: connection, Databases, alpha and its four folders.
     QCOMPARE(m->filterExpansion().size(), 7);
     QCOMPARE(text(m, m->firstMatch(), SchemaTreeModel::NameRole), QStringLiteral("orders"));
+    // A node the view leaves folded says how many results it hides: all four under the
+    // connection, and none under a result itself.
+    QCOMPARE(m->data(root, SchemaTreeModel::FilterMatchesRole).toInt(), 4);
+    QCOMPARE(m->data(databases, SchemaTreeModel::FilterMatchesRole).toInt(), 4);
+    QCOMPARE(m->data(orders, SchemaTreeModel::FilterMatchesRole).toInt(), 0);
 
     // Typing on narrows it; a text that matches nothing leaves an empty tree.
     m->setFilter(QStringLiteral("orders_d"), SchemaTreeModel::Everything);
@@ -1166,6 +1171,7 @@ void TstSchemaTreeModel::searchKeepsMatchesAndTheirAncestors()
     // Clearing brings back every node as it was: the search destroyed nothing.
     m->setFilter({}, SchemaTreeModel::Everything);
     QVERIFY(!m->filterActive());
+    QCOMPARE(m->data(root, SchemaTreeModel::FilterMatchesRole).toInt(), 0);
     QCOMPARE(m->filterCount(), 0);
     QCOMPARE(m->rowCount(), 1);
     QCOMPARE(names(m, root),
