@@ -23,6 +23,16 @@ Estados: `pendiente` · `en curso` · `hecho` · `bloqueado`
 | H13 | Integración de Claude Code (chat con el esquema y edición de scripts) | hecho (2026-11-22; la salida real de `claude -p` se ve en la primera prueba del usuario) |
 | H14 | Dump y restore (PostgreSQL y SQLite) | en curso (fases A y B hechas; pendiente de CI completa y del visto bueno) |
 | H20 | Layouts en archivos TOML con recarga en caliente ([LAYOUTS.md](LAYOUTS.md)) | en curso (código y tests hechos; pendiente de CI completa, de la prueba manual en la ventana y del visto bueno) |
+| H24 | Transacciones manuales (commit/rollback explícitos) | propuesto |
+| H25 | Editor: buscar y reemplazar, y formatear SQL | propuesto |
+| H26 | Editor: variables y parámetros en scripts | propuesto |
+| H27 | Importación de datos (CSV) | propuesto |
+| H28 | Más formatos de exportación (XML, HTML, XLSX) | propuesto |
+| H29 | Diagrama ER (solo lectura) | propuesto |
+| H30 | Más objetos en el árbol (secuencias, funciones, procedimientos) | propuesto |
+| H31 | Editor de entidad (CREATE/ALTER con vista previa) | propuesto |
+| H32 | Gestor de sesiones (listar y terminar) | propuesto |
+| H33 | Nuevos motores (DuckDB, ClickHouse) | propuesto |
 | — | Oracle (ODPI-C) | sin fecha |
 
 ---
@@ -541,12 +551,76 @@ Criterios: tamaño de los paquetes dentro del presupuesto; instalación y arranq
 - **Alcance de esta fase:** solo la librería y su contrato; el cableado en `src/app` queda fuera y debe abrir su propia tarjeta (como el cableado de H21). La carga bajo demanda se comprueba en `tst_mod_host` cargando el QML devuelto por `panelSource` con un `QQmlComponent`.
 - **Pendiente:** cableado en la app (cargar el QML de `panelSource` en un panel del layout de H20, entradas en menús contextuales, temas en `ThemeManager`, atajos en `CommandRegistry` con resolución de conflictos, textos en `quarry_es.ts`); ejemplo de mod en el repositorio.
 
-## H23 — Herramientas y guía para crear mods (tarjeta QUA-72, 2026-12-12)
+## H23 — Herramientas y guía para crear mods (tarjeta QUA-72, 2026-12-12) — COMPLETA (visto bueno del usuario, 2026-12-13)
 - **Fase A, hecha:** API de mods v2 (`kModApiVersion` = 2): `quarry.log` y `console.*` sin permiso (500 líneas de 4096 caracteres por mod, conservadas tras un fallo), `quarry.copyText` con el permiso `clipboard.write` (solo durante un comando del usuario) y `ModHost::logs` / señales `logged`, `clipboardRequested`. Tests en `tst_mod_host`.
 - **Fase B, hecha:** `src/cli` (`quarry --docs`, `quarry mod new|validate|test`, `quarry.com` en Windows), `docs/AUTHORING.md` (guía inicial), `quarry::configDir()`, y `AGENTS.md` al crear un mod. Tests: `tst_cli`.
 - **Fase C, hecha:** `ModController` en la app (mods de `<config>/mods` descubiertos tras el primer frame, diálogo de permisos con los aceptados guardados en `mods.json`, comandos en la paleta, `queryProposed` en una pestaña nueva sin ejecutar, portapapeles, temas de mod con comprobación de contraste, `AGENTS.md` al arrancar fuera del hilo de UI) y la consola de mods (lista, activar/desactivar, logs y errores con filtros). Los comandos de mods van en View (un noveno menú desbordaba la barra). Tests: `tst_mod_controller`, `tst_mods.qml`. Límites: `schema()` solo con lo ya cargado de la pestaña actual; los temas de mod no se guardan entre sesiones; los mods no se activan solos al arrancar.
 - **Fase D, hecha:** `docs/AUTHORING.md` completa (temas con la lista real de tokens y la regla de contraste, formato de layout, ejemplos) y `examples/`: tres mods (`example.schema-markdown`, `example.sql-snippets`, `example.dusk-theme`, cada uno con sus tests) y un layout alternativo (`examples/layouts/focus.toml`; un layout es un TOML, no un mod). `mod.themes()` en los tests de mods. Tests: `tst_example_mods` (validan y pasan `mod test`), `tst_example_assets` (el layout lo acepta `parseLayout`; la app acepta el tema Dusk).
-- **Pendiente para cerrar H23:** `scripts/prepush.ps1` completo (el último intento se paró por falta de memoria) y la CI completa (`[full-ci]` en el último commit) en verde, y el visto bueno.
+- **Cerrada (2026-12-13):** `scripts/prepush.ps1` completo en verde (91 de 91 tests de `ctest` sin `tst_controls`) y CI completa de la PR #58 en verde (Windows, Linux, Linux Flatpak, `clang-format`; macOS sigue en pausa). El usuario dio el visto bueno. **Sin comprobar a mano:** la consola de mods y el diálogo de permisos en una ventana real y la pasada con lectores de pantalla (los cubren los tests).
+- **Pendiente fuera de H23 (cableado que H21/H22 dejaron y H23 no incluye):** paneles QML de mods, acciones de menú contextual y atajos de mods en la app; `schema()` completo (hoy solo lo ya cargado de la pestaña actual); guardar el tema de mod elegido entre sesiones; activar mods automáticamente al arrancar; límite de memoria del motor de cada mod.
+
+## Correcciones de uso del árbol y las pestañas (notas del usuario, 2026-12-17; CI completa en verde 2026-12-20)
+Cuatro correcciones que salieron de usar la app, sin hito propio. Rama `agent/QUA-72-h23-mod-tools`.
+- **Error 2014 "Commands out of sync" al filtrar una tabla (MySQL), hecho.** Causa (por lectura del código, sin reproducirlo contra un servidor): la pestaña de datos pide las columnas de su tabla con `Session::children()` en **su propia sesión** al volver a ejecutar, y la página anterior seguía a medias en `SessionWorker::m_stream`; el provider MySQL lee con `mysql_use_result` y el servidor contesta 2014. `SessionWorker::children()` y `describe()` ahora sueltan ese stream antes de usar la conexión; `exec()` y `runRows()` de MySQL devuelven `busyError()` si queda un resultado sin leer. Test: `tst_session::childrenAndDescribeReleaseAHalfReadStream` (falla sin el arreglo). **Sin comprobar contra un MySQL real** (no hay servidor local; `QUARRY_TEST_MYSQL_URL` sin definir). **Cambio de plan:** no se dio al `COUNT(*)` una sesión propia como sugiere ARCHITECTURE §11 (conteo): la sesión de metadatos tiene un solo hilo, así que no choca con el árbol, y no era la causa.
+- **Pestañas abiertas que no se guardaban, hecho.** Las de datos y de estructura se guardan en `quarry.db` como referencia al objeto (nunca filas ni cambios pendientes), y también cuál era la pestaña activa. Al reiniciar vuelven, y las filas de una de datos se piden al hacerse actual, no al arrancar. Las de migración siguen sin guardarse. **Migración 10 de `quarry.db`** (`kind`, `object_kind`, `object_parts`, `is_current`; ver ARCHITECTURE §6.4). Tests: `tst_editor_tab_store` (`objectTabRoundtrip`, `setCurrentMarksOnlyOneTab`), `tst_editor_tabs_model::objectTabsSurviveARestart`; los tests de versión y de esquemas viejos (v5, v6, v7) pasan a 10 y llevan `editor_tabs`. Cambia un comportamiento: al reiniciar vuelve la pestaña que estaba activa, no la primera.
+- **Búsqueda del árbol irregular, hecho.** Ya no abre todo lo que tiene resultados: se quedan abiertos solo los nodos que lo estaban antes (más lo que el usuario abra o pliegue al escribir) y un nodo plegado dice "N matches inside" en la fila y en su descripción accesible (`SchemaTreeModel::FilterMatchesRole`). Test: `tst_schema_tree_model::searchKeepsMatchesAndTheirAncestors`; el test QML `test_migrationsAreFoundByTheSearch` ahora abre la carpeta Pending/Applied/Orphans con el resultado. UX.md actualizado.
+- **Barra de color en las filas de una conexión, hecho.** Cada fila dentro de una conexión con color lleva una barra a la izquierda de ese color, como en DBeaver (`SchemaTreeModel::ConnectionColorRole`); la barra de la fila actual se desplaza a su lado. Test del rol en `tst_schema_tree_model`.
+- **Verificación.** `scripts/prepush.ps1` en verde (91 de 91 de `ctest` sin `tst_controls`, `clang-format` sin cambios; el `clang-tidy` de Windows se salta). CI completa (`workflow_dispatch` con `full`, run 50548258561 sobre `8420dc8`) en verde: Windows, Linux con `clang-tidy` de todo el árbol, Linux Flatpak y `clang-format`; macOS sigue en pausa. En los runs intermedios apareció un fallo intermitente de `tst_data_tab::test_theHeaderSortsFromTheKeyboardAndDragsDoNotSort` solo en Linux (el arrastre del borde de una cabecera no cambió el ancho): pasó en Windows y en el reintento, y no toca nada de lo cambiado.
+- **Sin comprobar a mano:** la barra de color, la búsqueda con nodos plegados y la restauración de pestañas en una ventana real; el error 2014 contra MySQL. No se pudo ejecutar `tst_controls.exe` en local (sale con código 1 sin salida); los tests QML se vieron pasar solo en la CI.
+
+## Brecha con DBeaver — hitos H24 a H33 (propuestos 2026-12-13; pendientes de visto bueno)
+Origen: análisis de funciones frente a DBeaver CE (2026-12-13). Orden por valor diario frente a coste. Cada hito sigue las reglas de este documento: tests, presupuestos de PERFORMANCE.md, accesibilidad por teclado y `quarry_es.ts`. Ninguno añade dependencias salvo el que lo indica; las decisiones de diseño que no estén en los docs se preguntan antes de empezar. Los criterios son un punto de partida y se afinan al arrancar cada hito.
+
+### H24 — Transacciones manuales
+- Modo por pestaña: auto-commit (hoy) o manual, con **Commit** y **Rollback**, indicador "N sentencias pendientes" (icono + texto) y confirmación al cerrar la pestaña o la app con una transacción abierta.
+- Core: `Session` gana `beginTransaction/commit/rollback` (ya existe la base en el contrato de H2; ARCHITECTURE §3). Los cinco providers lo implementan; la edición de datos (H2) sigue usando su propia transacción.
+- Criterios: dos pestañas sobre la misma base muestran el aislamiento esperado; rollback deshace INSERT/UPDATE/DELETE en SQLite y PostgreSQL (conformidad); cancelar una consulta dentro de una transacción la deja usable; todo por teclado y anunciado.
+- Riesgo: DDL transaccional difiere por motor (MySQL hace commit implícito); la UI lo avisa.
+
+### H25 — Buscar/reemplazar y formateo de SQL
+- Mod+F / Mod+H en el editor (texto, mayúsculas, palabra entera, regex), con recuento anunciado.
+- Formatear SQL (Mod+Shift+F, ya reservado en UX.md): formateador propio en `core` sobre `sql_lexer`, sin dependencias; respeta comentarios, cadenas y `$$`.
+- Criterios: formatear es idempotente y no cambia los tokens (test de propiedad sobre el corpus de `tests/core`); buscar en 10 000 líneas ≤ 16 ms por pulsación (presupuesto de H1.5).
+- Pregunta abierta: estilo de formato por defecto y si es configurable.
+
+### H26 — Variables y parámetros
+- `:nombre` y `${nombre}` en scripts con diálogo de valores antes de ejecutar (recuerda el último valor por pestaña); los valores van como parámetros del driver cuando el motor lo permite y, si no, escapados por el dialecto.
+- Criterios: no se interpolan dentro de cadenas ni comentarios; `SqlSafety` ve la sentencia ya resuelta; el historial guarda el texto original.
+
+### H27 — Importación de datos
+- Asistente CSV (y TSV) hacia una tabla existente: delimitador, cabecera, codificación, mapeo de columnas con vista previa de las primeras filas, modo "insertar" y tope de errores.
+- Va por lotes dentro de una transacción, en segundo plano con progreso y cancelación; en producción exige confirmación reforzada.
+- Criterios: ida y vuelta con el exportador de H5 (exportar e importar reproduce las filas) en SQLite y PostgreSQL; 1 M de filas sin bloquear la UI ni superar el presupuesto de RAM de PERFORMANCE.md.
+- Fuera de alcance: transferencia directa entre dos conexiones.
+
+### H28 — Más formatos de exportación
+- `ExportFormat` gana XML, HTML y XLSX. XLSX exige escribir un ZIP con XML: se hace con `QZipWriter` (Qt, sin dependencia) o se descarta y se pregunta.
+- Criterios: los escritores son por streaming (memoria constante); tests de ida y vuelta con un lector independiente.
+
+### H29 — Diagrama ER de solo lectura
+- Pestaña con las tablas de un esquema (o de una selección) y sus claves foráneas, con zoom, arrastre y exportación a SVG/PNG. Los datos salen de `Session::describe`, sin cambiar la ABI.
+- Criterios: 200 tablas navegables sin bajar de 30 fps; equivalente accesible obligatorio (lista de tablas y relaciones navegable con teclado y lector), porque un lienzo no lo es.
+- Pregunta abierta: algoritmo de maquetación (propio, sin dependencias).
+
+### H30 — Más objetos en el árbol
+- Carpetas Sequences, Functions y Procedures (y Triggers a nivel de base) con su DDL en solo lectura. Los providers ya leen triggers por tabla (QUA-23).
+- Criterios: conformidad por motor, carga bajo demanda y presupuesto de 10 000 objetos del árbol.
+
+### H31 — Editor de entidad
+- Crear y alterar tablas (columnas, claves, índices, FKs) desde un formulario; el SQL se genera con `DdlBuilder`, se muestra en una vista previa idéntica a lo que se ejecuta (como H2) y se aplica con confirmación; reforzada en producción.
+- Criterios: SQLite y PostgreSQL primero; ida y vuelta (crear, leer con `describe`, comparar); los límites de cada motor (p. ej. ALTER en SQLite) se explican en la UI.
+- Depende de H24 (DDL transaccional) y de H30.
+
+### H32 — Gestor de sesiones
+- Lista de sesiones activas del servidor con su consulta, duración y estado de bloqueo, y acción "Terminar" con confirmación (PostgreSQL: `pg_stat_activity` / `pg_terminate_backend`; MySQL: `processlist` / `KILL`; SQL Server: `sys.dm_exec_sessions`).
+- Criterios: solo lectura por defecto; terminar exige confirmación y, en producción, escribir el nombre de la conexión; no afecta a la sesión propia.
+
+### H33 — Nuevos motores
+- DuckDB (archivo, como SQLite) y ClickHouse (HTTP o nativo; decidir el cliente antes de empezar). Cada uno pasa la suite de conformidad.
+- Cada motor nuevo es una dependencia: se justifica y se aprueba antes (ARCHITECTURE §1/§9). Oracle sigue "sin fecha".
+
+### Fuera de este bloque (a decidir más adelante)
+Comparación de esquemas y de datos, dashboards, tareas programadas, Git, proyectos, generador de datos de prueba y driver manager. Quedan sin hito hasta que el uso real los pida.
 
 ## Pausas
 - **macOS en pausa en la CI (2026-11-24, pedido por el usuario).** El nivel completo solo construye Windows y Linux (con servidores y Flatpak); macOS arm64, macOS x64, el `.dmg` universal y su prueba en Intel se activan a demanda (`workflow_dispatch` con la casilla `macos`, o `[macos-ci]`). Motivo: centrar los esfuerzos en Windows y Linux; el `.dmg` superó los 60 MB con QUA-23 (la CI de la PR #5 falló solo ahí). **Hay que volver a decidir** si se sube el presupuesto, se recorta el bundle o se retoma macOS, y reactivarlo por defecto (`scripts/ci-plan.sh`, `inputs.macos`). Detalle en `SETUP.md` (CI).
