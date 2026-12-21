@@ -92,8 +92,14 @@ SqlLexer::Token SqlLexer::next()
             while (m_pos < n && m_text[m_pos] != u'\n' && m_text[m_pos] != u'\r') {
                 ++m_pos;
             }
+            if (m_keepComments) {
+                return { Kind::Comment, m_text.mid(start, m_pos - start) };
+            }
         } else if (c == u'/' && c1 == u'*') {
             m_pos = skipBlockComment(start);
+            if (m_keepComments) {
+                return { Kind::Comment, m_text.mid(start, m_pos - start) };
+            }
         } else if (c == u'\'') {
             m_pos = skipQuoted(start, u'\'', false);
             return { Kind::Other, m_text.mid(start, m_pos - start) };

@@ -265,6 +265,65 @@ private slots:
         h.doc.undo();
         QCOMPARE(h.doc.toPlainText(), QStringLiteral("SELECT * FROM us"));
     }
+
+    // H25: find, replace and format over the document, each edit one undo step.
+    void findPicksTheNextMatchAndWraps()
+    {
+        Highlighted h;
+        h.sql.attach(&h.doc);
+        h.doc.setPlainText(QStringLiteral("Id id\nxid ID"));
+        QVariantMap r = h.sql.find(QStringLiteral("id"), false, true, false, 0, true);
+        QCOMPARE(r.value("count").toInt(), 3);
+        QCOMPARE(r.value("start").toInt(), 0);
+        QCOMPARE(r.value("index").toInt(), 1);
+        r = h.sql.find(QStringLiteral("id"), false, true, false, 1, true);
+        QCOMPARE(r.value("start").toInt(), 3);
+        r = h.sql.find(QStringLiteral("id"), false, true, false, 100, true); // wraps
+        QCOMPARE(r.value("start").toInt(), 0);
+        r = h.sql.find(QStringLiteral("id"), false, true, false, 0, false); // wraps backwards
+        QCOMPARE(r.value("start").toInt(), 10);
+        QCOMPARE(r.value("index").toInt(), 3);
+        r = h.sql.find(QStringLiteral("(["), false, false, true, 0, true);
+        QVERIFY(!r.value("error").toString().isEmpty());
+        QCOMPARE(r.value("count").toInt(), 0);
+    }
+
+    void replaceMatchAndReplaceAllAreOneUndoStep()
+    {
+        Highlighted h;
+        h.sql.attach(&h.doc);
+        h.doc.setPlainText(QStringLiteral("a1 a2 a3"));
+        QCOMPARE(h.sql.replaceMatch(QStringLiteral("a(\\d)"), QStringLiteral("b$1$1"), false, false,
+                                    true, 3, 2),
+                 6);
+        QCOMPARE(h.doc.toPlainText(), QStringLiteral("a1 b22 a3"));
+        QCOMPARE(h.sql.replaceMatch(QStringLiteral("zzz"), QString(), false, false, false, 0, 2),
+                 -1);
+        const QVariantMap r
+            = h.sql.replaceAll(QStringLiteral("a"), QStringLiteral("xx"), true, false, false);
+        QCOMPARE(r.value("count").toInt(), 2);
+        QCOMPARE(h.doc.toPlainText(), QStringLiteral("xx1 b22 xx3"));
+        h.doc.undo();
+        QCOMPARE(h.doc.toPlainText(), QStringLiteral("a1 b22 a3"));
+    }
+
+    void formatSqlWholeOrSelection()
+    {
+        Highlighted h;
+        h.sql.attach(&h.doc);
+        h.doc.setPlainText(QStringLiteral("select a,b from t; select 1"));
+        QVariantMap r = h.sql.formatSql(0, 0);
+        QCOMPARE(h.doc.toPlainText(), QStringLiteral("select a,\n    b\nfrom t;\n\nselect 1"));
+        QCOMPARE(r.value("start").toInt(), 0);
+        QCOMPARE(r.value("end").toInt(), int(h.doc.toPlainText().size()));
+        r = h.sql.formatSql(0, 0); // already formatted: nothing to do
+        QCOMPARE(r.value("start").toInt(), -1);
+        h.doc.undo();
+        QCOMPARE(h.doc.toPlainText(), QStringLiteral("select a,b from t; select 1"));
+        r = h.sql.formatSql(0, 17); // only "select a,b from t"
+        QCOMPARE(h.doc.toPlainText(), QStringLiteral("select a,\n    b\nfrom t; select 1"));
+        QCOMPARE(r.value("end").toInt(), 22);
+    }
 };
 
 QTEST_MAIN(TstSqlDocument)

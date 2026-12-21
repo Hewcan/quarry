@@ -1782,6 +1782,18 @@
 <context>
     <name>DiscardChangesDialog</name>
     <message>
+        <source>1 uncommitted statement</source>
+        <translation>1 sentencia sin confirmar</translation>
+    </message>
+    <message>
+        <source>%1 uncommitted statements</source>
+        <translation>%1 sentencias sin confirmar</translation>
+    </message>
+    <message>
+        <source> and </source>
+        <translation> y </translation>
+    </message>
+    <message>
         <source>1 unsaved change</source>
         <translation>1 cambio sin guardar</translation>
     </message>
@@ -2211,6 +2223,22 @@
 <context>
     <name>EditorArea</name>
     <message>
+        <source>Commit</source>
+        <translation>Confirmar</translation>
+    </message>
+    <message>
+        <source>Makes the pending statements permanent.</source>
+        <translation>Hace permanentes las sentencias pendientes.</translation>
+    </message>
+    <message>
+        <source>Roll back</source>
+        <translation>Deshacer</translation>
+    </message>
+    <message>
+        <source>Undoes the pending statements.</source>
+        <translation>Deshace las sentencias pendientes.</translation>
+    </message>
+    <message>
         <source>AI assistant opened</source>
         <translation>Asistente de IA abierto</translation>
     </message>
@@ -2375,6 +2403,18 @@
     <message>
         <source>A table in text</source>
         <translation>Una tabla en texto</translation>
+    </message>
+    <message>
+        <source>Structured markup</source>
+        <translation>Marcado estructurado</translation>
+    </message>
+    <message>
+        <source>A table for web pages</source>
+        <translation>Una tabla para páginas web</translation>
+    </message>
+    <message>
+        <source>An Excel workbook</source>
+        <translation>Un libro de Excel</translation>
     </message>
     <message>
         <source>Separator</source>
@@ -2753,6 +2793,18 @@
 <context>
     <name>MainCommands</name>
     <message>
+        <source>Manual transactions</source>
+        <translation>Transacciones manuales</translation>
+    </message>
+    <message>
+        <source>Commit transaction</source>
+        <translation>Confirmar transacción</translation>
+    </message>
+    <message>
+        <source>Roll back transaction</source>
+        <translation>Deshacer transacción</translation>
+    </message>
+    <message>
         <source>General</source>
         <translation>General</translation>
     </message>
@@ -2903,6 +2955,18 @@
     <message>
         <source>Show suggestions</source>
         <translation>Mostrar sugerencias</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Buscar</translation>
+    </message>
+    <message>
+        <source>Find and replace</source>
+        <translation>Buscar y reemplazar</translation>
+    </message>
+    <message>
+        <source>Format SQL</source>
+        <translation>Formatear SQL</translation>
     </message>
     <message>
         <source>Refresh metadata</source>
@@ -4915,7 +4979,100 @@
     </message>
 </context>
 <context>
+    <name>EditorFindBar</name>
+    <message>
+        <source>Invalid regular expression: %1</source>
+        <translation>Expresión regular no válida: %1</translation>
+    </message>
+    <message>
+        <source>No matches</source>
+        <translation>Sin coincidencias</translation>
+    </message>
+    <message numerus="yes">
+        <source>Match %1 of %n</source>
+        <translation>
+            <numerusform>Coincidencia %1 de %n</numerusform>
+            <numerusform>Coincidencia %1 de %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Type to search</source>
+        <translation>Escribe para buscar</translation>
+    </message>
+    <message>
+        <source>Replaced. %1</source>
+        <translation>Reemplazado. %1</translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches</source>
+        <translation>Reemplazado. No hay más coincidencias</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n occurrence(s)</source>
+        <translation>
+            <numerusform>%n ocurrencia reemplazada</numerusform>
+            <numerusform>%n ocurrencias reemplazadas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Buscar</translation>
+    </message>
+    <message>
+        <source>Previous match</source>
+        <translation>Coincidencia anterior</translation>
+    </message>
+    <message>
+        <source>Next match</source>
+        <translation>Coincidencia siguiente</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>Distinguir mayúsculas</translation>
+    </message>
+    <message>
+        <source>Whole word</source>
+        <translation>Palabra completa</translation>
+    </message>
+    <message>
+        <source>Regex</source>
+        <translation>Regex</translation>
+    </message>
+    <message>
+        <source>Regular expression</source>
+        <translation>Expresión regular</translation>
+    </message>
+    <message>
+        <source>Close find</source>
+        <translation>Cerrar la búsqueda</translation>
+    </message>
+    <message>
+        <source>Replace with</source>
+        <translation>Reemplazar por</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Reemplazar</translation>
+    </message>
+    <message>
+        <source>Replace all</source>
+        <translation>Reemplazar todo</translation>
+    </message>
+</context>
+<context>
     <name>SqlEditor</name>
+    <message>
+        <source>The SQL is already formatted</source>
+        <translation>El SQL ya está formateado</translation>
+    </message>
+    <message>
+        <source>SQL formatted</source>
+        <translation>SQL formateado</translation>
+    </message>
+    <message>
+        <source>Selection formatted</source>
+        <translation>Selección formateada</translation>
+    </message>
     <message>
         <source>No suggestions</source>
         <translation>Sin sugerencias</translation>
@@ -6696,6 +6853,34 @@
 <context>
     <name>quarry::ui::QueryController</name>
     <message>
+        <source>On this engine, statements that change the schema (CREATE, ALTER, DROP) commit the open transaction automatically.</source>
+        <translation>En este motor, las sentencias que cambian el esquema (CREATE, ALTER, DROP) confirman automáticamente la transacción abierta.</translation>
+    </message>
+    <message>
+        <source>Commit or roll back the pending statements first.</source>
+        <translation>Confirma o deshaz primero las sentencias pendientes.</translation>
+    </message>
+    <message>
+        <source>Manual transactions on. Statements wait for Commit or Rollback.</source>
+        <translation>Transacciones manuales activadas. Las sentencias esperan a Confirmar o Deshacer.</translation>
+    </message>
+    <message>
+        <source>Auto-commit on.</source>
+        <translation>Confirmación automática activada.</translation>
+    </message>
+    <message>
+        <source>There is no open transaction.</source>
+        <translation>No hay ninguna transacción abierta.</translation>
+    </message>
+    <message>
+        <source>Transaction committed</source>
+        <translation>Transacción confirmada</translation>
+    </message>
+    <message>
+        <source>Transaction rolled back</source>
+        <translation>Transacción deshecha</translation>
+    </message>
+    <message>
         <source>The database engine is not ready yet. Try again in a moment.</source>
         <translation>El motor de base de datos aún no está listo. Inténtalo de nuevo en un momento.</translation>
     </message>
@@ -7042,6 +7227,14 @@
 </context>
 <context>
     <name>quarry::ui::QueryState</name>
+    <message>
+        <source>1 statement pending</source>
+        <translation>1 sentencia pendiente</translation>
+    </message>
+    <message>
+        <source>%1 statements pending</source>
+        <translation>%1 sentencias pendientes</translation>
+    </message>
     <message>
         <source>%1+ rows</source>
         <translation>%1+ filas</translation>
@@ -7601,6 +7794,67 @@
     <message>
         <source>Nullability</source>
         <translation>Admite nulos</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::CsvImportWorker</name>
+    <message>
+        <source>The file cannot be opened.</source>
+        <translation>No se puede abrir el archivo.</translation>
+    </message>
+    <message>
+        <source>The row has fewer fields than the mapping needs.</source>
+        <translation>La fila tiene menos campos de los que necesita el mapeo.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is not a boolean (column %2).</source>
+        <translation>«%1» no es un booleano (columna %2).</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is not an integer (column %2).</source>
+        <translation>«%1» no es un entero (columna %2).</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is not a number (column %2).</source>
+        <translation>«%1» no es un número (columna %2).</translation>
+    </message>
+    <message>
+        <source>The value is not valid base64 (column %1).</source>
+        <translation>El valor no es base64 válido (columna %1).</translation>
+    </message>
+    <message>
+        <source>The row has %1 fields, expected %2.</source>
+        <translation>La fila tiene %1 campos y se esperaban %2.</translation>
+    </message>
+    <message>
+        <source>The import stopped at line %1: %2</source>
+        <translation>La importación se detuvo en la línea %1: %2</translation>
+    </message>
+    <message>
+        <source>%1 rows did not fit; the limit is %2.</source>
+        <translation>%1 filas no encajaron; el límite es %2.</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::CsvImporter</name>
+    <message>
+        <source>The file cannot be opened.</source>
+        <translation>No se puede abrir el archivo.</translation>
+    </message>
+    <message>
+        <source>The import is not configured: pick a table and map at least one column.</source>
+        <translation>La importación no está configurada: elige una tabla y mapea al menos una columna.</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::CsvReader</name>
+    <message>
+        <source>The file is not valid in the selected encoding.</source>
+        <translation>El archivo no es válido en la codificación elegida.</translation>
+    </message>
+    <message>
+        <source>A quoted value is not closed (line %1).</source>
+        <translation>Un valor entre comillas no está cerrado (línea %1).</translation>
     </message>
 </context>
 </TS>

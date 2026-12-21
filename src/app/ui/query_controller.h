@@ -192,6 +192,20 @@ public:
     Q_INVOKABLE bool apply(const QString &tabId);
     Q_INVOKABLE bool confirmApply(const QString &tabId, const QString &typedName);
     Q_INVOKABLE void declineApply(const QString &tabId);
+    // ---- manual transactions (H24, ARCHITECTURE section 3) ----
+    // Auto-commit (default) or manual mode for a query tab. In manual mode the first run begins a
+    // transaction on the tab's session and every run goes into it until commitTransaction() or
+    // rollbackTransaction(); the next run begins a new one. Data tabs keep auto-commit (their
+    // save has its own transaction): false for them. Going back to auto-commit with statements
+    // pending is refused (false, announced): commit or roll back first.
+    Q_INVOKABLE bool setTransactionMode(const QString &tabId, bool manual);
+    // false when the tab has no open transaction (announced) or the session is busy.
+    Q_INVOKABLE bool commitTransaction(const QString &tabId);
+    Q_INVOKABLE bool rollbackTransaction(const QString &tabId);
+    // Statements run in the open transaction of a tab (0 = nothing would be lost by closing it),
+    // and the sum over all tabs (the app asks before quitting).
+    Q_INVOKABLE int pendingStatements(const QString &tabId);
+    Q_INVOKABLE int pendingStatementsTotal() const;
     // Answers to passwordRequested().
     Q_INVOKABLE void providePassword(const QString &connectionId, const QString &password);
     Q_INVOKABLE void cancelPassword(const QString &connectionId);
@@ -319,6 +333,8 @@ private:
         bool cancelRequested = false;
         bool acceptRows = false; // batches go to the grid: set by columnsReady of the plan
         bool countStarted = false; // the session started the count (its own signals are not ours)
+        bool txBeginSent = false; // beginTransaction() sent and the transaction not ended yet
+        int txEnding = 0; // 1 commit, 2 rollback sent, no answer yet
         bool applying = false; // applyChanges() sent, no answer yet
         bool awaitingApply = false; // production: waiting for the typed name
         // The table is read again after a save: the saved values stay on show (the pending
@@ -366,6 +382,10 @@ private:
     static QVariantList describe(const std::vector<PlannedStatement> &statements,
                                  const std::vector<int> &rows, const TableEditModel &edits);
     void send(Tab &t);
+    void onTransactionChanged(const QString &tabId, bool active, int statements);
+    void onTransactionFailed(const QString &tabId, const Error &error);
+    static QString transactionNoteFor(const QString &product);
+    bool endTransaction(const QString &tabId, bool commit);
     void onChangesApplied(const QString &tabId, int count);
     void onChangesFailed(const QString &tabId, int index, const Error &error);
     void start(Tab &t, Plan plan);

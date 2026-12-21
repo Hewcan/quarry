@@ -152,6 +152,7 @@ public:
     QString rowIdentifierName() const override { return {}; }
     bool hasRowIdentifier() const override { return false; }
     bool reportsErrorPosition() const override { return false; }
+    bool readersBlockOnUncommittedWrites() const override { return true; }
     ObjectPath booksPath() const override
     {
         return { { m_database, QStringLiteral("dbo"), QStringLiteral("books") },

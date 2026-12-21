@@ -694,7 +694,9 @@ private slots:
     {
         Env e = start();
         const auto formats = e.exporter->formats();
-        QCOMPARE(formats.size(), 6);
+        QCOMPARE(formats.size(), 9);
+        QCOMPARE(formats.at(8).toMap().value(QStringLiteral("extension")).toString(),
+                 QStringLiteral("xlsx"));
         QCOMPARE(formats.at(3).toMap().value(QStringLiteral("extension")).toString(),
                  QStringLiteral("jsonl"));
         QCOMPARE(formats.at(4).toMap().value(QStringLiteral("filter")).toString(),

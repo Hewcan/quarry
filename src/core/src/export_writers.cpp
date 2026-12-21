@@ -469,6 +469,12 @@ std::unique_ptr<ExportWriter> makeExportWriter(const ExportOptions &options)
         return std::make_unique<SqlInsertWriter>(options);
     case ExportFormat::Markdown:
         return std::make_unique<MarkdownWriter>(options);
+    case ExportFormat::Xml:
+        return makeXmlExportWriter();
+    case ExportFormat::Html:
+        return makeHtmlExportWriter(options);
+    case ExportFormat::Xlsx:
+        return makeXlsxExportWriter(options);
     }
     return std::make_unique<DelimitedWriter>(options, false);
 }

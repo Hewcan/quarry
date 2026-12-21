@@ -55,6 +55,25 @@ public:
     // Replaces [start, end) by `text` as one undo step (a suggestion that was accepted).
     Q_INVOKABLE void replace(int start, int end, const QString &text);
 
+    // Find (H25). Searches the whole text for `needle` and picks the match to go to: the first
+    // one at or after `from` (forward) or the last one before it (backward), wrapping around.
+    // Returns {count, index (1-based, 0 = none), start, length, error}; `error` is the text of an
+    // invalid regular expression. Does not touch the document.
+    Q_INVOKABLE QVariantMap find(const QString &needle, bool matchCase, bool wholeWord, bool regex,
+                                 int from, bool forward) const;
+    // Replaces the match at [start, start + length) (one undo step); returns the position after
+    // the replacement, or -1 when that range no longer matches. In regex mode `replacement` may
+    // use $0..$9.
+    Q_INVOKABLE int replaceMatch(const QString &needle, const QString &replacement, bool matchCase,
+                                 bool wholeWord, bool regex, int start, int length);
+    // Replaces every match as one undo step. Returns {count, error}.
+    Q_INVOKABLE QVariantMap replaceAll(const QString &needle, const QString &replacement,
+                                       bool matchCase, bool wholeWord, bool regex);
+    // Formats [start, end) as SQL, or the whole text when the range is empty (one undo step).
+    // Returns the range the formatted text now occupies: {start, end}; unchanged text returns
+    // {start: -1, end: -1}.
+    Q_INVOKABLE QVariantMap formatSql(int start, int end);
+
     // Test access: the KSyntaxHighlighting::SyntaxHighlighter, null until a document is attached.
     QObject *highlighter() const { return m_highlighter; }
 

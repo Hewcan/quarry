@@ -23,7 +23,7 @@ QtObject {
     readonly property var modConsoleLoader: shell.modConsoleLoader
 
     // What MainWindow registers in CommandRegistry (cmdCheckUpdates is not one of them).
-    readonly property list<Command> all: [cmdPalette, cmdSettings, cmdAbout, cmdNewConnection, cmdOpenSqlite, cmdEditConnection, cmdDuplicateConnection, cmdDeleteConnection, cmdDisconnect, cmdSidebar, cmdResults, cmdResetLayout, cmdZoomIn, cmdZoomOut, cmdZoomReset, cmdFocusSidebar, cmdFocusEditor, cmdFocusResults, cmdFocusTreeSearch, cmdNextRegion, cmdPreviousRegion, cmdNewTab, cmdCloseTab, cmdNextTab, cmdPreviousTab, cmdRunStatement, cmdRunAll, cmdExplain, cmdExplainAnalyze, cmdCancelQuery, cmdSuggest, cmdAiChat, cmdRefreshMetadata, cmdOpenData, cmdInsertRow, cmdDuplicateRow, cmdDeleteRows, cmdSetNull, cmdUndo, cmdRedo, cmdPreview, cmdApply, cmdDiscard, cmdRefresh, cmdToggleRecord, cmdGoToRelated, cmdSortByColumn, cmdShowStructure, cmdHistory, cmdSavedShow, cmdSaveQuery, cmdClearHistory, cmdExport, cmdModsConsole]
+    readonly property list<Command> all: [cmdPalette, cmdSettings, cmdAbout, cmdNewConnection, cmdOpenSqlite, cmdEditConnection, cmdDuplicateConnection, cmdDeleteConnection, cmdDisconnect, cmdSidebar, cmdResults, cmdResetLayout, cmdZoomIn, cmdZoomOut, cmdZoomReset, cmdFocusSidebar, cmdFocusEditor, cmdFocusResults, cmdFocusTreeSearch, cmdNextRegion, cmdPreviousRegion, cmdNewTab, cmdCloseTab, cmdNextTab, cmdPreviousTab, cmdRunStatement, cmdRunAll, cmdExplain, cmdExplainAnalyze, cmdCancelQuery, cmdManualTransactions, cmdCommit, cmdRollback, cmdSuggest, cmdFind, cmdReplace, cmdFormatSql, cmdAiChat, cmdRefreshMetadata, cmdOpenData, cmdInsertRow, cmdDuplicateRow, cmdDeleteRows, cmdSetNull, cmdUndo, cmdRedo, cmdPreview, cmdApply, cmdDiscard, cmdRefresh, cmdToggleRecord, cmdGoToRelated, cmdSortByColumn, cmdShowStructure, cmdHistory, cmdSavedShow, cmdSaveQuery, cmdClearHistory, cmdExport, cmdModsConsole]
 
     readonly property Command cmdPalette: Command {
         commandId: "palette.open"
@@ -298,6 +298,33 @@ QtObject {
         onTriggered: queryCtl.cancelCurrent()
     }
 
+    // H24: per-tab manual transactions. Query tabs only; the data tabs save in their own one.
+    readonly property Command cmdManualTransactions: Command {
+        commandId: "query.manualTransactions"
+        category: qsTr("Editor")
+        title: qsTr("Manual transactions")
+        checkable: true
+        checked: queryCtl.current.manualTransaction
+        enabled: editorArea.currentEditor !== null && !queryCtl.current.running
+        onTriggered: shell.toggleManualTransactions()
+    }
+
+    readonly property Command cmdCommit: Command {
+        commandId: "query.commit"
+        category: qsTr("Editor")
+        title: qsTr("Commit transaction")
+        enabled: editorArea.currentEditor !== null && queryCtl.current.transactionOpen && !queryCtl.current.running
+        onTriggered: queryCtl.commitTransaction(editorArea.currentTabId)
+    }
+
+    readonly property Command cmdRollback: Command {
+        commandId: "query.rollback"
+        category: qsTr("Editor")
+        title: qsTr("Roll back transaction")
+        enabled: editorArea.currentEditor !== null && queryCtl.current.transactionOpen && !queryCtl.current.running
+        onTriggered: queryCtl.rollbackTransaction(editorArea.currentTabId)
+    }
+
 
     // H13: the AI assistant of the current query tab, to the right of its editor. Closed at startup.
     readonly property Command cmdAiChat: Command {
@@ -320,6 +347,38 @@ QtObject {
         // Cmd+Space belongs to Spotlight on macOS: there it is Control+Space.
         shortcut: Qt.platform.os === "osx" ? "Meta+Space" : "Ctrl+Space"
         onTriggered: shell.showSuggestions()
+    }
+
+    // Find, replace and format only make sense with the focus in the editor (Ctrl+F, Ctrl+H and
+    // Ctrl+Shift+F mean other things in the grid and the tree); on macOS Cmd+H hides the app, so
+    // replace is Control+H there.
+    readonly property bool editorFocused: editorArea.currentData === null && editorArea.currentMigration === null && editorArea.currentStructure === null && [1, -1].includes(shell.regionOf(shell.Window.activeFocusItem))
+
+    readonly property Command cmdFind: Command {
+        commandId: "editor.find"
+        category: qsTr("Editor")
+        title: qsTr("Find")
+        enabled: editorFocused
+        shortcut: "Ctrl+F"
+        onTriggered: shell.findInEditor(false)
+    }
+
+    readonly property Command cmdReplace: Command {
+        commandId: "editor.replace"
+        category: qsTr("Editor")
+        title: qsTr("Find and replace")
+        enabled: editorFocused
+        shortcut: Qt.platform.os === "osx" ? "Meta+H" : "Ctrl+H"
+        onTriggered: shell.findInEditor(true)
+    }
+
+    readonly property Command cmdFormatSql: Command {
+        commandId: "editor.formatSql"
+        category: qsTr("Editor")
+        title: qsTr("Format SQL")
+        enabled: editorFocused
+        shortcut: "Ctrl+Shift+F"
+        onTriggered: shell.formatEditorSql()
     }
 
     readonly property Command cmdRefreshMetadata: Command {

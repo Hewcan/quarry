@@ -248,7 +248,11 @@ public:
     // Debe hacer que la llamada bloqueada vuelva pronto con ErrorKind::Cancelled.
     virtual void requestCancel() = 0;
 
-    // Transacciones explícitas (Hito 2, edición de datos)
+    // Transacciones explícitas (Hito 2, edición de datos; H24, modo manual por pestaña).
+    // `Session` las expone como beginTransaction/commitTransaction/rollbackTransaction, con las
+    // señales transactionChanged(active, statements) y transactionFailed(error); el worker
+    // guarda si hay una abierta y cuenta las sentencias que corren dentro. applyChanges() se
+    // rechaza mientras haya una transacción manual abierta.
     virtual Result<void> begin() = 0;
     virtual Result<void> commit() = 0;
     virtual Result<void> rollback() = 0;
@@ -1004,6 +1008,9 @@ Decisiones del 2026-11-17 (ver ROADMAP H5). Cabeceras en `src/core/include/quarr
   - JSON: un array de objetos (`[` y `]` en streaming, un objeto por línea); JSON Lines: un objeto por línea. NULL = `null`; Bool = `true`/`false`; Int64 y Double como números (los no finitos como `null`); Decimal como número si es un literal JSON válido y, si no, como cadena; el resto como cadena; Bytes en base64; Json (tipo de la columna) se inserta tal cual si es JSON válido y, si no, como cadena. Nombres de columna repetidos: se escriben todos, con sufijo `_2`, `_3`… en los repetidos.
   - SQL `INSERT`: `INSERT INTO <tabla> (<columnas>) VALUES (…), (…);` con `rowsPerInsert` filas por sentencia; identificadores con `dialect->quoteIdentifier`, textos con `quoteLiteral`, NULL literal, Bool como `TRUE`/`FALSE`, números tal cual, Bytes como `X'hex'` (sin dialecto: ANSI).
   - Markdown: tabla con cabecera, NULL vacío, `|` escapado como `\|` y saltos de línea como `<br>`.
+  - XML (H28): `<resultset><row><field name="col">texto</field>…</row></resultset>`; el nombre de columna va en un atributo (no es un nombre de elemento válido en general); NULL = `<field name="col" null="true"/>` (distinto del texto vacío). Texto como en CSV; `& < > "` y CR escapados, los caracteres de control que XML 1.0 prohíbe pasan a U+FFFD.
+  - HTML (H28): `<table>` con `<thead>` (opción `header`) y `<tbody>`; NULL = `<td class="null"></td>`; mismo escape que XML.
+  - XLSX (H28): un libro de una hoja («Sheet1») con cadenas en línea (sin tabla de cadenas compartidas, para poder escribir en streaming). NULL = celda ausente; Int64 (hasta 2^53), Double finito y Decimal de ≤ 15 caracteres que sea literal numérico = número; Bool = booleano; el resto (y los Int64/Decimal que un número de hoja no guardaría exactos, NaN/Infinity, Json, Bytes en base64) = texto, truncado a 32767 bytes (límite de celda de Excel). Máx. 1 048 576 filas y 16 384 columnas: si se superan, la exportación falla con un error. El ZIP lo escribe core sin dependencias: la hoja va a un temporal mientras llegan las filas (memoria constante) y al final se empaqueta con entradas *stored* (sin comprimir; CRC-32 propio) y fecha fija, de modo que el mismo resultado da los mismos bytes. QZipWriter se descartó: es API privada de QtGui y core no incluye QtGui.
 - **Progreso y cancelación:** `progress(rows)` como mucho cada ~100 ms; `cancel()` llama a `Session::cancel()` y termina con `cancelled()`.
 - **Seguridad (app):** el streaming solo admite sentencias que devuelven filas (`SELECT`, `WITH`, `TABLE`, `SHOW`, `EXPLAIN`) y pasa por `SqlSafety`. Lo valida la app antes de crear el `Exporter`.
 - **Detalles fijados en la implementación:** `start()` no es un slot (moc no pasa un `unique_ptr`), pero sí `startBatches()` y `cancel()`. Bytes en CSV, TSV y Markdown también van en base64. NaN e Infinity van como texto en CSV, TSV y Markdown, como `NULL` en SQL y como `null` en JSON. La columna Json y JSON Lines se compactan (sin espacios ni saltos). Nombres JSON repetidos: `a, a, a_2` pasa a `a, a_2, a_2_2`. Markdown sin cabecera deja la fila de cabecera en blanco, porque la tabla la exige. SQL: una sentencia por línea. Carpeta inexistente o destino que es una carpeta dan `Internal`; un destino existente no escribible da `Permission`. `cancelled()` y `failed()` salen cuando el worker confirma que borró el temporal.
@@ -1059,3 +1066,12 @@ Decisiones del 2026-11-17 (ver ROADMAP H5). Cabeceras en `src/core/include/quarr
   - **Prueba del AppImage:** se desempaqueta (sin FUSE) y, con un entorno vacío, cada ELF debe resolver todas sus bibliotecas (`ldd` sin `not found`) y `quarry --smoke` sale con 0 y ve los providers.
   - **Límites:** nada de esto se ha podido ejecutar en la máquina de desarrollo (Windows): todo se ve por primera vez en la CI, con riesgo de varias iteraciones. Riesgos conocidos: el tamaño del AppImage (ICU del Qt de aqt); que `linuxdeploy-plugin-qt` (de febrero de 2025) no entienda Qt 6.12; que el runner no permita los espacios de usuario del sandbox; el llavero (`libsecret`, D-Bus); y que el runtime 25.08 no esté disponible. El Flatpak se instala desde un archivo `.flatpak` y exige que el runtime esté instalado desde Flathub.
   - **Resultado (fase 4, CI 2026-11-19):** AppImage 54 MB (presupuesto 70 MB) y Flatpak 39 MB; ambos arrancan con los 5 providers en el runner. Ajustes sobre lo previsto: se poda también la biblioteca del estilo nativo de Quick Controls (enlaza el de Fusion) y el job del Flatpak instala `elfutils` (`eu-strip`). No se han probado en un Linux real (pantalla, llavero, sandbox).
+
+## 16. Importación CSV (H27)
+
+Contrato en `quarry/csv_reader.h` y `quarry/csv_importer.h` (solo `Qt6::Core`).
+
+- **`CsvReader`:** lector incremental de registros (trozos de 64 KB, memoria constante). RFC 4180 con separador y comilla configurables, CR/LF/CRLF, líneas en blanco ignoradas, saltos de línea dentro de comillas. Codificación `Auto` (BOM de UTF-8 o UTF-16; si no, UTF-8), `Utf8`, `Utf16` o `Latin1`; texto no válido o comilla sin cerrar dan un error en el `Result`.
+- **Asistente (sin UI todavía):** `previewCsv()` devuelve la cabecera y las primeras filas; `suggestCsvMapping()` empareja cabeceras con columnas por nombre (sin cabecera, por posición). El mapeo (`CsvColumnMapping`: columna destino, `ValueType`, índice de campo o -1) decide la conversión del texto: Bool (`true/false/t/f/1/0/yes/no`), Int64, Double, Bytes (base64, como escribe H5) y el resto como texto. Vacío = NULL (`emptyAsNull`; en columnas no textuales siempre).
+- **`CsvImporter`:** un objeto = una importación, con una `Session` propia ya abierta. Un hilo lee y convierte un lote cada vez; el siguiente solo se pide cuando el INSERT anterior terminó (contrapresión). Ejecuta `BEGIN`, INSERT multifila con parámetros (máx. 900 parámetros y 500 filas por sentencia) y `COMMIT`; los identificadores van por `ISqlDialect`. Una fila que no encaja (campos de más o de menos, número o base64 inválido) se omite y se cuenta; pasar `maxErrors` (0 = ninguno) o un error de la base hace `ROLLBACK` y `failed()`. `cancel()` hace `ROLLBACK` y `cancelled()`. Las primeras 100 filas omitidas se devuelven con su línea.
+- **Fuera del core:** la confirmación reforzada en producción (la UI pasa `SqlSafety` y pide confirmar antes de `start()`).

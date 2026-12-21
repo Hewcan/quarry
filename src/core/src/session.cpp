@@ -65,6 +65,8 @@ Session::Session(std::unique_ptr<IConnection> connection, QObject *parent)
     connect(m_worker, &SessionWorker::describeFailed, this, &Session::describeFailed, q);
     connect(m_worker, &SessionWorker::changesApplied, this, &Session::changesApplied, q);
     connect(m_worker, &SessionWorker::changesFailed, this, &Session::changesFailed, q);
+    connect(m_worker, &SessionWorker::transactionChanged, this, &Session::transactionChanged, q);
+    connect(m_worker, &SessionWorker::transactionFailed, this, &Session::transactionFailed, q);
     m_thread->start();
 }
 
@@ -148,6 +150,21 @@ void Session::applyChanges(std::vector<PlannedStatement> statements)
     post([w = m_worker, statements = std::move(statements), token] {
         w->applyChanges(statements, token);
     });
+}
+
+void Session::beginTransaction()
+{
+    post([w = m_worker] { w->beginTransaction(); });
+}
+
+void Session::commitTransaction()
+{
+    post([w = m_worker] { w->endTransaction(true); });
+}
+
+void Session::rollbackTransaction()
+{
+    post([w = m_worker] { w->endTransaction(false); });
 }
 
 void Session::cancel()

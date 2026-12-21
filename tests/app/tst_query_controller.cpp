@@ -392,6 +392,64 @@ private slots:
         waitFor(sa, QStringLiteral("cancelled"));
     }
 
+    void manualTransactionsIsolateTabsAndRollBack()
+    {
+        Env e = start();
+        const int rowA = openTab(e);
+        const int rowB = openTab(e);
+        const QString idA = e.tabs->idOf(rowA);
+        const QString idB = e.tabs->idOf(rowB);
+        QueryState *a = stateOf(e, rowA);
+        QueryState *b = stateOf(e, rowB);
+        QVERIFY(!b->manualTransaction());
+        QVERIFY(b->transactionText().isEmpty());
+
+        run(e, rowA, QStringLiteral("CREATE TABLE t(a)"));
+        waitFor(a, QStringLiteral("done"));
+
+        QVERIFY(e.queries->setTransactionMode(idB, true));
+        QVERIFY(b->manualTransaction());
+        QCOMPARE(b->transactionText(), QStringLiteral("0 statements pending"));
+        run(e, rowB, QStringLiteral("INSERT INTO t VALUES (1); INSERT INTO t VALUES (2)"));
+        waitFor(b, QStringLiteral("done"));
+        QTRY_COMPARE_WITH_TIMEOUT(b->pendingStatements(), 2, kWaitMs);
+        QVERIFY(b->transactionOpen());
+        QCOMPARE(b->transactionText(), QStringLiteral("2 statements pending"));
+        QCOMPARE(e.queries->pendingStatements(idB), 2);
+        QCOMPARE(e.queries->pendingStatementsTotal(), 2);
+        // Leaving manual mode with statements pending is refused.
+        QVERIFY(!e.queries->setTransactionMode(idB, false));
+
+        // Tab A (auto-commit) does not see the uncommitted rows.
+        run(e, rowA, QStringLiteral("SELECT * FROM t"));
+        waitFor(a, QStringLiteral("done"));
+        QCOMPARE(a->rows(), 0);
+
+        QVERIFY(e.queries->rollbackTransaction(idB));
+        QTRY_VERIFY_WITH_TIMEOUT(!b->transactionOpen(), kWaitMs);
+        QCOMPARE(e.queries->pendingStatementsTotal(), 0);
+        run(e, rowA, QStringLiteral("SELECT * FROM t"));
+        waitFor(a, QStringLiteral("done"));
+        QCOMPARE(a->rows(), 0);
+
+        // The next run begins a new transaction; commit makes it visible.
+        run(e, rowB, QStringLiteral("INSERT INTO t VALUES (3)"));
+        waitFor(b, QStringLiteral("done"));
+        QTRY_COMPARE_WITH_TIMEOUT(b->pendingStatements(), 1, kWaitMs);
+        QCOMPARE(b->transactionText(), QStringLiteral("1 statement pending"));
+        QVERIFY(e.queries->commitTransaction(idB));
+        QTRY_VERIFY_WITH_TIMEOUT(!b->transactionOpen(), kWaitMs);
+        run(e, rowA, QStringLiteral("SELECT * FROM t"));
+        waitFor(a, QStringLiteral("done"));
+        QCOMPARE(a->rows(), 1);
+
+        // Nothing to commit: refused, and back to auto-commit is allowed.
+        QVERIFY(!e.queries->commitTransaction(idB));
+        QVERIFY(e.queries->setTransactionMode(idB, false));
+        QVERIFY(!b->manualTransaction());
+        QVERIFY(!e.queries->setTransactionMode(idA + QStringLiteral("x"), true));
+    }
+
     void theSessionClosesWithTheTabTheConnectionChangeAndTheConnectionDelete()
     {
         Env e = start();

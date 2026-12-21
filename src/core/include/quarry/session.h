@@ -71,6 +71,18 @@ public slots:
     // session (anything queued or running, including an unfinished open()) fails at once with -1
     // and nothing is touched. A result stream left open by a previous execute is closed.
     void applyChanges(std::vector<quarry::PlannedStatement> statements);
+    // Manual transactions (H24). beginTransaction() opens one on the connection; from then on every
+    // execute() runs inside it until commitTransaction() / rollbackTransaction(). Like children(),
+    // they queue in order with the other operations and do NOT cancel a running execute. Each
+    // ends with exactly one of transactionChanged (the new state) or transactionFailed (the state
+    // does not change; begin twice, commit/rollback without a transaction, a closed connection or
+    // a provider error). An open result stream is closed first: the engine cannot end a
+    // transaction under a live cursor. A cancelled or failed statement leaves the transaction
+    // open; PostgreSQL then refuses further statements until rollbackTransaction().
+    // applyChanges() fails with -1 while a manual transaction is open (it has its own).
+    void beginTransaction();
+    void commitTransaction();
+    void rollbackTransaction();
     // Cancels the tokens of all queued/running operations and, if something is running, calls
     // requestCancel() directly from the calling thread. Idle session: does nothing at all
     // (requestCancel() is not called, no signal is emitted).
@@ -94,6 +106,10 @@ signals:
     void describeFailed(quint64 requestId, quarry::ObjectPath table, quarry::Error error);
     void changesApplied(int statements);
     void changesFailed(int statementIndex, quarry::Error error);
+    // `active`: a manual transaction is open; `statements`: how many statements ran in it so far
+    // (also emitted after each statement that starts successfully).
+    void transactionChanged(bool active, int statements);
+    void transactionFailed(quarry::Error error);
 
 private:
     template<typename F> void post(F &&task);

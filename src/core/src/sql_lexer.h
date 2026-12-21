@@ -10,7 +10,7 @@ namespace quarry {
 class SqlLexer
 {
 public:
-    enum class Kind { End, Word, Open, Close, Other };
+    enum class Kind { End, Word, Open, Close, Other, Comment };
 
     struct Token
     {
@@ -18,8 +18,11 @@ public:
         QStringView text;
     };
 
-    explicit SqlLexer(QStringView text)
+    // keepComments: comments come back as Kind::Comment tokens instead of being skipped (the
+    // formatter must not lose them). Everyone else leaves it off.
+    explicit SqlLexer(QStringView text, bool keepComments = false)
         : m_text(text)
+        , m_keepComments(keepComments)
     { }
 
     Token next();
@@ -31,6 +34,7 @@ private:
 
     QStringView m_text;
     qsizetype m_pos = 0;
+    bool m_keepComments = false;
 };
 
 } // namespace quarry

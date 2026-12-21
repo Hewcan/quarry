@@ -88,6 +88,8 @@ void SessionWorker::execute(const Statement &statement, const CancellationToken 
         return;
     }
     m_stream = std::move(result).value();
+    if (m_inTransaction)
+        emit transactionChanged(true, ++m_txStatements);
     emit columnsReady(m_stream->columns());
     fetchBatch(statement.fetchSize > 0 ? statement.fetchSize : kDefaultFetchSize, token, timer);
 }
@@ -230,6 +232,17 @@ void SessionWorker::applyChanges(const std::vector<PlannedStatement> &statements
             -1, Error { ErrorKind::Connection, tr("The connection is not open."), {}, {}, {} });
         return;
     }
+    if (m_inTransaction) {
+        endOperation();
+        emit changesFailed(-1,
+                           Error { ErrorKind::Internal,
+                                   tr("A transaction is open on this connection. Commit or roll "
+                                      "it back before saving the changes."),
+                                   {},
+                                   {},
+                                   {} });
+        return;
+    }
     m_execRunning->store(true); // a newer execute() cancels the apply
     if (auto begun = m_connection->begin(); !begun) {
         failChanges(-1, std::move(begun).error());
@@ -285,8 +298,69 @@ void SessionWorker::applyChanges(const std::vector<PlannedStatement> &statements
     emit changesApplied(static_cast<int>(statements.size()));
 }
 
+void SessionWorker::beginTransaction()
+{
+    auto failWith = [&](Error error) {
+        endOperation();
+        emit transactionFailed(std::move(error));
+    };
+    if (m_openFailed || !m_connection->isOpen()) {
+        failWith(Error { ErrorKind::Connection, tr("The connection is not open."), {}, {}, {} });
+        return;
+    }
+    if (m_inTransaction) {
+        failWith(Error { ErrorKind::Internal,
+                         tr("A transaction is already open on this connection."),
+                         {},
+                         {},
+                         {} });
+        return;
+    }
+    m_stream.reset();
+    if (auto begun = m_connection->begin(); !begun) {
+        failWith(std::move(begun).error());
+        return;
+    }
+    m_inTransaction = true;
+    m_txStatements = 0;
+    endOperation();
+    emit transactionChanged(true, 0);
+}
+
+void SessionWorker::endTransaction(bool commit)
+{
+    auto failWith = [&](Error error) {
+        endOperation();
+        emit transactionFailed(std::move(error));
+    };
+    if (m_openFailed || !m_connection->isOpen()) {
+        failWith(Error { ErrorKind::Connection, tr("The connection is not open."), {}, {}, {} });
+        return;
+    }
+    if (!m_inTransaction) {
+        failWith(Error { ErrorKind::Internal,
+                         tr("There is no open transaction on this connection."),
+                         {},
+                         {},
+                         {} });
+        return;
+    }
+    m_stream.reset(); // a live cursor would make the engine refuse (or lose) the end
+    auto done = commit ? m_connection->commit() : m_connection->rollback();
+    if (!done) {
+        // The transaction stays open: the user can retry or choose the other way out.
+        failWith(std::move(done).error());
+        return;
+    }
+    m_inTransaction = false;
+    m_txStatements = 0;
+    endOperation();
+    emit transactionChanged(false, 0);
+}
+
 void SessionWorker::close()
 {
+    m_inTransaction = false; // closing the connection discards what was not committed
     m_stream.reset();
     m_connection->close();
     endOperation();

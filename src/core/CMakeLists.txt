@@ -36,6 +36,8 @@ qt_add_library(quarry_core STATIC
     include/quarry/core_service.h
     include/quarry/completion.h
     include/quarry/credential_store.h
+    include/quarry/csv_importer.h
+    include/quarry/csv_reader.h
     include/quarry/ddl_builder.h
     include/quarry/dump.h
     include/quarry/dump_runner.h
@@ -57,8 +59,11 @@ qt_add_library(quarry_core STATIC
     include/quarry/saved_query_store.h
     include/quarry/session.h
     include/quarry/sql_context.h
+    include/quarry/sql_formatter.h
     include/quarry/sql_safety.h
+    include/quarry/sql_variables.h
     include/quarry/table_query.h
+    include/quarry/text_search.h
     include/quarry/ssh_host_key.h
     include/quarry/ssh_tunnel_config.h
     src/ai_settings.cpp
@@ -75,6 +80,10 @@ qt_add_library(quarry_core STATIC
     src/core_service.cpp
     src/completion.cpp
     src/credential_store.cpp
+    src/csv_import_worker.h
+    src/csv_import_worker.cpp
+    src/csv_importer.cpp
+    src/csv_reader.cpp
     src/ddl_builder.cpp
     src/dump.cpp
     src/dump_runner.cpp
@@ -88,6 +97,7 @@ qt_add_library(quarry_core STATIC
     src/export_text.h
     src/export_text.cpp
     src/export_writer.h
+    src/export_markup_writers.cpp
     src/export_writers.cpp
     src/exporter.cpp
     src/exporter_worker.h
@@ -111,8 +121,11 @@ qt_add_library(quarry_core STATIC
     src/session_worker.cpp
     src/sql_lexer.h
     src/sql_lexer.cpp
+    src/sql_formatter.cpp
+    src/text_search.cpp
     src/sql_context.cpp
     src/sql_safety.cpp
+    src/sql_variables.cpp
     src/table_query.cpp
     src/known_hosts_store.cpp
     src/ssh_host_key_checker.cpp

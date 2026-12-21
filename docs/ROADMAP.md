@@ -24,10 +24,10 @@ Estados: `pendiente` · `en curso` · `hecho` · `bloqueado`
 | H14 | Dump y restore (PostgreSQL y SQLite) | en curso (fases A y B hechas; pendiente de CI completa y del visto bueno) |
 | H20 | Layouts en archivos TOML con recarga en caliente ([LAYOUTS.md](LAYOUTS.md)) | en curso (código y tests hechos; pendiente de CI completa, de la prueba manual en la ventana y del visto bueno) |
 | H24 | Transacciones manuales (commit/rollback explícitos) | propuesto |
-| H25 | Editor: buscar y reemplazar, y formatear SQL | propuesto |
-| H26 | Editor: variables y parámetros en scripts | propuesto |
-| H27 | Importación de datos (CSV) | propuesto |
-| H28 | Más formatos de exportación (XML, HTML, XLSX) | propuesto |
+| H25 | Editor: buscar y reemplazar, y formatear SQL | hecho en `main` (tarjeta QUA-77; ver su sección, pendiente de revisión) |
+| H26 | Editor: variables y parámetros en scripts | core hecho en `main` (tarjeta QUA-78; falta el cableado en la app; ver su sección) |
+| H27 | Importación de datos CSV | en curso (core y tests hechos; falta el asistente en la app y medir 1 M de filas y PostgreSQL) |
+| H28 | Más formatos de exportación (XML, HTML, XLSX) | hecho en `main` (PR #63, tarjeta QUA-80; sin sección propia en este documento) |
 | H29 | Diagrama ER (solo lectura) | propuesto |
 | H30 | Más objetos en el árbol (secuencias, funciones, procedimientos) | propuesto |
 | H31 | Editor de entidad (CREATE/ALTER con vista previa) | propuesto |
@@ -254,7 +254,7 @@ Criterios:
   - **Pendiente:** pasada manual con lectores de pantalla (History, Saved, diálogo de privacidad) y medir el arranque en una máquina en reposo (≤ 400 ms).
 
 ## H5 — Exportación
-- CSV, TSV, JSON, JSON Lines, SQL `INSERT`, Markdown. Del resultado actual o en streaming directo desde la consulta (sin cargarla en el grid).
+- CSV, TSV, JSON, JSON Lines, SQL `INSERT`, Markdown; en H28 se añaden XML, HTML y XLSX (reglas en ARCHITECTURE §14). Del resultado actual o en streaming directo desde la consulta (sin cargarla en el grid).
 
 - Decisiones (2026-11-17):
   - Streaming: "Export…" vuelve a ejecutar la sentencia en una sesión propia, con fetch por lotes directo al archivo. No toca el grid ni la pestaña, y se puede cancelar. El alcance "resultado actual" exporta lo ya cargado.
@@ -621,6 +621,25 @@ Origen: análisis de funciones frente a DBeaver CE (2026-12-13). Orden por valor
 
 ### Fuera de este bloque (a decidir más adelante)
 Comparación de esquemas y de datos, dashboards, tareas programadas, Git, proyectos, generador de datos de prueba y driver manager. Quedan sin hito hasta que el uso real los pida.
+
+## H25 — Buscar/reemplazar y formateo de SQL (tarjeta QUA-77, 2026-12-14; decidido por el agente en modo autónomo, pendiente de revisión)
+- **Hecho:** `quarry::formatSql` (`sql_formatter`, sobre `SqlLexer`, que ahora puede devolver los comentarios con `keepComments`) y `quarry::searchText` / `replaceAllText` (`text_search`); `SqlDocument::find/replaceMatch/replaceAll/formatSql`; barra `EditorFindBar` y comandos `editor.find` (Mod+F), `editor.replace` (Mod+H) y `editor.formatSql` (Mod+Shift+F); textos en `quarry_es.ts`; UX.md. Tests: `tst_sql_formatter` (incluye la prueba de propiedad: 3000 scripts generados al azar conservan todos sus tokens y son idempotentes), `tst_text_search` (incluye 10 000 líneas), `tst_sql_document`, y `test_findReplaceAndFormatFromTheKeyboard` en `tst_editor.qml` (solo lo ejecuta la CI).
+- **Presupuesto:** buscar texto plano sin distinguir mayúsculas en 10 000 líneas (~520 KB): 5–6 ms en la build de depuración; el límite de 16 ms se comprueba de verdad solo en release (en depuración el test admite 160 ms). Con regex y "Whole word" la misma búsqueda tarda ~90 ms en depuración (no medido en release): es el coste de PCRE con mirada atrás Unicode; si molesta, buscar con retardo (debounce) o limitar a lo visible.
+- **Decisiones:** estilo único, sin cambiar la mayúscula de las palabras clave (cambiarla altera los tokens, contra el criterio); no configurable en la UI por ahora (el núcleo ya admite el ancho de sangría). Comparación sin distinguir mayúsculas por unidad UTF-16 (`ß` no casa con `SS`).
+- **Pendiente:** ajustes de estilo (mayúsculas de palabras clave, sangría) si se piden; formateo específico por dialecto (`CASE`, `ON CONFLICT`, `CREATE TABLE` largos quedan en una línea); ejecutar `tst_editor.qml` y la suite QML en la CI.
+
+## H26 — Variables y parámetros en scripts (tarjeta QUA-78, 2026-12-14; decidido por el agente en modo autónomo, pendiente de revisión)
+- **Hecho (core):** `quarry/sql_variables.h` (`SqlVariables::find/names/resolve`). Reconoce `:nombre` y `${nombre}` con el lexer genérico, así que no toca cadenas, comentarios, identificadores entrecomillados ni cuerpos `$$…$$`; tampoco el cast `::tipo` ni `12:30`. `resolve` con `useParameters` cambia cada marcador por `dialect.placeholder(n)` y devuelve los valores como parámetros; sin él, escribe el valor con `dialect.quoteLiteral()` (números, booleanos y NULL sin comillas). Si falta algún valor devuelve `missing` y el texto intacto. Tests: `tst_sql_variables`.
+- **Contrato para la app:** `SqlSafety::check` se aplica al texto **resuelto**; el historial guarda el texto **original** (con los marcadores).
+- **Pendiente (cableado en `src/app`, otra tarjeta):** diálogo de valores antes de ejecutar (teclado y `Accessible`), último valor recordado por pestaña, elegir parámetros o literales según el motor (hoy no hay una capacidad que lo indique), resolver cada sentencia del plan antes de `SqlSafety` en `QueryController::onRunRequested`, textos en `quarry_es.ts`. Sin ejecutar: `clang-format` (Bash denegado tras la primera ronda) ni la suite completa.
+
+## H27 — Importación de datos CSV (tarjeta QUA-79, 2026-12-15; decidido por el agente en modo autónomo, pendiente de revisión)
+- **Origen:** análisis de brecha con DBeaver. Asistente CSV/TSV hacia una tabla existente: delimitador, cabecera, codificación, mapeo de columnas con vista previa, modo insertar, tope de errores; por lotes en una transacción, en segundo plano con progreso y cancelación. Fuera de alcance: transferencia directa entre dos conexiones.
+- **Hecho (core, ARCHITECTURE §16):** `CsvReader` (RFC 4180 incremental; UTF-8, UTF-16 y Latin-1; BOM), `previewCsv`, `suggestCsvMapping` y `CsvImporter` (hilo propio, una transacción, INSERT multifila, tope de errores, cancelación con rollback). Tests en `tst_csv_import` (22: lector, UTF-16 y secuencias truncadas, vista previa, mapeo, Bool/base64, vacíos, errores, rollback con varios lotes ya insertados, cancelación, 100 000 filas y ida y vuelta con el exportador de H5 en SQLite).
+- **Pendiente:**
+  - App: el asistente QML (`ImportController`, diálogo con pasos de archivo/formato, mapeo y vista previa, progreso accesible con `Accessible.announce`, textos en `quarry_es.ts`) y la confirmación reforzada en producción (`SqlSafety` + diálogo). Debe abrir su propia tarjeta.
+  - Medir 1 M de filas en Release (tiempo y RAM, `tools/bench`, presupuesto de PERFORMANCE.md) y la ida y vuelta en PostgreSQL (sin servidor en el entorno del agente; el código usa solo `ISqlDialect` y parámetros).
+  - Limitaciones conocidas: el CSV de H5 escribe NULL y cadena vacía (y blob vacío) igual, así que el vacío vuelve como NULL (`emptyAsNull`); sin Windows-1252 (Latin-1 sí); solo modo insertar.
 
 ## Pausas
 - **macOS en pausa en la CI (2026-11-24, pedido por el usuario).** El nivel completo solo construye Windows y Linux (con servidores y Flatpak); macOS arm64, macOS x64, el `.dmg` universal y su prueba en Intel se activan a demanda (`workflow_dispatch` con la casilla `macos`, o `[macos-ci]`). Motivo: centrar los esfuerzos en Windows y Linux; el `.dmg` superó los 60 MB con QUA-23 (la CI de la PR #5 falló solo ahí). **Hay que volver a decidir** si se sube el presupuesto, se recorta el bundle o se retoma macOS, y reactivarlo por defecto (`scripts/ci-plan.sh`, `inputs.macos`). Detalle en `SETUP.md` (CI).

@@ -24,6 +24,11 @@ public:
     virtual void end(ByteSink &out) = 0;
 };
 
+// export_markup_writers.cpp: the XML-based formats.
+std::unique_ptr<ExportWriter> makeXmlExportWriter();
+std::unique_ptr<ExportWriter> makeHtmlExportWriter(const ExportOptions &options);
+std::unique_ptr<ExportWriter> makeXlsxExportWriter(const ExportOptions &options);
+
 std::unique_ptr<ExportWriter> makeExportWriter(const ExportOptions &options);
 
 } // namespace quarry
