@@ -100,10 +100,16 @@ FocusScope {
 
     function saveAs(format) {
         pickerLoader.format = format;
-        pickerLoader.active = true;
-        const picker = pickerLoader.item;
-        if (!picker)
-            return;
+        if (pickerLoader.item)
+            openPicker(pickerLoader.item);
+        else
+            pickerLoader.active = true; // onLoaded opens it
+    }
+
+    // Filters and name are set at every open: the same dialog serves SVG and PNG.
+    function openPicker(picker) {
+        const format = pickerLoader.format;
+        picker.nameFilters = format === "svg" ? [qsTr("SVG image (*.svg)")] : [qsTr("PNG image (*.png)")];
         picker.currentFolder = "";
         picker.selectedFile = root.diagrams.defaultUrl(root.tabId, format);
         picker.open();
@@ -116,11 +122,15 @@ FocusScope {
                 say(result.message, true);
             return;
         }
-        const local = diagrams.localPath(url.toString());
-        sheet.grabToImage(result => {
-            const ok = result.saveToFile(local);
-            say(ok ? qsTr("Diagram saved to %1").arg(local) : qsTr("The file could not be written: %1").arg(local), !ok);
+        // The grab happens here (it needs the scene graph); the encode and the write do not.
+        const target = url.toString();
+        const started = sheet.grabToImage(result => {
+            const r = diagrams.exportPng(tabId, target, result.image);
+            if (!r.started)
+                say(r.message, true);
         }, Qt.size(Math.ceil(sheet.width), Math.ceil(sheet.height)));
+        if (!started)
+            say(qsTr("The diagram is too large to export as a PNG. Export it as SVG instead."), true);
     }
 
     Component.onCompleted: {
@@ -239,6 +249,17 @@ FocusScope {
                     iconGlyph: Icons.download
                     enabled: root.view === "ready"
                     onClicked: root.saveAs("png")
+                }
+
+                Text {
+                    height: zoomOut.height
+                    verticalAlignment: Text.AlignVCenter
+                    visible: root.view === "ready" && (root.info.skipped ?? []).length > 0
+                    text: qsTr("%n table(s) left out", "", (root.info.skipped ?? []).length)
+                    font.pointSize: Theme.fontSize
+                    color: Theme.fgMuted
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: qsTr("%n table(s) could not be read and are left out: %1", "", (root.info.skipped ?? []).length).arg((root.info.skipped ?? []).join(", "))
                 }
 
                 Text {
@@ -681,8 +702,7 @@ FocusScope {
         source: "ErDiagramFilePicker.qml"
         onLoaded: {
             item.accepted.connect(() => root.write(pickerLoader.format, item.selectedFile));
-            item.nameFilters = pickerLoader.format === "svg" ? [qsTr("SVG image (*.svg)")] : [qsTr("PNG image (*.png)")];
-            item.open();
+            root.openPicker(item);
         }
     }
 }

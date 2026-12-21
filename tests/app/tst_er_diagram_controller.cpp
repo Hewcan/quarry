@@ -195,6 +195,46 @@ private slots:
         QCOMPARE(e.diagrams->localPath(QUrl::fromLocalFile(path).toString()), path);
     }
 
+    void exportsThePngOffTheUiThread()
+    {
+        Env e = start();
+        const QString id
+            = e.tabs->idOf(e.tabs->openDiagram(e.connection, { QStringLiteral("main") }));
+        const QString path = m_dir.filePath("out.png");
+        // A null image (a sheet over the texture limit) is a message, not a crash.
+        const QVariantMap none = e.diagrams->exportPng(id, path, QImage());
+        QVERIFY(!none.value("started").toBool());
+        QVERIFY(!none.value("message").toString().isEmpty());
+        QVERIFY(!e.diagrams->exportPng(id, QString(), QImage(4, 4, QImage::Format_ARGB32))
+                     .value("started")
+                     .toBool());
+        QSignalSpy exported(e.diagrams.get(), &ErDiagramController::exported);
+        QImage image(8, 6, QImage::Format_ARGB32);
+        image.fill(Qt::red);
+        QVERIFY(e.diagrams->exportPng(id, QUrl::fromLocalFile(path).toString(), image)
+                    .value("started")
+                    .toBool());
+        [&] { QTRY_COMPARE_WITH_TIMEOUT(exported.size(), 1, kWaitMs); }();
+        QCOMPARE(exported.at(0).at(2).toString(), QString());
+        QCOMPARE(QImage(path).size(), image.size());
+    }
+
+    void readsMoreTablesThanTheLimitInFlight()
+    {
+        Env e = start();
+        QString sql;
+        for (int i = 0; i < ErDiagramController::kMaxDescribing * 3; ++i)
+            sql += QStringLiteral("CREATE TABLE t%1 (id INTEGER);").arg(i);
+        query(e, sql);
+        const QString id
+            = e.tabs->idOf(e.tabs->openDiagram(e.connection, { QStringLiteral("main") }));
+        e.diagrams->load(id);
+        [&] { QTRY_COMPARE_WITH_TIMEOUT(state(e, id), QStringLiteral("ready"), kWaitMs); }();
+        const QVariantMap info = e.diagrams->infoOf(id);
+        QCOMPARE(info.value("tableCount").toInt(), ErDiagramController::kMaxDescribing * 3);
+        QVERIFY(info.value("skipped").toStringList().isEmpty());
+    }
+
     void aTabThatIsNotADiagramFailsPlainly()
     {
         Env e = start();
