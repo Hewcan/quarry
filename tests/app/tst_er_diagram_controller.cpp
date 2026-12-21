@@ -101,7 +101,9 @@ private slots:
         QVERIFY(e.tabs->isDiagram(row));
         QVERIFY(!e.tabs->isStructure(row));
         QVERIFY(!e.tabs->isData(row));
-        QCOMPARE(e.tabs->diagramOf(row)->parts, QStringList { QStringLiteral("main") });
+        const auto scope = e.tabs->diagramOf(row);
+        QVERIFY(scope.has_value());
+        QCOMPARE(scope->parts, QStringList { QStringLiteral("main") });
         QCOMPARE(e.tabs->data(e.tabs->index(row), EditorTabsModel::TabKindRole).toString(),
                  QStringLiteral("diagram"));
         // Asking again shows the same tab.
