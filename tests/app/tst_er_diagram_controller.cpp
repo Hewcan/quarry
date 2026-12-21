@@ -103,7 +103,8 @@ private slots:
         QVERIFY(!e.tabs->isData(row));
         const auto scope = e.tabs->diagramOf(row);
         QVERIFY(scope.has_value());
-        QCOMPARE(scope->parts, QStringList { QStringLiteral("main") });
+        // clang-tidy does not see that QVERIFY returns, so the access is guarded again.
+        QCOMPARE(scope ? scope->parts : QStringList(), QStringList { QStringLiteral("main") });
         QCOMPARE(e.tabs->data(e.tabs->index(row), EditorTabsModel::TabKindRole).toString(),
                  QStringLiteral("diagram"));
         // Asking again shows the same tab.
