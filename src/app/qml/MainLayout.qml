@@ -288,6 +288,7 @@ ColumnLayout {
                     exporter: shell.exporter
                     migrations: shell.migrations
                     structure: shell.structure
+                    diagrams: shell.diagrams
                     onOpenTableRequested: (object, target) => {
                         if (target === "data")
                             shell.openData(object);

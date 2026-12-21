@@ -122,6 +122,13 @@ public:
     Q_INVOKABLE bool isStructure(int row) const;
     // The object of a structure tab ({} for any other).
     std::optional<quarry::ObjectPath> structureOf(int row) const;
+    // Opens (or shows) the ER diagram tab (H29) of the tables under `scopeParts` (a database or a
+    // schema of the tree: [db] or [db, schema]). Returns its row, -1 when the arguments make no
+    // sense. It reads nothing by itself: ErDiagramController does when the tab is shown.
+    Q_INVOKABLE int openDiagram(const QString &connectionId, const QStringList &scopeParts);
+    Q_INVOKABLE bool isDiagram(int row) const;
+    // The scope of an ER diagram tab ({} for any other).
+    std::optional<quarry::ObjectPath> diagramOf(int row) const;
     // The parts and the kind name ("table", "view", "materializedView") of the object of a data or
     // structure tab, for QML ({} / "" for any other tab).
     Q_INVOKABLE QStringList objectPartsOf(int row) const;
@@ -207,6 +214,7 @@ private:
         bool dirty = false;
         std::optional<quarry::ObjectPath> table; // set for data tabs, which are never stored
         std::optional<quarry::ObjectPath> structure; // set for structure tabs, never stored either
+        std::optional<quarry::ObjectPath> diagram; // set for ER diagram tabs (the scope)
         QString migration; // set for migration tabs, which are never stored either
         QString migrationDatabase; // migration tabs: the settings' database key
         bool stored() const { return migration.isEmpty(); }

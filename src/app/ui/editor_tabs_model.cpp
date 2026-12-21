@@ -20,6 +20,12 @@ QString toId(const QUuid &id)
     return id.toString(QUuid::WithoutBraces);
 }
 
+// [db] is a database, [db, schema] a schema, in the tree of every provider.
+ObjectPath scopeOf(const QStringList &parts)
+{
+    return ObjectPath { parts, parts.size() == 1 ? ObjectKind::Database : ObjectKind::Schema };
+}
+
 std::optional<ObjectKind> kindFromName(const QString &kind)
 {
     if (kind == QLatin1String("table"))
@@ -118,6 +124,7 @@ QVariant EditorTabsModel::data(const QModelIndex &index, int role) const
     case TabKindRole:
         return tab.table               ? QStringLiteral("data")
             : tab.structure            ? QStringLiteral("structure")
+            : tab.diagram              ? QStringLiteral("diagram")
             : !tab.migration.isEmpty() ? QStringLiteral("migration")
                                        : QStringLiteral("query");
     case ConnectionNameRole:
@@ -237,7 +244,14 @@ void EditorTabsModel::onLoaded(const QList<EditorTab> &stored)
             continue;
         Tab tab;
         tab.data = t;
-        if (t.kind == QLatin1String("data") || t.kind == QLatin1String("structure")) {
+        if (t.kind == QLatin1String("diagram")) {
+            if (t.objectParts.isEmpty() || !t.connectionId) {
+                ensureStore();
+                m_store->remove(t.id);
+                continue;
+            }
+            tab.diagram = scopeOf(t.objectParts);
+        } else if (t.kind == QLatin1String("data") || t.kind == QLatin1String("structure")) {
             const auto kind = kindFromName(t.objectKind);
             // The connection was deleted (the store cleared it) or the row is damaged: no tab.
             if (!kind || t.objectParts.isEmpty() || !t.connectionId) {
@@ -465,6 +479,48 @@ bool EditorTabsModel::isStructure(int row) const
 std::optional<ObjectPath> EditorTabsModel::structureOf(int row) const
 {
     return valid(row) ? m_tabs[static_cast<std::size_t>(row)].structure : std::nullopt;
+}
+
+int EditorTabsModel::openDiagram(const QString &connectionId, const QStringList &scopeParts)
+{
+    const QUuid connection = QUuid::fromString(connectionId);
+    if (connection.isNull() || scopeParts.isEmpty() || scopeParts.size() > 2
+        || (m_connections && m_connections->model()->indexOf(connectionId) < 0))
+        return -1;
+    for (int i = 0; i < count(); ++i) {
+        const Tab &t = m_tabs[static_cast<std::size_t>(i)];
+        if (t.diagram && t.data.connectionId == connection && t.diagram->parts == scopeParts) {
+            setCurrentIndex(i);
+            return i;
+        }
+    }
+    Tab tab;
+    tab.data.id = QUuid::createUuid();
+    tab.data.connectionId = connection;
+    tab.data.title = tr("Diagram: %1").arg(scopeParts.last());
+    tab.data.kind = QStringLiteral("diagram");
+    tab.data.objectKind = QStringLiteral("schema");
+    tab.data.objectParts = scopeParts;
+    tab.data.position = count();
+    tab.diagram = scopeOf(scopeParts);
+    const int row = count();
+    beginInsertRows({}, row, row);
+    m_tabs.push_back(std::move(tab));
+    endInsertRows();
+    emit countChanged();
+    saveNow(row);
+    setCurrentIndex(row);
+    return row;
+}
+
+bool EditorTabsModel::isDiagram(int row) const
+{
+    return valid(row) && m_tabs[static_cast<std::size_t>(row)].diagram.has_value();
+}
+
+std::optional<ObjectPath> EditorTabsModel::diagramOf(int row) const
+{
+    return valid(row) ? m_tabs[static_cast<std::size_t>(row)].diagram : std::nullopt;
 }
 
 QStringList EditorTabsModel::objectPartsOf(int row) const
@@ -801,6 +857,8 @@ QVariantMap EditorTabsModel::plan(int row, bool all, int position, int selection
         return say(tr("A data tab shows a table; it runs no SQL."));
     if (tab.structure)
         return say(tr("A structure tab shows a table's definition; it runs no SQL."));
+    if (tab.diagram)
+        return say(tr("A diagram tab shows the tables of a schema; it runs no SQL."));
     if (!tab.migration.isEmpty())
         return say(tr("A migration tab shows code; it runs no SQL."));
     if (!tab.data.connectionId)

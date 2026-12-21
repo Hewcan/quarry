@@ -588,4 +588,13 @@ QtObject {
         enabled: shell.structureTarget.openable === true
         onTriggered: shell.openStructure(shell.structureTarget)
     }
+
+    // H29: no key of its own (the palette and the Data menu reach it); Ctrl+Shift+E stays free.
+    readonly property Command cmdShowDiagram: Command {
+        commandId: "table.showDiagram"
+        category: qsTr("Data")
+        title: qsTr("Show ER diagram")
+        enabled: shell.diagramScope.length > 0
+        onTriggered: shell.openDiagram()
+    }
 }

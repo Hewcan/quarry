@@ -20,6 +20,8 @@ ColumnLayout {
     property var migrations: null
     // StructureController: the structure tabs read through it, the data tabs know their foreign keys.
     property var structure: null
+    // ErDiagramController: the ER diagram tabs read through it.
+    property var diagrams: null
     // AiController (H13): the chat panel of each query tab. Optional.
     property var ai: null
     // The command behind the AI button of the query bar.
@@ -48,7 +50,8 @@ ColumnLayout {
     readonly property var currentEditor: currentView && currentView.isEditor ? currentView : null
     readonly property var currentMigration: currentView && currentView.isMigration === true ? currentView : null
     readonly property var currentStructure: currentView && currentView.isStructure === true ? currentView : null
-    readonly property var currentData: currentView && !currentView.isEditor && currentMigration === null && currentStructure === null ? currentView : null
+    readonly property var currentDiagram: currentView && currentView.isDiagram === true ? currentView : null
+    readonly property var currentData: currentView && !currentView.isEditor && currentMigration === null && currentStructure === null && currentDiagram === null ? currentView : null
     readonly property Item defaultFocus: reviewLoader.item ? reviewLoader.item.focusTarget : currentView ? currentView.edit : emptyView
     readonly property alias tabBar: bar
     readonly property alias emptyState: emptyView
@@ -210,7 +213,7 @@ ColumnLayout {
                     fitContent: true
                     tintColor: tint.fill
                     tintInk: tint.ink
-                    Accessible.name: title + (tabKind === "data" ? ", " + qsTr("table data") : tabKind === "structure" ? ", " + qsTr("table structure") : tabKind === "migration" ? ", " + qsTr("migration") : "") + (connectionName !== "" ? ", " + connectionName : "") + (production ? ", " + qsTr("production") : "")
+                    Accessible.name: title + (tabKind === "data" ? ", " + qsTr("table data") : tabKind === "structure" ? ", " + qsTr("table structure") : tabKind === "diagram" ? ", " + qsTr("ER diagram") : tabKind === "migration" ? ", " + qsTr("migration") : "") + (connectionName !== "" ? ", " + connectionName : "") + (production ? ", " + qsTr("production") : "")
                     onCloseRequested: root.closeRequested(index)
 
                     // The color of the tab's connection is its background.
@@ -222,8 +225,8 @@ ColumnLayout {
 
                     // A migration or a structure tab is told apart by its icon (the name says it as well).
                     leading: Icon {
-                        visible: tab.tabKind === "migration" || tab.tabKind === "structure"
-                        text: tab.tabKind === "structure" ? Icons.tableProperties : Icons.fileCode
+                        visible: tab.tabKind === "migration" || tab.tabKind === "structure" || tab.tabKind === "diagram"
+                        text: tab.tabKind === "structure" || tab.tabKind === "diagram" ? Icons.tableProperties : Icons.fileCode
                         color: tab.tinted ? tint.ink : Theme.fgMuted
                     }
 
@@ -497,7 +500,7 @@ ColumnLayout {
                                 shown = true;
                         }
 
-                        sourceComponent: holder.tabKind === "data" ? dataComponent : holder.tabKind === "structure" ? structureComponent : holder.tabKind === "migration" ? migrationComponent : editorComponent
+                        sourceComponent: holder.tabKind === "data" ? dataComponent : holder.tabKind === "structure" ? structureComponent : holder.tabKind === "diagram" ? diagramComponent : holder.tabKind === "migration" ? migrationComponent : editorComponent
 
                         Component {
                             id: dataComponent
@@ -532,6 +535,22 @@ ColumnLayout {
                                 connectionName: holder.connectionName
                                 production: holder.production
                                 onOpenTableRequested: (object, target) => root.openTableRequested(object, target)
+                            }
+                        }
+
+                        Component {
+                            id: diagramComponent
+
+                            ErDiagramTab {
+                                anchors.fill: parent
+                                tabs: root.tabs
+                                row: holder.index
+                                diagrams: root.diagrams
+                                tabId: holder.tabId
+                                tabTitle: holder.title
+                                connectionId: holder.connectionId
+                                connectionName: holder.connectionName
+                                production: holder.production
                             }
                         }
 
