@@ -60,6 +60,8 @@ Item {
     property bool filterOn: false
     // The nodes that were expanded before the search began: the tree goes back to them.
     property var savedExpansion: []
+    // The nodes open during the search: those of savedExpansion, then what the user opens or folds.
+    property var searchExpansion: []
     // The current node and its ancestors, as keys, kept across the model reset that follows.
     property var keptKeys: []
     property string lastFilterAnnouncement: ""
@@ -201,8 +203,10 @@ Item {
     // Sends the box to the model: the text after the typing delay, a new scope at once.
     function applyFilter() {
         const t = connections.tree;
-        if (tree && filterInput.text.trim() !== "" && !t.filterActive && !filterOn)
+        if (tree && filterInput.text.trim() !== "" && !t.filterActive && !filterOn) {
             savedExpansion = expandedKeys();
+            searchExpansion = savedExpansion;
+        }
         t.setFilter(filterInput.text, filterScope);
     }
 
@@ -271,9 +275,12 @@ Item {
         const t = connections.tree;
         if (t.filterActive) {
             filterOn = true;
+            // Only what was open stays open: a folded connection or folder keeps its results
+            // inside, and says how many.
+            const open = new Set(searchExpansion);
             for (const idx of t.filterExpansion()) {
                 const r = tree.rowAtIndex(idx);
-                if (r >= 0 && !tree.isExpanded(r))
+                if (r >= 0 && !tree.isExpanded(r) && open.has(t.keyOf(idx)))
                     tree.expand(r);
             }
             reopen([], keptKeys);
@@ -282,6 +289,7 @@ Item {
             lastFilterAnnouncement = "";
             reopen(savedExpansion, keptKeys);
             savedExpansion = [];
+            searchExpansion = [];
         }
     }
 
@@ -370,6 +378,8 @@ Item {
         }
 
         function onModelAboutToBeReset() {
+            if (root.filterOn && root.tree)
+                root.searchExpansion = root.expandedKeys();
             root.keptKeys = root.tree ? root.chainKeys(root.tree.selectionModel.currentIndex) : [];
         }
 

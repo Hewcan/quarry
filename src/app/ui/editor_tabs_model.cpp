@@ -20,6 +20,17 @@ QString toId(const QUuid &id)
     return id.toString(QUuid::WithoutBraces);
 }
 
+std::optional<ObjectKind> kindFromName(const QString &kind)
+{
+    if (kind == QLatin1String("table"))
+        return ObjectKind::Table;
+    if (kind == QLatin1String("view"))
+        return ObjectKind::View;
+    if (kind == QLatin1String("materializedView"))
+        return ObjectKind::MaterializedView;
+    return std::nullopt;
+}
+
 } // namespace
 
 EditorTabsModel::EditorTabsModel(QObject *parent)
@@ -156,6 +167,21 @@ void EditorTabsModel::connectionsRefreshed()
         tab.computed = false;
     if (valid(m_current))
         emit statementsChanged(m_current);
+    requestPendingData(); // the connection of a restored data tab may have just been loaded
+}
+
+void EditorTabsModel::requestPendingData()
+{
+    if (!valid(m_current))
+        return;
+    Tab &tab = m_tabs[static_cast<std::size_t>(m_current)];
+    if (!tab.dataPending || !tab.table || !tab.data.connectionId)
+        return;
+    // Before the connection list is loaded the profile is not there to read yet.
+    if (m_connections && m_connections->model()->indexOf(toId(*tab.data.connectionId)) < 0)
+        return;
+    tab.dataPending = false;
+    emit dataRequested(toId(tab.data.id));
 }
 
 void EditorTabsModel::onConnectionRemoved(const QString &id)
@@ -203,29 +229,52 @@ void EditorTabsModel::onLoaded(const QList<EditorTab> &stored)
     m_loaded = true;
     // A tab the user opened before the load ended is already in the list (and in the store).
     std::vector<Tab> restored;
+    int restoredCurrent = 0;
     for (const EditorTab &t : stored) {
         const bool known
             = std::ranges::any_of(m_tabs, [&](const Tab &o) { return o.data.id == t.id; });
-        if (!known) {
-            Tab tab;
-            tab.data = t;
-            restored.push_back(std::move(tab));
+        if (known)
+            continue;
+        Tab tab;
+        tab.data = t;
+        if (t.kind == QLatin1String("data") || t.kind == QLatin1String("structure")) {
+            const auto kind = kindFromName(t.objectKind);
+            // The connection was deleted (the store cleared it) or the row is damaged: no tab.
+            if (!kind || t.objectParts.isEmpty() || !t.connectionId) {
+                ensureStore();
+                m_store->remove(t.id);
+                continue;
+            }
+            const ObjectPath object { t.objectParts, *kind };
+            if (t.kind == QLatin1String("data")) {
+                tab.table = object;
+                tab.dataPending = true;
+            } else {
+                tab.structure = object;
+            }
         }
+        if (t.current)
+            restoredCurrent = static_cast<int>(restored.size());
+        restored.push_back(std::move(tab));
     }
+    const bool hadTabs = !m_tabs.empty();
     if (!restored.empty()) {
-        const bool hadTabs = !m_tabs.empty();
         const int n = static_cast<int>(restored.size());
         beginInsertRows({}, 0, n - 1);
         m_tabs.insert(m_tabs.begin(), std::make_move_iterator(restored.begin()),
                       std::make_move_iterator(restored.end()));
         endInsertRows();
         emit countChanged();
-        m_current = hadTabs ? m_current + n : 0;
+        m_current = hadTabs ? m_current + n : restoredCurrent;
         if (hadTabs)
             renumber();
         emit currentIndexChanged();
     }
     emit loadedChanged();
+    if (!restored.empty() && hadTabs)
+        storeCurrent(); // the tab the user chose while the store was loading is the current one
+    if (!restored.empty())
+        requestPendingData();
 }
 
 void EditorTabsModel::onStoreFailed(const Error &error)
@@ -319,21 +368,6 @@ int EditorTabsModel::openTabWithText(const QString &treeConnectionId, const QStr
     return row;
 }
 
-namespace {
-
-std::optional<ObjectKind> kindFromName(const QString &kind)
-{
-    if (kind == QLatin1String("table"))
-        return ObjectKind::Table;
-    if (kind == QLatin1String("view"))
-        return ObjectKind::View;
-    if (kind == QLatin1String("materializedView"))
-        return ObjectKind::MaterializedView;
-    return std::nullopt;
-}
-
-} // namespace
-
 int EditorTabsModel::openData(const QString &connectionId, const QStringList &parts,
                               const QString &kind)
 {
@@ -351,12 +385,17 @@ int EditorTabsModel::openData(const QString &connectionId, const QStringList &pa
     tab.data.id = QUuid::createUuid();
     tab.data.connectionId = connection;
     tab.data.title = parts.last();
+    tab.data.kind = QStringLiteral("data");
+    tab.data.objectKind = kind;
+    tab.data.objectParts = parts;
+    tab.data.position = count();
     tab.table = ObjectPath { parts, *objectKind };
     const int row = count();
     beginInsertRows({}, row, row);
     m_tabs.push_back(std::move(tab));
     endInsertRows();
     emit countChanged();
+    saveNow(row);
     setCurrentIndex(row);
     emit dataRequested(idOf(row));
     return row;
@@ -403,12 +442,17 @@ int EditorTabsModel::openStructure(const QString &connectionId, const QStringLis
     tab.data.id = QUuid::createUuid();
     tab.data.connectionId = connection;
     tab.data.title = parts.last();
+    tab.data.kind = QStringLiteral("structure");
+    tab.data.objectKind = kind;
+    tab.data.objectParts = parts;
+    tab.data.position = count();
     tab.structure = ObjectPath { parts, *objectKind };
     const int row = count();
     beginInsertRows({}, row, row);
     m_tabs.push_back(std::move(tab));
     endInsertRows();
     emit countChanged();
+    saveNow(row);
     setCurrentIndex(row);
     return row;
 }
@@ -509,6 +553,8 @@ void EditorTabsModel::closeTab(int row)
         m_current = std::min(row, count() - 1);
     emit currentIndexChanged();
     renumber();
+    storeCurrent();
+    requestPendingData();
 }
 
 bool EditorTabsModel::hasText(int row) const
@@ -522,6 +568,19 @@ void EditorTabsModel::setCurrentIndex(int index)
         return;
     m_current = index;
     emit currentIndexChanged();
+    storeCurrent();
+    requestPendingData();
+}
+
+// Remembers the current tab for the next start. Nothing is written before the stored tabs are
+// loaded (the order of the store's queue would put it ahead of tabs not yet seen), and a tab that
+// is not stored leaves the mark where it was.
+void EditorTabsModel::storeCurrent()
+{
+    if (!m_loaded || !valid(m_current) || !m_tabs[static_cast<std::size_t>(m_current)].stored())
+        return;
+    ensureStore();
+    m_store->setCurrent(m_tabs[static_cast<std::size_t>(m_current)].data.id);
 }
 
 void EditorTabsModel::cycle(int step)

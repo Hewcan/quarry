@@ -75,6 +75,8 @@ private slots:
     void unknownConnectionFails();
     void upgradesVersion1DatabaseKeepingConnections();
     void concurrentFirstOpenOfBothStores();
+    void objectTabRoundtrip();
+    void setCurrentMarksOnlyOneTab();
 };
 
 void TstEditorTabStore::saveNewAssignsIdAndUpdatedAt()
@@ -117,6 +119,65 @@ void TstEditorTabStore::updateKeepsIdAndMovesUpdatedAt()
     QCOMPARE(all.at(0).text, QStringLiteral("SELECT 2;"));
     QCOMPARE(all.at(0).cursorPosition, 9);
     QCOMPARE(all.at(0).updatedAt, second.updatedAt);
+}
+
+// Data and structure tabs are saved as a reference to their object, with no text.
+void TstEditorTabStore::objectTabRoundtrip()
+{
+    QTemporaryDir dir;
+    EditorTabStore store(dir.filePath(QStringLiteral("quarry.db")));
+    QSignalSpy saved(&store, &EditorTabStore::saved);
+    QSignalSpy loaded(&store, &EditorTabStore::loaded);
+    EditorTab tab = makeTab(QStringLiteral("users"));
+    tab.text.clear();
+    tab.kind = QStringLiteral("data");
+    tab.objectKind = QStringLiteral("materializedView");
+    tab.objectParts = { QStringLiteral("shop"), QStringLiteral("we\"ird\name") };
+    EditorTab t;
+    QVERIFY(saveTab(store, saved, tab, t));
+    QVERIFY(saveTab(store, saved, makeTab(QStringLiteral("Query 1"), 1), t));
+
+    store.load();
+    QTRY_COMPARE(loaded.count(), 1);
+    const auto all = loaded.at(0).at(0).value<QList<EditorTab>>();
+    QCOMPARE(all.size(), 2);
+    QCOMPARE(all.at(0).kind, QStringLiteral("data"));
+    QCOMPARE(all.at(0).objectKind, QStringLiteral("materializedView"));
+    QCOMPARE(all.at(0).objectParts, tab.objectParts);
+    QCOMPARE(all.at(1).kind, QStringLiteral("query")); // the default
+    QVERIFY(all.at(1).objectParts.isEmpty());
+}
+
+void TstEditorTabStore::setCurrentMarksOnlyOneTab()
+{
+    QTemporaryDir dir;
+    EditorTabStore store(dir.filePath(QStringLiteral("quarry.db")));
+    QSignalSpy saved(&store, &EditorTabStore::saved);
+    QSignalSpy loaded(&store, &EditorTabStore::loaded);
+    EditorTab a, b;
+    QVERIFY(saveTab(store, saved, makeTab(QStringLiteral("a"), 0), a));
+    QVERIFY(saveTab(store, saved, makeTab(QStringLiteral("b"), 1), b));
+
+    store.setCurrent(b.id);
+    store.load();
+    QTRY_COMPARE(loaded.count(), 1);
+    auto all = loaded.at(0).at(0).value<QList<EditorTab>>();
+    QVERIFY(!all.at(0).current);
+    QVERIFY(all.at(1).current);
+
+    store.setCurrent(a.id);
+    store.save(b); // saving a tab must not touch the mark
+    store.load();
+    QTRY_COMPARE(loaded.count(), 2);
+    all = loaded.at(1).at(0).value<QList<EditorTab>>();
+    QVERIFY(all.at(0).current);
+    QVERIFY(!all.at(1).current);
+
+    store.setCurrent(QUuid());
+    store.load();
+    QTRY_COMPARE(loaded.count(), 3);
+    all = loaded.at(2).at(0).value<QList<EditorTab>>();
+    QVERIFY(!all.at(0).current && !all.at(1).current);
 }
 
 void TstEditorTabStore::loadOrdering()
@@ -325,7 +386,7 @@ void TstEditorTabStore::upgradesVersion1DatabaseKeepingConnections()
     tab.connectionId = id; // the old connection is usable by the new table
     EditorTab t;
     QVERIFY(saveTab(tabs, saved, tab, t));
-    QCOMPARE(userVersion(path), 9);
+    QCOMPARE(userVersion(path), 10);
 
     ConnectionStore connections(path);
     QSignalSpy loaded(&connections, &ConnectionStore::loaded);
@@ -357,7 +418,7 @@ void TstEditorTabStore::concurrentFirstOpenOfBothStores()
             QVERIFY2(connFailed.count() == 0, qPrintable(QStringLiteral("round %1").arg(round)));
             QVERIFY2(tabFailed.count() == 0, qPrintable(QStringLiteral("round %1").arg(round)));
         }
-        QCOMPARE(userVersion(path), 9);
+        QCOMPARE(userVersion(path), 10);
     }
 }
 

@@ -4,6 +4,7 @@
 #include <QList>
 #include <QMetaType>
 #include <QString>
+#include <QStringList>
 #include <QUuid>
 
 #include <optional>
@@ -20,6 +21,12 @@ struct EditorTab
     int cursorPosition = 0;
     int position = 0; // order in the tab bar
     QDateTime updatedAt; // UTC, set by EditorTabStore
+    // "query" (text), or "data" / "structure": a reference to a table, view or materialized view.
+    // Those two keep no text; objectKind is "table" | "view" | "materializedView".
+    QString kind = QStringLiteral("query");
+    QString objectKind;
+    QStringList objectParts;
+    bool current = false; // the tab that was active (set by EditorTabStore::setCurrent)
 };
 
 } // namespace quarry

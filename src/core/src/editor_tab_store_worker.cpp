@@ -1,5 +1,8 @@
 #include "editor_tab_store_worker.h"
 
+#include <QJsonArray>
+#include <QJsonDocument>
+
 #include <memory>
 #include <sqlite3.h>
 
@@ -8,7 +11,8 @@ namespace quarry {
 namespace {
 
 constexpr const char *kColumns
-    = "id, connection_id, title, text, cursor_position, position, updated_at";
+    = "id, connection_id, title, text, cursor_position, position, updated_at, kind,"
+      " object_kind, object_parts, is_current";
 
 using Stmt = std::unique_ptr<sqlite3_stmt, decltype(&sqlite3_finalize)>;
 
@@ -42,6 +46,11 @@ EditorTab readRow(sqlite3_stmt *stmt)
     t.cursorPosition = sqlite3_column_int(stmt, 4);
     t.position = sqlite3_column_int(stmt, 5);
     t.updatedAt = QDateTime::fromString(columnText(stmt, 6), Qt::ISODateWithMs).toUTC();
+    t.kind = columnText(stmt, 7);
+    t.objectKind = columnText(stmt, 8);
+    for (const auto &part : QJsonDocument::fromJson(columnText(stmt, 9).toUtf8()).array())
+        t.objectParts.append(part.toString());
+    t.current = sqlite3_column_int(stmt, 10) != 0;
     return t;
 }
 
@@ -99,10 +108,11 @@ void EditorTabStoreWorker::save(const EditorTab &input)
 
     constexpr const char *kUpsert
         = "INSERT INTO editor_tabs(id, connection_id, title, text, cursor_position, position,"
-          " updated_at) VALUES(?1,?2,?3,?4,?5,?6,?7)"
+          " updated_at, kind, object_kind, object_parts) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)"
           " ON CONFLICT(id) DO UPDATE SET connection_id=excluded.connection_id,"
           " title=excluded.title, text=excluded.text, cursor_position=excluded.cursor_position,"
-          " position=excluded.position, updated_at=excluded.updated_at";
+          " position=excluded.position, updated_at=excluded.updated_at, kind=excluded.kind,"
+          " object_kind=excluded.object_kind, object_parts=excluded.object_parts";
     sqlite3_stmt *raw = nullptr;
     int rc = sqlite3_prepare_v2(m_database.handle(), kUpsert, -1, &raw, nullptr);
     Stmt stmt(raw, &sqlite3_finalize);
@@ -117,6 +127,11 @@ void EditorTabStoreWorker::save(const EditorTab &input)
         sqlite3_bind_int(stmt.get(), 5, t.cursorPosition);
         sqlite3_bind_int(stmt.get(), 6, t.position);
         bindText(stmt.get(), 7, t.updatedAt.toString(Qt::ISODateWithMs));
+        bindText(stmt.get(), 8, t.kind.isEmpty() ? QStringLiteral("query") : t.kind);
+        bindText(stmt.get(), 9, t.objectKind);
+        bindText(stmt.get(), 10,
+                 QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(t.objectParts))
+                                       .toJson(QJsonDocument::Compact)));
         rc = sqlite3_step(stmt.get());
     }
     if (rc != SQLITE_DONE) {
@@ -155,6 +170,27 @@ void EditorTabStoreWorker::remove(const QUuid &id)
         return;
     }
     emit removed(id);
+}
+
+void EditorTabStoreWorker::setCurrent(const QUuid &id)
+{
+    Error error;
+    if (!m_database.open(error)) {
+        emit failed(error);
+        return;
+    }
+    sqlite3_stmt *raw = nullptr;
+    int rc = sqlite3_prepare_v2(m_database.handle(),
+                                "UPDATE editor_tabs SET is_current = (id = ?1)"
+                                " WHERE is_current <> (id = ?1)",
+                                -1, &raw, nullptr);
+    Stmt stmt(raw, &sqlite3_finalize);
+    if (rc == SQLITE_OK) {
+        bindText(stmt.get(), 1, id.isNull() ? QString() : idText(id));
+        rc = sqlite3_step(stmt.get());
+    }
+    if (rc != SQLITE_DONE)
+        emit failed(m_database.error(rc, QStringLiteral("setCurrent")));
 }
 
 } // namespace quarry

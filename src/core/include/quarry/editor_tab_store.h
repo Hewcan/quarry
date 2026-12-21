@@ -33,6 +33,9 @@ public slots:
     // updatedAt of the argument is ignored. -> saved(tab as stored) | failed(Error)
     void save(quarry::EditorTab tab);
     void remove(QUuid id); // -> removed(id) (also if it did not exist) | failed(Error)
+    // Marks `id` as the active tab and clears the mark of the others (a null id clears all).
+    // No signal on success; a failure arrives as failed().
+    void setCurrent(QUuid id);
 
 signals:
     void loaded(QList<quarry::EditorTab> tabs);

@@ -305,6 +305,10 @@ private slots:
                   " password_mode INTEGER NOT NULL DEFAULT 0,"
                   " created_at TEXT NOT NULL, updated_at TEXT NOT NULL,"
                   " last_used_at TEXT, record_history INTEGER NOT NULL DEFAULT 1);"
+                  "CREATE TABLE editor_tabs(id TEXT PRIMARY KEY NOT NULL,"
+                  " connection_id TEXT REFERENCES connections(id) ON DELETE SET NULL,"
+                  " title TEXT NOT NULL, text TEXT NOT NULL, cursor_position INTEGER NOT NULL,"
+                  " position INTEGER NOT NULL, updated_at TEXT NOT NULL);"
                   "CREATE TABLE migration_settings("
                   " connection_id TEXT NOT NULL REFERENCES connections(id) ON DELETE CASCADE,"
                   " database TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL,"
@@ -328,7 +332,7 @@ private slots:
 
         AiSettingsService service(path);
         QVERIFY(loadAll(service).isEmpty()); // the connection has no row: the defaults
-        QCOMPARE(scalar(path, "PRAGMA user_version"), 9);
+        QCOMPARE(scalar(path, "PRAGMA user_version"), 10);
         QCOMPARE(scalar(path, "SELECT COUNT(*) FROM sqlite_master WHERE name='ai_settings'"), 1);
         QCOMPARE(scalar(path, "SELECT COUNT(*) FROM connections"), 1);
         QCOMPARE(scalar(path, "SELECT COUNT(*) FROM migration_settings"), 1);

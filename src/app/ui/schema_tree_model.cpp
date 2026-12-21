@@ -481,6 +481,15 @@ QVariant SchemaTreeModel::data(const QModelIndex &index, int role) const
         return n->flavor == Flavor::Migration && n->type == Node::Type::Object
             ? shortMigrationName(n->name)
             : data(index, NameRole);
+    case FilterMatchesRole:
+        return m_filter.active ? matchesBelow(n) : 0;
+    case ConnectionColorRole: {
+        const Node *top = n;
+        while (top->parent != nullptr)
+            top = top->parent;
+        const QVariant color = rootData(top, ColorIndexRole);
+        return color.isValid() ? color.toInt() : -1;
+    }
     default:
         return {};
     }
@@ -505,6 +514,8 @@ QHash<int, QByteArray> SchemaTreeModel::roleNames() const
         { MigrationStateRole, "migrationState" },
         { BatchRole, "batch" },
         { DisplayNameRole, "displayName" },
+        { FilterMatchesRole, "filterMatches" },
+        { ConnectionColorRole, "connectionColor" },
     };
 }
 

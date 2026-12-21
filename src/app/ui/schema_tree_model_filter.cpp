@@ -245,6 +245,15 @@ bool SchemaTreeModel::filterWalk(Node *n, FilterCtx &ctx, bool forced)
     return !n->hidden;
 }
 
+// What a folded node hides: the results in the part of the tree that the search shows.
+int SchemaTreeModel::matchesBelow(const Node *n)
+{
+    int count = 0;
+    for (const Node *c : n->shown)
+        count += (c->matched ? 1 : 0) + matchesBelow(c);
+    return count;
+}
+
 QVariantList SchemaTreeModel::filterExpansion() const
 {
     QVariantList out;

@@ -1381,6 +1381,13 @@
             <numerusform>%n elementos</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%n match(es) inside</source>
+        <translation>
+            <numerusform>%n coincidencia dentro</numerusform>
+            <numerusform>%n coincidencias dentro</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Press Enter to open</source>
         <translation>Pulsa Intro para abrir</translation>

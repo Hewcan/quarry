@@ -474,6 +474,11 @@ void TstMigrations::schemaUpgradeFromV5()
                                " created_at TEXT NOT NULL, updated_at TEXT NOT NULL,"
                                " last_used_at TEXT,"
                                " record_history INTEGER NOT NULL DEFAULT 1);"
+                               "CREATE TABLE editor_tabs(id TEXT PRIMARY KEY NOT NULL,"
+                               " connection_id TEXT REFERENCES connections(id) ON DELETE SET NULL,"
+                               " title TEXT NOT NULL, text TEXT NOT NULL,"
+                               " cursor_position INTEGER NOT NULL, position INTEGER NOT NULL,"
+                               " updated_at TEXT NOT NULL);"
                                "CREATE TABLE migration_settings("
                                " connection_id TEXT PRIMARY KEY NOT NULL REFERENCES"
                                " connections(id) ON DELETE CASCADE,"
@@ -513,7 +518,7 @@ void TstMigrations::schemaUpgradeFromV5()
     sqlite3_stmt *stmt = nullptr;
     QCOMPARE(sqlite3_prepare_v2(db, "PRAGMA user_version", -1, &stmt, nullptr), SQLITE_OK);
     QCOMPARE(sqlite3_step(stmt), SQLITE_ROW);
-    QCOMPARE(sqlite3_column_int(stmt, 0), 9);
+    QCOMPARE(sqlite3_column_int(stmt, 0), 10);
     sqlite3_finalize(stmt);
     sqlite3_close(db);
 }
@@ -538,6 +543,10 @@ void TstMigrations::schemaUpgradeFromV6()
               " password_mode INTEGER NOT NULL DEFAULT 0,"
               " created_at TEXT NOT NULL, updated_at TEXT NOT NULL,"
               " last_used_at TEXT, record_history INTEGER NOT NULL DEFAULT 1);"
+              "CREATE TABLE editor_tabs(id TEXT PRIMARY KEY NOT NULL,"
+              " connection_id TEXT REFERENCES connections(id) ON DELETE SET NULL,"
+              " title TEXT NOT NULL, text TEXT NOT NULL, cursor_position INTEGER NOT NULL,"
+              " position INTEGER NOT NULL, updated_at TEXT NOT NULL);"
               "CREATE TABLE migration_settings("
               " connection_id TEXT PRIMARY KEY NOT NULL REFERENCES"
               " connections(id) ON DELETE CASCADE,"

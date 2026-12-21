@@ -1,10 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="96 77 320 320" width="1024" height="1024">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1024" height="1024">
 <title>Quarry</title>
-<path d="M144 274 A112 44 0 0 1 368 274 V324 A112 44 0 0 1 144 324 Z" fill="#1C47AB"/>
-<path d="M144 212 A112 44 0 0 1 368 212 V262 A112 44 0 0 1 144 262 Z" fill="#2557CB"/>
-<path d="M144 150 A112 44 0 0 1 368 150 V200 A112 44 0 0 1 144 200 Z" fill="#2D63E3"/>
-<ellipse cx="256" cy="150" rx="112" ry="44" fill="#4C87FC"/>
-<ellipse cx="256" cy="156" rx="88" ry="34" fill="#3A74F2"/>
-<ellipse cx="256" cy="162" rx="62" ry="24" fill="#2556C9"/>
-<ellipse cx="256" cy="168" rx="36" ry="14" fill="#0F2A78"/>
+<defs>
+<linearGradient id="qd1" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#3B7BF8"/>
+<stop offset="1" stop-color="#1B3FB5"/>
+</linearGradient>
+</defs>
+<rect x="1" y="1" width="510" height="510" rx="115" ry="115" fill="url(#qd1)"/>
+<path d="M76 270 V326 A180 60 0 0 0 436 326 V270 Z" fill="#DCE8FF"/>
+<ellipse cx="256" cy="270" rx="180" ry="60" fill="#FFFFFF"/>
+<g stroke="#A9C2F2" stroke-width="3" stroke-linecap="round" fill="none"><path d="M151 324.7 V368.7"/><path d="M271 335.8 V379.8"/><path d="M391 315.7 V359.7"/></g>
+<path d="M118 214 V270 A138 46 0 0 0 394 270 V214 Z" fill="#C9DBFF"/>
+<ellipse cx="256" cy="214" rx="138" ry="46" fill="#EAF1FF"/>
+<g stroke="#A9C2F2" stroke-width="3" stroke-linecap="round" fill="none"><path d="M181 258.6 V302.6"/><path d="M301 263.5 V307.5"/></g>
+<path d="M160 158 V214 A96 32 0 0 0 352 214 V158 Z" fill="#B5CCFF"/>
+<ellipse cx="256" cy="158" rx="96" ry="32" fill="#D6E4FF"/>
+<g stroke="#A9C2F2" stroke-width="3" stroke-linecap="round" fill="none"><path d="M216 193.1 V237.1"/><path d="M311 190.2 V234.2"/></g>
 </svg>

@@ -122,6 +122,12 @@ constexpr const char *kMigrations[AppDatabase::kLatestVersion] = {
     " max_tables INTEGER NOT NULL DEFAULT 40)",
     // H12: remote migrations read over the connection's SSH server (SFTP).
     "ALTER TABLE migration_settings ADD COLUMN remote INTEGER NOT NULL DEFAULT 0",
+    // Data and structure tabs survive a restart as a reference to their object (no rows, no
+    // pending changes); is_current marks the tab that was active. Existing rows are query tabs.
+    "ALTER TABLE editor_tabs ADD COLUMN kind TEXT NOT NULL DEFAULT 'query';"
+    "ALTER TABLE editor_tabs ADD COLUMN object_kind TEXT NOT NULL DEFAULT '';"
+    "ALTER TABLE editor_tabs ADD COLUMN object_parts TEXT NOT NULL DEFAULT '[]';"
+    "ALTER TABLE editor_tabs ADD COLUMN is_current INTEGER NOT NULL DEFAULT 0",
 };
 
 QString tr(const char *text)

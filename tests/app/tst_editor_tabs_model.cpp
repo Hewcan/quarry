@@ -196,9 +196,9 @@ private slots:
         QCOMPARE(stored().size(), 1);
     }
 
-    // A structure tab (H11 phase 4): a row of the list, read-only, never stored, one per object and
-    // connection; a data tab of the same table is another tab.
-    void structureTabsAreNotStoredAndOpenOnce()
+    // A structure tab (H11 phase 4): a row of the list, read-only, stored as a reference, one per
+    // object and connection; a data tab of the same table is another tab.
+    void structureTabsAreStoredAndOpenOnce()
     {
         auto c = startController();
         const QString conn = addConnection(*c, QStringLiteral("one"));
@@ -251,11 +251,80 @@ private slots:
         QVERIFY(!plan.value(QStringLiteral("message")).toString().isEmpty());
         QCOMPARE(run.size(), 0);
         m->flush();
-        QTRY_COMPARE_WITH_TIMEOUT(stored().size(), 1, kLoadMs); // only the query tab
+        // The query tab, the four structure tabs (rows 1 to 3 and the view) and the data tab.
+        QTRY_COMPARE_WITH_TIMEOUT(stored().size(), 5, kLoadMs);
         while (m->count() > 1)
             m->closeTab(m->count() - 1);
         m->flush();
-        QCOMPARE(stored().size(), 1);
+        QTRY_COMPARE_WITH_TIMEOUT(stored().size(), 1, kLoadMs);
+    }
+
+    // Data and structure tabs come back after a restart with the same current tab; the rows of a
+    // data tab are asked for only when it is the current one.
+    void objectTabsSurviveARestart()
+    {
+        auto c = startController();
+        const QString conn = addConnection(*c, QStringLiteral("one"));
+        QVERIFY(!conn.isEmpty());
+        const QStringList people { QStringLiteral("main"), QStringLiteral("people") };
+        const QStringList orders { QStringLiteral("main"), QStringLiteral("orders") };
+        {
+            auto m = startModel(*c);
+            m->openTab(conn); // 0: query
+            m->openStructure(conn, people, QStringLiteral("table")); // 1
+            m->openData(conn, people, QStringLiteral("view")); // 2
+            m->openData(conn, orders, QStringLiteral("table")); // 3: the current one
+            m->openMigration(conn, {}, QStringLiteral("000000_x")); // 4: never stored
+            m->setCurrentIndex(3);
+            m->flush();
+            QTRY_COMPARE_WITH_TIMEOUT(stored().size(), 4, kLoadMs);
+        }
+        QTRY_VERIFY_WITH_TIMEOUT(
+            [&] {
+                const auto tabs = stored();
+                return tabs.size() == 4 && tabs.at(3).current;
+            }(),
+            kLoadMs);
+
+        auto m = std::make_unique<EditorTabsModel>();
+        QAbstractItemModelTester tester(m.get(),
+                                        QAbstractItemModelTester::FailureReportingMode::Fatal);
+        QSignalSpy requested(m.get(), &EditorTabsModel::dataRequested);
+        m->setDatabasePath(m_db);
+        m->setConnections(c.get());
+        m->start();
+        QTRY_VERIFY_WITH_TIMEOUT(m->loaded(), kLoadMs);
+        QCOMPARE(m->count(), 4);
+        QCOMPARE(m->currentIndex(), 3);
+        QVERIFY(!m->isData(0) && !m->isStructure(0));
+        QVERIFY(m->isStructure(1));
+        QCOMPARE(m->objectPartsOf(1), people);
+        QVERIFY(m->isData(2));
+        QCOMPARE(m->objectKindOf(2), QStringLiteral("view"));
+        QCOMPARE(m->objectKindOf(3), QStringLiteral("table"));
+        QCOMPARE(m->connectionIdOf(3), conn);
+        // Only the current data tab asks for its rows.
+        QCOMPARE(requested.size(), 1);
+        QCOMPARE(requested.at(0).at(0).toString(), m->idOf(3));
+        m->setCurrentIndex(1);
+        QCOMPARE(requested.size(), 1); // a structure tab reads by itself
+        m->setCurrentIndex(2);
+        QCOMPARE(requested.size(), 2);
+        QCOMPARE(requested.at(1).at(0).toString(), m->idOf(2));
+        m->setCurrentIndex(3);
+        m->setCurrentIndex(2);
+        QCOMPARE(requested.size(), 2); // asked once
+        m->flush();
+        QTRY_VERIFY_WITH_TIMEOUT(
+            [&] {
+                const auto tabs = stored();
+                return tabs.size() == 4 && tabs.at(2).current;
+            }(),
+            kLoadMs);
+
+        // Closing a restored tab forgets it.
+        m->closeTab(1);
+        QTRY_COMPARE_WITH_TIMEOUT(stored().size(), 3, kLoadMs);
     }
 
     // Mod+T: the connection of the current tree node, else that of the active tab, else none.
@@ -342,7 +411,7 @@ private slots:
         }
         auto m = startModel(*c);
         QCOMPARE(m->count(), 2);
-        QCOMPARE(m->currentIndex(), 0);
+        QCOMPARE(m->currentIndex(), 1); // the tab that was active, not the first
         QCOMPARE(m->titleOf(0), QStringLiteral("Query 1"));
         QCOMPARE(m->textOf(0), QStringLiteral("select 1;\nselect 2;"));
         QCOMPARE(m->cursorOf(0), 12);
