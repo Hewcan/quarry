@@ -338,8 +338,8 @@ void ErDiagramController::finish(const QString &tabId, Entry &e)
     QHash<QString, QString> labelOf;
     for (const QString &key : std::as_const(e.order)) {
         const QStringList &parts = e.paths.value(key).parts;
-        labelOf.insert(key, uses.value(parts.last()) > 1 ? parts.join(QLatin1Char('.'))
-                                                         : parts.last());
+        labelOf.insert(key,
+                       uses.value(parts.last()) > 1 ? parts.join(QLatin1Char('.')) : parts.last());
     }
     QStringList keys = e.order;
     std::sort(keys.begin(), keys.end(), [&labelOf](const QString &a, const QString &b) {
@@ -384,7 +384,8 @@ void ErDiagramController::finish(const QString &tabId, Entry &e)
         t.name = name;
         const QStringList pk = d.primaryKey.value_or(QStringList());
         for (const ColumnDef &c : d.columns)
-            t.columns.append({ c.name, c.nativeType, pk.contains(c.name), fkColumns.contains(c.name) });
+            t.columns.append(
+                { c.name, c.nativeType, pk.contains(c.name), fkColumns.contains(c.name) });
         tables.append(std::move(t));
     }
     e.diagram = ErDiagram::build(std::move(tables), std::move(relations));
@@ -395,8 +396,9 @@ void ErDiagramController::finish(const QString &tabId, Entry &e)
                       static_cast<int>(e.diagram.tables().size()))
                        .arg(e.diagram.relations().size());
     if (!e.skipped.isEmpty())
-        text += QLatin1Char(' ') + tr("%n table(s) could not be read and are left out.", nullptr,
-                                      static_cast<int>(e.skipped.size()));
+        text += QLatin1Char(' ')
+            + tr("%n table(s) could not be read and are left out.", nullptr,
+                 static_cast<int>(e.skipped.size()));
     emit announcement(text, false);
 }
 

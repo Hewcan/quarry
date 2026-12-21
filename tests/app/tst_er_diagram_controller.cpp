@@ -112,9 +112,10 @@ private slots:
                                      { QStringLiteral("main") }),
                  -1);
         QCOMPARE(e.tabs->openDiagram(e.connection, {}), -1);
-        QCOMPARE(e.tabs->openDiagram(e.connection, { QStringLiteral("a"), QStringLiteral("b"),
-                                                     QStringLiteral("c") }),
-                 -1);
+        QCOMPARE(
+            e.tabs->openDiagram(e.connection,
+                                { QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c") }),
+            -1);
     }
 
     void readsTablesAndForeignKeysOfTheDatabase()
@@ -158,9 +159,10 @@ private slots:
         for (const QVariant &r : rels)
             texts << r.toMap().value("text").toString();
         texts.sort();
-        QCOMPARE(texts,
-                 (QStringList { QStringLiteral("items (order_id) references orders (id)"),
-                                QStringLiteral("orders (customer_id) references customers (id)") }));
+        QCOMPARE(
+            texts,
+            (QStringList { QStringLiteral("items (order_id) references orders (id)"),
+                           QStringLiteral("orders (customer_id) references customers (id)") }));
 
         // Cached: loading again does not read again.
         const qsizetype before = changed.size();
@@ -171,9 +173,11 @@ private slots:
     void exportsTheSvg()
     {
         Env e = start();
-        query(e, QStringLiteral("CREATE TABLE a (id INTEGER PRIMARY KEY);"
-                                "CREATE TABLE b (id INTEGER, a_id INTEGER REFERENCES a(id));"));
-        const QString id = e.tabs->idOf(e.tabs->openDiagram(e.connection, { QStringLiteral("main") }));
+        query(e,
+              QStringLiteral("CREATE TABLE a (id INTEGER PRIMARY KEY);"
+                             "CREATE TABLE b (id INTEGER, a_id INTEGER REFERENCES a(id));"));
+        const QString id
+            = e.tabs->idOf(e.tabs->openDiagram(e.connection, { QStringLiteral("main") }));
         // Not ready: nothing to write.
         QVERIFY(!e.diagrams->exportSvg(id, m_dir.filePath("x.svg")).value("started").toBool());
         e.diagrams->load(id);
