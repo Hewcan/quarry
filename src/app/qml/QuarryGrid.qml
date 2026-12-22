@@ -58,8 +58,8 @@ FocusScope {
     property int editColumn: 0
     // The cell editor, only while a cell is being edited.
     readonly property var editor: editorLoader.item
-    // The first column carries the row status chip in a data tab.
-    readonly property real gutterWidth: edits ? Math.max(mModified.advanceWidth, mNew.advanceWidth, mDeleted.advanceWidth) + mIcon.advanceWidth + Theme.spacing * 3 : 0
+    // The first column carries the row status chip in a data tab, only while something is pending.
+    readonly property real gutterWidth: edits && edits.pendingCount > 0 ? Math.max(mModified.advanceWidth, mNew.advanceWidth, mDeleted.advanceWidth) + mIcon.advanceWidth + Theme.spacing * 3 : 0
     // Row numbers on the left (outside the table, so they do not scroll sideways); its corner selects all.
     readonly property real charWidth: metrics.advanceWidth
     readonly property real rowNumberWidth: Math.ceil(String(Math.max(rowCount, 1)).length * metrics.advanceWidth) + Theme.spacing * 3
@@ -86,6 +86,10 @@ FocusScope {
     property real lastResizeAt: 0
     // Foreign keys of a data tab (H11 phase 4): {columnName: "Foreign key to customers.id"}.
     property var linkColumns: ({})
+    // The pointer is on the arrow of a foreign key cell.
+    property bool overLink: false
+    onGutterWidthChanged: table.forceLayout()
+    onLinkColumnsChanged: table.forceLayout()
     // Tab toggles a transposed view (fields on the left, one column per selected row) over the
     // table viewport (enabled on data tabs).
     property bool transposable: false
@@ -154,6 +158,8 @@ FocusScope {
     // Everything sent to the screen reader (tests listen to it).
     signal announced(string text, bool assertive)
     // A header was clicked or Enter was pressed on it (sortable grids only).
+    // The arrow of a foreign key cell (or Ctrl+click on the cell); the current cell is that one.
+    signal linkRequested(int column)
     signal sortRequested(string column)
     // The downward triangle in a column header was activated (or keyboard menu key on header).
     signal columnMenuRequested(int columnIndex, Item anchorItem)
@@ -230,7 +236,8 @@ FocusScope {
         void sampleRevision;
         const badgeExtra = results.columnTypeKind(column) !== "" ? Math.ceil(badgeMetrics.advanceWidth) + Theme.spacing : 0;
         const menuExtra = sortable ? Theme.controlHeight : 0;
-        return clamp(Math.ceil(results.sampleChars(column) * metrics.advanceWidth) + Theme.spacing * 4 + badgeExtra + menuExtra, minColumnWidth, maxSampleWidth) + (column === 0 ? gutterWidth : 0);
+        const linkExtra = linkColumns[results.columnName(column)] !== undefined ? Math.ceil(mIcon.advanceWidth) + Theme.spacing : 0;
+        return clamp(Math.ceil(results.sampleChars(column) * metrics.advanceWidth) + Theme.spacing * 4 + badgeExtra + menuExtra + linkExtra, minColumnWidth, maxSampleWidth) + (column === 0 ? gutterWidth : 0);
     }
 
     function setWidth(column, width) {
@@ -731,6 +738,8 @@ FocusScope {
                             required property int cellState
                             required property int rowState
                             readonly property bool deleted: rowState === 3
+                            // A new row points nowhere yet.
+                            readonly property bool linkShown: !isNull && !deleted && rowState !== 2 && root.linkColumns[root.results.columnName(column)] !== undefined
                             readonly property bool inSelection: row >= root.selection.top && row <= root.selection.bottom && column >= root.selection.left && column <= root.selection.right
 
                             color: inSelection ? Theme.selectionBg : cellState === 1 ? Qt.alpha(Theme.warning, 0.22) : row % 2 === 0 ? Theme.bgCanvas : Theme.bgSurface
@@ -762,12 +771,26 @@ FocusScope {
                                 }
                             }
 
+                            // A foreign key: the arrow to the row it points to (the pointer handles it).
+                            Icon {
+                                id: linkMark
+
+                                objectName: "linkMark"
+                                visible: cell.linkShown
+                                anchors.right: parent.right
+                                anchors.rightMargin: Theme.spacing
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: Icons.arrowRight
+                                color: cell.inSelection ? Theme.selectionFg : Theme.accent
+                                Accessible.ignored: true
+                            }
+
                             // A changed cell: a pencil beside the text.
                             Icon {
                                 id: changedMark
 
                                 visible: cell.cellState === 1
-                                anchors.right: parent.right
+                                anchors.right: linkMark.visible ? linkMark.left : parent.right
                                 anchors.rightMargin: Theme.spacing
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: Icons.pencil
@@ -777,7 +800,7 @@ FocusScope {
                             Text {
                                 anchors.fill: parent
                                 anchors.leftMargin: Theme.spacing + (cell.column === 0 ? root.gutterWidth : 0)
-                                anchors.rightMargin: Theme.spacing + (changedMark.visible ? changedMark.width + Theme.spacing : 0)
+                                anchors.rightMargin: Theme.spacing + (changedMark.visible ? changedMark.width + Theme.spacing : 0) + (linkMark.visible ? linkMark.width + Theme.spacing : 0)
                                 Accessible.ignored: true
                                 verticalAlignment: Text.AlignVCenter
                                 elide: Text.ElideRight
@@ -799,7 +822,19 @@ FocusScope {
                             return table.cellAtPosition(root.clamp(x, 0, table.width - vbar.width - 1) + table.contentX, root.clamp(y, 0, table.height - hbar.height - 1) + table.contentY, true);
                         }
 
+                        // True on the arrow of a foreign key cell.
+                        function onLink(x, y) {
+                            const cell = cellAt(x, y);
+                            const item = table.itemAtCell(cell);
+                            if (!item || !item.linkShown)
+                                return false;
+                            const at = item.mapFromItem(pointer, x, y);
+                            return at.x >= item.width - mIcon.advanceWidth - Theme.spacing * 2 && at.x <= item.width;
+                        }
+
                         anchors.fill: table
+                        hoverEnabled: true
+                        cursorShape: root.overLink ? Qt.PointingHandCursor : Qt.ArrowCursor
                         // The scroll bars are not ours: left out, so their thumbs can be dragged.
                         anchors.rightMargin: vbar.width
                         anchors.bottomMargin: hbar.height
@@ -808,15 +843,21 @@ FocusScope {
                         onPressed: mouse => {
                             body.forceActiveFocus(Qt.MouseFocusReason);
                             const cell = cellAt(mouse.x, mouse.y);
-                            if (cell.x >= 0 && cell.y >= 0)
-                                root.moveTo(cell.y, cell.x, (mouse.modifiers & Qt.ShiftModifier) !== 0);
+                            if (cell.x < 0 || cell.y < 0)
+                                return;
+                            root.moveTo(cell.y, cell.x, (mouse.modifiers & Qt.ShiftModifier) !== 0);
+                            const item = table.itemAtCell(cell);
+                            if (onLink(mouse.x, mouse.y) || ((mouse.modifiers & Qt.ControlModifier) !== 0 && item?.linkShown))
+                                root.linkRequested(cell.x);
                         }
-                        onDoubleClicked: {
-                            if (root.edits)
+                        onDoubleClicked: mouse => {
+                            if (root.edits && !onLink(mouse.x, mouse.y))
                                 root.startEdit(undefined);
                         }
+                        onExited: root.overLink = false
                         onPositionChanged: mouse => {
-                            if (!pressed)
+                            root.overLink = onLink(mouse.x, mouse.y);
+                            if (!pressed || root.overLink)
                                 return;
                             const cell = cellAt(mouse.x, mouse.y);
                             if (cell.x >= 0 && cell.y >= 0)
