@@ -718,6 +718,7 @@ FocusScope {
                     sortKeys: root.currentView.sorts ?? []
                     columnFilters: root.currentView.filters ?? []
                     linkColumns: root.linkColumns
+                    onLinkRequested: column => root.goToRelated()
                     onSortRequested: column => root.sortBy(column)
                     onColumnMenuRequested: (columnIndex, anchorItem) => root.openColumnMenu(columnIndex, anchorItem)
                 }

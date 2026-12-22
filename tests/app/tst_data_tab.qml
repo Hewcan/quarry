@@ -1794,6 +1794,20 @@ TestCase {
 
     // ---- foreign keys ----
 
+    function test_theArrowOfAForeignKeyCellOpensTheRelatedRow() {
+        shopDb();
+        openFromTree("orders");
+        tryVerify(() => view().linkColumns.customer_id !== undefined, 10000);
+        const marks = () => walker.findAll(grid().tableView, i => i.objectName === "linkMark" && i.visible);
+        // Two rows point somewhere; the third one is NULL.
+        tryVerify(() => marks().length === 2);
+        compare(grid().gutterWidth, 0); // nothing pending: no empty space in the first column
+        const first = tabs().currentIndex;
+        mouseClick(marks()[0]);
+        tryVerify(() => tabs().currentIndex !== first && view() !== null && view().tabTitle === "customers", 15000);
+        tryVerify(() => view().filterOrigin === "Filtered from orders.customer_id = 1");
+    }
+
     function test_goToRelatedRowFromTheGridOpensTheFilteredTable() {
         shopDb();
         openFromTree("orders");
