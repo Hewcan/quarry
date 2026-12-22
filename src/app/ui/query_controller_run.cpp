@@ -606,7 +606,7 @@ void QueryController::finishDone(Tab &t)
         text = s.resultText();
     else
         text = tr("Done in %1 ms").arg(s.elapsedMs());
-    if (!t.plan->data && !t.plan->explain)
+    if (t.plan && !t.plan->data && !t.plan->explain)
         t.state->selectFinal();
     t.plan.reset();
     t.afterSave = false; // the new rows replaced the pending changes
