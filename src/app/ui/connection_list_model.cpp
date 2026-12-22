@@ -171,7 +171,10 @@ QString ConnectionListModel::summaryOf(const ConnectionProfile &profile)
         const QString file = v.value(QStringLiteral("file")).toString();
         return file == QLatin1String(":memory:") ? file : QFileInfo(file).fileName();
     }
-    QString out = v.value(QStringLiteral("host")).toString();
+    // Through a tunnel the profile's host is as seen from the SSH server (often 127.0.0.1): the
+    // SSH server is what tells connections apart.
+    const bool ssh = v.value(QStringLiteral("ssh.enabled")).toBool();
+    QString out = v.value(ssh ? QStringLiteral("ssh.host") : QStringLiteral("host")).toString();
     const QString port = v.value(QStringLiteral("port")).toString();
     if (!out.isEmpty() && !port.isEmpty())
         out += QLatin1Char(':') + port;
@@ -179,10 +182,8 @@ QString ConnectionListModel::summaryOf(const ConnectionProfile &profile)
     if (!db.isEmpty())
         out += (out.isEmpty() ? QString() : QStringLiteral("/")) + db;
     // In words, not only an icon or a color: it is part of what the screen reader reads.
-    if (v.value(QStringLiteral("ssh.enabled")).toBool()) {
-        const QString via = tr("via SSH %1").arg(v.value(QStringLiteral("ssh.host")).toString());
-        out += out.isEmpty() ? via : QStringLiteral(" (%1)").arg(via);
-    }
+    if (ssh)
+        out += QStringLiteral(" SSH");
     return out;
 }
 

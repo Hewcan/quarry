@@ -115,8 +115,7 @@ void TstConnectionListModel::rolesDescribeTheConnection()
     // A tunnel is said in words, so it does not depend on an icon or a color.
     server.values.insert(QStringLiteral("ssh.enabled"), true);
     server.values.insert(QStringLiteral("ssh.host"), QStringLiteral("bastion"));
-    QCOMPARE(ConnectionListModel::summaryOf(server),
-             QStringLiteral("db.example.com:5432/shop (via SSH bastion)"));
+    QCOMPARE(ConnectionListModel::summaryOf(server), QStringLiteral("bastion:5432/shop SSH"));
     server.values.insert(QStringLiteral("ssh.enabled"), false);
     QCOMPARE(ConnectionListModel::summaryOf(server), QStringLiteral("db.example.com:5432/shop"));
 }
