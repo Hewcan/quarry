@@ -204,8 +204,6 @@ public:
     bool filterActive() const { return m_filter.active; }
     int filterCount() const { return m_filter.count; }
     bool filterIncomplete() const { return m_filter.incomplete; }
-    // The nodes to expand to show the matches, top first (only loaded ones: never loads).
-    Q_INVOKABLE QVariantList filterExpansion() const;
     // A node's identity across model resets and filter changes ("" for an invalid index).
     Q_INVOKABLE QString keyOf(const QModelIndex &index) const;
     // The nodes of `keys` that exist and are shown, top first. Only looks inside nodes whose own
