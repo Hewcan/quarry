@@ -111,7 +111,7 @@ public:
     // ever written back. The files are read on a pool thread; one that cannot be read or is over
     // kMaxSqlFileBytes is reported with failed(). Waits for the stored tabs to load.
     Q_INVOKABLE void openSqlFiles(const QString &treeConnectionId, const QList<QUrl> &files);
-    static constexpr qint64 kMaxSqlFileBytes = 10 * 1024 * 1024;
+    static constexpr qint64 kMaxSqlFileBytes = 10LL * 1024 * 1024;
 
     // Opens (or shows, when it is open already) the data tab of a table, view or materialized view
     // of a connection, and asks for its rows with dataRequested(). `kind` is the tree's kind name
