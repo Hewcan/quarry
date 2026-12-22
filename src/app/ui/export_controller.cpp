@@ -252,6 +252,12 @@ void ExportController::bindCurrent()
     ResultTableModel *results = state->results();
     m_stateLinks
         = { connect(state, &QueryState::changed, this, &ExportController::touch),
+            // Another result tab is another model: listen to that one.
+            connect(state, &QueryState::currentResultChanged, this,
+                    [this] {
+                        bindCurrent();
+                        touch();
+                    }),
             connect(results, &ResultTableModel::columnsChanged, this, &ExportController::touch),
             connect(results, &ResultTableModel::stateChanged, this, &ExportController::touch),
             connect(results, &ResultTableModel::rowsChanged, this, &ExportController::touch) };

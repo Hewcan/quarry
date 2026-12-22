@@ -323,7 +323,7 @@ void QueryController::runNext(Tab &t)
     // This statement replaces the stream of the previous one; the grid keeps its rows until a
     // statement with columns replaces them (the last one that returned columns wins).
     t.acceptRows = false;
-    t.state->results()->detachStream();
+    t.state->liveResults()->detachStream();
     if (t.plan->explain) {
         announce(t.id,
                  t.plan->explain == ExplainMode::Analyze ? tr("Running the query to analyze it")
@@ -400,7 +400,11 @@ void QueryController::onColumns(const QString &tabId, const std::vector<ColumnIn
             t->resultParameters = t->plan->ranges.at(t->next).parameters;
         }
         t->acceptRows = true;
-        t->state->results()->begin(columns);
+        if (t->plan && !t->plan->data && t->next < t->plan->ranges.size())
+            t->state->addRows(t->plan->ranges.at(t->next).number, t->resultSql, t->resultParameters)
+                ->begin(columns);
+        else
+            t->state->liveResults()->begin(columns);
     }
 }
 
@@ -413,7 +417,7 @@ void QueryController::onBatch(const QString &tabId, const std::shared_ptr<const 
         return;
     }
     if (t != nullptr && t->acceptRows)
-        t->state->results()->append(batch);
+        t->state->liveResults()->append(batch);
 }
 
 // The grid asks for more rows of the last result. Only an idle session can: a plan that is
@@ -424,7 +428,7 @@ void QueryController::onFetchRequested(const QString &tabId, qsizetype rows)
     if (t == nullptr)
         return;
     if (t->session == nullptr || t->plan || t->applying || !t->ops.isEmpty() || !t->acceptRows) {
-        t->state->results()->fetchDeclined();
+        t->state->liveResults()->fetchDeclined();
         return;
     }
     t->ops.push_back(kFetchOp);
@@ -447,14 +451,14 @@ void QueryController::onFetchFinished(Tab &t, const ExecutionStats &stats)
     t.elapsedTotal = t.elapsedBase + stats.elapsedMs;
     t.state->setSummary(stats.rowsFetched, stats.affectedRows.value_or(-1), t.elapsedTotal,
                         t.columns, stats.atEnd);
-    t.state->results()->finishStream(stats.atEnd);
+    t.state->liveResults()->finishStream(stats.atEnd);
 }
 
 void QueryController::onFetchFailed(Tab &t, const Error &error)
 {
     if (t.plan)
         return;
-    t.state->results()->streamLost();
+    t.state->liveResults()->streamLost();
     t.state->messages()->append(
         { QStringLiteral("error"), kindText(error.kind), error.message, error.detail, 0, 0 });
     announce(t.id, error.message, true);
@@ -478,7 +482,7 @@ void QueryController::onFinished(const QString &tabId, const ExecutionStats &sta
     }
     t->elapsedTotal = t->elapsedBase + stats.elapsedMs;
     if (!t->columns.isEmpty())
-        t->state->results()->finishStream(stats.atEnd);
+        t->state->liveResults()->finishStream(stats.atEnd);
     t->state->setSummary(stats.rowsFetched, stats.affectedRows.value_or(-1), t->elapsedTotal,
                          t->columns, stats.atEnd);
     recordStatement(*t, true, stats.elapsedMs,
@@ -497,6 +501,14 @@ void QueryController::onFinished(const QString &tabId, const ExecutionStats &sta
                                    0 });
     for (const QString &n : stats.notices)
         t->state->messages()->append({ QStringLiteral("notice"), tr("Notice"), n, {}, 0, 0 });
+    if (!t->plan->data && t->columns.isEmpty()) {
+        ResultSet set;
+        set.kind = ResultSet::Kind::Message;
+        set.number = r.number;
+        set.text = tr("%1 · %2 ms").arg(t->state->resultText()).arg(stats.elapsedMs);
+        set.detail = stats.notices.join(QLatin1Char('\n'));
+        t->state->addNote(std::move(set));
+    }
     if (t->cancelRequested) { // the statement ended before the cancel reached it
         finishCancelled(*t);
         return;
@@ -554,7 +566,7 @@ void QueryController::onCancelled(const QString &tabId)
     }
     if (popFetchOp(*t)) {
         if (!t->plan)
-            t->state->results()->streamLost();
+            t->state->liveResults()->streamLost();
         return;
     }
     if (popOp(*t))
@@ -594,6 +606,8 @@ void QueryController::finishDone(Tab &t)
         text = s.resultText();
     else
         text = tr("Done in %1 ms").arg(s.elapsedMs());
+    if (!t.plan->data && !t.plan->explain)
+        t.state->selectFinal();
     t.plan.reset();
     t.afterSave = false; // the new rows replaced the pending changes
     t.state->results()->abandonStale();
@@ -605,6 +619,18 @@ void QueryController::finishCancelled(Tab &t)
 {
     if (t.plan && t.plan->explain)
         t.state->plan()->setCancelled();
+    // The statement that was cancelled before it had rows gets its own tab.
+    if (t.plan && !t.plan->data && !t.plan->explain && t.next < t.plan->ranges.size()) {
+        const int number = t.plan->ranges.at(t.next).number;
+        const int last = t.state->sets()->count() - 1;
+        if (last < 0 || t.state->sets()->at(last)->number != number) {
+            ResultSet set;
+            set.kind = ResultSet::Kind::Cancelled;
+            set.number = number;
+            set.text = tr("Query cancelled");
+            t.state->addNote(std::move(set));
+        }
+    }
     t.plan.reset();
     t.cancelRequested = false;
     endReload(t); // a cancelled reload leaves the old rows where they were
@@ -640,6 +666,17 @@ void QueryController::failPlan(Tab &t, const Error &error)
         const qsizetype lastBreak
             = offset > 0 ? text.lastIndexOf(QLatin1Char('\n'), offset - 1) : -1;
         column = static_cast<int>(offset - lastBreak);
+    }
+    if (t.plan && !t.plan->data && !explaining && t.next < t.plan->ranges.size()) {
+        ResultSet set;
+        set.kind = ResultSet::Kind::Error;
+        set.number = t.plan->ranges.at(t.next).number;
+        set.title = kindText(error.kind);
+        set.text = error.message;
+        set.detail = error.detail;
+        set.line = line;
+        set.column = column;
+        t.state->addNote(std::move(set));
     }
     // A data tab that failed to read its rows with a typed condition: the filter box says it.
     const bool badView = t.plan && t.plan->data && !t.whereExpression.isEmpty();

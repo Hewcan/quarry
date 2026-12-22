@@ -3,11 +3,11 @@ import QtQuick
 import QtQuick.Layouts
 import Quarry.Controls
 
-// The content of the Results region (UX.md "Ejecucion"): the tabs Results (the QuarryGrid with the
-// result of the last statement that returned columns) and Messages (what each statement did,
-// notices and errors), and Plan (H9) once a plan was asked for in the tab. It shows the state of
-// the current editor tab. An error switches to Messages without moving the focus; a normal run
-// brings Results back to the front and leaves the plan where it is.
+// The content of the Results region (UX.md "Ejecucion"): one tab per statement of the last run (its
+// rows, or the message or error it ended with; a single "Results" tab before any), Messages (the
+// whole log) and Plan (H9) once a plan was asked for. Every tab can be closed; allClosed() when none
+// is left. It shows the state of the current editor tab. A failed statement brings its tab to the
+// front without moving the focus; a normal run goes back to the results.
 ColumnLayout {
     id: root
 
@@ -18,8 +18,13 @@ ColumnLayout {
     readonly property alias tabBar: resultsTabs
     readonly property alias exportButton: exportBtn
     readonly property alias messageList: messageList
-    // The Plan tab is the third one; its view is created with the first plan.
-    readonly property int planIndex: 2
+    // "results" | "messages" | "plan": what is in front.
+    property string pane: "results"
+    // The tabs of the bar, rebuilt only when they change.
+    property var shownTabs: []
+    property bool syncing: false
+    // Set by hand: the bar does not report its current item again when its tabs are rebuilt.
+    property Item currentTab: null
     readonly property bool planShown: root.query.plan.requested
     readonly property var planView: planLoader.item
     // The grid is created with the first result: nothing of it loads before the first frame.
@@ -29,44 +34,164 @@ ColumnLayout {
     // null until the first result.
     readonly property QuarryGrid grid: gridLoader.item as QuarryGrid
     // What Mod+3 focuses: the grid when it has a result, else the tab.
-    readonly property Item focusTarget: gridLoader.visible && root.grid && resultsTabs.currentIndex === 0 ? root.grid.body : resultsTabs.currentIndex === root.planIndex && root.planView ? root.planView.focusTarget : resultsTabs.currentItem
+    readonly property Item focusTarget: gridLoader.visible && root.grid && root.pane === "results" ? root.grid.body : root.pane === "plan" && root.planView ? root.planView.focusTarget : root.currentTab
     readonly property alias resultsEmpty: resultsEmptyState
     readonly property alias messagesEmpty: messagesEmptyState
 
     spacing: 0
 
+    signal allClosed
+
     // Brings the Plan tab to the front and puts the focus in it (the tree, once there is one).
     function showPlan() {
         if (!planShown)
             return;
-        resultsTabs.currentIndex = planIndex;
+        pane = "plan";
+        refresh();
         if (root.planView)
             root.planView.takeFocus();
     }
 
-    Component.onCompleted: gridWanted = needsGrid
-    // The tab of a plan goes with the plan (another editor tab may have none).
-    onPlanShownChanged: {
-        if (!planShown && resultsTabs.currentIndex === planIndex)
-            resultsTabs.currentIndex = 0;
+    function wantedTabs() {
+        const q = root.query;
+        const list = [];
+        for (let i = 0; i < q.sets.count; ++i) {
+            const index = q.sets.index(i, 0);
+            list.push({
+                "pane": "results",
+                "row": i,
+                "kind": q.sets.data(index, Qt.UserRole + 1),
+                "number": q.sets.data(index, Qt.UserRole + 2)
+            });
+        }
+        if (q.sets.count === 0 && !q.emptyClosed)
+            list.push({
+                "pane": "results",
+                "row": -1,
+                "kind": "",
+                "number": 0
+            });
+        if (!q.messagesClosed)
+            list.push({
+                "pane": "messages",
+                "row": -1,
+                "kind": "",
+                "number": 0
+            });
+        if (root.planShown && !q.planClosed)
+            list.push({
+                "pane": "plan",
+                "row": -1,
+                "kind": "",
+                "number": 0
+            });
+        return list;
     }
+
+    // Keeps the bar in step with the state: its tabs, and which one is selected.
+    function refresh() {
+        const list = wantedTabs();
+        syncing = true;
+        if (JSON.stringify(list) !== JSON.stringify(shownTabs))
+            shownTabs = list;
+        let at = list.findIndex(t => t.pane === pane && (t.row < 0 || t.row === root.query.currentResult));
+        if (at < 0 && list.length > 0) {
+            at = 0;
+            pane = list[0].pane;
+        }
+        resultsTabs.currentIndex = at;
+        currentTab = resultsTabs.itemAt(at);
+        syncing = false;
+    }
+
+    function closeTab(tab) {
+        const hadFocus = resultsTabs.activeFocus || (root.currentTab?.activeFocus ?? false);
+        if (tab.row >= 0)
+            root.query.closeResult(tab.row);
+        else if (tab.pane === "results")
+            root.query.closeEmpty();
+        else if (tab.pane === "messages")
+            root.query.closeMessages();
+        else
+            root.query.closePlan();
+        refresh();
+        if (shownTabs.length === 0)
+            root.allClosed();
+        else if (hadFocus)
+            root.currentTab?.forceActiveFocus(Qt.TabFocusReason);
+    }
+
+    function titleOf(tab) {
+        if (tab.pane === "messages")
+            return qsTr("Messages");
+        if (tab.pane === "plan")
+            return qsTr("Plan");
+        if (tab.row < 0)
+            return qsTr("Results");
+        if (tab.kind === "rows")
+            return qsTr("Result %1").arg(tab.number);
+        if (tab.kind === "error")
+            return qsTr("Error %1").arg(tab.number);
+        return qsTr("Statement %1").arg(tab.number);
+    }
+
+    // Shown again, or another editor tab, with everything closed: the tabs come back.
+    function ensureTabs() {
+        refresh();
+        if (visible && shownTabs.length === 0) {
+            root.query.reopenTabs();
+            refresh();
+        }
+    }
+
+    Component.onCompleted: {
+        gridWanted = needsGrid;
+        refresh();
+    }
+    onVisibleChanged: ensureTabs()
+    onQueryChanged: ensureTabs()
+    onPlanShownChanged: refresh()
     onNeedsGridChanged: {
         if (needsGrid)
             gridWanted = true;
     }
 
     Connections {
+        target: root.query
+
+        function onCurrentResultChanged() {
+            root.refresh();
+        }
+
+        function onClosedChanged() {
+            root.refresh();
+        }
+    }
+
+    Connections {
+        target: root.query.sets
+
+        function onCountChanged() {
+            root.refresh();
+        }
+    }
+
+    Connections {
         target: root.queries
 
         function onPlanFailed(tabId) {
-            if (root.queries.stateOf(tabId) === root.query)
-                resultsTabs.currentIndex = 1;
+            if (root.queries.stateOf(tabId) !== root.query)
+                return;
+            root.pane = root.query.currentKind === "error" ? "results" : "messages";
+            root.refresh();
         }
 
         // A normal run: the results come back to the front; the plan stays for the next look.
         function onRunStarted(tabId) {
-            if (root.queries.stateOf(tabId) === root.query && resultsTabs.currentIndex === root.planIndex)
-                resultsTabs.currentIndex = 0;
+            if (root.queries.stateOf(tabId) !== root.query)
+                return;
+            root.pane = "results";
+            root.refresh();
         }
     }
 
@@ -80,20 +205,28 @@ ColumnLayout {
             Layout.fillWidth: true
             accessibleName: qsTr("Results panel tabs")
 
-            QTabButton {
-                text: qsTr("Results")
+            onCurrentIndexChanged: {
+                if (!root.syncing)
+                    root.currentTab = itemAt(currentIndex);
+                const tab = root.shownTabs[currentIndex];
+                if (root.syncing || !tab)
+                    return;
+                root.pane = tab.pane;
+                if (tab.row >= 0)
+                    root.query.currentResult = tab.row;
             }
 
-            QTabButton {
-                text: qsTr("Messages")
-            }
-
-            // Only when a plan was asked for in this editor tab.
             Repeater {
-                model: root.planShown ? 1 : 0
+                model: root.shownTabs
 
                 QTabButton {
-                    text: qsTr("Plan")
+                    required property var modelData
+
+                    text: root.titleOf(modelData)
+                    closable: true
+                    fitContent: true
+                    // Removing the tab from inside its own handler would destroy the sender.
+                    onCloseRequested: Qt.callLater(root.closeTab, modelData)
                 }
             }
         }
@@ -136,20 +269,66 @@ ColumnLayout {
     StackLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        currentIndex: resultsTabs.currentIndex
+        currentIndex: root.pane === "messages" ? 1 : root.pane === "plan" ? 2 : 0
 
         Item {
+            // A statement without rows: what it ended with.
+            Flickable {
+                anchors.fill: parent
+                anchors.margins: Theme.spacing
+                visible: root.query.currentKind !== ""
+                clip: true
+                contentHeight: note.implicitHeight
+                boundsBehavior: Flickable.StopAtBounds
+
+                ColumnLayout {
+                    id: note
+
+                    width: parent.width
+                    spacing: Theme.spacing
+
+                    ErrorPanel {
+                        Layout.fillWidth: true
+                        visible: root.query.currentKind === "error"
+                        title: root.query.currentTitle
+                        message: root.query.currentText
+                        hint: root.query.currentLine > 0 ? qsTr("Line %1, column %2").arg(root.query.currentLine).arg(root.query.currentColumn) : ""
+                        detail: root.query.currentDetail
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        visible: root.query.currentKind !== "error"
+                        spacing: Theme.spacing
+
+                        Icon {
+                            Layout.alignment: Qt.AlignTop
+                            text: root.query.currentKind === "message" ? Icons.circleCheck : Icons.info
+                            color: root.query.currentKind === "message" ? Theme.success : Theme.fgMuted
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.query.currentDetail === "" ? root.query.currentText : root.query.currentText + "\n" + root.query.currentDetail
+                            font.pointSize: Theme.fontSize
+                            color: Theme.fgDefault
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+                }
+            }
+
             EmptyState {
                 id: resultsEmptyState
 
                 anchors.fill: parent
-                visible: !gridLoader.visible
+                visible: !gridLoader.visible && root.query.currentKind === ""
                 iconGlyph: root.query.running ? Icons.loaderCircle : root.query.state === "done" ? Icons.circleCheck : Icons.table
                 title: root.query.edits.active ? qsTr("Rows are shown in the data tab") : root.query.running ? root.query.statusText : root.query.state === "failed" ? qsTr("The query failed") : root.query.state === "cancelled" ? qsTr("Query cancelled") : root.query.state === "done" ? root.query.statusText : qsTr("No results yet")
                 message: root.query.edits.active ? qsTr("Errors and what was saved appear in the Messages tab.") : root.query.running ? qsTr("Results appear here when the query ends.") : root.query.state === "failed" ? qsTr("See the Messages tab for the details.") : root.query.state === "done" ? qsTr("This statement returns no rows.") : qsTr("Run a query to see results here.")
             }
 
-            // The result of the last statement that returned columns, as it streams in.
+            // The rows of the selected result tab, as they stream in.
             Loader {
                 id: gridLoader
 

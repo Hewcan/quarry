@@ -1,5 +1,7 @@
 #include "query_state.h"
 
+#include <algorithm>
+
 namespace quarry::ui {
 
 namespace {
@@ -12,11 +14,161 @@ QueryState::QueryState(QObject *parent)
     : QObject(parent)
     , m_messages(this)
     , m_results(this)
+    , m_none(this)
+    , m_sets(this)
     , m_edits(&m_results, this)
     , m_plan(this)
 {
+    connect(&m_results, &ResultTableModel::fetchRequested, this, &QueryState::fetchRequested);
     m_tick.setInterval(kTickMs);
     connect(&m_tick, &QTimer::timeout, this, &QueryState::changed);
+}
+
+ResultTableModel *QueryState::results()
+{
+    const ResultSet *set = currentSet();
+    if (set == nullptr)
+        return &m_results;
+    return set->model != nullptr ? set->model : &m_none;
+}
+
+void QueryState::setCurrentResult(int row)
+{
+    if (row == m_currentResult || m_sets.at(row) == nullptr)
+        return;
+    m_currentResult = row;
+    emit currentResultChanged();
+}
+
+QString QueryState::currentKind() const
+{
+    const ResultSet *set = currentSet();
+    return set == nullptr || set->kind == ResultSet::Kind::Rows
+        ? QString()
+        : ResultSetsModel::kindName(set->kind);
+}
+
+QString QueryState::currentTitle() const
+{
+    return currentSet() ? currentSet()->title : QString();
+}
+
+QString QueryState::currentText() const
+{
+    return currentSet() ? currentSet()->text : QString();
+}
+
+QString QueryState::currentDetail() const
+{
+    return currentSet() ? currentSet()->detail : QString();
+}
+
+int QueryState::currentLine() const
+{
+    return currentSet() ? currentSet()->line : 0;
+}
+
+int QueryState::currentColumn() const
+{
+    return currentSet() ? currentSet()->column : 0;
+}
+
+ResultTableModel *QueryState::addRows(int number, const QString &sql,
+                                      const QVariantList &parameters)
+{
+    ResultTableModel *model = &m_results;
+    if (m_resultsTaken) {
+        model = new ResultTableModel(this);
+        connect(model, &ResultTableModel::fetchRequested, this, &QueryState::fetchRequested);
+        m_extra.push_back(model);
+    }
+    m_resultsTaken = true;
+    m_live = model;
+    ResultSet set;
+    set.number = number;
+    set.model = model;
+    set.sql = sql;
+    set.parameters = parameters;
+    addNote(std::move(set));
+    return model;
+}
+
+void QueryState::addNote(ResultSet set)
+{
+    m_currentResult = m_sets.append(std::move(set));
+    emit currentResultChanged();
+}
+
+void QueryState::selectFinal()
+{
+    for (int row = m_sets.count() - 1; row >= 0; --row) {
+        if (m_sets.at(row)->kind == ResultSet::Kind::Rows) {
+            setCurrentResult(row);
+            return;
+        }
+    }
+    setCurrentResult(m_sets.count() - 1);
+}
+
+void QueryState::closeResult(int row)
+{
+    const ResultSet *set = m_sets.at(row);
+    if (set == nullptr)
+        return;
+    ResultTableModel *model = set->model;
+    const int current = m_currentResult;
+    // The rows are given back at once, unless a statement is still reading into them.
+    const bool release = model != nullptr && !(running() && model == m_live);
+    // The last one: the empty Results tab must not take its place.
+    if (m_sets.count() == 1 && !m_emptyClosed) {
+        m_emptyClosed = true;
+        emit closedChanged();
+    }
+    m_sets.remove(row);
+    m_currentResult = m_sets.count() == 0
+        ? -1
+        : std::min(current > row ? current - 1 : current, m_sets.count() - 1);
+    emit currentResultChanged();
+    if (release)
+        model->clear();
+}
+
+void QueryState::closeMessages()
+{
+    m_messagesClosed = true;
+    emit closedChanged();
+}
+
+void QueryState::closePlan()
+{
+    m_planClosed = true;
+    emit closedChanged();
+}
+
+void QueryState::closeEmpty()
+{
+    m_emptyClosed = true;
+    emit closedChanged();
+}
+
+void QueryState::reopenTabs()
+{
+    if (!m_messagesClosed && !m_planClosed && !m_emptyClosed)
+        return;
+    m_messagesClosed = m_planClosed = m_emptyClosed = false;
+    emit closedChanged();
+}
+
+void QueryState::clearSets()
+{
+    m_sets.clear();
+    m_currentResult = -1;
+    m_resultsTaken = false;
+    m_live = &m_results;
+    emit currentResultChanged(); // the view lets go of the extra models first
+    for (ResultTableModel *model : std::as_const(m_extra))
+        model->deleteLater();
+    m_extra.clear();
 }
 
 QString QueryState::state() const
@@ -81,7 +233,9 @@ QString QueryState::statusText() const
 void QueryState::begin(bool keepResults)
 {
     m_messages.clear();
+    reopenTabs();
     if (!keepResults) {
+        clearSets();
         m_edits.unconfigure();
         m_results.clear();
     }
@@ -161,6 +315,8 @@ void QueryState::reset()
 {
     m_tick.stop();
     m_messages.clear();
+    reopenTabs();
+    clearSets();
     m_edits.unconfigure();
     m_results.clear();
     m_hasSummary = false;

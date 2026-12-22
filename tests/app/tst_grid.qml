@@ -216,13 +216,13 @@ TestCase {
         // The status bar still has the count and the time.
         verify(current().statusText.startsWith("500+ rows · "), current().statusText);
 
-        // A statement without rows: the placeholder explains, no grid.
+        // A statement without rows: its tab says how it ended, no grid.
         editor().edit.text = "CREATE TABLE t(a)";
         keyClick(Qt.Key_Return, Qt.ControlModifier);
         tryCompare(current(), "state", "done");
         verify(!grid().visible);
-        verify(panel.resultsEmpty.visible);
-        compare(panel.resultsEmpty.message, "This statement returns no rows.");
+        verify(!panel.resultsEmpty.visible);
+        compare(panel.tabBar.currentItem.text, "Statement 1");
 
         // A query with columns and no rows: the header and a message.
         editor().edit.text = "SELECT a FROM t";

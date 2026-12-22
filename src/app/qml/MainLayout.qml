@@ -460,6 +460,10 @@ ColumnLayout {
                     anchors.fill: parent
                     queries: shell.queries
                     exporter: shell.exporter
+                    onAllClosed: {
+                        if (shell.resultsVisible)
+                            shell.toggleResults();
+                    }
                 }
             }
         }
