@@ -50,6 +50,7 @@ Item {
     readonly property alias queries: queryCtl
     readonly property alias migrations: migrationsCtl
     readonly property alias structure: structureCtl
+    readonly property alias diagrams: diagramCtl
     readonly property alias ai: aiCtl
     readonly property alias completion: completionCtl
     readonly property alias mods: modsCtl
@@ -178,6 +179,30 @@ Item {
             return;
         mainLayout.editorArea.errorMessage = "";
         mainLayout.editorArea.announce(qsTr("%1 opened, table structure").arg(object.name));
+        Qt.callLater(() => mainLayout.editorRegion.focusDefault());
+    }
+
+    // ---- ER diagram tabs (H29) ----
+
+    // The scope of the diagram the "Show ER diagram" command opens: the database or schema that holds
+    // the table of the current data or structure tab or of the current tree node ([db] or [db, schema]);
+    // an empty list when there is none.
+    readonly property var diagramScope: {
+        const target = structureTarget;
+        if (!target || target.openable !== true || !target.parts || target.parts.length < 2)
+            return [];
+        return target.parts.slice(0, target.parts.length - 1);
+    }
+
+    function openDiagram() {
+        const target = structureTarget;
+        if (diagramScope.length === 0)
+            return;
+        const row = tabsModel.openDiagram(target.connectionId, diagramScope);
+        if (row < 0)
+            return;
+        mainLayout.editorArea.errorMessage = "";
+        mainLayout.editorArea.announce(qsTr("ER diagram of %1 opened").arg(diagramScope[diagramScope.length - 1]));
         Qt.callLater(() => mainLayout.editorRegion.focusDefault());
     }
 
@@ -957,6 +982,16 @@ Item {
         connections: connectionsCtl
         tabs: tabsModel
         queries: queryCtl
+
+        onAnnouncement: (text, assertive) => mainLayout.editorArea.announce(text, assertive)
+    }
+
+    // H29: the tables and foreign keys of the ER diagram tabs. Nothing is read until a tab asks.
+    ErDiagramController {
+        id: diagramCtl
+
+        connections: connectionsCtl
+        tabs: tabsModel
 
         onAnnouncement: (text, assertive) => mainLayout.editorArea.announce(text, assertive)
     }

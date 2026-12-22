@@ -393,6 +393,11 @@ QVariantMap ExportController::infoFor(const QString &tabId)
             = tr("A structure tab shows a table's definition: there is nothing to export.");
         return out;
     }
+    if (m_tabs->isDiagram(row)) {
+        out[QStringLiteral("reason")]
+            = tr("A diagram tab has its own export (SVG or PNG): there is no result to export.");
+        return out;
+    }
     if (m_tabs->isMigration(row)) {
         out[QStringLiteral("reason")]
             = tr("A migration tab shows code: there is nothing to export.");

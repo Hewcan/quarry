@@ -7857,4 +7857,296 @@
         <translation>Un valor entre comillas no está cerrado (línea %1).</translation>
     </message>
 </context>
+<context>
+    <name>ErDiagramTab</name>
+    <message numerus="yes">
+        <source>Diagram of %1 loaded: %n table(s), %2 relation(s)</source>
+        <translation>
+            <numerusform>Diagrama de %1 cargado: %n tabla, %2 relación(es)</numerusform>
+            <numerusform>Diagrama de %1 cargado: %n tablas, %2 relación(es)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Diagram of %1</source>
+        <translation>Diagrama de %1</translation>
+    </message>
+    <message>
+        <source>Diagram</source>
+        <translation>Diagrama</translation>
+    </message>
+    <message>
+        <source>Diagram actions</source>
+        <translation>Acciones del diagrama</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>Alejar</translation>
+    </message>
+    <message>
+        <source>Makes the diagram smaller. Same as the minus key in the diagram.</source>
+        <translation>Reduce el diagrama. Igual que la tecla menos en el diagrama.</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>Acercar</translation>
+    </message>
+    <message>
+        <source>Makes the diagram larger. Same as the plus key in the diagram.</source>
+        <translation>Amplía el diagrama. Igual que la tecla más en el diagrama.</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Ajustar</translation>
+    </message>
+    <message>
+        <source>Shows the whole diagram. Same as the 0 key in the diagram.</source>
+        <translation>Muestra todo el diagrama. Igual que la tecla 0 en el diagrama.</translation>
+    </message>
+    <message>
+        <source>Export SVG</source>
+        <translation>Exportar SVG</translation>
+    </message>
+    <message>
+        <source>Export PNG</source>
+        <translation>Exportar PNG</translation>
+    </message>
+    <message>
+        <source>This schema has no tables to draw.</source>
+        <translation>Este esquema no tiene tablas que dibujar.</translation>
+    </message>
+    <message>
+        <source>Reading the tables… %1</source>
+        <translation>Leyendo las tablas… %1</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Reintentar</translation>
+    </message>
+    <message>
+        <source>Diagram canvas</source>
+        <translation>Lienzo del diagrama</translation>
+    </message>
+    <message numerus="yes">
+        <source>A drawing of %n table(s) and their relations. Use the list next to it to read them. Arrow keys move, plus and minus zoom, 0 fits.</source>
+        <translation>
+            <numerusform>Un dibujo de %n tabla y sus relaciones. Usa la lista de al lado para leerlas. Las flechas desplazan, más y menos hacen zoom, 0 ajusta.</numerusform>
+            <numerusform>Un dibujo de %n tablas y sus relaciones. Usa la lista de al lado para leerlas. Las flechas desplazan, más y menos hacen zoom, 0 ajusta.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>PK</source>
+        <translation>PK</translation>
+    </message>
+    <message>
+        <source>FK</source>
+        <translation>FK</translation>
+    </message>
+    <message>
+        <source>+%1 more</source>
+        <translation>+%1 más</translation>
+    </message>
+    <message>
+        <source>Tables (%1)</source>
+        <translation>Tablas (%1)</translation>
+    </message>
+    <message>
+        <source>Tables</source>
+        <translation>Tablas</translation>
+    </message>
+    <message>
+        <source>Up and Down choose a table; it is marked in the diagram.</source>
+        <translation>Arriba y Abajo eligen una tabla; se marca en el diagrama.</translation>
+    </message>
+    <message>
+        <source>Relations (%1)</source>
+        <translation>Relaciones (%1)</translation>
+    </message>
+    <message>
+        <source>Relations</source>
+        <translation>Relaciones</translation>
+    </message>
+    <message>
+        <source>Each foreign key as a sentence. Enter marks the table that holds it.</source>
+        <translation>Cada clave foránea como una frase. Intro marca la tabla que la contiene.</translation>
+    </message>
+    <message>
+        <source>outside this diagram</source>
+        <translation>fuera de este diagrama</translation>
+    </message>
+    <message>
+        <source>Diagram saved to %1</source>
+        <translation>Diagrama guardado en %1</translation>
+    </message>
+    <message>
+        <source>The file could not be written: %1</source>
+        <translation>No se pudo escribir el archivo: %1</translation>
+    </message>
+    <message>
+        <source>SVG image (*.svg)</source>
+        <translation>Imagen SVG (*.svg)</translation>
+    </message>
+    <message>
+        <source>PNG image (*.png)</source>
+        <translation>Imagen PNG (*.png)</translation>
+    </message>
+    <message>
+        <source>The diagram is too large to export as a PNG. Export it as SVG instead.</source>
+        <translation>El diagrama es demasiado grande para exportarlo como PNG. Expórtalo como SVG.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n table(s) left out</source>
+        <translation>
+            <numerusform>%n tabla omitida</numerusform>
+            <numerusform>%n tablas omitidas</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n table(s) could not be read and are left out: %1</source>
+        <translation>
+            <numerusform>%n tabla no se pudo leer y se ha omitido: %1</numerusform>
+            <numerusform>%n tablas no se pudieron leer y se han omitido: %1</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ErDiagramFilePicker</name>
+    <message>
+        <source>Choose where to save the diagram</source>
+        <translation>Elige dónde guardar el diagrama</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ui::ErDiagram</name>
+    <message numerus="yes">
+        <source>%n column(s)</source>
+        <translation>
+            <numerusform>%n columna</numerusform>
+            <numerusform>%n columnas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>primary key %1</source>
+        <translation>clave primaria %1</translation>
+    </message>
+    <message>
+        <source>references %1</source>
+        <translation>referencia a %1</translation>
+    </message>
+    <message>
+        <source>referenced by %1</source>
+        <translation>referenciada por %1</translation>
+    </message>
+    <message>
+        <source>%1 (%2) references %3 (%4)</source>
+        <translation>%1 (%2) referencia a %3 (%4)</translation>
+    </message>
+    <message>
+        <source>primary key</source>
+        <translation>clave primaria</translation>
+    </message>
+    <message>
+        <source>foreign key</source>
+        <translation>clave foránea</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ui::ErDiagramController</name>
+    <message>
+        <source>This tab is not an ER diagram.</source>
+        <translation>Esta pestaña no es un diagrama ER.</translation>
+    </message>
+    <message>
+        <source>The connection is not available.</source>
+        <translation>La conexión no está disponible.</translation>
+    </message>
+    <message>
+        <source>The connection asks for its password. Open it in the tree first, then try again.</source>
+        <translation>La conexión pide su contraseña. Ábrela primero en el árbol y vuelve a intentarlo.</translation>
+    </message>
+    <message>
+        <source>The connection is not open, so the diagram cannot be read.</source>
+        <translation>La conexión no está abierta, así que no se puede leer el diagrama.</translation>
+    </message>
+    <message>
+        <source>The connection took too long to open, so the diagram cannot be read.</source>
+        <translation>La conexión tardó demasiado en abrirse, así que no se puede leer el diagrama.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Diagram ready: %n table(s), %1 relation(s).</source>
+        <translation>
+            <numerusform>Diagrama listo: %n tabla, %1 relación(es).</numerusform>
+            <numerusform>Diagrama listo: %n tablas, %1 relación(es).</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The connection was closed before the diagram was read.</source>
+        <translation>La conexión se cerró antes de leer el diagrama.</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
+    </message>
+    <message>
+        <source>Choose a file to export to.</source>
+        <translation>Elige un archivo al que exportar.</translation>
+    </message>
+    <message>
+        <source>The diagram is not loaded yet.</source>
+        <translation>El diagrama aún no se ha cargado.</translation>
+    </message>
+    <message>
+        <source>The file could not be written: %1</source>
+        <translation>No se pudo escribir el archivo: %1</translation>
+    </message>
+    <message>
+        <source>The diagram is too large to export as a PNG. Export it as SVG instead.</source>
+        <translation>El diagrama es demasiado grande para exportarlo como PNG. Expórtalo como SVG.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n table(s) could not be read and are left out.</source>
+        <translation>
+            <numerusform>%n tabla no se pudo leer y se ha omitido.</numerusform>
+            <numerusform>%n tablas no se pudieron leer y se han omitido.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>MainCommands</name>
+    <message>
+        <source>Show ER diagram</source>
+        <translation>Mostrar diagrama ER</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ui::EditorTabsModel</name>
+    <message>
+        <source>A diagram tab shows the tables of a schema; it runs no SQL.</source>
+        <translation>Una pestaña de diagrama muestra las tablas de un esquema; no ejecuta SQL.</translation>
+    </message>
+    <message>
+        <source>Diagram: %1</source>
+        <translation>Diagrama: %1</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ui::ExportController</name>
+    <message>
+        <source>A diagram tab has its own export (SVG or PNG): there is no result to export.</source>
+        <translation>Una pestaña de diagrama tiene su propia exportación (SVG o PNG): no hay resultado que exportar.</translation>
+    </message>
+</context>
+<context>
+    <name>MainWindow</name>
+    <message>
+        <source>ER diagram of %1 opened</source>
+        <translation>Diagrama ER de %1 abierto</translation>
+    </message>
+</context>
+<context>
+    <name>EditorArea</name>
+    <message>
+        <source>ER diagram</source>
+        <translation>diagrama ER</translation>
+    </message>
+</context>
 </TS>

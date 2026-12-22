@@ -28,7 +28,7 @@ Estados: `pendiente` · `en curso` · `hecho` · `bloqueado`
 | H26 | Editor: variables y parámetros en scripts | core hecho en `main` (tarjeta QUA-78; falta el cableado en la app; ver su sección) |
 | H27 | Importación de datos CSV | en curso (core y tests hechos; falta el asistente en la app y medir 1 M de filas y PostgreSQL) |
 | H28 | Más formatos de exportación (XML, HTML, XLSX) | hecho en `main` (PR #63, tarjeta QUA-80; sin sección propia en este documento) |
-| H29 | Diagrama ER (solo lectura) | propuesto |
+| H29 | Diagrama ER (solo lectura) | implementado, pendiente de visto bueno (tarjeta QUA-81; ver su sección) |
 | H30 | Más objetos en el árbol (secuencias, funciones, procedimientos) | propuesto |
 | H31 | Editor de entidad (CREATE/ALTER con vista previa) | propuesto |
 | H32 | Gestor de sesiones (listar y terminar) | propuesto |
@@ -600,7 +600,11 @@ Origen: análisis de funciones frente a DBeaver CE (2026-12-13). Orden por valor
 ### H29 — Diagrama ER de solo lectura
 - Pestaña con las tablas de un esquema (o de una selección) y sus claves foráneas, con zoom, arrastre y exportación a SVG/PNG. Los datos salen de `Session::describe`, sin cambiar la ABI.
 - Criterios: 200 tablas navegables sin bajar de 30 fps; equivalente accesible obligatorio (lista de tablas y relaciones navegable con teclado y lector), porque un lienzo no lo es.
-- Pregunta abierta: algoritmo de maquetación (propio, sin dependencias).
+- Decidido: maquetación propia en capas (`ErDiagram`, sin dependencias): la capa de una tabla es la cadena más larga de tablas que apuntan a ella (los ciclos se cortan en la DFS), una pasada de baricentro ordena cada capa y una capa muy alta se parte en subcolumnas para que el dibujo no sea una cinta. Atajo conocido: no minimiza cruces del todo.
+- Hecho: pestaña `diagram` (`ErDiagramTab.qml`, `ErDiagramController`, `EditorTabsModel::openDiagram`; comando "Show ER diagram", `table.showDiagram`, sin atajo, en el menú Data y la paleta). Alcance = la base de datos o el esquema que contiene la tabla actual (el árbol de SQLite cuelga las tablas de carpetas: el controlador mira un nivel dentro de ellas). Lee con `Session::children` y `Session::describe` de la sesión de metadatos del árbol; la ABI no cambia.
+- Equivalente accesible: a la derecha del lienzo hay dos listas con teclado (Tablas, con columnas resumidas, clave primaria, "references" y "referenced by"; Relaciones, una frase por clave foránea). Elegir una tabla la marca en el lienzo y la trae a la vista. Lienzo: arrastrar, Ctrl+rueda, `+`/`-`/`0`, flechas.
+- Exportación: SVG (texto, `ErDiagram::toSvg`, escrito fuera del hilo de UI) y PNG (`grabToImage` del lienzo sin zoom).
+- Pendiente: selección de tablas (hoy es el esquema entero), medir los 30 fps con 200 tablas en una máquina real (el test cubre la maquetación, 200 tablas en < 500 ms, no el dibujo) y tests QML de la pestaña (no se ejecutan fuera de la CI).
 
 ### H30 — Más objetos en el árbol
 - Carpetas Sequences, Functions y Procedures (y Triggers a nivel de base) con su DDL en solo lectura. Los providers ya leen triggers por tabla (QUA-23).
