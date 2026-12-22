@@ -31,7 +31,7 @@ T.TabButton {
         let n = 0;
         for (const item of [leadingRow, titleText, trailingRow, closeButton]) {
             if (item.visible) {
-                w += item.implicitWidth;
+                w += item === titleText ? titleText.wholeWidth : item.implicitWidth;
                 ++n;
             }
         }
@@ -91,10 +91,15 @@ T.TabButton {
         Text {
             id: titleText
 
+            // With a pixel to spare: the layout snaps to whole pixels, and a fractional text width
+            // would elide a title that fits.
+            readonly property real wholeWidth: Math.ceil(implicitWidth) + 1
+
             Layout.row: 0
             Layout.column: 1
             Layout.fillWidth: true
             Layout.minimumWidth: 0
+            Layout.preferredWidth: wholeWidth
             Layout.alignment: Qt.AlignVCenter
             text: control.text
             font: control.font

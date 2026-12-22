@@ -267,9 +267,36 @@ TestCase {
         keyClick(Qt.Key_Return, Qt.ControlModifier);
         tryCompare(current(), "state", "failed");
         tryVerify(() => shell.resultsVisible);
-        compare(shell.resultsPanel.tabBar.currentIndex, 1); // Messages, so the error is read
+        compare(shell.resultsPanel.tabBar.currentItem.text, "Error 1"); // so the error is read
         // Nothing was said by the panel itself: only the announcements the queries already make.
         verify(said.every(a => a.text !== "Results panel opened"));
+    }
+
+    function test_everyStatementHasItsTabAndClosingTheLastHidesThePanel() {
+        addSqlite(newFile());
+        const panel = shell.resultsPanel;
+        openQuery("SELECT 1 AS a; SELECT 2 AS b, 3 AS c");
+        keyClick(Qt.Key_Return, Qt.ControlModifier | Qt.ShiftModifier);
+        tryCompare(current(), "state", "done");
+        tryCompare(panel.tabBar, "count", 3); // Result 1, Result 2, Messages
+        compare(panel.tabBar.currentItem.text, "Result 2");
+        tryCompare(current().results, "columns", 2);
+        panel.tabBar.currentIndex = 0;
+        tryCompare(current().results, "columns", 1);
+        compare(current().results.columnName(0), "a");
+
+        panel.tabBar.itemAt(0).closeRequested();
+        tryCompare(panel.tabBar, "count", 2);
+        compare(panel.tabBar.currentItem.text, "Result 2");
+        compare(current().results.columns, 2);
+        panel.tabBar.itemAt(1).closeRequested(); // Messages
+        tryCompare(panel.tabBar, "count", 1);
+        panel.tabBar.itemAt(0).closeRequested();
+        tryCompare(shell, "resultsVisible", false);
+
+        // Shown again by hand: not an empty strip.
+        keyClick(Qt.Key_J, Qt.ControlModifier);
+        tryCompare(panel.tabBar, "count", 2);
     }
 
     // ---- announcements -----------------------------------------------------------------------
@@ -299,7 +326,7 @@ TestCase {
         tryCompare(current(), "state", "failed");
         tryVerify(() => said.some(a => a.assertive));
         verify(said.find(a => a.assertive).text.length > 0);
-        compare(shell.resultsPanel.tabBar.currentIndex, 1);
+        compare(shell.resultsPanel.tabBar.currentItem.text, "Error 1");
         verify(testCase.Window.activeFocusItem === focus, "the focus did not move on an error");
         compare(current().statusText, "Query failed");
     }
@@ -453,7 +480,13 @@ TestCase {
         compare(current().results.columnName(0), "a");
         compare(panel.grid.counterText, "2 rows");
         verify(current().statusText.startsWith("2 rows · "), current().statusText);
-        panel.tabBar.currentIndex = 1;
+        // One tab per statement, then Messages.
+        compare(panel.tabBar.count, 4);
+        compare(panel.tabBar.currentItem.text, "Result 3");
+        panel.tabBar.currentIndex = 0;
+        verify(!panel.grid.visible);
+        verify(find(panel, i => i.text !== undefined && String(i.text).startsWith("Done")) !== undefined);
+        panel.tabBar.currentIndex = 3;
         tryCompare(panel.messageList, "count", 3);
         tryVerify(() => find(panel.messageList, i => i.text === "Statement 2 of 3: 2 rows affected") !== undefined);
         compare(walker.problems(panel), []);
@@ -464,7 +497,7 @@ TestCase {
         said.length = 0;
         keyClick(Qt.Key_Return, Qt.ControlModifier | Qt.ShiftModifier);
         tryCompare(current(), "state", "failed");
-        compare(panel.tabBar.currentIndex, 1);
+        compare(panel.tabBar.currentItem.text, "Error 2");
         compare(current().errorLine, 2);
         tryVerify(() => said.some(a => a.assertive && a.text.includes("Error at line 2, column " + current().errorColumn)), 5000, JSON.stringify(said));
         verify(current().errorOffset >= 10);
@@ -477,6 +510,7 @@ TestCase {
         compare(Math.round(underline.x), Math.round(rect.x));
         verify(underline.y >= rect.y, "below the glyphs of the line");
 
+        panel.tabBar.currentIndex = panel.tabBar.count - 1;
         tryCompare(panel.messageList, "count", 2);
         tryVerify(() => find(panel.messageList, i => i.text === "Syntax error") !== undefined || find(panel.messageList, i => i.title !== undefined && i.title !== "") !== undefined);
         const details = find(panel.messageList, i => i.text === "Technical details" && i.clicked !== undefined);
@@ -558,7 +592,7 @@ TestCase {
         tryCompare(current(), "state", "done");
         verify(current().statusText.startsWith("1 fila · "), current().statusText);
         verify(texts().some(t => t.startsWith("Hecho: 1 fila en ")), texts().join("|"));
-        compare(shell.resultsPanel.tabBar.currentItem.text, "Resultados");
+        compare(shell.resultsPanel.tabBar.currentItem.text, "Resultado 1");
         compare(walker.problems(shell), []);
 
         editor().edit.text = "SELECT * FROM nada";

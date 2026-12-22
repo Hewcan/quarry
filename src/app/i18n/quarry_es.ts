@@ -4482,6 +4482,18 @@
 <context>
     <name>ResultsPanel</name>
     <message>
+        <source>Result %1</source>
+        <translation>Resultado %1</translation>
+    </message>
+    <message>
+        <source>Error %1</source>
+        <translation>Error %1</translation>
+    </message>
+    <message>
+        <source>Statement %1</source>
+        <translation>Sentencia %1</translation>
+    </message>
+    <message>
         <source>Results panel tabs</source>
         <translation>Pestañas del panel de resultados</translation>
     </message>

@@ -119,6 +119,8 @@ qt_add_qml_module(quarry_ui
         ui/query_messages_model.h
         ui/query_state.cpp
         ui/query_state.h
+        ui/result_sets_model.cpp
+        ui/result_sets_model.h
         ui/result_table_model.cpp
         ui/result_table_model.h
         ui/saved_queries_model.cpp
@@ -172,7 +174,7 @@ quarry_app_warnings(
     ui/about_info.cpp ui/ai_chat_controller.cpp ui/ai_controller.cpp ui/ai_record_model.cpp ui/ai_schema_adapter.cpp ui/ai_script_diff.cpp ui/command.cpp ui/command_registry.cpp ui/completion_controller.cpp ui/completion_model.cpp
     ui/connection_controller.cpp ui/connection_form_model.cpp ui/connection_preflight.cpp
     ui/connection_list_model.cpp ui/dump_controller.cpp ui/editor_tabs_model.cpp ui/export_controller.cpp ui/history_model.cpp ui/language_manager.cpp ui/layout_config.cpp ui/layout_document.cpp ui/layout_store.cpp ui/single_instance.cpp
-    ui/migration_name.cpp ui/mod_controller.cpp ui/mod_controller_data.cpp ui/mod_list_model.cpp ui/mod_log_model.cpp ui/plan_model.cpp ui/query_controller.cpp ui/query_controller_count.cpp ui/query_controller_explain.cpp ui/query_controller_run.cpp ui/query_controller_view.cpp ui/query_messages_model.cpp ui/query_state.cpp ui/result_table_model.cpp
+    ui/migration_name.cpp ui/mod_controller.cpp ui/mod_controller_data.cpp ui/mod_list_model.cpp ui/mod_log_model.cpp ui/plan_model.cpp ui/query_controller.cpp ui/query_controller_count.cpp ui/query_controller_explain.cpp ui/query_controller_run.cpp ui/query_controller_view.cpp ui/query_messages_model.cpp ui/query_state.cpp ui/result_sets_model.cpp ui/result_table_model.cpp
     ui/er_diagram.cpp ui/er_diagram_controller.cpp ui/properties_export.cpp ui/saved_queries_model.cpp
     ui/schema_tree_model.cpp ui/schema_tree_model_filter.cpp ui/schema_tree_model_load.cpp ui/schema_tree_model_migrations.cpp ui/sql_document.cpp ui/structure_controller.cpp ui/table_edit_model.cpp
     ui/theme_manager.cpp ui/theme_tokens.cpp ui/toml_parser.cpp ui/transposed_table_model.cpp ui/update_checker.cpp ui/value_viewer.cpp)

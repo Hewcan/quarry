@@ -2,6 +2,7 @@
 
 #include "plan_model.h"
 #include "query_messages_model.h"
+#include "result_sets_model.h"
 #include "result_table_model.h"
 #include "table_edit_model.h"
 
@@ -10,6 +11,8 @@
 #include <QStringList>
 #include <QTimer>
 #include <QtQml/qqmlregistration.h>
+
+#include <vector>
 
 namespace quarry::ui {
 
@@ -36,8 +39,24 @@ class QueryState : public QObject
     Q_PROPERTY(QStringList columns READ columns NOTIFY changed FINAL)
     Q_PROPERTY(bool atEnd READ atEnd NOTIFY changed FINAL)
     Q_PROPERTY(quarry::ui::QueryMessagesModel *messages READ messages CONSTANT FINAL)
-    // The result of the last statement of the plan that returned columns.
-    Q_PROPERTY(quarry::ui::ResultTableModel *results READ results CONSTANT FINAL)
+    // The rows of the selected result tab (an empty model when it is a message or an error). A
+    // data tab has no result tabs: this is its table.
+    Q_PROPERTY(quarry::ui::ResultTableModel *results READ results NOTIFY currentResultChanged FINAL)
+    // One entry per statement of the last run of a query tab, and the selected one (-1 = none).
+    Q_PROPERTY(quarry::ui::ResultSetsModel *sets READ sets CONSTANT FINAL)
+    Q_PROPERTY(int currentResult READ currentResult WRITE setCurrentResult NOTIFY
+                   currentResultChanged FINAL)
+    // What the selected entry says ("" for rows).
+    Q_PROPERTY(QString currentKind READ currentKind NOTIFY currentResultChanged FINAL)
+    Q_PROPERTY(QString currentTitle READ currentTitle NOTIFY currentResultChanged FINAL)
+    Q_PROPERTY(QString currentText READ currentText NOTIFY currentResultChanged FINAL)
+    Q_PROPERTY(QString currentDetail READ currentDetail NOTIFY currentResultChanged FINAL)
+    Q_PROPERTY(int currentLine READ currentLine NOTIFY currentResultChanged FINAL)
+    Q_PROPERTY(int currentColumn READ currentColumn NOTIFY currentResultChanged FINAL)
+    // Panel tabs the user closed since the last run: Messages, Plan and the empty Results one.
+    Q_PROPERTY(bool messagesClosed READ messagesClosed NOTIFY closedChanged FINAL)
+    Q_PROPERTY(bool planClosed READ planClosed NOTIFY closedChanged FINAL)
+    Q_PROPERTY(bool emptyClosed READ emptyClosed NOTIFY closedChanged FINAL)
     // The pending changes of a data tab (inactive for a query tab). Its rows are the ones of
     // results() plus the new ones; the grid of a data tab shows this model.
     Q_PROPERTY(quarry::ui::TableEditModel *edits READ edits CONSTANT FINAL)
@@ -85,7 +104,34 @@ public:
     QStringList columns() const { return m_columns; }
     bool atEnd() const { return m_atEnd; }
     QueryMessagesModel *messages() { return &m_messages; }
-    ResultTableModel *results() { return &m_results; }
+    ResultTableModel *results();
+    // The model the running statement reads into (what "more rows" asks too).
+    ResultTableModel *liveResults() { return m_live; }
+    ResultSetsModel *sets() { return &m_sets; }
+    int currentResult() const { return m_currentResult; }
+    void setCurrentResult(int row);
+    QString currentKind() const;
+    QString currentTitle() const;
+    QString currentText() const;
+    QString currentDetail() const;
+    int currentLine() const;
+    int currentColumn() const;
+    // The statement behind the selected rows, nullptr when there are no result tabs.
+    const ResultSet *currentSet() const { return m_sets.at(m_currentResult); }
+    bool messagesClosed() const { return m_messagesClosed; }
+    bool planClosed() const { return m_planClosed; }
+    bool emptyClosed() const { return m_emptyClosed; }
+    Q_INVOKABLE void closeResult(int row);
+    Q_INVOKABLE void closeMessages();
+    Q_INVOKABLE void closePlan();
+    Q_INVOKABLE void closeEmpty();
+    Q_INVOKABLE void reopenTabs();
+    // A new result tab for a statement that returns rows, selected; its model is the live one.
+    ResultTableModel *addRows(int number, const QString &sql, const QVariantList &parameters);
+    // A new result tab without rows, selected.
+    void addNote(ResultSet set);
+    // At the end of a run: the last rows stay in front, else the last tab.
+    void selectFinal();
     TableEditModel *edits() { return &m_edits; }
     PlanModel *plan() { return &m_plan; }
     bool counting() const { return m_counting; }
@@ -125,12 +171,18 @@ public:
 
 signals:
     void changed();
+    void currentResultChanged();
+    void closedChanged();
+    // A result model wants more rows.
+    void fetchRequested(qsizetype rows);
     void countChanged();
     void filterOriginChanged();
     void errorChanged();
     void transactionChanged();
 
 private:
+    void clearSets();
+
     bool m_manual = false;
     bool m_txOpen = false;
     int m_txStatements = 0;
@@ -154,6 +206,17 @@ private:
     QTimer m_tick;
     QueryMessagesModel m_messages;
     ResultTableModel m_results;
+    ResultTableModel m_none; // what results() is for a tab without rows
+    ResultSetsModel m_sets;
+    ResultTableModel *m_live = &m_results;
+    // shortcut: every statement of a run keeps its first page, cap them if scripts with
+    // hundreds of SELECTs turn out to matter.
+    std::vector<ResultTableModel *> m_extra; // of the run, beside m_results (children of this)
+    int m_currentResult = -1;
+    bool m_resultsTaken = false; // m_results already belongs to a result tab of this run
+    bool m_messagesClosed = false;
+    bool m_planClosed = false;
+    bool m_emptyClosed = false;
     TableEditModel m_edits; // after m_results: it connects to it
     PlanModel m_plan;
 };

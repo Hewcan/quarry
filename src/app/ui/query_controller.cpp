@@ -202,7 +202,7 @@ QueryController::Tab &QueryController::tabFor(const QString &tabId)
         slot = std::make_unique<Tab>();
         slot->id = tabId;
         slot->state = new QueryState(this);
-        connect(slot->state->results(), &ResultTableModel::fetchRequested, this,
+        connect(slot->state, &QueryState::fetchRequested, this,
                 [this, id = tabId](qsizetype rows) { onFetchRequested(id, rows); });
     }
     return *slot;
@@ -222,7 +222,11 @@ bool QueryController::hasSession(const QString &tabId) const
 QString QueryController::resultSqlOf(const QString &tabId) const
 {
     const auto it = m_tabStates.find(tabId);
-    return it == m_tabStates.end() ? QString() : it->second->resultSql;
+    if (it == m_tabStates.end())
+        return {};
+    // The selected result tab, when there are any.
+    const ResultSet *set = it->second->state->currentSet();
+    return set ? set->sql : it->second->resultSql;
 }
 
 QVariantMap QueryController::currentSqlInfoOf(const QString &tabId) const
@@ -231,8 +235,9 @@ QVariantMap QueryController::currentSqlInfoOf(const QString &tabId) const
     if (it == m_tabStates.end())
         return {};
     const Tab &t = *it->second;
-    QString sql = t.resultSql;
-    QVariantList rawParams = t.resultParameters;
+    const ResultSet *set = t.state->currentSet();
+    QString sql = set ? set->sql : t.resultSql;
+    QVariantList rawParams = set ? set->parameters : t.resultParameters;
     if (t.plan && t.plan->data && t.next < t.plan->ranges.size()
         && !t.plan->ranges.at(t.next).sql.isEmpty()) {
         sql = t.plan->ranges.at(t.next).sql;

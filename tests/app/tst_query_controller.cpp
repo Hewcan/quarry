@@ -711,11 +711,23 @@ private slots:
         Env e = start();
         const int row = openTab(e);
         QueryState *s = stateOf(e, row);
-        ResultTableModel *m = s->results();
-        QAbstractItemModelTester tester(m, QAbstractItemModelTester::FailureReportingMode::Fatal);
         run(e, row,
             tableOf(1200) + QStringLiteral("SELECT 'first' AS f; SELECT a, a * 2 AS b FROM t"));
         waitFor(s, QStringLiteral("done"));
+        // One result per statement with columns; the last is in front.
+        QCOMPARE(s->sets()->count(), 4);
+        QCOMPARE(s->currentResult(), 3);
+        ResultTableModel *m = s->results();
+        QAbstractItemModelTester tester(m, QAbstractItemModelTester::FailureReportingMode::Fatal);
+        QAbstractItemModelTester sets(s->sets(),
+                                      QAbstractItemModelTester::FailureReportingMode::Fatal);
+        s->setCurrentResult(2);
+        QCOMPARE(s->results()->columnName(0), QStringLiteral("f"));
+        QCOMPARE(s->results()->rows(), 1);
+        s->setCurrentResult(0);
+        QCOMPARE(s->currentKind(), QStringLiteral("message"));
+        QCOMPARE(s->results()->columns(), 0);
+        s->setCurrentResult(3);
         QCOMPARE(m->columns(), 2);
         QCOMPARE(m->columnName(1), QStringLiteral("b"));
         QCOMPARE(m->rows(), 500); // the first page
@@ -741,6 +753,7 @@ private slots:
         // A new plan clears it, and a statement without columns leaves the grid empty.
         run(e, row, QStringLiteral("SELECT 1 AS one, 2 AS two, 3 AS three"));
         waitFor(s, QStringLiteral("done"));
+        m = s->results(); // the extra results went with the old run
         QCOMPARE(m->columns(), 3);
         QCOMPARE(m->rows(), 1);
         QVERIFY(!m->moreAvailable());
