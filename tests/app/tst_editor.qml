@@ -561,6 +561,7 @@ TestCase {
         keyClick(Qt.Key_F, Qt.ControlModifier);
         verify(bar.replaceMode);
         verify(bar.findField.activeFocus);
+        waitForRendering(bar); // the button is not laid out yet on every platform
         mouseClick(findChild(bar, "replaceToggle"));
         verify(!bar.replaceMode);
         verify(!bar.replaceField.visible);
