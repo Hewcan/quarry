@@ -59,7 +59,8 @@ T.TabButton {
     Binding {
         target: control
         property: "width"
-        value: Math.min(control.leftPadding + control.rightPadding + control.rowWidth, control.maximumWidth)
+        // Rounded up: with fractional text widths the layout would elide a title that fits.
+        value: Math.min(Math.ceil(control.leftPadding + control.rightPadding + control.rowWidth), control.maximumWidth)
         when: control.fitContent
     }
 
