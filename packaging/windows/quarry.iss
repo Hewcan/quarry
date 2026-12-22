@@ -38,6 +38,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 ; Windows 10 1809, the minimum of the project.
 MinVersion=10.0.17763
+ChangesAssociations=yes
 Compression=lzma2/ultra64
 SolidCompression=yes
 OutputDir={#OutputDir}
@@ -61,6 +62,18 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdi
 [Icons]
 Name: "{group}\Quarry"; Filename: "{app}\bin\quarry.exe"
 Name: "{autodesktop}\Quarry"; Filename: "{app}\bin\quarry.exe"; Tasks: desktopicon
+
+[Registry]
+; Offers Quarry for .sql files; only the user can make it the default (Windows does not let an
+; installer do it).
+Root: HKA; Subkey: "Software\Classes\Quarry.sql"; ValueType: string; ValueData: "SQL script"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Quarry.sql\DefaultIcon"; ValueType: string; ValueData: "{app}\bin\quarry.exe,0"
+Root: HKA; Subkey: "Software\Classes\Quarry.sql\shell\open\command"; ValueType: string; ValueData: """{app}\bin\quarry.exe"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\.sql\OpenWithProgids"; ValueType: string; ValueName: "Quarry.sql"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Quarry\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Quarry"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Quarry\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "A desktop database manager"
+Root: HKA; Subkey: "Software\Quarry\Capabilities\FileAssociations"; ValueType: string; ValueName: ".sql"; ValueData: "Quarry.sql"
+Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "Quarry"; ValueData: "Software\Quarry\Capabilities"; Flags: uninsdeletevalue
 
 [Run]
 Filename: "{app}\bin\quarry.exe"; Description: "{cm:LaunchProgram,Quarry}"; Flags: nowait postinstall skipifsilent

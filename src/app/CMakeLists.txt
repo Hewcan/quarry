@@ -88,6 +88,8 @@ qt_add_qml_module(quarry_ui
         ui/language_manager.h
         ui/layout_config.cpp
         ui/layout_config.h
+        ui/single_instance.cpp
+        ui/single_instance.h
         ui/layout_document.cpp
         ui/layout_document.h
         ui/layout_store.cpp
@@ -169,7 +171,7 @@ target_link_libraries(quarry_ui PUBLIC quarry_core quarry_ai quarry_mods quarry_
 quarry_app_warnings(
     ui/about_info.cpp ui/ai_chat_controller.cpp ui/ai_controller.cpp ui/ai_record_model.cpp ui/ai_schema_adapter.cpp ui/ai_script_diff.cpp ui/command.cpp ui/command_registry.cpp ui/completion_controller.cpp ui/completion_model.cpp
     ui/connection_controller.cpp ui/connection_form_model.cpp ui/connection_preflight.cpp
-    ui/connection_list_model.cpp ui/dump_controller.cpp ui/editor_tabs_model.cpp ui/export_controller.cpp ui/history_model.cpp ui/language_manager.cpp ui/layout_config.cpp ui/layout_document.cpp ui/layout_store.cpp
+    ui/connection_list_model.cpp ui/dump_controller.cpp ui/editor_tabs_model.cpp ui/export_controller.cpp ui/history_model.cpp ui/language_manager.cpp ui/layout_config.cpp ui/layout_document.cpp ui/layout_store.cpp ui/single_instance.cpp
     ui/migration_name.cpp ui/mod_controller.cpp ui/mod_controller_data.cpp ui/mod_list_model.cpp ui/mod_log_model.cpp ui/plan_model.cpp ui/query_controller.cpp ui/query_controller_count.cpp ui/query_controller_explain.cpp ui/query_controller_run.cpp ui/query_controller_view.cpp ui/query_messages_model.cpp ui/query_state.cpp ui/result_table_model.cpp
     ui/er_diagram.cpp ui/er_diagram_controller.cpp ui/properties_export.cpp ui/saved_queries_model.cpp
     ui/schema_tree_model.cpp ui/schema_tree_model_filter.cpp ui/schema_tree_model_load.cpp ui/schema_tree_model_migrations.cpp ui/sql_document.cpp ui/structure_controller.cpp ui/table_edit_model.cpp
@@ -224,6 +226,7 @@ qt_add_qml_module(quarry
         qml/DeleteConnectionDialog.qml
         qml/ProductionBadge.qml
         qml/FilePicker.qml
+        qml/SqlFilePicker.qml
         qml/FolderPicker.qml
         qml/ErrorPanel.qml
         qml/LayoutErrorBanner.qml

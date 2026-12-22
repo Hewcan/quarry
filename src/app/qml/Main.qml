@@ -22,6 +22,15 @@ ApplicationWindow {
         close.accepted = root.shell.canQuit();
     }
 
+    // Files from the command line or from a second launch (main.cpp).
+    function openSqlFiles(urls) {
+        if (root.visibility === Window.Minimized)
+            root.showNormal();
+        root.raise();
+        root.requestActivate();
+        root.shell.openSqlFiles(urls);
+    }
+
     MainWindow {
         id: shell
 

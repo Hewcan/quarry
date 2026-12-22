@@ -7,6 +7,7 @@
 #include <QAbstractListModel>
 #include <QString>
 #include <QTimer>
+#include <QUrl>
 #include <QUuid>
 #include <QVariantList>
 #include <QVariantMap>
@@ -106,6 +107,12 @@ public:
     Q_INVOKABLE int openTab(const QString &treeConnectionId);
     // The same with `text` already in it (a query a mod proposed). Nothing runs.
     Q_INVOKABLE int openTabWithText(const QString &treeConnectionId, const QString &text);
+    // Opens one query tab per file, with its text and its name as the title. A copy: nothing is
+    // ever written back. The files are read on a pool thread; one that cannot be read or is over
+    // kMaxSqlFileBytes is reported with failed(). Waits for the stored tabs to load.
+    Q_INVOKABLE void openSqlFiles(const QString &treeConnectionId, const QList<QUrl> &files);
+    static constexpr qint64 kMaxSqlFileBytes = 10 * 1024 * 1024;
+
     // Opens (or shows, when it is open already) the data tab of a table, view or materialized view
     // of a connection, and asks for its rows with dataRequested(). `kind` is the tree's kind name
     // ("table", "view", "materializedView"). Returns its row, -1 when the arguments make no sense.
@@ -242,6 +249,8 @@ private:
     void requestPendingData();
     void storeCurrent();
     QString nextTitle() const;
+    int addQueryTab(const QString &treeConnectionId, const QString &text, const QString &title);
+    QString uniqueTitle(const QString &name) const;
     const quarry::ISqlDialect *dialectOf(const Tab &tab, QString *error = nullptr) const;
     void split(Tab &tab);
     QVariantMap rangeMap(const Statement &s) const;
@@ -251,6 +260,9 @@ private:
     quarry::EditorTabStore *m_store = nullptr;
     std::vector<Tab> m_tabs;
     int m_current = -1;
+    // openSqlFiles() before the stored tabs were loaded.
+    QList<QUrl> m_pendingFiles;
+    QString m_pendingFilesConnection;
     bool m_started = false;
     bool m_loaded = false;
     QTimer m_saveTimer;

@@ -230,15 +230,15 @@ TestCase {
         compare(combo.Accessible.role, Accessible.ComboBox);
     }
 
-    function test_tabShowsColorAndProductionAsTextAndIcon() {
+    function test_tabShowsColorAndTheHeaderShowsProduction() {
         const prod = addProduction("Prod shop", newFile(), 3);
         shell.sidebar.selectId(prod);
         keyClick(Qt.Key_T, Qt.ControlModifier);
         waitForViews();
         const tab = area().tabBar.itemAt(0);
         compare(tab.Accessible.name, "Query 1, Prod shop, production");
-        verify(find(tab, i => i.text === "PRODUCTION") !== undefined);
-        verify(find(tab, i => i.text === Icons.shieldAlert) !== undefined);
+        // No badge inside the tab (it took too much room): the name and the header say it.
+        verify(find(tab, i => i.text === "PRODUCTION") === undefined);
         // The color is the tab's background, not a dot.
         compare(tab.tintColor.toString(), Theme.connectionColor(3).toString());
         verify(find(tab, i => i.radius !== undefined && i.width === i.height && i.color !== undefined && i.width < tab.height / 2) === undefined, "no color dot");
@@ -537,7 +537,7 @@ TestCase {
         verify(editor().edit.activeFocus);
     }
 
-    // H25: Mod+F finds, Mod+H replaces, Mod+Shift+F formats, all from the keyboard.
+    // H25: Mod+F finds and replaces, Mod+Shift+F formats, all from the keyboard.
     function test_findReplaceAndFormatFromTheKeyboard() {
         keyClick(Qt.Key_T, Qt.ControlModifier);
         keyClick(Qt.Key_T, Qt.ControlModifier);
@@ -557,10 +557,18 @@ TestCase {
         keyClick(Qt.Key_Escape);
         verify(!bar.visible);
         verify(editor().edit.activeFocus);
-        // Replace all with Mod+H.
-        keyClick(Qt.Key_H, Qt.ControlModifier);
+        // Mod+F opens with the replace row; its button folds it, reopening shows it again.
+        keyClick(Qt.Key_F, Qt.ControlModifier);
         verify(bar.replaceMode);
-        verify(bar.replaceField.activeFocus);
+        verify(bar.findField.activeFocus);
+        mouseClick(findChild(bar, "replaceToggle"));
+        verify(!bar.replaceMode);
+        verify(!bar.replaceField.visible);
+        keyClick(Qt.Key_Escape);
+        keyClick(Qt.Key_F, Qt.ControlModifier);
+        verify(bar.replaceField.visible);
+        waitForRendering(bar);
+        bar.replaceField.forceActiveFocus();
         typeText("x");
         keyClick(Qt.Key_Return, Qt.ControlModifier);
         compare(editor().edit.text, "select x,b from t where x=1");

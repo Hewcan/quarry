@@ -1,17 +1,21 @@
 #include "quarry/cli/cli.h"
 #include "ui/language_manager.h"
+#include "ui/single_instance.h"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QIcon>
+#include <QList>
 #include <QQmlApplicationEngine>
 #include <QQmlError>
 #include <QQuickWindow>
 #include <QStyleHints>
 #include <QTextStream>
 #include <QTimer>
+#include <QUrl>
 #include <QtSystemDetection>
 
 #include <cstdio>
@@ -69,6 +73,25 @@ int main(int argc, char *argv[])
     // The provider scan and the connection store start after the first frame
     // (ConnectionController::start), so they are not part of the startup path.
 
+    // `quarry file.sql...` (and "Open with"): the running Quarry takes the files if there is one.
+    QList<QUrl> files;
+    quarry::ui::SingleInstance instance;
+    if (!smoke && !bench) {
+        QStringList paths;
+        for (const QString &arg : app.arguments().mid(1))
+            if (!arg.startsWith(QLatin1Char('-')))
+                paths.append(QFileInfo(arg).absoluteFilePath());
+        const QString name = quarry::ui::SingleInstance::defaultName();
+        if (quarry::ui::SingleInstance::send(name, paths)) {
+            if (!paths.isEmpty())
+                return 0;
+        } else {
+            instance.listen(name);
+        }
+        for (const QString &path : std::as_const(paths))
+            files.append(QUrl::fromLocalFile(path));
+    }
+
     // Before the engine: the first frame is already translated. The engine reuses this instance.
     quarry::ui::LanguageManager language(nullptr);
     mark("language");
@@ -95,6 +118,20 @@ int main(int argc, char *argv[])
     mark("loadFromModule");
     if (engine.rootObjects().isEmpty())
         return 1;
+
+    QObject *root = engine.rootObjects().constFirst();
+    const auto openFiles = [root](const QList<QUrl> &urls) {
+        QMetaObject::invokeMethod(root, "openSqlFiles", Q_ARG(QVariant, QVariant::fromValue(urls)));
+    };
+    QObject::connect(&instance, &quarry::ui::SingleInstance::received, root,
+                     [openFiles](const QStringList &paths) {
+                         QList<QUrl> urls;
+                         for (const QString &path : paths)
+                             urls.append(QUrl::fromLocalFile(path));
+                         openFiles(urls);
+                     });
+    if (!files.isEmpty())
+        openFiles(files);
 
     if (bench) {
         // Metric for docs/PERFORMANCE.md §2: process start (main) to the first presented frame.

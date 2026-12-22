@@ -496,7 +496,7 @@ TestCase {
         waitReady();
         const count = tabs().count;
         // The editor and the data commands are off, and so is Export.
-        for (const c of ["editor.runStatement", "editor.runAll", "editor.suggest", "editor.find", "editor.replace", "editor.formatSql", "data.refresh", "data.insertRow", "data.toggleRecord", "data.goToRelated", "data.sortByCurrentColumn", "data.apply"])
+        for (const c of ["editor.runStatement", "editor.runAll", "editor.suggest", "editor.find", "editor.formatSql", "data.refresh", "data.insertRow", "data.toggleRecord", "data.goToRelated", "data.sortByCurrentColumn", "data.apply"])
             verify(!CommandRegistry.find(c).enabled, c + " is off in a structure tab");
         verify(!shell.exporter.info.available);
         verify(shell.exporter.info.reason.indexOf("structure") >= 0, shell.exporter.info.reason);

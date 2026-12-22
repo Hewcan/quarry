@@ -46,6 +46,7 @@ Item {
     readonly property alias sshSecretLoader: sshSecretLoader
     readonly property alias hostKeyLoader: hostKeyLoader
     readonly property alias pickerLoader: pickerLoader
+    readonly property alias sqlPickerLoader: sqlPickerLoader
     readonly property alias modConsoleLoader: modConsoleLoader
     readonly property alias modPermissionLoader: modPermissionLoader
 
@@ -362,6 +363,23 @@ Item {
         // By URL, not as a type: naming FilePicker here would load QtQuick.Dialogs at startup.
         active: false
         source: "FilePicker.qml"
+    }
+
+    Loader {
+        id: sqlPickerLoader
+
+        active: false
+        source: "SqlFilePicker.qml"
+    }
+
+    Connections {
+        target: sqlPickerLoader.item
+
+        function onAccepted() {
+            // qmllint disable missing-property
+            shell.openSqlFiles(sqlPickerLoader.item["selectedFiles"]);
+            // qmllint enable missing-property
+        }
     }
 
     Connections {

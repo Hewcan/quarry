@@ -229,11 +229,6 @@ ColumnLayout {
                         text: tab.tabKind === "structure" || tab.tabKind === "diagram" ? Icons.tableProperties : Icons.fileCode
                         color: tab.tinted ? tint.ink : Theme.fgMuted
                     }
-
-                    trailing: ProductionBadge {
-                        visible: tab.production
-                        framed: tab.tinted
-                    }
                 }
             }
         }

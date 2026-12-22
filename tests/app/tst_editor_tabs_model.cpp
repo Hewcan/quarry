@@ -150,6 +150,31 @@ private slots:
         QCOMPARE(m->databaseOf(row), QString());
     }
 
+    void sqlFilesOpenAsCopiesAndBadOnesAreReported()
+    {
+        const auto write = [&](const char *name, const QByteArray &bytes) {
+            QFile f(m_dir.filePath(QString::fromLatin1(name)));
+            [&] { QVERIFY(f.open(QIODevice::WriteOnly)); }();
+            f.write(bytes);
+            return QUrl::fromLocalFile(f.fileName());
+        };
+        const QUrl plain = write("report.sql", "\xEF\xBB\xBFselect 1;\r\nselect 2;\r\n");
+        const QUrl wide = write("wide.sql", QByteArray("\xFF\xFEs\0;\0", 6));
+        const QUrl big = write("big.sql", QByteArray(EditorTabsModel::kMaxSqlFileBytes + 1, 'x'));
+        const QUrl gone = QUrl::fromLocalFile(m_dir.filePath(QStringLiteral("gone.sql")));
+
+        auto c = startController();
+        auto m = startModel(*c);
+        QSignalSpy failed(m.get(), &EditorTabsModel::failed);
+        m->openSqlFiles({}, { plain, wide, big, gone, plain });
+        QTRY_COMPARE_WITH_TIMEOUT(m->count(), 3, kLoadMs);
+        QCOMPARE(m->titleOf(0), QStringLiteral("report.sql"));
+        QCOMPARE(m->textOf(0), QStringLiteral("select 1;\nselect 2;\n"));
+        QCOMPARE(m->textOf(1), QStringLiteral("s;"));
+        QCOMPARE(m->titleOf(2), QStringLiteral("report.sql (2)"));
+        QCOMPARE(failed.size(), 2);
+    }
+
     // A migration tab (H12 phase B): a row of the list, read-only, never stored, one per migration.
     void migrationTabsAreNotStoredAndOpenOnce()
     {

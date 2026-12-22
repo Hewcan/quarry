@@ -3,7 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quarry.Controls
 
-// Find and replace of the SQL editor (H25): Mod+F opens the find row, Mod+H adds the replace row.
+// Find and replace of the SQL editor (H25): Mod+F opens it with the replace row shown; a button folds that row.
 // It floats over the top of the editor and takes the focus while it is open; Esc closes it and
 // gives the focus back to the text. The search itself is quarry::searchText (core), reached through
 // the editor's SqlDocument; this file only holds the state and the keys.
@@ -49,24 +49,17 @@ Rectangle {
         return qsTr("Match %1 of %n", "", count).arg(index);
     }
 
-    // Opens the bar (Mod+F, or Mod+H with replace). A one-line selection becomes the text to find.
-    function open(withReplace) {
-        replaceMode = withReplace && !editor.readOnly;
+    // Opens the bar (Mod+F). A one-line selection becomes the text to find.
+    function open() {
+        replaceMode = !editor.readOnly;
         const edit = editor.edit;
         const selected = edit.selectedText;
         visible = true;
         if (selected !== "" && selected.indexOf("\n") < 0 && selected.indexOf(" ") < 0)
             findInput.text = selected;
         search(false);
-        // Mod+H with something to find already there goes straight to the replacement (the
-        // Tab order is find, buttons, options, replace: too long to walk for it).
-        if (replaceMode && findInput.text !== "") {
-            replaceInput.forceActiveFocus(Qt.ShortcutFocusReason);
-            replaceInput.selectAll();
-        } else {
-            findInput.forceActiveFocus(Qt.ShortcutFocusReason);
-            findInput.selectAll();
-        }
+        findInput.forceActiveFocus(Qt.ShortcutFocusReason);
+        findInput.selectAll();
     }
 
     function close() {
@@ -132,6 +125,14 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing
+
+            IconButton {
+                objectName: "replaceToggle"
+                accessibleName: root.replaceMode ? qsTr("Hide replace") : qsTr("Show replace")
+                iconGlyph: root.replaceMode ? Icons.chevronDown : Icons.chevronRight
+                visible: !root.editor.readOnly
+                onClicked: root.replaceMode = !root.replaceMode
+            }
 
             QTextField {
                 id: findInput
