@@ -20,10 +20,11 @@ QtObject {
     readonly property var aboutLoader: shell.aboutLoader
     readonly property var updateLoader: shell.updateLoader
     readonly property var pickerLoader: shell.pickerLoader
+    readonly property var sqlPickerLoader: shell.sqlPickerLoader
     readonly property var modConsoleLoader: shell.modConsoleLoader
 
     // What MainWindow registers in CommandRegistry (cmdCheckUpdates is not one of them).
-    readonly property list<Command> all: [cmdPalette, cmdSettings, cmdAbout, cmdNewConnection, cmdOpenSqlite, cmdEditConnection, cmdDuplicateConnection, cmdDeleteConnection, cmdDisconnect, cmdSidebar, cmdResults, cmdResetLayout, cmdZoomIn, cmdZoomOut, cmdZoomReset, cmdFocusSidebar, cmdFocusEditor, cmdFocusResults, cmdFocusTreeSearch, cmdNextRegion, cmdPreviousRegion, cmdNewTab, cmdCloseTab, cmdNextTab, cmdPreviousTab, cmdRunStatement, cmdRunAll, cmdExplain, cmdExplainAnalyze, cmdCancelQuery, cmdManualTransactions, cmdCommit, cmdRollback, cmdSuggest, cmdFind, cmdReplace, cmdFormatSql, cmdAiChat, cmdRefreshMetadata, cmdOpenData, cmdInsertRow, cmdDuplicateRow, cmdDeleteRows, cmdSetNull, cmdUndo, cmdRedo, cmdPreview, cmdApply, cmdDiscard, cmdRefresh, cmdToggleRecord, cmdGoToRelated, cmdSortByColumn, cmdShowStructure, cmdHistory, cmdSavedShow, cmdSaveQuery, cmdClearHistory, cmdExport, cmdModsConsole]
+    readonly property list<Command> all: [cmdPalette, cmdSettings, cmdAbout, cmdNewConnection, cmdOpenSqlite, cmdEditConnection, cmdDuplicateConnection, cmdDeleteConnection, cmdDisconnect, cmdSidebar, cmdResults, cmdResetLayout, cmdZoomIn, cmdZoomOut, cmdZoomReset, cmdFocusSidebar, cmdFocusEditor, cmdFocusResults, cmdFocusTreeSearch, cmdNextRegion, cmdPreviousRegion, cmdNewTab, cmdOpenSqlFile, cmdCloseTab, cmdNextTab, cmdPreviousTab, cmdRunStatement, cmdRunAll, cmdExplain, cmdExplainAnalyze, cmdCancelQuery, cmdManualTransactions, cmdCommit, cmdRollback, cmdSuggest, cmdFind, cmdFormatSql, cmdAiChat, cmdRefreshMetadata, cmdOpenData, cmdInsertRow, cmdDuplicateRow, cmdDeleteRows, cmdSetNull, cmdUndo, cmdRedo, cmdPreview, cmdApply, cmdDiscard, cmdRefresh, cmdToggleRecord, cmdGoToRelated, cmdSortByColumn, cmdShowStructure, cmdHistory, cmdSavedShow, cmdSaveQuery, cmdClearHistory, cmdExport, cmdModsConsole]
 
     readonly property Command cmdPalette: Command {
         commandId: "palette.open"
@@ -223,6 +224,14 @@ QtObject {
         onTriggered: shell.openQuery()
     }
 
+    readonly property Command cmdOpenSqlFile: Command {
+        commandId: "editor.openSqlFile"
+        category: qsTr("Editor")
+        title: qsTr("Open SQL file")
+        shortcut: "Ctrl+Shift+T"
+        onTriggered: shell.showOverlay(sqlPickerLoader)
+    }
+
     readonly property Command cmdCloseTab: Command {
         commandId: "editor.closeTab"
         category: qsTr("Editor")
@@ -349,9 +358,8 @@ QtObject {
         onTriggered: shell.showSuggestions()
     }
 
-    // Find, replace and format only make sense with the focus in the editor (Ctrl+F, Ctrl+H and
-    // Ctrl+Shift+F mean other things in the grid and the tree); on macOS Cmd+H hides the app, so
-    // replace is Control+H there.
+    // Find and format only make sense with the focus in the editor (Ctrl+F and Ctrl+Shift+F mean
+    // other things in the grid and the tree).
     readonly property bool editorFocused: editorArea.currentData === null && editorArea.currentMigration === null && editorArea.currentStructure === null && [1, -1].includes(shell.regionOf(shell.Window.activeFocusItem))
 
     readonly property Command cmdFind: Command {
@@ -360,16 +368,7 @@ QtObject {
         title: qsTr("Find")
         enabled: editorFocused
         shortcut: "Ctrl+F"
-        onTriggered: shell.findInEditor(false)
-    }
-
-    readonly property Command cmdReplace: Command {
-        commandId: "editor.replace"
-        category: qsTr("Editor")
-        title: qsTr("Find and replace")
-        enabled: editorFocused
-        shortcut: Qt.platform.os === "osx" ? "Meta+H" : "Ctrl+H"
-        onTriggered: shell.findInEditor(true)
+        onTriggered: shell.findInEditor()
     }
 
     readonly property Command cmdFormatSql: Command {

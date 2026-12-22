@@ -6,7 +6,13 @@
 #include <quarry/connection_store.h>
 #include <quarry/provider_api.h>
 
+#include <QCoreApplication>
+#include <QFile>
+#include <QFileInfo>
+#include <QPointer>
 #include <QSet>
+#include <QStringDecoder>
+#include <QThreadPool>
 
 #include <algorithm>
 #include <iterator>
@@ -292,6 +298,7 @@ void EditorTabsModel::onLoaded(const QList<EditorTab> &stored)
         storeCurrent(); // the tab the user chose while the store was loading is the current one
     if (!restored.empty())
         requestPendingData();
+    openSqlFiles(m_pendingFilesConnection, std::exchange(m_pendingFiles, {}));
 }
 
 void EditorTabsModel::onStoreFailed(const Error &error)
@@ -359,6 +366,97 @@ int EditorTabsModel::openTab(const QString &treeConnectionId)
 
 int EditorTabsModel::openTabWithText(const QString &treeConnectionId, const QString &text)
 {
+    return addQueryTab(treeConnectionId, text, nextTitle());
+}
+
+QString EditorTabsModel::uniqueTitle(const QString &name) const
+{
+    QSet<QString> used;
+    for (const Tab &tab : m_tabs)
+        used.insert(tab.data.title);
+    QString title = name;
+    for (int n = 2; used.contains(title); ++n)
+        title = QStringLiteral("%1 (%2)").arg(name).arg(n);
+    return title;
+}
+
+namespace {
+struct SqlFile
+{
+    QString name;
+    QString text;
+    bool read = false;
+    bool tooBig = false;
+    QString detail;
+};
+
+SqlFile readSqlFile(const QUrl &url)
+{
+    const QString path = url.isLocalFile() ? url.toLocalFile() : url.toString();
+    SqlFile out;
+    out.name = QFileInfo(path).fileName();
+    QFile file(path);
+    if (!QFileInfo(path).isFile() || !file.open(QIODevice::ReadOnly)) {
+        out.detail = path + QLatin1String(": ") + file.errorString();
+        return out;
+    }
+    const QByteArray bytes = file.read(EditorTabsModel::kMaxSqlFileBytes + 1);
+    if (bytes.size() > EditorTabsModel::kMaxSqlFileBytes) {
+        out.tooBig = true;
+        out.detail = path;
+        return out;
+    }
+    // A BOM decides (SSMS saves UTF-16); without one UTF-8, else the system's encoding.
+    const auto bom = QStringConverter::encodingForData(bytes);
+    QStringDecoder decoder(bom.value_or(QStringConverter::Utf8));
+    out.text = decoder.decode(bytes);
+    if (!bom && decoder.hasError())
+        out.text = QString::fromLocal8Bit(bytes);
+    out.text.replace(QLatin1String("\r\n"), QLatin1String("\n"));
+    out.read = true;
+    return out;
+}
+} // namespace
+
+void EditorTabsModel::openSqlFiles(const QString &treeConnectionId, const QList<QUrl> &files)
+{
+    if (files.isEmpty())
+        return;
+    if (!m_loaded) {
+        m_pendingFiles += files;
+        m_pendingFilesConnection = treeConnectionId;
+        return;
+    }
+    QThreadPool::globalInstance()->start([self = QPointer<EditorTabsModel>(this), treeConnectionId,
+                                          files] {
+        QList<SqlFile> read;
+        for (const QUrl &url : files)
+            read.append(readSqlFile(url));
+        // Through the application: `self` is only looked at on its own thread.
+        QMetaObject::invokeMethod(
+            QCoreApplication::instance(),
+            [self, treeConnectionId, read] {
+                for (const SqlFile &file : read) {
+                    if (!self)
+                        return;
+                    if (file.read)
+                        self->addQueryTab(treeConnectionId, file.text,
+                                          self->uniqueTitle(file.name));
+                    else
+                        emit self->failed(
+                            file.tooBig
+                                ? tr("“%1” is larger than 10 MB and was not opened.").arg(file.name)
+                                : tr("“%1” could not be read.").arg(file.name),
+                            file.detail);
+                }
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+int EditorTabsModel::addQueryTab(const QString &treeConnectionId, const QString &text,
+                                 const QString &title)
+{
     std::optional<QUuid> connection;
     if (!treeConnectionId.isEmpty()) {
         const QUuid id = QUuid::fromString(treeConnectionId);
@@ -372,7 +470,7 @@ int EditorTabsModel::openTabWithText(const QString &treeConnectionId, const QStr
     Tab tab;
     tab.data.id = QUuid::createUuid();
     tab.data.connectionId = connection;
-    tab.data.title = nextTitle();
+    tab.data.title = title;
     tab.data.text = text; // before the editor exists, so it opens with it
     tab.data.position = count();
     const int row = count();

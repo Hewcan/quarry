@@ -2793,6 +2793,10 @@
 <context>
     <name>MainCommands</name>
     <message>
+        <source>Open SQL file</source>
+        <translation>Abrir fichero SQL</translation>
+    </message>
+    <message>
         <source>Manual transactions</source>
         <translation>Transacciones manuales</translation>
     </message>
@@ -2959,10 +2963,6 @@
     <message>
         <source>Find</source>
         <translation>Buscar</translation>
-    </message>
-    <message>
-        <source>Find and replace</source>
-        <translation>Buscar y reemplazar</translation>
     </message>
     <message>
         <source>Format SQL</source>
@@ -4997,6 +4997,14 @@
 <context>
     <name>EditorFindBar</name>
     <message>
+        <source>Hide replace</source>
+        <translation>Ocultar reemplazo</translation>
+    </message>
+    <message>
+        <source>Show replace</source>
+        <translation>Mostrar reemplazo</translation>
+    </message>
+    <message>
         <source>Invalid regular expression: %1</source>
         <translation>Expresión regular no válida: %1</translation>
     </message>
@@ -6238,6 +6246,14 @@
 </context>
 <context>
     <name>quarry::ui::EditorTabsModel</name>
+    <message>
+        <source>“%1” is larger than 10 MB and was not opened.</source>
+        <translation>“%1” pesa más de 10 MB y no se ha abierto.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be read.</source>
+        <translation>No se ha podido leer “%1”.</translation>
+    </message>
     <message>
         <source>Query %1</source>
         <translation>Consulta %1</translation>
@@ -8159,6 +8175,21 @@
     <message>
         <source>ER diagram</source>
         <translation>diagrama ER</translation>
+    </message>
+</context>
+<context>
+    <name>SqlFilePicker</name>
+    <message>
+        <source>Open SQL file</source>
+        <translation>Abrir fichero SQL</translation>
+    </message>
+    <message>
+        <source>SQL files (*.sql)</source>
+        <translation>Ficheros SQL (*.sql)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Todos los ficheros (*)</translation>
     </message>
 </context>
 </TS>

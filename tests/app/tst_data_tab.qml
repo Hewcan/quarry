@@ -1294,7 +1294,7 @@ TestCase {
         typeText("prod");
         keyClick(Qt.Key_Return);
         compare(edits().pendingCount, 1);
-        tryVerify(() => find(shell.editorArea, i => i.text === "PRODUCTION") !== undefined, 5000, "the PRODUCTION mark is in the tab");
+        tryVerify(() => find(shell.editorArea, i => i.text === "PRODUCTION") !== undefined, 5000, "the PRODUCTION mark is above the table");
 
         keyClick(Qt.Key_S, Qt.ControlModifier);
         tryVerify(() => shell.applyConfirmDialog?.opened);

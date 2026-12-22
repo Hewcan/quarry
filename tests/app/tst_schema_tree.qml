@@ -718,7 +718,8 @@ TestCase {
         // After the typing delay (not on every key) the tree shows the match and its branch, open.
         tryVerify(() => shell.connections.tree.filterActive, 5000);
         // The index was not loaded: the search listed it itself.
-        tryVerify(() => tree().rows === 5 && rowName(2) === "invoices" && rowName(4) === "invoices_customer", 5000);
+        // Its folder was closed, so it stays closed.
+        tryVerify(() => tree().rows === 4 && rowName(2) === "invoices" && rowName(3) === "Indexes", 5000);
         compare(rowName(0), "sample.db");
         compare(rowName(1), "Tables");
         tryVerify(() => itemAt(2)?.Accessible.description === "Table, level 3, 1 of 1");
@@ -1613,9 +1614,14 @@ TestCase {
         compare(rowOf("users"), -1); // a table does not match a migration search
         // The parents stay visible: the connection and the Migrations folder, not Tables.
         compare(rowOf("Tables"), -1);
-        // The branches that hold results are opened by the search.
+        // The search leaves the nodes as they were: the state folder that holds the result was
+        // closed, so it stays closed and the result is inside it.
+        const folder = rowOf("Migrations") + 1;
+        verify(["Pending", "Applied", "Orphans"].includes(rowName(folder)), rowName(folder));
+        compare(rowOf("2024_04_01_000000_create_comments_table"), -1);
+        tree().forceActiveFocus(); // the typing left the focus in the search box, which would take the key
+        expandNamed(rowName(folder));
         tryVerify(() => rowOf("2024_04_01_000000_create_comments_table") >= 0, 5000);
-        tree().forceActiveFocus(); // the typing left the focus in the search box
         // The result opens like any migration.
         shell.sidebar.focusFirstResult();
         compare(rowName(tree().cursorRow()), "2024_04_01_000000_create_comments_table");

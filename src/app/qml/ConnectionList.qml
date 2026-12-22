@@ -60,8 +60,8 @@ Item {
     property bool filterOn: false
     // The nodes that were expanded before the search began: the tree goes back to them.
     property var savedExpansion: []
-    // The branches the user folded during this search: they stay folded.
-    property var foldedKeys: []
+    // The branches open during this search: savedExpansion, then what the user opens or folds.
+    property var openKeys: []
     property string lastFilterAnnouncement: ""
     readonly property string filterSummary: summaryText()
 
@@ -203,7 +203,7 @@ Item {
         const t = connections.tree;
         if (tree && filterInput.text.trim() !== "" && !t.filterActive && !filterOn) {
             savedExpansion = expandedKeys();
-            foldedKeys = [];
+            openKeys = savedExpansion;
         }
         t.setFilter(filterInput.text, filterScope);
     }
@@ -263,7 +263,7 @@ Item {
             tree.forceLayout();
     }
 
-    // The search changed, or the tree changed under it: open the branches with results, or give
+    // The search changed, or the tree changed under it: keep the open branches open, or give
     // the tree back as it was.
     function afterFilter() {
         if (!tree) { // the tree went with its last connection: nothing to give back
@@ -275,12 +275,8 @@ Item {
         tree.forceLayout();
         if (t.filterActive) {
             filterOn = true;
-            const folded = new Set(foldedKeys);
-            for (const idx of t.filterExpansion()) {
-                const r = tree.rowAtIndex(idx);
-                if (r >= 0 && !tree.isExpanded(r) && !folded.has(t.keyOf(idx)))
-                    tree.expand(r);
-            }
+            // Searching opens nothing: it only reopens what the filter took out and put back.
+            reopen(openKeys, []);
         } else if (filterOn) {
             filterOn = false;
             lastFilterAnnouncement = "";
@@ -304,8 +300,8 @@ Item {
         if (!filterOn)
             return;
         const key = connections.tree.keyOf(tree.index(row, 0));
-        const others = foldedKeys.filter(k => k !== key);
-        foldedKeys = folded ? others.concat([key]) : others;
+        const others = openKeys.filter(k => k !== key);
+        openKeys = folded ? others : others.concat([key]);
     }
 
     // First result: the first node the search matched, not the connection above it.

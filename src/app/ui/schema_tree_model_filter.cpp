@@ -322,26 +322,6 @@ int SchemaTreeModel::matchesBelow(const Node *n)
     return count;
 }
 
-QVariantList SchemaTreeModel::filterExpansion() const
-{
-    QVariantList out;
-    if (!m_filter.active || m_filter.scope == Connections)
-        return out;
-    const auto collect = [&](const auto &self, const Node *n) -> void {
-        for (const Node *c : n->shown)
-            if (!c->shown.empty()) {
-                out.append(QVariant::fromValue(createIndex(c->row, 0, const_cast<Node *>(c))));
-                self(self, c);
-            }
-    };
-    for (const Node *r : m_shownRoots)
-        if (!r->shown.empty()) {
-            out.append(QVariant::fromValue(createIndex(r->row, 0, const_cast<Node *>(r))));
-            collect(collect, r);
-        }
-    return out;
-}
-
 namespace {
 // Generic over the node type, which is private to the model.
 template<typename N> QString keyPart(const N *n)

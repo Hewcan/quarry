@@ -542,7 +542,7 @@ TestCase {
             }
             // The platform file dialog cannot be dismissed reliably offscreen: only check that
             // the palette finds it.
-            if (c.commandId === "connection.openSqlite") {
+            if (c.commandId === "connection.openSqlite" || c.commandId === "editor.openSqlFile") {
                 openPalette();
                 typeText(c.title.toLowerCase());
                 tryVerify(() => paletteList().count >= 1);
@@ -749,7 +749,7 @@ TestCase {
                 verify(it.mapToItem(null, 0, 0).x + it.width <= 640 + 1, it.text + " is cut off");
         }
         const buttons = walker.findAll(shell.toolbarArea, i => i.visible && i.accessibleName !== undefined && i.clicked !== undefined && i.tooltip !== undefined);
-        compare(buttons.length, 10); // Run, Run all, Cancel and Explain moved to the editor's bar
+        compare(buttons.length, 11); // Run, Run all, Cancel and Explain moved to the editor's bar
         for (const b of buttons)
             verify(b.mapToItem(null, 0, 0).x + b.width <= 640 + 1, b.accessibleName + " is cut off: x " + b.mapToItem(null, 0, 0).x + " w " + b.width + " y " + b.mapToItem(null, 0, 0).y);
         compare(walker.problems(shell), []);
@@ -1260,8 +1260,8 @@ TestCase {
         const zoomed = textProblems(shell, shell.editorArea.tabBar);
         verify(zoomed.count >= 10);
         compare(zoomed.problems, []);
-        // The tab titles and the badge are among the texts that were inspected.
-        const texts = walker.findAll(shell.editorArea.tabBar, i => i.visible && i.text === "PRODUCTION");
+        // The tab titles and the badge of the query bar are there at 200 %.
+        const texts = walker.findAll(shell.editorArea, i => i.visible && i.text === "PRODUCTION");
         verify(texts.length >= 1);
         verify(walker.findAll(shell.editorArea, i => i.visible && i.text === "Query 2").length >= 1);
 

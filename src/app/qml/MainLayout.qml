@@ -95,6 +95,11 @@ ColumnLayout {
                     iconGlyph: Icons.filePlus
                 }
 
+                CommandButton {
+                    command: shell.commands.cmdOpenSqlFile
+                    iconGlyph: Icons.fileCode
+                }
+
                 // The connection of the current editor tab. Its color paints the chooser; the name
                 // is text as well. Disabled on data and migration tabs, which keep their own.
                 Row {
@@ -162,15 +167,34 @@ ColumnLayout {
                     property string chosen: ""
                     readonly property bool transactionOpen: editorArea.queries.current.transactionOpen
 
+                    readonly property bool connected: connectionId !== "" && shell.connections.tree.connectedIds.includes(connectionId)
+
                     function refresh() {
                         chosen = editor ? shell.editorTabs.databaseOf(shell.editorTabs.currentIndex) : "";
                     }
 
-                    onEditorChanged: refresh()
+                    // A connection with one database: its query tabs have it chosen.
+                    function pickOnly() {
+                        if (editor && names.length === 1 && chosen === "" && !transactionOpen)
+                            shell.editorTabs.setDatabase(shell.editorTabs.currentIndex, names[0]);
+                    }
+
+                    // Only for an open connection: showing a tab never connects.
+                    function list() {
+                        if (connected)
+                            shell.connections.tree.requestDatabases(connectionId);
+                    }
+
+                    onEditorChanged: {
+                        refresh();
+                        pickOnly();
+                    }
                     onConnectionIdChanged: {
                         names = [];
                         refresh();
+                        list();
                     }
+                    onConnectedChanged: list()
 
                     visible: {
                         providerRevision;
@@ -192,8 +216,10 @@ ColumnLayout {
                         target: shell.connections.tree
 
                         function onDatabasesListed(id, databases) {
-                            if (id === databasePicker.connectionId)
-                                databasePicker.names = databases;
+                            if (id !== databasePicker.connectionId)
+                                return;
+                            databasePicker.names = databases;
+                            databasePicker.pickOnly();
                         }
                     }
 
@@ -235,6 +261,9 @@ ColumnLayout {
                         disabledReason: databasePicker.transactionOpen ? qsTr("Commit or roll back before changing the database.") : ""
                         model: entries
                         currentIndex: databasePicker.chosen === "" ? 0 : entries.indexOf(databasePicker.chosen)
+                        // Painted like the connection chooser beside it.
+                        tintColor: connectionTint.fill
+                        tintInk: connectionTint.ink
                         onActivated: index => shell.editorTabs.setDatabase(shell.editorTabs.currentIndex, index === 0 ? "" : entries[index])
 
                         Connections {

@@ -67,6 +67,7 @@ Item {
     readonly property var aboutLoader: overlays.aboutLoader
     readonly property var updateLoader: overlays.updateLoader
     readonly property var pickerLoader: overlays.pickerLoader
+    readonly property var sqlPickerLoader: overlays.sqlPickerLoader
     readonly property var modConsoleLoader: overlays.modConsoleLoader
     // The connection chooser of the current editor tab, in the toolbar.
     readonly property alias connectionCombo: mainLayout.connectionCombo
@@ -634,11 +635,16 @@ Item {
             mainLayout.editorArea.announce(qsTr("No query is open."));
     }
 
-    // Mod+F / Mod+H: find (and replace) in the current editor.
-    function findInEditor(withReplace) {
+    // One query tab per file, for the connection a new query would get.
+    function openSqlFiles(urls) {
+        tabsModel.openSqlFiles(mainLayout.sidebar.hasCurrent ? mainLayout.sidebar.currentId : "", urls);
+    }
+
+    // Mod+F: find and replace in the current editor.
+    function findInEditor() {
         const editor = mainLayout.editorArea.currentEditor;
         if (editor)
-            editor.openFind(withReplace);
+            editor.openFind();
         else
             mainLayout.editorArea.announce(qsTr("No query is open."));
     }
@@ -883,6 +889,23 @@ Item {
             if (shell.regionOf(shell.Window.activeFocusItem) < 0)
                 shell.focusRegion(0);
         })
+    }
+
+    // .sql files dragged in from outside; anything else is left to what is under the pointer.
+    DropArea {
+        anchors.fill: parent
+        z: 1000
+        keys: ["text/uri-list"]
+
+        function sqlFiles(urls) {
+            return urls.filter(url => url.toString().toLowerCase().endsWith(".sql"));
+        }
+
+        onEntered: drag => drag.accepted = sqlFiles(drag.urls).length > 0
+        onDropped: drop => {
+            shell.openSqlFiles(sqlFiles(drop.urls));
+            drop.accept(Qt.CopyAction);
+        }
     }
 
     EditorTabsModel {

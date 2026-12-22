@@ -252,9 +252,9 @@ FocusScope {
         textEdit.cursorPosition = Math.min(cursor, textEdit.length);
     }
 
-    // Mod+F (find) and Mod+H (find and replace).
-    function openFind(withReplace) {
-        findBar.open(withReplace);
+    // Mod+F: find and replace.
+    function openFind() {
+        findBar.open();
     }
 
     // Mod+Shift+F: formats the selection, or the whole script when nothing is selected, as ONE
@@ -608,7 +608,7 @@ FocusScope {
         inset: true
     }
 
-    // Mod+F / Mod+H (H25).
+    // Mod+F (H25).
     EditorFindBar {
         id: findBar
 

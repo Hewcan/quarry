@@ -1152,8 +1152,6 @@ void TstSchemaTreeModel::searchKeepsMatchesAndTheirAncestors()
     QCOMPARE(m->data(m->index(1, 0, alpha), SchemaTreeModel::PositionRole).toInt(), 2);
     QVERIFY(m->objectOf(orders).value(QStringLiteral("openable")).toBool());
     QCOMPARE(m->connectionIdOf(orders), id);
-    // The branches the view must open: connection, Databases, alpha and its four folders.
-    QCOMPARE(m->filterExpansion().size(), 7);
     QCOMPARE(text(m, m->firstMatch(), SchemaTreeModel::NameRole), QStringLiteral("orders"));
     // A node the view leaves folded says how many results it hides: all four under the
     // connection, and none under a result itself.
@@ -1227,7 +1225,6 @@ void TstSchemaTreeModel::searchScopesLookAtTheirOwnKind()
     QCOMPARE(m->rowCount(), 1);
     QCOMPARE(m->rowCount(root), 2);
     QCOMPARE(m->rowCount(m->index(0, 0, root)), 3);
-    QVERIFY(m->filterExpansion().isEmpty()); // "without expanding"
     // A database is not a connection.
     m->setFilter(QStringLiteral("alpha"), SchemaTreeModel::Connections);
     QCOMPARE(m->filterCount(), 0);
@@ -2009,7 +2006,6 @@ void TstSchemaTreeModel::searchByMigrations()
     QCOMPARE(names(m, m->index(1, 0, fMigrations)), QStringList { kCreateUsers });
     QVERIFY(m->firstMatch().isValid());
     QCOMPARE(text(m, m->firstMatch(), SchemaTreeModel::NameRole), kCreatePosts);
-    QVERIFY(m->filterExpansion().size() >= 3);
 
     // The tables are not migrations, and migrations are not tables.
     m->setFilter(QStringLiteral("users"), SchemaTreeModel::Tables);
