@@ -267,7 +267,8 @@ ColumnLayout {
 
         Layout.fillWidth: true
         Layout.margins: Theme.spacing
-        visible: root.currentEditor !== null || connectionBadge.visible
+        // Not the badge's own `visible`: it stays false while this bar is hidden.
+        visible: root.currentEditor !== null || (root.currentView?.production ?? false)
         spacing: Theme.spacing
 
         Accessible.role: Accessible.ToolBar

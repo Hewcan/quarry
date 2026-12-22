@@ -21,7 +21,7 @@ private slots:
         SingleInstance first;
         QVERIFY(first.listen(name));
         QSignalSpy received(&first, &SingleInstance::received);
-        const QStringList files { QStringLiteral("/a.sql"), QStringLiteral("/año.sql") };
+        const QStringList files { QStringLiteral("/a.sql"), QStringLiteral("/a\u00f1o.sql") };
         bool sent = false;
         // send() blocks, the server needs this thread's event loop.
         const std::unique_ptr<QThread> second(
