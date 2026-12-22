@@ -15,7 +15,7 @@ namespace quarry::ui {
 namespace {
 constexpr int kConnectMs = 500;
 constexpr int kReplyMs = 3000;
-constexpr qint64 kMaxMessageBytes = 256 * 1024;
+constexpr qint64 kMaxMessageBytes = 256LL * 1024;
 } // namespace
 
 QString SingleInstance::defaultName()
