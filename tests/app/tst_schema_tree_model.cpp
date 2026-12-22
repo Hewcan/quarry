@@ -363,9 +363,9 @@ void TstSchemaTreeModel::savedPasswordComesFromTheKeychainBackend()
     bool fail = false;
     QStringList reads;
     CredentialBackend b;
-    b.write = [](QUuid, const QString &) { };
-    b.remove = [](QUuid) { };
-    b.forget = [](QUuid) { };
+    b.write = [](QUuid, const QString &) {};
+    b.remove = [](QUuid) {};
+    b.forget = [](QUuid) {};
     b.read = [&](QUuid id) {
         reads << id.toString(QUuid::WithoutBraces);
         QMetaObject::invokeMethod(
@@ -766,7 +766,7 @@ struct FakeChecker
                 },
                 Qt::QueuedConnection);
         };
-        h.cancel = [] { };
+        h.cancel = [] {};
         h.accept = [this](const HostKeyInfo &info, bool) { p.onHostKeyAccepted(info); };
         p.setHostKeyBackend(h);
     }
