@@ -299,6 +299,7 @@ private:
         std::optional<qint64> countValue;
         QString id;
         QString connectionId; // the connection of the session and of the last run
+        QString database; // and the database chosen for it, "" = the connection's own
         QString product; // ServerInfo::product of the session, once it opened
         QString explainText; // the rows of the running EXPLAIN: cells by tab, rows by newline
         // One entry per execute() sent, in order, holding the plan it belongs to. Every

@@ -67,6 +67,7 @@ public:
         // asked.
         quarry::ai::ContextOptions options;
         QString providerId;
+        QString database; // only its tables are described; "" = all
         QPointer<quarry::Session> session; // the connection's metadata session
         const quarry::MetadataCache *cache = nullptr; // optional, not owned
         int limit = kMaxTables; // how many tables to describe at most, 1..kMaxTables
@@ -97,6 +98,7 @@ private:
     };
     struct Req
     {
+        QString database;
         quint64 id = 0;
         QPointer<quarry::Session> session;
         QPointer<quarry::MetadataCache> ownCache;

@@ -142,6 +142,7 @@ private:
     enum class Stage : uint8_t { None, Settings, Locate, Session, Context, Ask };
 
     int row() const;
+    QString tabDatabase() const;
     QString scriptNow() const;
     QString lastRunError() const;
     QString computeUnavailable();

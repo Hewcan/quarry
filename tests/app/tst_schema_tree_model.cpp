@@ -235,8 +235,9 @@ private slots:
     void searchScopesLookAtTheirOwnKind();
     void searchIgnoresCaseAndAccents();
     void searchOnlyLooksAtWhatIsLoaded();
-    void searchWaitsForLoadsToEnd();
+    void searchLoadsWhatAnOpenConnectionHasNotListed();
     void searchGivesWayToReveal();
+    void databasesAreListedForTheChooser();
     void searchKeysRoundTrip();
     void testerSurvivesSearchOnAndOff();
     void searchingTenThousandTablesIsFast();
@@ -1130,7 +1131,7 @@ void TstSchemaTreeModel::searchKeepsMatchesAndTheirAncestors()
 
     m->setFilter(QStringLiteral("order"), SchemaTreeModel::Everything);
     QVERIFY(m->filterActive());
-    QCOMPARE(reset.count(), 1);
+    QCOMPARE(reset.count(), 0); // rows leave and join; the tree is never reset
     // orders, recent_orders, seq_orders and orders_date_idx.
     QCOMPARE(m->filterCount(), 4);
     QVERIFY(m->filterIncomplete()); // beta was never opened
@@ -1171,7 +1172,8 @@ void TstSchemaTreeModel::searchKeepsMatchesAndTheirAncestors()
     QCOMPARE(m->rowCount(m->index(0, 0, m->index(0, 0, root))), 1);
     m->setFilter(QStringLiteral("zzzz"), SchemaTreeModel::Everything);
     QCOMPARE(m->filterCount(), 0);
-    QCOMPARE(m->rowCount(), 0);
+    QCOMPARE(m->rowCount(), 1); // the connection stays
+    QCOMPARE(m->rowCount(root), 0);
 
     // Clearing brings back every node as it was: the search destroyed nothing.
     m->setFilter({}, SchemaTreeModel::Everything);
@@ -1235,7 +1237,7 @@ void TstSchemaTreeModel::searchScopesLookAtTheirOwnKind()
     m->setFilter(QStringLiteral("a"), SchemaTreeModel::Migrations);
     QVERIFY(m->filterActive());
     QCOMPARE(m->filterCount(), 0);
-    QCOMPARE(m->rowCount(), 0);
+    QCOMPARE(m->rowCount(), 1); // the connection stays
     m->clearFilter();
     QVERIFY(!m->filterActive());
     QCOMPARE(m->rowCount(), 1);
@@ -1290,7 +1292,7 @@ void TstSchemaTreeModel::searchOnlyLooksAtWhatIsLoaded()
     QVERIFY(m->filterActive());
     QCOMPARE(m->filterCount(), 0);
     QVERIFY(m->filterIncomplete());
-    QCOMPARE(m->rowCount(), 0);
+    QCOMPARE(m->rowCount(), 2); // the connections stay
     QTest::qWait(100);
     QVERIFY(m->connectedIds().isEmpty());
     QCOMPARE(passwords.count(), 0);
@@ -1317,29 +1319,46 @@ void TstSchemaTreeModel::searchOnlyLooksAtWhatIsLoaded()
     QVERIFY(m->filterIncomplete()); // the other connection is not
 }
 
-void TstSchemaTreeModel::searchWaitsForLoadsToEnd()
+void TstSchemaTreeModel::searchLoadsWhatAnOpenConnectionHasNotListed()
+{
+    ConnectionController c;
+    SchemaTreeModel *m = c.tree();
+    const auto tester = std::make_unique<QAbstractItemModelTester>(
+        m, QAbstractItemModelTester::FailureReportingMode::QtTest);
+    startFake(c);
+    const QString id = addFakeTree(c, QStringLiteral("Fake"));
+    const QModelIndex root = m->indexOfConnection(id);
+    m->fetchMore(root); // a request is on its way: the search does not wait for it
+    m->setFilter(QStringLiteral("orders"), SchemaTreeModel::Tables);
+    QVERIFY(m->filterActive());
+    QCOMPARE(m->rowCount(), 1);
+    // No database was expanded: the search lists them itself.
+    QTRY_VERIFY_WITH_TIMEOUT(m->filterCount() > 0, 10000);
+    QTRY_VERIFY_WITH_TIMEOUT(!m->filterIncomplete(), 10000);
+    QVERIFY(m->isConnected(id));
+    QSignalSpy reset(m, &QAbstractItemModel::modelReset);
+    m->setFilter(QStringLiteral("zzzz"), SchemaTreeModel::Tables);
+    QCOMPARE(m->rowCount(), 1);
+    QCOMPARE(m->rowCount(root), 0);
+    m->clearFilter();
+    QCOMPARE(reset.count(), 0);
+}
+
+void TstSchemaTreeModel::databasesAreListedForTheChooser()
 {
     ConnectionController c;
     SchemaTreeModel *m = c.tree();
     startFake(c);
     const QString id = addFakeTree(c, QStringLiteral("Fake"));
-    const QModelIndex root = m->indexOfConnection(id);
-    m->fetchMore(root); // a request is on its way
-    m->setFilter(QStringLiteral("alp"), SchemaTreeModel::Everything);
-    QVERIFY(m->filterPending());
-    QVERIFY(!m->filterActive()); // the tree is not touched while it loads
-    QTRY_VERIFY_WITH_TIMEOUT(m->filterActive(), 10000);
-    QVERIFY(!m->filterPending());
-    QVERIFY(m->isConnected(id));
-    // The text the box says last is the one that counts.
-    m->clearFilter();
-    m->fetchMore(m->index(1, 0, m->indexOfConnection(id)));
-    m->setFilter(QStringLiteral("a"), SchemaTreeModel::Everything);
-    m->setFilter(QStringLiteral("admin"), SchemaTreeModel::Users);
-    QVERIFY(m->filterPending());
-    QTRY_VERIFY_WITH_TIMEOUT(!m->filterPending(), 10000);
-    QVERIFY(m->filterActive());
-    QCOMPARE(m->filterCount(), 1);
+    loadAllFake(m, id);
+    QVERIFY(m->canSwitchDatabase(id));
+    QSignalSpy listed(m, &SchemaTreeModel::databasesListed);
+    m->requestDatabases(id);
+    QTRY_COMPARE_WITH_TIMEOUT(listed.count(), 1, 10000);
+    QCOMPARE(listed.at(0).at(0).toString(), id);
+    QCOMPARE(
+        listed.at(0).at(1).toStringList(),
+        (QStringList { QStringLiteral("alpha"), QStringLiteral("beta"), QStringLiteral("gamma") }));
 }
 
 void TstSchemaTreeModel::searchGivesWayToReveal()
@@ -1977,7 +1996,7 @@ void TstSchemaTreeModel::searchByMigrations()
     QVERIFY(m->filterActive());
     QCOMPARE(m->filterCount(), 2); // create_users_table, create_posts_table
     QVERIFY(!m->filterIncomplete()); // Migrations is next to Tables, not in it; the other has none
-    QCOMPARE(m->rowCount(), 1); // only the connection that has them
+    QCOMPARE(m->rowCount(), 2); // the other connection stays // only the connection that has them
     // Connection > Migrations > Pending|Applied > leaf; nothing else is shown (Tables is not a
     // parent of it).
     const QModelIndex fRoot = m->index(0, 0);

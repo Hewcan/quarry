@@ -308,7 +308,11 @@ std::vector<Suggestion> CompletionEngine::complete(const SqlContext &ctx,
             }
         }
         if (scope == CompletionScope::Keyword || scope == CompletionScope::Table) {
-            collector.addRelations(cache, [](const CachedObject &) { return true; });
+            const QString &preferred = cache.preferredDatabase();
+            collector.addRelations(cache, [&preferred](const CachedObject &object) {
+                return preferred.isEmpty()
+                    || object.path.parts.value(0).compare(preferred, Qt::CaseInsensitive) == 0;
+            });
         }
         if (scope == CompletionScope::Table) {
             for (const CachedObject &schema : cache.schemas()) {

@@ -617,6 +617,7 @@ QString ExportController::start(const QVariantMap &r)
     request.tabId = tabId;
     request.streaming = streaming;
     request.connectionId = m_tabs->connectionIdOf(rowOf(tabId));
+    request.database = m_tabs->databaseOf(rowOf(tabId));
     ExportOptions &o = request.options;
     o.format = format->format;
     o.filePath = QDir::toNativeSeparators(file.absoluteFilePath());
@@ -783,8 +784,11 @@ void ExportController::openWith(const ConnectionProfile &profile, const Secrets 
     // serial and the late answer is dropped.
     const quint64 serial = ++m_nextLoad;
     m_loadSerial = serial;
+    QVariantMap values = profile.values;
+    if (m_request && !m_request->database.isEmpty())
+        values.insert(QStringLiteral("database"), m_request->database);
     conns->core()->openSession(
-        api::OpenConnection { profile.id, profile.providerId, profile.values }, secrets, this,
+        api::OpenConnection { profile.id, profile.providerId, values }, secrets, this,
         [this, serial](const Result<api::SessionId> &created) {
             ConnectionController *c = connections();
             if (m_loadSerial != serial || m_state != State::Preparing || c == nullptr)

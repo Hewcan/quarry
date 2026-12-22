@@ -142,6 +142,7 @@ private:
         ExportOptions options;
         Statement statement;
         QString connectionId;
+        QString database; // the tab's choice, "" = the connection's own
     };
 
     ConnectionController *connections() const;

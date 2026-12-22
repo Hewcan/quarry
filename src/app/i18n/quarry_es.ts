@@ -3076,6 +3076,22 @@
 <context>
     <name>MainLayout</name>
     <message>
+        <source>Database</source>
+        <translation>Base de datos</translation>
+    </message>
+    <message>
+        <source>Connection default</source>
+        <translation>Predeterminada</translation>
+    </message>
+    <message>
+        <source>Database of %1</source>
+        <translation>Base de datos de %1</translation>
+    </message>
+    <message>
+        <source>Commit or roll back before changing the database.</source>
+        <translation>Confirma o deshaz antes de cambiar de base de datos.</translation>
+    </message>
+    <message>
         <source>Toolbar</source>
         <translation>Barra de herramientas</translation>
     </message>
@@ -6081,10 +6097,6 @@
 </context>
 <context>
     <name>quarry::ui::ConnectionListModel</name>
-    <message>
-        <source>via SSH %1</source>
-        <translation>vía SSH %1</translation>
-    </message>
 </context>
 <context>
     <name>quarry::ui::ConnectionPreflight</name>

@@ -47,6 +47,10 @@ public:
     // Drops everything; the next load() starts from zero.
     void invalidate();
     State state() const;
+    // The database unqualified names belong to ("" = any): resolve() looks there first and the
+    // completion suggests only its tables without a qualifier.
+    void setPreferredDatabase(const QString &database) { m_preferred = database; }
+    const QString &preferredDatabase() const { return m_preferred; }
 
     // Queries, no I/O. resolve() matches the trailing parts of the path without regard to case
     // ({"users"} or {"public", "users"}); with several matches the first in load order wins.
@@ -66,6 +70,7 @@ signals:
     void failed(quarry::Error error);
 
 private:
+    QString m_preferred;
     struct Pending
     {
         quint64 generation = 0;

@@ -70,10 +70,6 @@ SchemaTreeModel::SchemaTreeModel(ConnectionListModel *connections,
             });
     connect(m_list, &QAbstractItemModel::modelReset, this, [this] { onSourceReset(); });
     fillRoots();
-    m_filterTimer = new QTimer(this);
-    m_filterTimer->setSingleShot(true);
-    m_filterTimer->setInterval(100);
-    connect(m_filterTimer, &QTimer::timeout, this, &SchemaTreeModel::retryFilter);
 }
 
 SchemaTreeModel::~SchemaTreeModel()
@@ -120,7 +116,8 @@ QModelIndex SchemaTreeModel::indexFor(const Node *n) const
 void SchemaTreeModel::renumberRoots()
 {
     for (size_t i = 0; i < m_roots.size(); ++i) {
-        m_roots[i]->row = static_cast<int>(i);
+        if (!m_filter.active) // under a search `row` is the place among the visible ones
+            m_roots[i]->row = static_cast<int>(i);
         m_roots[i]->sourceRow = static_cast<int>(i);
     }
 }
@@ -186,13 +183,13 @@ void SchemaTreeModel::onSourceInserted(int first, int last)
             fresh.push_back(makeRoot(id));
         }
     }
-    if (m_filter.active) { // the visible rows are not the source rows: show the tree again
-        beginResetModel();
+    if (m_filter.active) { // the visible rows are not the source rows: the search places them
+        for (auto &r : fresh)
+            r->hidden = true;
         m_roots.insert(m_roots.begin() + first, std::make_move_iterator(fresh.begin()),
                        std::make_move_iterator(fresh.end()));
         renumberRoots();
         applyFilter();
-        endResetModel();
         emit connectedChanged();
         emit filterChanged();
         return;
@@ -209,17 +206,28 @@ void SchemaTreeModel::onSourceInserted(int first, int last)
 void SchemaTreeModel::onSourceRemoved(int first, int last)
 {
     const bool filtering = m_filter.active;
-    if (filtering)
-        beginResetModel();
-    else
+    if (filtering) {
+        for (int r = first; r <= last; ++r) {
+            const auto it = std::ranges::find(m_shownRoots, m_roots[static_cast<size_t>(r)].get());
+            if (it == m_shownRoots.end())
+                continue;
+            const auto pos = static_cast<int>(it - m_shownRoots.begin());
+            beginRemoveRows({}, pos, pos);
+            (*it)->hidden = true;
+            m_shownRoots.erase(it);
+            for (size_t i = 0; i < m_shownRoots.size(); ++i)
+                m_shownRoots[i]->row = static_cast<int>(i);
+            endRemoveRows();
+        }
+    } else {
         beginRemoveRows({}, first, last);
+    }
     for (int r = first; r <= last; ++r)
         m_parked.push_back(std::move(m_roots[static_cast<size_t>(r)]));
     m_roots.erase(m_roots.begin() + first, m_roots.begin() + last + 1);
     renumberRoots();
     if (filtering) {
         applyFilter();
-        endResetModel();
         emit filterChanged();
     } else {
         endRemoveRows();
@@ -235,11 +243,11 @@ void SchemaTreeModel::onSourceChanged(int first, int last)
     if (first < 0 || last >= static_cast<int>(m_roots.size()))
         return;
     if (m_filter.active) {
-        // shortcut: a rename in place keeps its old match until the next search; opening a
-        // connection touches its row too, and a reset then would collapse the view each time.
         for (Node *r : m_shownRoots)
             if (r->sourceRow >= first && r->sourceRow <= last)
                 emit dataChanged(indexFor(r), indexFor(r));
+        applyFilter(); // a rename can change what matches
+        emit filterChanged();
         return;
     }
     emit dataChanged(index(first, 0), index(last, 0)); // all roles: the language may have changed
@@ -256,8 +264,15 @@ void SchemaTreeModel::onSourceReset()
     m_parked.clear();
     m_shownRoots.clear();
     fillRoots();
-    if (m_filter.active)
-        applyFilter();
+    if (m_filter.active) { // inside a reset: no row signals
+        FilterCtx ctx;
+        computeFilter(ctx);
+        m_shownRoots = m_nextRoots;
+        for (size_t i = 0; i < m_shownRoots.size(); ++i) {
+            m_shownRoots[i]->row = static_cast<int>(i);
+            commitRows(m_shownRoots[i]);
+        }
+    }
     endResetModel();
     emit connectedChanged();
     if (m_filter.active)
@@ -707,7 +722,7 @@ void SchemaTreeModel::reveal(const QString &connectionId, const QStringList &par
                           true);
         return;
     }
-    if (m_filter.active || m_filter.pending) { // the node may be hidden by the search
+    if (m_filter.active) { // the node may be hidden by the search
         clearFilter();
         emit filterCleared();
     }
@@ -779,6 +794,47 @@ void SchemaTreeModel::advanceReveal()
     }
     if (toLoad->state == Idle)
         defer(toLoad); // its answer calls advanceReveal() again
+}
+
+// ---- the database chooser ----------------------------------------------------------------------
+
+bool SchemaTreeModel::canSwitchDatabase(const QString &connectionId) const
+{
+    const auto profile = m_list->profile(QUuid::fromString(connectionId));
+    if (!profile)
+        return false;
+    const IDatabaseProvider *provider = m_registry->loadedProvider(profile->providerId);
+    return provider != nullptr && provider->info().caps.testFlag(Capability::SwitchDatabase);
+}
+
+void SchemaTreeModel::requestDatabases(const QString &connectionId)
+{
+    if (!canSwitchDatabase(connectionId))
+        return;
+    const QUuid id = QUuid::fromString(connectionId);
+    m_wantDatabases.insert(id);
+    const Access access = ensureSession(connectionId);
+    if (access == Access::Connected)
+        sendDatabaseRequest(rootById(id));
+    else if (access != Access::Opening)
+        m_wantDatabases.remove(id);
+}
+
+void SchemaTreeModel::sendDatabaseRequest(Node *root)
+{
+    ConnData &c = *root->conn;
+    if (!m_wantDatabases.remove(c.id) || c.session == nullptr)
+        return;
+    const auto profile = m_list->profile(c.id);
+    const IDatabaseProvider *provider
+        = profile ? m_registry->loadedProvider(profile->providerId) : nullptr;
+    if (provider == nullptr)
+        return;
+    // An engine whose tree shows every database lists them at the root; the others on demand.
+    const ObjectPath path = provider->info().caps.testFlag(Capability::MultipleDatabases)
+        ? root->path
+        : ObjectPath { { QStringLiteral("Databases") }, ObjectKind::Folder };
+    m_databaseRequests.insert({ c.token, c.session->children(path) }, c.id);
 }
 
 // ---- passwords ---------------------------------------------------------------------------------

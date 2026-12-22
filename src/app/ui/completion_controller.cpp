@@ -265,6 +265,7 @@ QVariantMap CompletionController::query(int row, int cursor)
     SchemaTreeModel::Access access = SchemaTreeModel::Access::Unavailable;
     const bool attached = prepare(connectionId, &access);
     Entry &e = entryFor(connectionId);
+    e.cache->setPreferredDatabase(m_tabs->databaseOf(row));
     if (attached) {
         std::vector<ObjectPath> missing;
         if (!e.columnsFailed)

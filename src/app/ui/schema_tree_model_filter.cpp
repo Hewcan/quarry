@@ -1,9 +1,7 @@
-// Search of the schema tree: the filter over names, its debounce and retry, and the keys that
-// let the view restore its expansion. Split from schema_tree_model.cpp.
+// Search of the schema tree: the filter over names, the rows it removes and inserts, and the keys
+// that let the view restore its expansion. Split from schema_tree_model.cpp.
 #include "schema_tree_model.h"
 #include "schema_tree_model_nodes.h"
-
-#include <QTimer>
 
 #include <algorithm>
 #include <utility>
@@ -36,90 +34,50 @@ bool containsFolded(const QString &haystack, const QString &foldedNeedle, bool n
 
 } // namespace
 
-struct SchemaTreeModel::FilterCtx
-{
-    QString needle; // folded
-    bool ascii = true;
-    int scope = Everything;
-    int count = 0;
-    bool incomplete = false;
-};
-
 // ---- search ------------------------------------------------------------------------------------
-
-// A request is in flight or about to be sent: the tree is about to change under a new search.
-bool SchemaTreeModel::busy() const
-{
-    return !m_requests.isEmpty() || m_drainQueued;
-}
 
 void SchemaTreeModel::setFilter(const QString &text, int scope)
 {
     const QString t = text.simplified();
-    if (t == m_filter.wantedText && scope == m_filter.wantedScope)
-        return;
-    m_filter.wantedText = t;
-    m_filter.wantedScope = scope;
-    if (t == m_filter.text && scope == m_filter.scope) { // back to what is shown
-        m_filterTimer->stop();
-        if (std::exchange(m_filter.pending, false))
-            emit filterChanged();
-        return;
-    }
-    if (busy()) {
-        if (!std::exchange(m_filter.pending, true))
-            emit filterChanged();
-        m_filterTimer->start();
-        return;
-    }
-    m_filterTimer->stop();
-    commitFilter(t, scope);
-}
-
-void SchemaTreeModel::retryFilter()
-{
-    if (!m_filter.pending)
-        return;
-    if (busy()) {
-        m_filterTimer->start();
-        return;
-    }
-    commitFilter(m_filter.wantedText, m_filter.wantedScope);
+    if (t != m_filter.text || scope != m_filter.scope)
+        commitFilter(t, scope);
 }
 
 void SchemaTreeModel::clearFilter()
 {
-    m_filter.wantedText.clear();
-    m_filterTimer->stop();
     if (m_filter.active)
         commitFilter({}, m_filter.scope);
-    else if (std::exchange(m_filter.pending, false))
-        emit filterChanged();
 }
 
+// The model is never reset here: only the rows that leave or join the search are signalled, so the
+// view keeps what it had open and nothing blinks.
 void SchemaTreeModel::commitFilter(const QString &text, int scope)
 {
     const bool wasActive = m_filter.active;
-    const bool pending = std::exchange(m_filter.pending, false);
     const bool nowActive = !text.isEmpty();
-    m_filter.wantedText = text;
-    m_filter.wantedScope = scope;
-    if (!wasActive && !nowActive) {
-        m_filter.text = text;
-        m_filter.scope = scope;
-        if (pending)
-            emit filterChanged();
-        return;
-    }
-    // The state changes inside the reset, so a view that hears of it still sees the old one.
-    beginResetModel();
     m_filter.text = text;
-    m_filter.folded = fold(text);
     m_filter.scope = scope;
-    m_filter.active = nowActive;
+    if (!wasActive && !nowActive)
+        return;
+    if (!wasActive) { // same visible rows, now read from the lists of the search
+        m_shownRoots.clear();
+        for (auto &r : m_roots) {
+            showAll(r.get());
+            m_shownRoots.push_back(r.get());
+        }
+        m_filter.active = true;
+    }
     if (nowActive) {
+        m_filter.folded = fold(text);
         applyFilter();
     } else {
+        m_nextRoots.clear();
+        for (auto &r : m_roots) {
+            wantAll(r.get());
+            m_nextRoots.push_back(r.get());
+        }
+        syncRows(nullptr);
+        m_filter.active = false;
         for (auto *list : { &m_roots, &m_parked })
             for (auto &r : *list)
                 restoreRows(r.get());
@@ -129,13 +87,13 @@ void SchemaTreeModel::commitFilter(const QString &text, int scope)
         m_filter.count = 0;
         m_filter.incomplete = false;
     }
-    endResetModel();
     emit filterChanged();
 }
 
 void SchemaTreeModel::restoreRows(Node *n)
 {
     n->shown.clear();
+    n->next.clear();
     n->hidden = false;
     for (size_t i = 0; i < n->children.size(); ++i) {
         n->children[i]->row = static_cast<int>(i);
@@ -143,23 +101,131 @@ void SchemaTreeModel::restoreRows(Node *n)
     }
 }
 
-// The whole pass is one walk over the nodes already in memory: nothing is allocated per node but
-// the lists of visible children, and nothing is loaded.
-void SchemaTreeModel::applyFilter()
+void SchemaTreeModel::showAll(Node *n)
 {
-    FilterCtx ctx;
+    n->hidden = false;
+    n->shown.clear();
+    for (auto &c : n->children) {
+        showAll(c.get());
+        n->shown.push_back(c.get());
+    }
+}
+
+void SchemaTreeModel::wantAll(Node *n)
+{
+    n->keep = true;
+    n->matched = false;
+    n->next.clear();
+    for (auto &c : n->children) {
+        wantAll(c.get());
+        n->next.push_back(c.get());
+    }
+}
+
+// Fills `keep` and `next` with what the search wants to show; signals nothing. The connections
+// stay in the tree whatever is searched, except in a search for connections.
+void SchemaTreeModel::computeFilter(FilterCtx &ctx)
+{
     ctx.needle = m_filter.folded;
     ctx.ascii = isAscii(ctx.needle);
     ctx.scope = m_filter.scope;
-    m_shownRoots.clear();
+    m_nextRoots.clear();
     for (auto &r : m_roots) {
-        if (filterWalk(r.get(), ctx, false)) {
-            r->row = static_cast<int>(m_shownRoots.size());
-            m_shownRoots.push_back(r.get());
-        }
+        const bool found = filterWalk(r.get(), ctx, false);
+        r->keep = found || ctx.scope != Connections;
+        if (r->keep)
+            m_nextRoots.push_back(r.get());
     }
     m_filter.count = ctx.count;
     m_filter.incomplete = ctx.incomplete;
+}
+
+void SchemaTreeModel::applyFilter()
+{
+    FilterCtx ctx;
+    computeFilter(ctx);
+    syncRows(nullptr);
+    // shortcut: one request per unloaded database and folder of the open connections, queued on
+    // their session; ask the provider for all names at once if big servers make it slow.
+    for (Node *n : ctx.unloaded) {
+        if (n->state != Idle)
+            continue;
+        n->silent = true;
+        defer(n);
+    }
+}
+
+// Brings the node, hidden until now, to its wanted state.
+void SchemaTreeModel::commitRows(Node *n)
+{
+    n->hidden = false;
+    n->shown = n->next;
+    for (auto &c : n->children) {
+        c->hidden = true;
+        c->shown.clear();
+    }
+    for (size_t i = 0; i < n->shown.size(); ++i) {
+        n->shown[i]->row = static_cast<int>(i);
+        commitRows(n->shown[i]);
+    }
+}
+
+// Turns the visible children of `parent` (null = the connections) into the wanted ones. Both lists
+// follow the order of the real children.
+// shortcut: each run of rows that leaves renumbers what follows; fine up to tens of thousands.
+void SchemaTreeModel::syncRows(Node *parent)
+{
+    std::vector<Node *> &list = parent != nullptr ? parent->shown : m_shownRoots;
+    const std::vector<Node *> &want = parent != nullptr ? parent->next : m_nextRoots;
+    const QModelIndex at = parent != nullptr ? indexFor(parent) : QModelIndex();
+    const auto renumber = [&list](size_t from) {
+        for (size_t i = from; i < list.size(); ++i)
+            list[i]->row = static_cast<int>(i);
+    };
+
+    for (size_t end = list.size(); end > 0;) {
+        if (list[end - 1]->keep) {
+            --end;
+            continue;
+        }
+        size_t begin = end - 1;
+        while (begin > 0 && !list[begin - 1]->keep)
+            --begin;
+        beginRemoveRows(at, static_cast<int>(begin), static_cast<int>(end - 1));
+        for (size_t i = begin; i < end; ++i)
+            list[i]->hidden = true;
+        list.erase(list.begin() + static_cast<std::ptrdiff_t>(begin),
+                   list.begin() + static_cast<std::ptrdiff_t>(end));
+        renumber(begin);
+        endRemoveRows();
+        end = begin;
+    }
+
+    const std::vector<Node *> kept = list;
+    for (size_t i = 0; i < want.size();) {
+        if (i < list.size() && list[i] == want[i]) {
+            ++i;
+            continue;
+        }
+        size_t end = i + 1;
+        while (end < want.size() && want[end]->hidden)
+            ++end;
+        beginInsertRows(at, static_cast<int>(i), static_cast<int>(end - 1));
+        for (size_t k = i; k < end; ++k)
+            commitRows(want[k]);
+        list.insert(list.begin() + static_cast<std::ptrdiff_t>(i),
+                    want.begin() + static_cast<std::ptrdiff_t>(i),
+                    want.begin() + static_cast<std::ptrdiff_t>(end));
+        renumber(i);
+        endInsertRows();
+        i = end;
+    }
+
+    for (Node *n : kept)
+        syncRows(n);
+    if (!kept.empty())
+        emit dataChanged(index(0, 0, at), index(static_cast<int>(list.size()) - 1, 0, at),
+                         { PositionRole, SetSizeRole, FilterMatchesRole });
 }
 
 bool SchemaTreeModel::matches(const Node *n, const FilterCtx &ctx) const
@@ -195,18 +261,18 @@ bool SchemaTreeModel::matches(const Node *n, const FilterCtx &ctx) const
 
 bool SchemaTreeModel::filterWalk(Node *n, FilterCtx &ctx, bool forced)
 {
-    n->shown.clear();
-    n->hidden = false;
+    n->next.clear();
     const bool self = !forced && matches(n, ctx);
     n->matched = self;
     if (self)
         ++ctx.count;
-    if (!forced && !ctx.incomplete && n->state == Idle && ctx.scope != Connections) {
-        // Something the search could not look into: a connection not opened, a folder not expanded.
-        // The migrations are inside the connections whose migrations are configured, next to
-        // Tables.
+    if (!forced && (n->state == Idle || n->state == Loading) && ctx.scope != Connections) {
+        // Something not looked into yet. An open connection loads it now; a closed one is never
+        // opened by a search. The migrations are inside the connections whose migrations are
+        // configured, next to Tables.
         const bool all = ctx.scope == Everything;
-        const bool mig = ctx.scope == Migrations && m_feeds.contains(rootOf(n)->conn->id);
+        const Node *root = rootOf(n);
+        const bool mig = ctx.scope == Migrations && m_feeds.contains(root->conn->id);
         bool relevant = n->type == Node::Type::Connection && (ctx.scope != Migrations || mig);
         if (n->type == Node::Type::Object && n->hasChildren) {
             if (n->kind == ObjectKind::Database || n->kind == ObjectKind::Schema) {
@@ -228,21 +294,23 @@ bool SchemaTreeModel::filterWalk(Node *n, FilterCtx &ctx, bool forced)
                 }
             }
         }
-        if (relevant)
+        if (relevant) {
             ctx.incomplete = true;
+            if (n->state == Idle && n->type == Node::Type::Object && root->conn->connected
+                && root->conn->session != nullptr)
+                ctx.unloaded.push_back(n);
+        }
     }
     // A connection that matches in "connections" shows everything under it, collapsed.
     const bool whole = forced || (self && ctx.scope == Connections);
     if (ctx.scope != Connections || whole) {
         for (auto &c : n->children) {
-            if (filterWalk(c.get(), ctx, whole)) {
-                c->row = static_cast<int>(n->shown.size());
-                n->shown.push_back(c.get());
-            }
+            c->keep = filterWalk(c.get(), ctx, whole);
+            if (c->keep)
+                n->next.push_back(c.get());
         }
     }
-    n->hidden = !(forced || self || !n->shown.empty());
-    return !n->hidden;
+    return forced || self || !n->next.empty();
 }
 
 // What a folded node hides: the results in the part of the tree that the search shows.

@@ -14,7 +14,6 @@
 #include <QAbstractItemModel>
 #include <QHash>
 #include <QStringList>
-#include <QTimer>
 #include <QUuid>
 #include <QVariantList>
 #include <QVariantMap>
@@ -76,7 +75,9 @@ struct SchemaCredentials
 // Other (only when something else came back). The ObjectPath of a table or view never changes.
 //
 // The search box (setFilter) hides, inside this model, every node that neither matches nor has a
-// matching descendant. It only looks at what is loaded: it never connects or loads anything.
+// matching descendant; the connections stay unless connections are what is searched. It never
+// opens a connection, but loads what an open one has not listed yet. Rows leave and join with
+// insert/remove signals, never a reset.
 class SchemaTreeModel : public QAbstractItemModel
 {
     Q_OBJECT
@@ -85,13 +86,11 @@ class SchemaTreeModel : public QAbstractItemModel
 
     // Ids of the connections whose session is open.
     Q_PROPERTY(QStringList connectedIds READ connectedIds NOTIFY connectedChanged FINAL)
-    // The search in force (what the model shows), not what the box says while a load is running.
+    // The search in force.
     Q_PROPERTY(bool filterActive READ filterActive NOTIFY filterChanged FINAL)
     Q_PROPERTY(int filterCount READ filterCount NOTIFY filterChanged FINAL)
     // Some connection or folder was not loaded, so the results may be incomplete.
     Q_PROPERTY(bool filterIncomplete READ filterIncomplete NOTIFY filterChanged FINAL)
-    // A new text is waiting for the running loads to end.
-    Q_PROPERTY(bool filterPending READ filterPending NOTIFY filterChanged FINAL)
 
 public:
     enum Role {
@@ -176,6 +175,12 @@ public:
     // The user dismissed the password prompt.
     Q_INVOKABLE void cancelPassword(const QString &connectionId);
 
+    // ---- the database chooser of the query tabs ----
+    // The engine of the connection lets a tab pick the database (its plugin must be loaded).
+    Q_INVOKABLE bool canSwitchDatabase(const QString &connectionId) const;
+    // Ends with databasesListed(). Opens the connection like autocompletion does (never asks).
+    Q_INVOKABLE void requestDatabases(const QString &connectionId);
+
     // ---- for autocompletion (CompletionController) ----
     enum class Access : uint8_t {
         Connected, // the metadata session is open
@@ -193,14 +198,12 @@ public:
     Q_INVOKABLE void reveal(const QString &connectionId, const QStringList &parts);
 
     // ---- search ----
-    // Filters by `text` (case and accent insensitive, empty = no filter). While a request is in
-    // flight the new text waits (filterPending) and is applied when the tree is quiet.
+    // Filters by `text` (case and accent insensitive, empty = no filter), at once.
     Q_INVOKABLE void setFilter(const QString &text, int scope);
     Q_INVOKABLE void clearFilter();
     bool filterActive() const { return m_filter.active; }
     int filterCount() const { return m_filter.count; }
     bool filterIncomplete() const { return m_filter.incomplete; }
-    bool filterPending() const { return m_filter.pending; }
     // The nodes to expand to show the matches, top first (only loaded ones: never loads).
     Q_INVOKABLE QVariantList filterExpansion() const;
     // A node's identity across model resets and filter changes ("" for an invalid index).
@@ -225,6 +228,7 @@ public:
 
 signals:
     void connectedChanged();
+    void databasesListed(const QString &connectionId, const QStringList &databases);
     // For the screen reader, without moving the focus.
     void announcement(const QString &text, bool assertive);
     // The node must be shown collapsed (disconnected, or the password prompt was dismissed).
@@ -302,8 +306,12 @@ private:
     void removeChild(Node *child);
 
     // ---- search ----
-    bool busy() const;
-    void applyFilter(); // the full recompute, between beginResetModel() and endResetModel()
+    void computeFilter(FilterCtx &ctx);
+    void applyFilter(); // recomputes and signals the rows that change
+    void syncRows(Node *parent);
+    static void commitRows(Node *n);
+    static void showAll(Node *n);
+    static void wantAll(Node *n);
     void commitFilter(const QString &text, int scope);
     bool filterWalk(Node *n, FilterCtx &ctx, bool forced);
     bool matches(const Node *n, const FilterCtx &ctx) const;
@@ -312,7 +320,6 @@ private:
     bool isShown(const Node *n) const;
     int visibleCount(const Node *parent) const;
     Node *visibleAt(const Node *parent, int row) const;
-    void retryFilter();
     void setState(Node *n, LoadState state);
     // fetchMore() only marks the node and queues the work: a view (or QAbstractItemModelTester)
     // may call it from inside a model-change handler, where changing the model again is illegal.
@@ -339,6 +346,7 @@ private:
     void onSessionOpened(quint64 token);
     void onSessionFailed(quint64 token, const quarry::Error &error);
     void advanceReveal();
+    void sendDatabaseRequest(Node *root);
     Node *findForReveal(Node *n, const QStringList &target, Node *&toLoad) const;
     Node *rootById(const QUuid &id) const;
     Node *rootByToken(quint64 token) const;
@@ -365,24 +373,22 @@ private:
         QStringList parts;
     };
     std::optional<Reveal> m_reveal;
+    QSet<QUuid> m_wantDatabases; // asked for while the connection was opening
+    QHash<std::pair<quint64, quint64>, QUuid> m_databaseRequests; // (token, request id)
 
     struct Filter
     {
         bool active = false;
-        bool pending = false;
         bool incomplete = false;
         int count = 0;
         int scope = Everything;
         QString text; // as typed, trimmed
         QString folded; // case and accents removed
-        QString wantedText; // what the box says (applied when the tree is quiet)
-        int wantedScope = Everything;
     };
     Filter m_filter;
     QHash<QUuid, QHash<QString, MigrationFeed>> m_feeds; // connection -> database key -> feed
     std::vector<Node *> m_shownRoots; // the roots that pass the filter, in order
-    // Polls while a new text waits for the loads to end.
-    QTimer *m_filterTimer = nullptr;
+    std::vector<Node *> m_nextRoots; // the roots the running recompute wants
 };
 
 } // namespace quarry::ui

@@ -40,7 +40,10 @@ enum class Capability : uint32_t {
     // children() of a Database or Schema node (the parent of its relations) also returns its
     // Function and Procedure nodes: path = parent.parts + {name}, kind Function or Procedure,
     // no children. The UI hides them otherwise.
-    Routines = 1U << 10
+    Routines = 1U << 10,
+    // The `database` connection value picks the database a session works in, and the app can list
+    // them: the root children with MultipleDatabases, else children({Folder, ["Databases"]}).
+    SwitchDatabase = 1U << 11
 };
 Q_DECLARE_FLAGS(Capabilities, Capability)
 Q_DECLARE_OPERATORS_FOR_FLAGS(Capabilities)

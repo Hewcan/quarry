@@ -56,14 +56,12 @@ Item {
     readonly property bool filterAvailable: treeLoader.active
     // Some connection has a migrations folder configured (the option is off otherwise).
     property bool migrationsAvailable: false
-    // The view shows the filtered tree (set after the model has reset).
+    // The view shows the filtered tree.
     property bool filterOn: false
     // The nodes that were expanded before the search began: the tree goes back to them.
     property var savedExpansion: []
-    // The nodes open during the search: those of savedExpansion, then what the user opens or folds.
-    property var searchExpansion: []
-    // The current node and its ancestors, as keys, kept across the model reset that follows.
-    property var keptKeys: []
+    // The branches the user folded during this search: they stay folded.
+    property var foldedKeys: []
     property string lastFilterAnnouncement: ""
     readonly property string filterSummary: summaryText()
 
@@ -205,7 +203,7 @@ Item {
         const t = connections.tree;
         if (tree && filterInput.text.trim() !== "" && !t.filterActive && !filterOn) {
             savedExpansion = expandedKeys();
-            searchExpansion = savedExpansion;
+            foldedKeys = [];
         }
         t.setFilter(filterInput.text, filterScope);
     }
@@ -265,32 +263,49 @@ Item {
             tree.forceLayout();
     }
 
-    // A reset of the model (a new search, or the tree changing under one) has collapsed the view.
-    function afterReset() {
+    // The search changed, or the tree changed under it: open the branches with results, or give
+    // the tree back as it was.
+    function afterFilter() {
         if (!tree) { // the tree went with its last connection: nothing to give back
             filterOn = false;
             savedExpansion = [];
             return;
         }
         const t = connections.tree;
+        tree.forceLayout();
         if (t.filterActive) {
             filterOn = true;
-            // Only what was open stays open: a folded connection or folder keeps its results
-            // inside, and says how many.
-            const open = new Set(searchExpansion);
+            const folded = new Set(foldedKeys);
             for (const idx of t.filterExpansion()) {
                 const r = tree.rowAtIndex(idx);
-                if (r >= 0 && !tree.isExpanded(r) && open.has(t.keyOf(idx)))
+                if (r >= 0 && !tree.isExpanded(r) && !folded.has(t.keyOf(idx)))
                     tree.expand(r);
             }
-            reopen([], keptKeys);
         } else if (filterOn) {
             filterOn = false;
             lastFilterAnnouncement = "";
-            reopen(savedExpansion, keptKeys);
+            const chain = chainKeys(tree.selectionModel.currentIndex);
+            const open = new Set(savedExpansion.concat(chain.slice(0, -1)));
+            // Bottom up: collapsing a branch does not move the rows above it.
+            for (let r = tree.rows - 1; r >= 0; --r)
+                if (tree.isExpanded(r) && !open.has(t.keyOf(tree.index(r, 0))))
+                    tree.collapse(r);
+            reopen(savedExpansion, chain);
             savedExpansion = [];
-            searchExpansion = [];
+            const current = tree.selectionModel.currentIndex;
+            const row = current.valid ? tree.rowAtIndex(current) : -1;
+            if (row >= 0)
+                tree.positionViewAtRow(row, TableView.Contain);
         }
+    }
+
+    // A branch folded or opened by hand while searching.
+    function rememberFold(row, folded) {
+        if (!filterOn)
+            return;
+        const key = connections.tree.keyOf(tree.index(row, 0));
+        const others = foldedKeys.filter(k => k !== key);
+        foldedKeys = folded ? others.concat([key]) : others;
     }
 
     // First result: the first node the search matched, not the connection above it.
@@ -301,6 +316,20 @@ Item {
         const row = first.valid ? tree.rowAtIndex(first) : 0;
         tree.forceActiveFocus(Qt.TabFocusReason);
         tree.goTo(row >= 0 ? row : 0);
+    }
+
+    // The count changes as the loads of a search end: said once it has settled.
+    Timer {
+        id: announceTimer
+
+        interval: 400
+        onTriggered: {
+            const text = root.summaryText();
+            if (text !== "" && text !== root.lastFilterAnnouncement) {
+                root.lastFilterAnnouncement = text;
+                root.announce(text, false);
+            }
+        }
     }
 
     Timer {
@@ -368,19 +397,8 @@ Item {
 
         // Polite, once per result: the model also says "changed" when a load finishes under a search.
         function onFilterChanged() {
-            const text = root.summaryText();
-            if (text === "")
-                return;
-            if (text !== root.lastFilterAnnouncement) {
-                root.lastFilterAnnouncement = text;
-                root.announce(text, false);
-            }
-        }
-
-        function onModelAboutToBeReset() {
-            if (root.filterOn && root.tree)
-                root.searchExpansion = root.expandedKeys();
-            root.keptKeys = root.tree ? root.chainKeys(root.tree.selectionModel.currentIndex) : [];
+            Qt.callLater(root.afterFilter);
+            announceTimer.restart();
         }
 
         // Disconnected, or the password prompt was dismissed: show the branch collapsed.
@@ -399,10 +417,8 @@ Item {
             root.revision++;
         }
 
-        // After the view has reset itself too (its slot may run after this one).
         function onModelReset() {
             root.revision++;
-            Qt.callLater(root.afterReset);
         }
     }
 
@@ -621,7 +637,8 @@ Item {
 
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: root.filterAvailable && root.connections.tree.filterActive && root.connections.tree.filterCount === 0
+            // Any other search keeps the connections in the tree; the line under the box says "0".
+            visible: root.filterAvailable && root.connections.tree.filterActive && root.filterScope === SchemaTreeModel.Connections && root.connections.tree.filterCount === 0
             iconGlyph: Icons.search
             title: qsTr("No matches")
             message: qsTr("Nothing in the tree matches. Connect or expand a connection to search more.")
@@ -702,6 +719,7 @@ Item {
                 function expandRow(row) {
                     if (isExpanded(row))
                         return;
+                    root.rememberFold(row, false);
                     expand(row);
                     const i = index(row, 0);
                     if (root.connections.tree.canFetchMore(i))
@@ -710,6 +728,7 @@ Item {
 
                 // Keeps the current node visible: if it was inside the branch, the branch takes it.
                 function collapseRow(row) {
+                    root.rememberFold(row, true);
                     collapse(row);
                     if (cursorRow() < 0)
                         goTo(row);
