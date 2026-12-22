@@ -240,13 +240,18 @@ std::optional<ObjectPath> MetadataCache::resolve(const QStringList &parts) const
         m_order.begin(), m_order.end(), key,
         [this](qsizetype i, const QString &k) { return m_keys[static_cast<size_t>(i)] < k; });
     // Equal keys are ordered by index, so the first match is the first in load order.
+    std::optional<ObjectPath> other;
     for (; it != m_order.end() && m_keys[static_cast<size_t>(*it)] == key; ++it) {
         const ObjectPath &path = m_relations[static_cast<size_t>(*it)].path;
-        if (endsWithParts(path.parts, parts)) {
+        if (!endsWithParts(path.parts, parts))
+            continue;
+        if (m_preferred.isEmpty()
+            || path.parts.value(0).compare(m_preferred, Qt::CaseInsensitive) == 0)
             return path;
-        }
+        if (!other)
+            other = path;
     }
-    return std::nullopt;
+    return other;
 }
 
 const std::vector<CachedObject> &MetadataCache::relations() const

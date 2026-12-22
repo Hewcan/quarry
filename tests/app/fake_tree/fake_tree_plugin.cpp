@@ -165,7 +165,7 @@ public:
     {
         return { QStringLiteral("fake_tree"), QStringLiteral("FakeTree"), QVersionNumber(0, 1, 0),
                  Capabilities(Capability::MultipleDatabases | Capability::Schemas
-                              | Capability::Users) };
+                              | Capability::Users | Capability::SwitchDatabase) };
     }
     std::vector<ConnectionField> connectionFields() const override { return {}; }
     const ISqlDialect &dialect() const override { return m_dialect; }

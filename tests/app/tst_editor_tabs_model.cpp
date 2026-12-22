@@ -78,9 +78,16 @@ private:
     {
         EditorTabStore store(m_db);
         QSignalSpy loaded(&store, &EditorTabStore::loaded);
+        QSignalSpy failed(&store, &EditorTabStore::failed);
         store.load();
-        if (!loaded.wait(kLoadMs))
+        // A read can lose against the writer of the model under test. Waiting only for `loaded`
+        // then used up the whole timeout of the caller's QTRY, which could not try again.
+        if (!QTest::qWaitFor([&] { return !loaded.isEmpty() || !failed.isEmpty(); }, kLoadMs))
             return {};
+        if (loaded.isEmpty()) {
+            qWarning() << "stored():" << failed.at(0).at(0).value<quarry::Error>().detail;
+            return {};
+        }
         return qvariant_cast<QList<EditorTab>>(loaded.at(0).at(0));
     }
 
@@ -127,6 +134,20 @@ private slots:
         m->closeTab(0);
         QCOMPARE(m->count(), 0);
         QCOMPARE(m->currentIndex(), -1);
+    }
+
+    void theChosenDatabaseIsStoredAndAnotherConnectionResetsIt()
+    {
+        auto c = startController();
+        const QString one = addConnection(*c, QStringLiteral("a"));
+        const QString two = addConnection(*c, QStringLiteral("b"));
+        auto m = startModel(*c);
+        const int row = m->openTab(one);
+        m->setDatabase(row, QStringLiteral("shop"));
+        QCOMPARE(m->databaseOf(row), QStringLiteral("shop"));
+        QTRY_COMPARE(stored().value(row).database, QStringLiteral("shop"));
+        m->setConnection(row, two);
+        QCOMPARE(m->databaseOf(row), QString());
     }
 
     // A migration tab (H12 phase B): a row of the list, read-only, never stored, one per migration.

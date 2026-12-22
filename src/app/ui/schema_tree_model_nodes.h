@@ -36,6 +36,16 @@ struct SchemaTreeModel::ConnData
     QStringList flatParts;
 };
 
+struct SchemaTreeModel::FilterCtx
+{
+    QString needle; // folded
+    bool ascii = true;
+    int scope = Everything;
+    int count = 0;
+    bool incomplete = false;
+    std::vector<Node *> unloaded; // of open connections: to be loaded for this search
+};
+
 struct SchemaTreeModel::Node
 {
     enum class Type : uint8_t { Connection, Object, Loading, Error, Empty };
@@ -45,6 +55,8 @@ struct SchemaTreeModel::Node
     bool hasChildren = false;
     bool hidden = false; // by the search; only meaningful while it is active
     bool matched = false; // by the search itself, not only because a descendant did
+    bool keep = false; // wanted by the search being computed
+    bool silent = false; // loading for a search: not announced
     Flavor flavor = Flavor::Plain; // folders only
     ObjectKind kind = ObjectKind::Table;
     int row = 0; // among the visible siblings while a search is active
@@ -58,6 +70,7 @@ struct SchemaTreeModel::Node
     ObjectPath path;
     std::vector<std::unique_ptr<Node>> children;
     std::vector<Node *> shown; // children that pass the search (only while it is active)
+    std::vector<Node *> next; // scratch of the recompute
     std::unique_ptr<ConnData> conn; // connection nodes only
 };
 

@@ -77,6 +77,7 @@ private slots:
     void concurrentFirstOpenOfBothStores();
     void objectTabRoundtrip();
     void setCurrentMarksOnlyOneTab();
+    void chosenDatabaseRoundtrip();
 };
 
 void TstEditorTabStore::saveNewAssignsIdAndUpdatedAt()
@@ -146,6 +147,22 @@ void TstEditorTabStore::objectTabRoundtrip()
     QCOMPARE(all.at(0).objectParts, tab.objectParts);
     QCOMPARE(all.at(1).kind, QStringLiteral("query")); // the default
     QVERIFY(all.at(1).objectParts.isEmpty());
+}
+
+void TstEditorTabStore::chosenDatabaseRoundtrip()
+{
+    QTemporaryDir dir;
+    EditorTabStore store(dir.filePath(QStringLiteral("quarry.db")));
+    QSignalSpy saved(&store, &EditorTabStore::saved);
+    QSignalSpy loaded(&store, &EditorTabStore::loaded);
+    EditorTab tab = makeTab();
+    tab.database = QStringLiteral("shop");
+    EditorTab t;
+    QVERIFY(saveTab(store, saved, tab, t));
+    store.load();
+    QVERIFY(loaded.wait(5000));
+    QCOMPARE(loaded.at(0).at(0).value<QList<EditorTab>>().value(0).database,
+             QStringLiteral("shop"));
 }
 
 void TstEditorTabStore::setCurrentMarksOnlyOneTab()
@@ -386,7 +403,7 @@ void TstEditorTabStore::upgradesVersion1DatabaseKeepingConnections()
     tab.connectionId = id; // the old connection is usable by the new table
     EditorTab t;
     QVERIFY(saveTab(tabs, saved, tab, t));
-    QCOMPARE(userVersion(path), 10);
+    QCOMPARE(userVersion(path), 11);
 
     ConnectionStore connections(path);
     QSignalSpy loaded(&connections, &ConnectionStore::loaded);
@@ -418,7 +435,7 @@ void TstEditorTabStore::concurrentFirstOpenOfBothStores()
             QVERIFY2(connFailed.count() == 0, qPrintable(QStringLiteral("round %1").arg(round)));
             QVERIFY2(tabFailed.count() == 0, qPrintable(QStringLiteral("round %1").arg(round)));
         }
-        QCOMPARE(userVersion(path), 10);
+        QCOMPARE(userVersion(path), 11);
     }
 }
 

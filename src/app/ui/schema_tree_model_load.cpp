@@ -28,30 +28,22 @@ void SchemaTreeModel::setChildren(Node *n, std::vector<std::unique_ptr<Node>> ki
 {
     const bool live = attached(rootOf(n));
     if (live && m_filter.active) {
-        // The search keeps its own lists of visible rows. "Loading…", errors and "(empty)" never
-        // pass it (except inside a connection the search matched as a whole), so swapping them
-        // needs no signal; anything else is shown again from scratch.
-        const auto synthetic = [](const auto &nodes) {
-            return std::ranges::all_of(nodes,
-                                       [](const auto &k) { return k->type != Node::Type::Object; });
-        };
-        const bool quiet
-            = m_filter.scope != Connections && synthetic(n->children) && synthetic(kids);
-        if (!quiet)
-            beginResetModel();
-        n->children.clear();
+        // The rows on show are those of the search: take them out, then let it place the new
+        // ones ("Loading…", errors and "(empty)" never pass it).
+        const bool visible = indexFor(n).isValid() && !n->shown.empty();
+        if (visible)
+            beginRemoveRows(indexFor(n), 0, static_cast<int>(n->shown.size()) - 1);
         n->shown.clear();
-        for (size_t i = 0; i < kids.size(); ++i) {
-            kids[i]->parent = n;
-            kids[i]->row = static_cast<int>(i);
-            kids[i]->hidden = quiet;
+        n->children.clear();
+        if (visible)
+            endRemoveRows();
+        for (auto &k : kids) {
+            k->parent = n;
+            k->hidden = true;
         }
         n->children = std::move(kids);
-        if (!quiet) {
-            applyFilter();
-            endResetModel();
-            emit filterChanged();
-        }
+        applyFilter();
+        emit filterChanged();
         return;
     }
     if (!n->children.empty()) {
@@ -112,7 +104,8 @@ void SchemaTreeModel::load(Node *n)
     row->name = tr("Loading…");
     setChildren(n, one(std::move(row)));
     m_requests.insert({ c.token, c.session->children(n->path) }, n);
-    emit announcement(tr("Loading…"), false);
+    if (!n->silent)
+        emit announcement(tr("Loading…"), false);
 }
 
 void SchemaTreeModel::connectRoot(Node *root)
@@ -298,6 +291,7 @@ void SchemaTreeModel::onSessionOpened(quint64 token)
     if (m_preflight != nullptr)
         m_preflight->openSucceeded(root->conn->id);
     m_list->store()->touch(root->conn->id);
+    sendDatabaseRequest(root);
 }
 
 void SchemaTreeModel::onSessionFailed(quint64 token, const Error &error)
@@ -327,6 +321,14 @@ void SchemaTreeModel::onSessionFailed(quint64 token, const Error &error)
 void SchemaTreeModel::onChildrenReady(quint64 token, quint64 requestId,
                                       std::vector<SchemaNode> nodes)
 {
+    if (const QUuid asked = m_databaseRequests.take({ token, requestId }); !asked.isNull()) {
+        QStringList databases;
+        for (const SchemaNode &sn : nodes)
+            if (sn.path.kind == ObjectKind::Database)
+                databases.append(sn.name);
+        emit databasesListed(toId(asked), databases);
+        return;
+    }
     Node *n = m_requests.take({ token, requestId });
     if (n == nullptr)
         return; // stale: the session was closed or the connection removed
@@ -380,6 +382,10 @@ void SchemaTreeModel::onChildrenReady(quint64 token, quint64 requestId,
     if (n->type == Node::Type::Object && n->flavor != Flavor::Plain && !n->detail.isEmpty())
         if (const QModelIndex i = indexFor(n); i.isValid())
             emit dataChanged(i, i, { DetailRole });
+    if (m_filter.active) { // the count of what is left to look into
+        applyFilter();
+        emit filterChanged();
+    }
     if (n == root)
         emit announcement(tr("Connected to %1").arg(rootData(root, NameRole).toString()), false);
     if (m_reveal && conn.id == m_reveal->id)
@@ -574,6 +580,10 @@ void SchemaTreeModel::failNode(Node *n, const Error &error)
     }
     setChildren(n, one(std::move(row)));
     setState(n, Failed);
+    if (m_filter.active) {
+        applyFilter();
+        emit filterChanged();
+    }
     emit announcement(message, true);
 }
 

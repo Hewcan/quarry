@@ -27,6 +27,7 @@ struct EditorTab
     QString objectKind;
     QStringList objectParts;
     bool current = false; // the tab that was active (set by EditorTabStore::setCurrent)
+    QString database; // the database the tab runs against; "" = the connection's own
 };
 
 } // namespace quarry

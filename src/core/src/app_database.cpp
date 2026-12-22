@@ -128,6 +128,8 @@ constexpr const char *kMigrations[AppDatabase::kLatestVersion] = {
     "ALTER TABLE editor_tabs ADD COLUMN object_kind TEXT NOT NULL DEFAULT '';"
     "ALTER TABLE editor_tabs ADD COLUMN object_parts TEXT NOT NULL DEFAULT '[]';"
     "ALTER TABLE editor_tabs ADD COLUMN is_current INTEGER NOT NULL DEFAULT 0",
+    // The database chosen for a query tab; '' = the connection's own.
+    "ALTER TABLE editor_tabs ADD COLUMN database_name TEXT NOT NULL DEFAULT ''",
 };
 
 QString tr(const char *text)

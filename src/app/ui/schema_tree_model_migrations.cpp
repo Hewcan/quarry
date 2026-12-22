@@ -176,14 +176,15 @@ void SchemaTreeModel::insertAfter(Node *before, std::unique_ptr<Node> child)
     const auto place = [&] {
         child->parent = parent;
         parent->children.insert(parent->children.begin() + at, std::move(child));
-        for (size_t i = 0; i < parent->children.size(); ++i)
-            parent->children[i]->row = static_cast<int>(i);
+        if (m_filter.active) // the search places it
+            parent->children[static_cast<size_t>(at)]->hidden = true;
+        else
+            for (size_t i = 0; i < parent->children.size(); ++i)
+                parent->children[i]->row = static_cast<int>(i);
     };
-    if (live && m_filter.active) { // the search keeps lists of visible rows: show the tree again
-        beginResetModel();
+    if (live && m_filter.active) {
         place();
         applyFilter();
-        endResetModel();
         emit filterChanged();
         return;
     }
@@ -207,19 +208,30 @@ void SchemaTreeModel::removeChild(Node *child)
         - parent->children.begin());
     const auto drop = [&] {
         parent->children.erase(parent->children.begin() + pos);
-        for (size_t i = 0; i < parent->children.size(); ++i)
-            parent->children[i]->row = static_cast<int>(i);
+        if (!m_filter.active)
+            for (size_t i = 0; i < parent->children.size(); ++i)
+                parent->children[i]->row = static_cast<int>(i);
     };
     if (live && m_filter.active) {
-        beginResetModel();
+        if (const auto it = std::ranges::find(parent->shown, child); it != parent->shown.end()) {
+            const bool visible = indexFor(parent).isValid();
+            const auto row = static_cast<int>(it - parent->shown.begin());
+            if (visible)
+                beginRemoveRows(indexFor(parent), row, row);
+            parent->shown.erase(it);
+            for (size_t i = 0; i < parent->shown.size(); ++i)
+                parent->shown[i]->row = static_cast<int>(i);
+            if (visible)
+                endRemoveRows();
+        }
         drop();
         if (parent->children.empty()) {
             auto none = makeNote(tr("(empty)"));
             none->parent = parent;
+            none->hidden = true;
             parent->children.push_back(std::move(none));
         }
         applyFilter();
-        endResetModel();
         emit filterChanged();
         return;
     }

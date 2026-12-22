@@ -324,7 +324,9 @@ void QueryController::sync()
             }
             t->state->deleteLater();
             m_tabStates.erase(id);
-        } else if (!t->connectionId.isEmpty() && m_tabs->connectionIdOf(row) != t->connectionId) {
+        } else if (!t->connectionId.isEmpty()
+                   && (m_tabs->connectionIdOf(row) != t->connectionId
+                       || m_tabs->databaseOf(row) != t->database)) {
             dropPlan(*t);
             closeSession(*t);
             stopCount(*t);

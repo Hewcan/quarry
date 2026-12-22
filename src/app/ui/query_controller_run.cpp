@@ -144,6 +144,10 @@ void QueryController::start(Tab &t, Plan plan)
     if (t.plan && t.plan->explain && !plan.explain)
         t.state->plan()->setCancelled(); // the plan that was being made is replaced
     t.connectionId = plan.connectionId;
+    const QString database = m_tabs ? m_tabs->databaseOf(rowOf(t.id)) : QString();
+    if (database != t.database) // sync() closes it when the choice changes; a new tab has none
+        closeSession(t);
+    t.database = database;
     t.plan = std::move(plan);
     t.next = 0;
     t.planId = ++m_nextPlan;
@@ -235,8 +239,11 @@ void QueryController::openWith(Tab &t, const ConnectionProfile &profile, const S
     // The plugin loads on a pool thread (once per engine); a cancel or a new plan in the meantime
     // changes the stage or the plan id, and the late answer is dropped.
     t.stage = Stage::LoadingPlugin;
+    QVariantMap values = profile.values;
+    if (!t.database.isEmpty())
+        values.insert(QStringLiteral("database"), t.database);
     conns->core()->openSession(
-        api::OpenConnection { profile.id, profile.providerId, profile.values }, secrets, this,
+        api::OpenConnection { profile.id, profile.providerId, values }, secrets, this,
         [this, tabId = t.id, planId = t.planId](const Result<api::SessionId> &created) {
             Tab *tab = find(tabId);
             if (tab == nullptr || tab->stage != Stage::LoadingPlugin || tab->planId != planId)

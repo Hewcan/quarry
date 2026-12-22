@@ -67,6 +67,7 @@ public:
         IdRole = Qt::UserRole + 1,
         TitleRole,
         ConnectionIdRole, // "" = none
+        DatabaseRole, // query tabs: "" = the connection's own
         ConnectionNameRole,
         ColorIndexRole, // -1 = none
         ProductionRole,
@@ -158,6 +159,10 @@ public:
     Q_INVOKABLE void setCursor(int row, int position);
     // "" = none. Stored at once.
     Q_INVOKABLE void setConnection(int row, const QString &connectionId);
+    // The database a query tab runs against ("" = the connection's own). Another connection
+    // resets it.
+    Q_INVOKABLE QString databaseOf(int row) const;
+    Q_INVOKABLE void setDatabase(int row, const QString &database);
     // KSyntaxHighlighting definition of the tab's dialect; "SQL" without a connection. Loads the
     // engine's plugin the first time (UI thread, a few ms).
     Q_INVOKABLE QString definitionOf(int row) const;

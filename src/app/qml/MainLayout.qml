@@ -150,6 +150,103 @@ ColumnLayout {
                     }
                 }
 
+                // The database of the current query tab, on engines that can switch.
+                Row {
+                    id: databasePicker
+
+                    readonly property var editor: editorArea.currentEditor
+                    readonly property string connectionId: editor?.connectionId ?? ""
+                    // Bumped when a plugin finishes loading.
+                    property int providerRevision: 0
+                    property var names: []
+                    property string chosen: ""
+                    readonly property bool transactionOpen: editorArea.queries.current.transactionOpen
+
+                    function refresh() {
+                        chosen = editor ? shell.editorTabs.databaseOf(shell.editorTabs.currentIndex) : "";
+                    }
+
+                    onEditorChanged: refresh()
+                    onConnectionIdChanged: {
+                        names = [];
+                        refresh();
+                    }
+
+                    visible: {
+                        providerRevision;
+                        shell.connectionsRevision;
+                        shell.connections.tree.connectedIds;
+                        return connectionId !== "" && shell.connections.tree.canSwitchDatabase(connectionId);
+                    }
+                    spacing: Theme.spacing
+
+                    Connections {
+                        target: shell.connections
+
+                        function onProviderLoaded() {
+                            databasePicker.providerRevision++;
+                        }
+                    }
+
+                    Connections {
+                        target: shell.connections.tree
+
+                        function onDatabasesListed(id, databases) {
+                            if (id === databasePicker.connectionId)
+                                databasePicker.names = databases;
+                        }
+                    }
+
+                    Connections {
+                        target: shell.editorTabs
+
+                        function onDataChanged() {
+                            databasePicker.refresh();
+                        }
+                    }
+
+                    ToolSeparator {}
+
+                    Text {
+                        id: databaseLabel
+
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("Database")
+                        font.pointSize: Theme.fontSize
+                        color: Theme.fgMuted
+                        Accessible.ignored: true // the combo carries the name
+                    }
+
+                    QComboBox {
+                        id: databaseCombo
+
+                        // The first entry is the connection's own; the chosen one is listed even
+                        // before the server answered.
+                        readonly property var entries: {
+                            const own = [qsTr("Connection default")];
+                            const chosen = databasePicker.chosen;
+                            const names = databasePicker.names;
+                            return own.concat(chosen !== "" && !names.includes(chosen) ? [chosen] : [], names);
+                        }
+
+                        width: Math.max(Theme.controlHeight * 2, Math.min(implicitWidth, Theme.controlHeight * 10, toolbarFlow.width - databaseLabel.implicitWidth - Theme.spacing * 6))
+                        accessibleName: qsTr("Database of %1").arg(databasePicker.editor?.tabTitle ?? "")
+                        enabled: !databasePicker.transactionOpen
+                        disabledReason: databasePicker.transactionOpen ? qsTr("Commit or roll back before changing the database.") : ""
+                        model: entries
+                        currentIndex: databasePicker.chosen === "" ? 0 : entries.indexOf(databasePicker.chosen)
+                        onActivated: index => shell.editorTabs.setDatabase(shell.editorTabs.currentIndex, index === 0 ? "" : entries[index])
+
+                        Connections {
+                            target: databaseCombo.popup
+
+                            function onAboutToShow() {
+                                shell.connections.tree.requestDatabases(databasePicker.connectionId);
+                            }
+                        }
+                    }
+                }
+
                 ToolSeparator {}
 
                 CommandButton {

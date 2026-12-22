@@ -44,6 +44,7 @@ private:
     Result<std::vector<SchemaNode>> relationItems(const QStringList &parts);
     Result<std::vector<SchemaNode>> folderItems(const QStringList &parts);
     Result<std::vector<SchemaNode>> userItems();
+    Result<std::vector<SchemaNode>> databaseItems();
     Result<std::vector<SchemaNode>> schemaIndexItems(const QStringList &parts);
 
     ConnectionConfig m_config;

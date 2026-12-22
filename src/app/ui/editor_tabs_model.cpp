@@ -117,6 +117,8 @@ QVariant EditorTabsModel::data(const QModelIndex &index, int role) const
         return tab.data.title;
     case DisplayTitleRole:
         return tab.migration.isEmpty() ? tab.data.title : shortMigrationName(tab.data.title);
+    case DatabaseRole:
+        return tab.data.database;
     case ConnectionIdRole:
         return connection;
     case DefinitionRole:
@@ -155,6 +157,7 @@ QHash<int, QByteArray> EditorTabsModel::roleNames() const
         { TitleRole, "title" },
         { DisplayTitleRole, "displayTitle" },
         { ConnectionIdRole, "connectionId" },
+        { DatabaseRole, "database" },
         { ConnectionNameRole, "connectionName" },
         { ColorIndexRole, "colorIndex" },
         { ProductionRole, "production" },
@@ -711,11 +714,29 @@ void EditorTabsModel::setConnection(int row, const QString &connectionId)
     if (tab.data.connectionId == connection)
         return;
     tab.data.connectionId = connection;
+    tab.data.database.clear(); // it named a database of the previous one
     tab.computed = false;
-    emit dataChanged(
-        index(row), index(row),
-        { ConnectionIdRole, ConnectionNameRole, ColorIndexRole, ProductionRole, DefinitionRole });
+    emit dataChanged(index(row), index(row),
+                     { ConnectionIdRole, DatabaseRole, ConnectionNameRole, ColorIndexRole,
+                       ProductionRole, DefinitionRole });
     emit statementsChanged(row);
+    saveNow(row);
+}
+
+QString EditorTabsModel::databaseOf(int row) const
+{
+    return valid(row) ? m_tabs[static_cast<std::size_t>(row)].data.database : QString();
+}
+
+void EditorTabsModel::setDatabase(int row, const QString &database)
+{
+    if (!valid(row))
+        return;
+    Tab &tab = m_tabs[static_cast<std::size_t>(row)];
+    if (tab.data.database == database)
+        return;
+    tab.data.database = database;
+    emit dataChanged(index(row), index(row), { DatabaseRole });
     saveNow(row);
 }
 

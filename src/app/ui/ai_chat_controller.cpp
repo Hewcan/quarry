@@ -137,6 +137,12 @@ int AiChatController::row() const
     return -1;
 }
 
+QString AiChatController::tabDatabase() const
+{
+    const int r = row();
+    return r < 0 ? QString() : m_owner->tabs()->databaseOf(r);
+}
+
 QString AiChatController::connectionId() const
 {
     const int r = row();
@@ -513,6 +519,7 @@ void AiChatController::startContext()
     request.prioritize = wordsOf(m_script, m_request);
     request.options = AiController::optionsFrom(settings);
     request.providerId = profile ? profile->providerId : QString();
+    request.database = tabDatabase();
     request.session = connections->tree()->metadataSession(id);
     request.cache = m_owner->completion() ? m_owner->completion()->cache(id) : nullptr;
 

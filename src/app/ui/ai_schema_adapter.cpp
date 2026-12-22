@@ -97,6 +97,7 @@ quint64 AiSchemaAdapter::contextFor(const Request &request)
     // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDelete): QPointer false positive
     req->session = request.session;
     req->options = request.options;
+    req->database = request.database;
     req->prioritize = request.prioritize;
     req->dialect = dialectOf(request.providerId);
     req->limit = std::clamp(request.limit, 1, kMaxTables);
@@ -148,6 +149,9 @@ void AiSchemaAdapter::describeTables(Req &req, const std::vector<quarry::CachedO
     req.described = true;
     req.rels.reserve(relations.size());
     for (const quarry::CachedObject &object : relations) {
+        if (!req.database.isEmpty()
+            && object.path.parts.value(0).compare(req.database, Qt::CaseInsensitive) != 0)
+            continue;
         Rel rel;
         rel.path = object.path;
         rel.name = object.name;

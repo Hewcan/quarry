@@ -11,6 +11,11 @@ const QString kColumns = QStringLiteral("Columns");
 const QString kIndexes = QStringLiteral("Indexes");
 const QString kForeignKeys = QStringLiteral("Foreign keys");
 const QString kUsers = QStringLiteral("Users");
+const QString kDatabases = QStringLiteral("Databases");
+// The databases this user may connect to.
+const QString kDatabasesSql = QStringLiteral(
+    "SELECT datname FROM pg_catalog.pg_database WHERE datallowconn AND NOT datistemplate "
+    "AND pg_catalog.has_database_privilege(datname, 'CONNECT') ORDER BY datname");
 
 // Separator for lists aggregated on the server (ASCII unit separator, never in a name).
 const QChar kSep = QChar(31);
@@ -187,6 +192,8 @@ Result<std::vector<SchemaNode>> PostgresConnection::children(const ObjectPath &p
             return folderItems(parts);
         if (parts.size() == 1 && parts.at(0) == kUsers)
             return userItems();
+        if (parts.size() == 1 && parts.at(0) == kDatabases)
+            return databaseItems();
         if (parts.size() == 3 && parts.at(2) == kIndexes)
             return schemaIndexItems(parts);
         break;
@@ -194,6 +201,20 @@ Result<std::vector<SchemaNode>> PostgresConnection::children(const ObjectPath &p
         break;
     }
     return std::vector<SchemaNode> {};
+}
+
+Result<std::vector<SchemaNode>> PostgresConnection::databaseItems()
+{
+    auto rows = queryRows(kDatabasesSql);
+    if (!rows)
+        return fail(std::move(rows).error());
+    std::vector<SchemaNode> out;
+    out.reserve(rows.value().size());
+    for (const QVariantList &row : rows.value()) {
+        const QString name = row.at(0).toString();
+        out.push_back(node({ name }, ObjectKind::Database, name, false));
+    }
+    return out;
 }
 
 Result<std::vector<SchemaNode>> PostgresConnection::userItems()
