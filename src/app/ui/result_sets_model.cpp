@@ -17,8 +17,9 @@ QVariant ResultSetsModel::data(const QModelIndex &index, int role) const
         return kindName(set->kind);
     case NumberRole:
         return set->number;
+    default:
+        return {};
     }
-    return {};
 }
 
 QHash<int, QByteArray> ResultSetsModel::roleNames() const
