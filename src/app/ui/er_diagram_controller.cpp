@@ -105,6 +105,7 @@ void ErDiagramController::fail(const QString &tabId, Entry &e, const Error &erro
     e.session = nullptr;
     e.listing.clear();
     e.describing.clear();
+    e.queued.clear();
     emit changed(tabId);
 }
 
@@ -247,13 +248,17 @@ void ErDiagramController::onChildren(const Session *session, quint64 id,
     for (const SchemaNode &node : nodes) {
         if (node.path.kind == ObjectKind::Folder) {
             e->listing.insert(s->children(node.path));
-        } else if (node.path.kind == ObjectKind::Table && !e->details.contains(node.name)
-                   && !e->order.contains(node.name)) {
-            e->order.append(node.name);
-            e->describing.insert(s->describe(node.path), node.name);
+        } else if (node.path.kind == ObjectKind::Table) {
+            const QString key = node.path.parts.join(QLatin1Char('\x1f'));
+            if (e->paths.contains(key))
+                continue;
+            e->paths.insert(key, node.path);
+            e->order.append(key);
+            e->queued.append(node.path);
             ++e->total;
         }
     }
+    pump(*e);
     emit changed(tabId);
     maybeFinish(tabId, *e);
 }
@@ -275,6 +280,7 @@ void ErDiagramController::onDescribed(const Session *session, quint64 id,
         return;
     e->details.insert(e->describing.take(id), details);
     ++e->done;
+    pump(*e);
     maybeFinish(tabId, *e);
 }
 
@@ -283,49 +289,117 @@ void ErDiagramController::onDescribeFailed(const Session *session, quint64 id, c
     QString tabId;
     Entry *e = entryOf(session, id, &tabId);
     if (e != nullptr && e->describing.contains(id))
-        fail(tabId, *e, error);
+        skip(tabId, *e, id, error);
+}
+
+// One table that cannot be described (no permission, a broken view of the catalog) does not
+// sink the diagram: it is left out and listed. Only when no table could be read is it a failure.
+void ErDiagramController::skip(const QString &tabId, Entry &e, quint64 id, const Error &error)
+{
+    const QString key = e.describing.take(id);
+    if (e.skipped.isEmpty())
+        e.firstError = error;
+    e.skipped.append(e.paths.value(key).parts.join(QLatin1Char('.')));
+    e.order.removeAll(key);
+    ++e.done;
+    pump(e);
+    maybeFinish(tabId, e);
+}
+
+// Keeps at most kMaxDescribing describe() requests on the shared metadata session.
+void ErDiagramController::pump(Entry &e)
+{
+    if (e.session == nullptr)
+        return;
+    Session *s = const_cast<Session *>(e.session); // the same pointer watch() was given
+    while (!e.queued.isEmpty() && e.describing.size() < kMaxDescribing) {
+        const ObjectPath path = e.queued.takeFirst();
+        e.describing.insert(s->describe(path), path.parts.join(QLatin1Char('\x1f')));
+    }
 }
 
 void ErDiagramController::maybeFinish(const QString &tabId, Entry &e)
 {
-    if (e.listing.isEmpty() && e.describing.isEmpty())
-        finish(tabId, e);
+    if (e.listing.isEmpty() && e.describing.isEmpty() && e.queued.isEmpty()) {
+        if (e.order.isEmpty() && !e.skipped.isEmpty())
+            fail(tabId, e, e.firstError);
+        else
+            finish(tabId, e);
+    }
 }
 
 void ErDiagramController::finish(const QString &tabId, Entry &e)
 {
-    QStringList names = e.order;
-    std::sort(names.begin(), names.end(), [](const QString &a, const QString &b) {
-        return a.compare(b, Qt::CaseInsensitive) < 0;
+    // The box is named after the table; two tables with the same name in different schemas get
+    // their qualified name so they do not collapse into one.
+    QHash<QString, int> uses;
+    for (const QString &key : std::as_const(e.order))
+        ++uses[e.paths.value(key).parts.last()];
+    QHash<QString, QString> labelOf;
+    for (const QString &key : std::as_const(e.order)) {
+        const QStringList &parts = e.paths.value(key).parts;
+        labelOf.insert(key,
+                       uses.value(parts.last()) > 1 ? parts.join(QLatin1Char('.')) : parts.last());
+    }
+    QStringList keys = e.order;
+    std::sort(keys.begin(), keys.end(), [&labelOf](const QString &a, const QString &b) {
+        return labelOf.value(a).compare(labelOf.value(b), Qt::CaseInsensitive) < 0;
     });
+    // The table a foreign key points to: the same full path, else the same name next to the
+    // referencing table, else the only table with that name.
+    const auto target = [&](const QString &fromKey, const QStringList &ref) -> QString {
+        if (ref.isEmpty())
+            return {};
+        const QString exact = ref.join(QLatin1Char('\x1f'));
+        if (labelOf.contains(exact))
+            return labelOf.value(exact);
+        const QStringList from = e.paths.value(fromKey).parts;
+        QString found;
+        for (const QString &key : std::as_const(e.order)) {
+            const QStringList &parts = e.paths.value(key).parts;
+            if (parts.last() != ref.last())
+                continue;
+            if (parts.mid(0, parts.size() - 1) == from.mid(0, from.size() - 1))
+                return labelOf.value(key);
+            if (found.isEmpty())
+                found = labelOf.value(key);
+        }
+        return found.isEmpty() ? ref.last() : found;
+    };
     QList<ErTable> tables;
     QList<ErRelation> relations;
-    for (const QString &name : std::as_const(names)) {
-        const TableDetails &d = e.details.value(name);
+    for (const QString &key : std::as_const(keys)) {
+        const QString &name = labelOf.value(key);
+        const TableDetails &d = e.details.value(key);
         QSet<QString> fkColumns;
         for (const ForeignKeyDef &fk : d.foreignKeys) {
             for (const QString &c : fk.columns)
                 fkColumns.insert(c);
             if (fk.referencedTable.parts.isEmpty())
                 continue;
-            relations.append({ fk.name, name, fk.columns, fk.referencedTable.parts.last(),
+            relations.append({ fk.name, name, fk.columns, target(key, fk.referencedTable.parts),
                                fk.referencedColumns });
         }
         ErTable t;
         t.name = name;
         const QStringList pk = d.primaryKey.value_or(QStringList());
         for (const ColumnDef &c : d.columns)
-            t.columns.append({ c.name, c.nativeType, pk.contains(c.name), fkColumns.contains(c.name) });
+            t.columns.append(
+                { c.name, c.nativeType, pk.contains(c.name), fkColumns.contains(c.name) });
         tables.append(std::move(t));
     }
     e.diagram = ErDiagram::build(std::move(tables), std::move(relations));
     e.state = State::Ready;
     e.session = nullptr;
     emit changed(tabId);
-    emit announcement(tr("Diagram ready: %n table(s), %1 relation(s).", nullptr,
-                         static_cast<int>(e.diagram.tables().size()))
-                          .arg(e.diagram.relations().size()),
-                      false);
+    QString text = tr("Diagram ready: %n table(s), %1 relation(s).", nullptr,
+                      static_cast<int>(e.diagram.tables().size()))
+                       .arg(e.diagram.relations().size());
+    if (!e.skipped.isEmpty())
+        text += QLatin1Char(' ')
+            + tr("%n table(s) could not be read and are left out.", nullptr,
+                 static_cast<int>(e.skipped.size()));
+    emit announcement(text, false);
 }
 
 void ErDiagramController::onSessionGone(const Session *session)
@@ -362,6 +436,7 @@ QVariantMap ErDiagramController::infoOf(const QString &tabId) const
     info.insert(QStringLiteral("scope"), e.scopeName);
     info.insert(QStringLiteral("progress"), tr("%1 of %2").arg(e.done).arg(e.total));
     if (e.state == State::Ready) {
+        info.insert(QStringLiteral("skipped"), QVariant(QStringList(e.skipped)));
         info.insert(QStringLiteral("tableCount"), static_cast<int>(e.diagram.tables().size()));
         info.insert(QStringLiteral("relationCount"),
                     static_cast<int>(e.diagram.relations().size()));
@@ -410,6 +485,23 @@ QUrl ErDiagramController::defaultUrl(const QString &tabId, const QString &extens
 }
 
 // NOLINTBEGIN(clang-analyzer-cplusplus.NewDelete): QPointer false positive
+// Writes on the thread pool; `write` returns the error text ("" when the file was written).
+void ErDiagramController::writeAsync(const QString &tabId, const QString &local,
+                                     std::function<QString()> write)
+{
+    QPointer<ErDiagramController> self(this);
+    QThreadPool::globalInstance()->start([self, tabId, local, write = std::move(write)] {
+        const QString message = write();
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, tabId, local, message] {
+                if (self)
+                    emit self->exported(tabId, local, message);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
 QVariantMap ErDiagramController::exportSvg(const QString &tabId, const QString &path)
 {
     const QUrl url(path);
@@ -421,24 +513,40 @@ QVariantMap ErDiagramController::exportSvg(const QString &tabId, const QString &
     if (svg.isEmpty())
         return { { QStringLiteral("started"), false },
                  { QStringLiteral("message"), tr("The diagram is not loaded yet.") } };
-    QPointer<ErDiagramController> self(this);
-    QThreadPool::globalInstance()->start([self, tabId, local, svg] {
-        QString message;
+    writeAsync(tabId, local, [local, svg] {
         QSaveFile file(local);
-        if (!file.open(QIODevice::WriteOnly)) {
-            message = tr("The file could not be written: %1").arg(file.errorString());
-        } else {
-            file.write(svg.toUtf8());
-            if (!file.commit())
-                message = tr("The file could not be written: %1").arg(file.errorString());
-        }
-        QMetaObject::invokeMethod(
-            qApp,
-            [self, tabId, local, message] {
-                if (self)
-                    emit self->exported(tabId, local, message);
-            },
-            Qt::QueuedConnection);
+        if (!file.open(QIODevice::WriteOnly))
+            return tr("The file could not be written: %1").arg(file.errorString());
+        file.write(svg.toUtf8());
+        if (!file.commit())
+            return tr("The file could not be written: %1").arg(file.errorString());
+        return QString();
+    });
+    return { { QStringLiteral("started"), true }, { QStringLiteral("message"), QString() } };
+}
+
+QVariantMap ErDiagramController::exportPng(const QString &tabId, const QString &path,
+                                           const QImage &image)
+{
+    const QUrl url(path);
+    const QString local = url.isLocalFile() ? url.toLocalFile() : path;
+    if (local.trimmed().isEmpty())
+        return { { QStringLiteral("started"), false },
+                 { QStringLiteral("message"), tr("Choose a file to export to.") } };
+    if (image.isNull())
+        return { { QStringLiteral("started"), false },
+                 { QStringLiteral("message"),
+                   tr("The diagram is too large to export as a PNG. Export it as SVG instead.") } };
+    // The encode and the disk write stay off the UI thread; the image is copied (shared data).
+    writeAsync(tabId, local, [local, image] {
+        QSaveFile file(local);
+        if (!file.open(QIODevice::WriteOnly))
+            return tr("The file could not be written: %1").arg(file.errorString());
+        if (!image.save(&file, "PNG"))
+            return tr("The file could not be written: %1").arg(file.errorString());
+        if (!file.commit())
+            return tr("The file could not be written: %1").arg(file.errorString());
+        return QString();
     });
     return { { QStringLiteral("started"), true }, { QStringLiteral("message"), QString() } };
 }

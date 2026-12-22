@@ -8,6 +8,7 @@
 #include <quarry/session.h>
 
 #include <QHash>
+#include <QImage>
 #include <QList>
 #include <QMetaObject>
 #include <QObject>
@@ -18,6 +19,7 @@
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
+#include <functional>
 #include <map>
 
 namespace quarry::ui {
@@ -44,6 +46,8 @@ class ErDiagramController : public QObject
 public:
     static constexpr int kWaitMs = 30000;
     static constexpr int kPollMs = 250;
+    // describe() requests in flight per diagram: the metadata session is shared with the tree.
+    static constexpr int kMaxDescribing = 8;
 
     explicit ErDiagramController(QObject *parent = nullptr);
     ~ErDiagramController() override;
@@ -65,9 +69,13 @@ public:
     // Writes the SVG of the tab to `path` (a local path or a file: URL) off the UI thread.
     // {started, message}; the end is exported().
     Q_INVOKABLE QVariantMap exportSvg(const QString &tabId, const QString &path);
+    // Writes the PNG the view grabbed (a QImage) to `path` off the UI thread; same result as
+    // exportSvg. A null image (the sheet is over the GPU texture limit) is a plain message.
+    Q_INVOKABLE QVariantMap exportPng(const QString &tabId, const QString &path,
+                                      const QImage &image);
     // "<last export folder>/<scope>.<ext>" as a file: URL, the name the save dialog proposes.
     Q_INVOKABLE QUrl defaultUrl(const QString &tabId, const QString &extension) const;
-    // A local path from a file: URL or a plain path, for the PNG the view writes itself.
+    // A local path from a file: URL or a plain path.
     Q_INVOKABLE QString localPath(const QString &urlOrPath) const;
     // Drops what is cached for tabs that are gone.
     void prune();
@@ -92,14 +100,19 @@ private:
         Error error;
         qint64 waitedMs = 0;
         QSet<quint64> listing; // children() requests in flight
-        QHash<quint64, QString> describing; // describe() request -> table name
-        QList<QString> order; // table names in tree order
+        QHash<quint64, QString> describing; // describe() request -> table key
+        QList<ObjectPath> queued; // tables still to describe
+        QList<QString> order; // table keys in tree order (the full path, so equal names differ)
+        QHash<QString, ObjectPath> paths;
         QHash<QString, TableDetails> details;
+        QList<QString> skipped; // tables whose describe() failed; the rest is still drawn
+        Error firstError;
         int total = 0;
         int done = 0;
         ErDiagram diagram;
     };
 
+    void writeAsync(const QString &tabId, const QString &local, std::function<QString()> write);
     void start(const QString &tabId, Entry &e);
     bool askNow(const QString &tabId, Entry &e);
     void fail(const QString &tabId, Entry &e, const Error &error);
@@ -113,6 +126,8 @@ private:
     void onDescribeFailed(const Session *session, quint64 id, const Error &error);
     Entry *entryOf(const Session *session, quint64 id, QString *tabId);
     void maybeFinish(const QString &tabId, Entry &e);
+    void pump(Entry &e);
+    void skip(const QString &tabId, Entry &e, quint64 id, const Error &error);
 
     ConnectionController *m_connections = nullptr;
     EditorTabsModel *m_tabs = nullptr;

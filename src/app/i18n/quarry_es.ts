@@ -8001,6 +8001,24 @@
         <source>PNG image (*.png)</source>
         <translation>Imagen PNG (*.png)</translation>
     </message>
+    <message>
+        <source>The diagram is too large to export as a PNG. Export it as SVG instead.</source>
+        <translation>El diagrama es demasiado grande para exportarlo como PNG. Expórtalo como SVG.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n table(s) left out</source>
+        <translation>
+            <numerusform>%n tabla omitida</numerusform>
+            <numerusform>%n tablas omitidas</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n table(s) could not be read and are left out: %1</source>
+        <translation>
+            <numerusform>%n tabla no se pudo leer y se ha omitido: %1</numerusform>
+            <numerusform>%n tablas no se pudieron leer y se han omitido: %1</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>ErDiagramFilePicker</name>
@@ -8091,6 +8109,17 @@
     <message>
         <source>The file could not be written: %1</source>
         <translation>No se pudo escribir el archivo: %1</translation>
+    </message>
+    <message>
+        <source>The diagram is too large to export as a PNG. Export it as SVG instead.</source>
+        <translation>El diagrama es demasiado grande para exportarlo como PNG. Expórtalo como SVG.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n table(s) could not be read and are left out.</source>
+        <translation>
+            <numerusform>%n tabla no se pudo leer y se ha omitido.</numerusform>
+            <numerusform>%n tablas no se pudieron leer y se han omitido.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

@@ -19,8 +19,9 @@ ErTable table(const QString &name, int columns = 3)
 
 ErRelation relation(const QString &from, const QString &to)
 {
-    return { from + QStringLiteral("_fk"), from, { QStringLiteral("c1") }, to,
-             { QStringLiteral("id") } };
+    return {
+        from + QStringLiteral("_fk"), from, { QStringLiteral("c1") }, to, { QStringLiteral("id") }
+    };
 }
 
 } // namespace
@@ -33,9 +34,9 @@ class TstErDiagram : public QObject
 private slots:
     void referencedTablesGoToTheRight()
     {
-        const auto d = ErDiagram::build({ table("items"), table("orders"), table("customers") },
-                                        { relation("items", "orders"),
-                                          relation("orders", "customers") });
+        const auto d
+            = ErDiagram::build({ table("items"), table("orders"), table("customers") },
+                               { relation("items", "orders"), relation("orders", "customers") });
         QCOMPARE(d.tables().size(), 3);
         QCOMPARE(d.boxes()[d.indexOf("items")].layer, 0);
         QCOMPARE(d.boxes()[d.indexOf("orders")].layer, 1);
@@ -52,8 +53,8 @@ private slots:
         for (int i = 0; i < 60; ++i) {
             tables.append(table(QStringLiteral("t%1").arg(i), 1 + i % 20));
             if (i > 0 && i % 3 != 0)
-                rels.append(relation(QStringLiteral("t%1").arg(i),
-                                     QStringLiteral("t%1").arg(i / 2)));
+                rels.append(
+                    relation(QStringLiteral("t%1").arg(i), QStringLiteral("t%1").arg(i / 2)));
         }
         const auto d = ErDiagram::build(tables, rels);
         for (int a = 0; a < d.boxes().size(); ++a) {
@@ -66,9 +67,9 @@ private slots:
 
     void cyclesAndSelfReferencesTerminate()
     {
-        const auto d = ErDiagram::build({ table("a"), table("b"), table("c") },
-                                        { relation("a", "b"), relation("b", "c"),
-                                          relation("c", "a"), relation("a", "a") });
+        const auto d = ErDiagram::build(
+            { table("a"), table("b"), table("c") },
+            { relation("a", "b"), relation("b", "c"), relation("c", "a"), relation("a", "a") });
         QCOMPARE(d.boxes().size(), 3);
         // The self reference is in the list but not drawn as an edge.
         QCOMPARE(d.relationList().size(), 4);
@@ -145,8 +146,8 @@ private slots:
         for (int i = 0; i < 200; ++i) {
             tables.append(table(QStringLiteral("t%1").arg(i), 8));
             if (i > 0)
-                rels.append(relation(QStringLiteral("t%1").arg(i),
-                                     QStringLiteral("t%1").arg((i * 7) % i)));
+                rels.append(
+                    relation(QStringLiteral("t%1").arg(i), QStringLiteral("t%1").arg((i * 7) % i)));
         }
         QElapsedTimer timer;
         timer.start();

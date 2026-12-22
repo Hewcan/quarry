@@ -101,7 +101,10 @@ private slots:
         QVERIFY(e.tabs->isDiagram(row));
         QVERIFY(!e.tabs->isStructure(row));
         QVERIFY(!e.tabs->isData(row));
-        QCOMPARE(e.tabs->diagramOf(row)->parts, QStringList { QStringLiteral("main") });
+        const auto scope = e.tabs->diagramOf(row);
+        QVERIFY(scope.has_value());
+        // clang-tidy does not see that QVERIFY returns, so the access is guarded again.
+        QCOMPARE(scope ? scope->parts : QStringList(), QStringList { QStringLiteral("main") });
         QCOMPARE(e.tabs->data(e.tabs->index(row), EditorTabsModel::TabKindRole).toString(),
                  QStringLiteral("diagram"));
         // Asking again shows the same tab.
@@ -112,9 +115,10 @@ private slots:
                                      { QStringLiteral("main") }),
                  -1);
         QCOMPARE(e.tabs->openDiagram(e.connection, {}), -1);
-        QCOMPARE(e.tabs->openDiagram(e.connection, { QStringLiteral("a"), QStringLiteral("b"),
-                                                     QStringLiteral("c") }),
-                 -1);
+        QCOMPARE(
+            e.tabs->openDiagram(e.connection,
+                                { QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c") }),
+            -1);
     }
 
     void readsTablesAndForeignKeysOfTheDatabase()
@@ -158,9 +162,10 @@ private slots:
         for (const QVariant &r : rels)
             texts << r.toMap().value("text").toString();
         texts.sort();
-        QCOMPARE(texts,
-                 (QStringList { QStringLiteral("items (order_id) references orders (id)"),
-                                QStringLiteral("orders (customer_id) references customers (id)") }));
+        QCOMPARE(
+            texts,
+            (QStringList { QStringLiteral("items (order_id) references orders (id)"),
+                           QStringLiteral("orders (customer_id) references customers (id)") }));
 
         // Cached: loading again does not read again.
         const qsizetype before = changed.size();
@@ -171,9 +176,11 @@ private slots:
     void exportsTheSvg()
     {
         Env e = start();
-        query(e, QStringLiteral("CREATE TABLE a (id INTEGER PRIMARY KEY);"
-                                "CREATE TABLE b (id INTEGER, a_id INTEGER REFERENCES a(id));"));
-        const QString id = e.tabs->idOf(e.tabs->openDiagram(e.connection, { QStringLiteral("main") }));
+        query(e,
+              QStringLiteral("CREATE TABLE a (id INTEGER PRIMARY KEY);"
+                             "CREATE TABLE b (id INTEGER, a_id INTEGER REFERENCES a(id));"));
+        const QString id
+            = e.tabs->idOf(e.tabs->openDiagram(e.connection, { QStringLiteral("main") }));
         // Not ready: nothing to write.
         QVERIFY(!e.diagrams->exportSvg(id, m_dir.filePath("x.svg")).value("started").toBool());
         e.diagrams->load(id);
@@ -193,6 +200,46 @@ private slots:
         QVERIFY(f.readAll().contains("<line"));
         QVERIFY(e.diagrams->defaultUrl(id, "svg").toString().endsWith("/main.svg"));
         QCOMPARE(e.diagrams->localPath(QUrl::fromLocalFile(path).toString()), path);
+    }
+
+    void exportsThePngOffTheUiThread()
+    {
+        Env e = start();
+        const QString id
+            = e.tabs->idOf(e.tabs->openDiagram(e.connection, { QStringLiteral("main") }));
+        const QString path = m_dir.filePath("out.png");
+        // A null image (a sheet over the texture limit) is a message, not a crash.
+        const QVariantMap none = e.diagrams->exportPng(id, path, QImage());
+        QVERIFY(!none.value("started").toBool());
+        QVERIFY(!none.value("message").toString().isEmpty());
+        QVERIFY(!e.diagrams->exportPng(id, QString(), QImage(4, 4, QImage::Format_ARGB32))
+                     .value("started")
+                     .toBool());
+        QSignalSpy exported(e.diagrams.get(), &ErDiagramController::exported);
+        QImage image(8, 6, QImage::Format_ARGB32);
+        image.fill(Qt::red);
+        QVERIFY(e.diagrams->exportPng(id, QUrl::fromLocalFile(path).toString(), image)
+                    .value("started")
+                    .toBool());
+        [&] { QTRY_COMPARE_WITH_TIMEOUT(exported.size(), 1, kWaitMs); }();
+        QCOMPARE(exported.at(0).at(2).toString(), QString());
+        QCOMPARE(QImage(path).size(), image.size());
+    }
+
+    void readsMoreTablesThanTheLimitInFlight()
+    {
+        Env e = start();
+        QString sql;
+        for (int i = 0; i < ErDiagramController::kMaxDescribing * 3; ++i)
+            sql += QStringLiteral("CREATE TABLE t%1 (id INTEGER);").arg(i);
+        query(e, sql);
+        const QString id
+            = e.tabs->idOf(e.tabs->openDiagram(e.connection, { QStringLiteral("main") }));
+        e.diagrams->load(id);
+        [&] { QTRY_COMPARE_WITH_TIMEOUT(state(e, id), QStringLiteral("ready"), kWaitMs); }();
+        const QVariantMap info = e.diagrams->infoOf(id);
+        QCOMPARE(info.value("tableCount").toInt(), ErDiagramController::kMaxDescribing * 3);
+        QVERIFY(info.value("skipped").toStringList().isEmpty());
     }
 
     void aTabThatIsNotADiagramFailsPlainly()
