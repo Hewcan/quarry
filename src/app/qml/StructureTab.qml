@@ -28,6 +28,7 @@ FocusScope {
     property string connectionId: ""
     property string connectionName: ""
     property bool production: false
+    property int colorIndex: -1
 
     readonly property bool isEditor: false
     readonly property bool isStructure: true
@@ -183,10 +184,12 @@ FocusScope {
         spacing: 0
 
         // The title and what to do next with the table.
-        Rectangle {
+        HeaderBand {
+            id: band
+
             Layout.fillWidth: true
             implicitHeight: bar.implicitHeight + Theme.spacing * 2
-            color: Theme.bgSurface
+            colorIndex: root.colorIndex
 
             Rectangle {
                 anchors.bottom: parent.bottom
@@ -215,7 +218,7 @@ FocusScope {
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
                         text: Icons.tableProperties
-                        color: Theme.fgMuted
+                        color: band.mutedInk
                     }
 
                     Text {
@@ -225,7 +228,7 @@ FocusScope {
                         text: root.tabTitle !== "" ? qsTr("Structure of %1").arg(root.tabTitle) : qsTr("Structure")
                         font.pointSize: Theme.fontSize
                         font.bold: true
-                        color: Theme.fgDefault
+                        color: band.ink
 
                         Accessible.role: Accessible.StaticText
                         Accessible.name: text
@@ -234,6 +237,7 @@ FocusScope {
 
                 QButton {
                     id: dataBtn
+                    tintInk: band.controlInk
 
                     text: qsTr("Open data")
                     iconGlyph: Icons.table

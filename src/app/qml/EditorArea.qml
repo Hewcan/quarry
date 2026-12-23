@@ -213,6 +213,7 @@ ColumnLayout {
                     fitContent: true
                     tintColor: tint.fill
                     tintInk: tint.ink
+                    shadeUnselected: true
                     Accessible.name: title + (tabKind === "data" ? ", " + qsTr("table data") : tabKind === "structure" ? ", " + qsTr("table structure") : tabKind === "diagram" ? ", " + qsTr("ER diagram") : tabKind === "migration" ? ", " + qsTr("migration") : "") + (connectionName !== "" ? ", " + connectionName : "") + (production ? ", " + qsTr("production") : "")
                     onCloseRequested: root.closeRequested(index)
 
@@ -227,7 +228,7 @@ ColumnLayout {
                     leading: Icon {
                         visible: tab.tabKind === "migration" || tab.tabKind === "structure" || tab.tabKind === "diagram"
                         text: tab.tabKind === "structure" || tab.tabKind === "diagram" ? Icons.tableProperties : Icons.fileCode
-                        color: tab.tinted ? tint.ink : Theme.fgMuted
+                        color: tab.tinted ? tab.ink : Theme.fgMuted
                     }
                 }
             }
@@ -262,143 +263,164 @@ ColumnLayout {
     // run. The connection chooser lives in the application toolbar (MainWindow); the color of the
     // connection is the tab's background and PRODUCTION is in the tab and here, next to the buttons.
     // A Flow: at 200% zoom the badge drops to a second line instead of leaving the window.
-    Flow {
-        id: queryBar
+    HeaderBand {
+        id: band
 
         Layout.fillWidth: true
-        Layout.margins: Theme.spacing
+        implicitHeight: queryBar.implicitHeight + Theme.spacing * 2
+        plainColor: Qt.alpha(Theme.bgSurface, 0)
+        colorIndex: root.currentView?.colorIndex ?? -1
         // Not the badge's own `visible`: it stays false while this bar is hidden.
-        visible: root.currentEditor !== null || (root.currentView?.production ?? false)
-        spacing: Theme.spacing
+        visible: root.currentEditor !== null || (root.currentData === null && (root.currentView?.production ?? false))
 
-        Accessible.role: Accessible.ToolBar
-        Accessible.name: qsTr("Query toolbar")
+        Flow {
+            id: queryBar
 
-        QueryButton {
-            id: runBtn
-
-            command: root.runCommand
-            iconGlyph: Icons.play
-        }
-
-        QueryButton {
-            id: runAllBtn
-
-            command: root.runAllCommand
-            iconGlyph: Icons.listVideo
-        }
-
-        QueryButton {
-            id: cancelBtn
-
-            command: root.cancelCommand
-            iconGlyph: Icons.square
-        }
-
-        IconButton {
-            id: aiBtn
-
-            visible: root.currentEditor !== null && root.ai !== null
-            accessibleName: root.aiCommand?.title ?? ""
-            shortcutText: root.aiCommand?.shortcutText ?? ""
-            iconGlyph: Icons.sparkles
-            enabled: root.aiCommand?.enabled ?? false
-            Accessible.checkable: true
-            Accessible.checked: root.aiPanelVisible
-            onClicked: CommandRegistry.trigger(root.aiCommand.commandId)
-        }
-
-        IconButton {
-            id: explainBtn
-
-            visible: root.currentEditor !== null
-            accessibleName: root.explainCommand?.title ?? ""
-            shortcutText: enabled ? root.explainCommand?.shortcutText ?? "" : ""
-            iconGlyph: Icons.listTree
-            enabled: root.explainCommand?.enabled ?? false
-            Accessible.description: enabled ? shortcutText : qsTr("Not available: this connection's engine cannot show a query plan.")
-            onClicked: CommandRegistry.trigger(root.explainCommand.commandId)
-        }
-
-        IconButton {
-            id: analyzeBtn
-
-            visible: root.currentEditor !== null
-            accessibleName: root.explainAnalyzeCommand?.title ?? ""
-            shortcutText: enabled ? root.explainAnalyzeCommand?.shortcutText ?? "" : ""
-            iconGlyph: Icons.gauge
-            enabled: root.explainAnalyzeCommand?.enabled ?? false
-            Accessible.description: enabled ? shortcutText : qsTr("Not available: this connection's engine cannot show a query plan.")
-            onClicked: CommandRegistry.trigger(root.explainAnalyzeCommand.commandId)
-        }
-
-        QCheckBox {
-            id: manualBox
-
-            visible: root.currentEditor !== null && root.manualCommand !== null
-            text: root.manualCommand?.title ?? ""
-            enabled: root.manualCommand?.enabled ?? false
-            checked: root.queries.current.manualTransaction
-            // The command decides (it can refuse); the binding is restored after the click.
-            onToggled: {
-                CommandRegistry.trigger(root.manualCommand.commandId);
-                checked = Qt.binding(() => root.queries.current.manualTransaction);
-            }
-        }
-
-        QButton {
-            id: commitBtn
-
-            visible: manualBox.visible && root.queries.current.manualTransaction
-            text: qsTr("Commit")
-            enabled: root.commitCommand?.enabled ?? false
-            Accessible.description: qsTr("Makes the pending statements permanent.")
-            onClicked: CommandRegistry.trigger(root.commitCommand.commandId)
-        }
-
-        QButton {
-            id: rollbackBtn
-
-            visible: commitBtn.visible
-            text: qsTr("Roll back")
-            enabled: root.rollbackCommand?.enabled ?? false
-            Accessible.description: qsTr("Undoes the pending statements.")
-            onClicked: CommandRegistry.trigger(root.rollbackCommand.commandId)
-        }
-
-        // Icon and text: the state is never only a colour.
-        Row {
-            id: pendingRow
-
-            readonly property bool open: root.queries.current.transactionOpen
-
-            visible: commitBtn.visible
-            height: runBtn.height
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: Theme.spacing
             spacing: Theme.spacing
-            Accessible.role: Accessible.StaticText
-            Accessible.name: pendingText.text
 
-            Icon {
-                anchors.verticalCenter: parent.verticalCenter
-                text: pendingRow.open ? Icons.clock : Icons.circleCheck
-                color: Theme.fgDefault
+            Accessible.role: Accessible.ToolBar
+            Accessible.name: qsTr("Query toolbar")
+
+            QueryButton {
+                id: runBtn
+                tintInk: band.controlInk
+
+                command: root.runCommand
+                iconGlyph: Icons.play
             }
 
-            Text {
-                id: pendingText
+            QueryButton {
+                id: runAllBtn
+                tintInk: band.controlInk
 
-                anchors.verticalCenter: parent.verticalCenter
-                text: root.queries.current.transactionText
-                font.pointSize: Theme.fontSize
-                color: Theme.fgDefault
+                command: root.runAllCommand
+                iconGlyph: Icons.listVideo
             }
-        }
 
-        ProductionBadge {
-            id: connectionBadge
+            QueryButton {
+                id: cancelBtn
+                tintInk: band.controlInk
 
-            height: runBtn.height
-            visible: root.currentView?.production ?? false
+                command: root.cancelCommand
+                iconGlyph: Icons.square
+            }
+
+            IconButton {
+                id: aiBtn
+                tintInk: band.controlInk
+
+                visible: root.currentEditor !== null && root.ai !== null
+                accessibleName: root.aiCommand?.title ?? ""
+                shortcutText: root.aiCommand?.shortcutText ?? ""
+                iconGlyph: Icons.sparkles
+                enabled: root.aiCommand?.enabled ?? false
+                Accessible.checkable: true
+                Accessible.checked: root.aiPanelVisible
+                onClicked: CommandRegistry.trigger(root.aiCommand.commandId)
+            }
+
+            IconButton {
+                id: explainBtn
+                tintInk: band.controlInk
+
+                visible: root.currentEditor !== null
+                accessibleName: root.explainCommand?.title ?? ""
+                shortcutText: enabled ? root.explainCommand?.shortcutText ?? "" : ""
+                iconGlyph: Icons.listTree
+                enabled: root.explainCommand?.enabled ?? false
+                Accessible.description: enabled ? shortcutText : qsTr("Not available: this connection's engine cannot show a query plan.")
+                onClicked: CommandRegistry.trigger(root.explainCommand.commandId)
+            }
+
+            IconButton {
+                id: analyzeBtn
+                tintInk: band.controlInk
+
+                visible: root.currentEditor !== null
+                accessibleName: root.explainAnalyzeCommand?.title ?? ""
+                shortcutText: enabled ? root.explainAnalyzeCommand?.shortcutText ?? "" : ""
+                iconGlyph: Icons.gauge
+                enabled: root.explainAnalyzeCommand?.enabled ?? false
+                Accessible.description: enabled ? shortcutText : qsTr("Not available: this connection's engine cannot show a query plan.")
+                onClicked: CommandRegistry.trigger(root.explainAnalyzeCommand.commandId)
+            }
+
+            QCheckBox {
+                id: manualBox
+                tintInk: band.controlInk
+
+                visible: root.currentEditor !== null && root.manualCommand !== null
+                text: root.manualCommand?.title ?? ""
+                enabled: root.manualCommand?.enabled ?? false
+                checked: root.queries.current.manualTransaction
+                // The command decides (it can refuse); the binding is restored after the click.
+                onToggled: {
+                    CommandRegistry.trigger(root.manualCommand.commandId);
+                    checked = Qt.binding(() => root.queries.current.manualTransaction);
+                }
+            }
+
+            QButton {
+                id: commitBtn
+                tintInk: band.controlInk
+
+                visible: manualBox.visible && root.queries.current.manualTransaction
+                text: qsTr("Commit")
+                enabled: root.commitCommand?.enabled ?? false
+                Accessible.description: qsTr("Makes the pending statements permanent.")
+                onClicked: CommandRegistry.trigger(root.commitCommand.commandId)
+            }
+
+            QButton {
+                id: rollbackBtn
+                tintInk: band.controlInk
+
+                visible: commitBtn.visible
+                text: qsTr("Roll back")
+                enabled: root.rollbackCommand?.enabled ?? false
+                Accessible.description: qsTr("Undoes the pending statements.")
+                onClicked: CommandRegistry.trigger(root.rollbackCommand.commandId)
+            }
+
+            // Icon and text: the state is never only a colour.
+            Row {
+                id: pendingRow
+
+                readonly property bool open: root.queries.current.transactionOpen
+
+                visible: commitBtn.visible
+                height: runBtn.height
+                spacing: Theme.spacing
+                Accessible.role: Accessible.StaticText
+                Accessible.name: pendingText.text
+
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: pendingRow.open ? Icons.clock : Icons.circleCheck
+                    color: band.ink
+                }
+
+                Text {
+                    id: pendingText
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.queries.current.transactionText
+                    font.pointSize: Theme.fontSize
+                    color: band.ink
+                }
+            }
+
+            ProductionBadge {
+                id: connectionBadge
+
+                height: runBtn.height
+                visible: root.currentView?.production ?? false
+                framed: band.tinted
+            }
         }
     }
 
@@ -483,6 +505,7 @@ ColumnLayout {
                         required property string tabKind
                         required property string definition
                         required property bool production
+                        required property int colorIndex
                         property bool shown: false
 
                         // Sized from the stack itself: a Loader that turns active after the stack's last
@@ -510,6 +533,7 @@ ColumnLayout {
                                 connectionId: holder.connectionId
                                 connectionName: holder.connectionName
                                 production: holder.production
+                                colorIndex: holder.colorIndex
                                 exporter: root.exporter
                                 queries: root.queries
                                 tabId: holder.tabId
@@ -530,6 +554,7 @@ ColumnLayout {
                                 connectionId: holder.connectionId
                                 connectionName: holder.connectionName
                                 production: holder.production
+                                colorIndex: holder.colorIndex
                                 onOpenTableRequested: (object, target) => root.openTableRequested(object, target)
                             }
                         }
@@ -547,6 +572,7 @@ ColumnLayout {
                                 connectionId: holder.connectionId
                                 connectionName: holder.connectionName
                                 production: holder.production
+                                colorIndex: holder.colorIndex
                             }
                         }
 
@@ -565,6 +591,7 @@ ColumnLayout {
                                 database: root.tabs.migrationDatabaseOf(holder.index)
                                 connectionName: holder.connectionName
                                 production: holder.production
+                                colorIndex: holder.colorIndex
                             }
                         }
 
@@ -581,6 +608,7 @@ ColumnLayout {
                                 connectionName: holder.connectionName
                                 definition: holder.definition
                                 production: holder.production
+                                colorIndex: holder.colorIndex
                                 completion: root.completion
                                 placeholder: qsTr("Write SQL here. %1 runs the current statement.").arg(CommandRegistry.displayShortcut("Ctrl+Enter"))
                             }

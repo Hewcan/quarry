@@ -335,24 +335,21 @@ TestCase {
         const bar = area().tabBar;
         tryVerify(() => bar.itemAt(2) !== null && bar.itemAt(2).width > 0);
         const fill = Theme.connectionColor(4);
+        // The selected tab has the color as it is, the others a much darker shade; no bar.
+        tabs().currentIndex = 0;
+        tryCompare(bar, "currentIndex", 0);
         for (const i of [0, 1]) {
             const t = bar.itemAt(i);
             verify(t.tinted);
             compare(t.tintColor.toString(), fill.toString());
-            verify(Theme.contrastRatio(t.tintInk, t.tintColor) >= 4.5);
-            // The background rectangle is painted with it, and the title uses the readable color.
-            compare(t.background.color.toString(), fill.toString());
+            compare(t.background.color.toString(), (i === 0 ? fill : Qt.darker(fill, 1.8)).toString());
+            verify(Theme.contrastRatio(t.ink, t.fill) >= 4.5);
             const title = find(t, i2 => i2.elide === Text.ElideRight);
-            compare(title.color.toString(), t.tintInk.toString());
+            compare(title.color.toString(), t.ink.toString());
+            compare(walker.findAll(t.background, r => r.visible && r.height === Theme.focusRingWidth * 2 && r.width === t.width).length, 0);
         }
+        verify(Theme.contrastRatio(bar.itemAt(0).fill, bar.itemAt(1).fill) >= 1.8, "the selected tab stands out");
         verify(!bar.itemAt(2).tinted, "no color: the usual look");
-        // The selected tab differs without color: a bar.
-        tabs().currentIndex = 0;
-        tryCompare(bar, "currentIndex", 0);
-        const selected = 0;
-        const bars = t => walker.findAll(t.background, r => r.visible && r.height === Theme.focusRingWidth * 2 && r.width === t.width).length;
-        compare(bars(bar.itemAt(selected)), 1);
-        compare(bars(bar.itemAt(1)), 0);
         compare(walker.problems(shell.regions[1]), []);
 
         // Live: another color, then none.

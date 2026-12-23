@@ -21,10 +21,16 @@ T.TabButton {
     property bool fitContent: false
     property real maximumWidth: Theme.controlHeight * 12
     // A colored tab: the owner passes the fill and a color that reads on it (>= 4.5:1). The
-    // selected tab is told apart by a thick bar, not by color.
+    // selected tab is told apart by a thick bar, or with shadeUnselected by the others being much
+    // darker (a difference of lightness, not of hue).
     property color tintColor: Qt.alpha(Theme.bgSurface, 0)
     property color tintInk: Qt.alpha(Theme.bgSurface, 0)
     readonly property bool tinted: tintColor.a > 0
+    property bool shadeUnselected: false
+    readonly property bool shaded: tinted && shadeUnselected && !checked
+    // What is painted, and what reads on it.
+    readonly property color fill: shaded ? Qt.darker(tintColor, 1.8) : tintColor
+    readonly property color ink: shaded ? Theme.onColor(fill) : tintInk
     // Width of the content on one line: decoration, title, badge, close.
     readonly property real rowWidth: {
         let w = 0;
@@ -103,7 +109,7 @@ T.TabButton {
             Layout.alignment: Qt.AlignVCenter
             text: control.text
             font: control.font
-            color: control.tinted ? control.tintInk : control.checked ? Theme.fgDefault : Theme.fgMuted
+            color: control.tinted ? control.ink : control.checked ? Theme.fgDefault : Theme.fgMuted
             elide: Text.ElideRight
         }
 
@@ -127,37 +133,37 @@ T.TabButton {
             visible: control.closable
             accessibleName: qsTr("Close %1").arg(control.fullTitle)
             iconGlyph: Icons.x
-            tintInk: control.tinted ? control.tintInk : Qt.alpha(Theme.bgSurface, 0)
+            tintInk: control.tinted ? control.ink : Qt.alpha(Theme.bgSurface, 0)
             focusPolicy: Qt.NoFocus
             onClicked: control.closeRequested()
         }
     }
 
     background: Rectangle {
-        color: control.tinted ? control.tintColor : control.checked ? Theme.bgCanvas : control.hovered ? Theme.bgHover : Theme.bgSurface
+        color: control.tinted ? control.fill : control.checked ? Theme.bgCanvas : control.hovered ? Theme.bgHover : Theme.bgSurface
 
         // Hover on a colored tab: a veil of the readable color.
         Rectangle {
             anchors.fill: parent
             visible: control.tinted && control.hovered && !control.checked
-            color: Qt.alpha(control.tintInk, 0.16)
+            color: Qt.alpha(control.ink, 0.16)
         }
 
         // The selected tab is marked with an accent bar, not only a fill; on a colored tab the
-        // bar is thicker and in the readable color.
+        // bar is thicker and in the readable color. None where the other tabs are shaded.
         Rectangle {
-            visible: control.checked
+            visible: control.checked && !(control.tinted && control.shadeUnselected)
             anchors.bottom: parent.bottom
             width: parent.width
             height: control.tinted ? Theme.focusRingWidth * 2 : Theme.focusRingWidth
-            color: control.tinted ? control.tintInk : Theme.accent
+            color: control.tinted ? control.ink : Theme.accent
         }
     }
 
     FocusRing {
         shown: control.visualFocus
         inset: true
-        ringColor: control.tinted ? control.tintInk : Theme.focusRing
+        ringColor: control.tinted ? control.ink : Theme.focusRing
     }
 
     QToolTip {

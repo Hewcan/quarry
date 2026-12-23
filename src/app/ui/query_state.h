@@ -57,6 +57,10 @@ class QueryState : public QObject
     Q_PROPERTY(bool messagesClosed READ messagesClosed NOTIFY closedChanged FINAL)
     Q_PROPERTY(bool planClosed READ planClosed NOTIFY closedChanged FINAL)
     Q_PROPERTY(bool emptyClosed READ emptyClosed NOTIFY closedChanged FINAL)
+    // The Results panel of this tab: whether it is open and what is in front ("results" |
+    // "messages" | "plan"). A statement message opens it; a data tab only for errors and notices.
+    Q_PROPERTY(bool panelOpen READ panelOpen WRITE setPanelOpen NOTIFY panelOpenChanged FINAL)
+    Q_PROPERTY(QString pane READ pane WRITE setPane NOTIFY paneChanged FINAL)
     // The pending changes of a data tab (inactive for a query tab). Its rows are the ones of
     // results() plus the new ones; the grid of a data tab shows this model.
     Q_PROPERTY(quarry::ui::TableEditModel *edits READ edits CONSTANT FINAL)
@@ -132,6 +136,10 @@ public:
     void addNote(ResultSet set);
     // At the end of a run: the last rows stay in front, else the last tab.
     void selectFinal();
+    bool panelOpen() const { return m_panelOpen; }
+    void setPanelOpen(bool open);
+    QString pane() const { return m_pane; }
+    void setPane(const QString &pane);
     TableEditModel *edits() { return &m_edits; }
     PlanModel *plan() { return &m_plan; }
     bool counting() const { return m_counting; }
@@ -176,6 +184,8 @@ signals:
     // A result model wants more rows.
     void fetchRequested(qsizetype rows);
     void countChanged();
+    void panelOpenChanged();
+    void paneChanged();
     void filterOriginChanged();
     void errorChanged();
     void transactionChanged();
@@ -217,6 +227,8 @@ private:
     bool m_messagesClosed = false;
     bool m_planClosed = false;
     bool m_emptyClosed = false;
+    bool m_panelOpen = false;
+    QString m_pane = QStringLiteral("results");
     TableEditModel m_edits; // after m_results: it connects to it
     PlanModel m_plan;
 };

@@ -75,9 +75,10 @@ Item {
     property string databasePath: ""
     property string providerDirectory: ""
     property bool sidebarVisible: shell.flag("sidebarVisible", true)
-    // Not remembered between runs: the panel starts closed and opens when a query ends or an
-    // error arrives (see the Connections on the messages below).
+    // The panel of the current tab (QueryState.panelOpen): each tab starts with it closed and
+    // opens it when a query ends or an error arrives. Not remembered between runs.
     property bool resultsVisible: false
+    onResultsVisibleChanged: queryCtl.current.panelOpen = resultsVisible
     // Not remembered between runs: the panel starts closed so it adds nothing to the startup.
     property bool libraryVisible: false
     // Bumped when a connection changes, so the status bar re-reads "history off".
@@ -751,6 +752,7 @@ Item {
         sidebarVisible = true;
         if (resultsVisible)
             leaveRegion(2);
+        queryCtl.setAllPanelsOpen(false);
         resultsVisible = false;
         mainLayout.sidebarRegion.T.SplitView.preferredWidth = defaultSidebarWidth;
         mainLayout.resultsRegion.T.SplitView.preferredHeight = defaultResultsHeight;
@@ -758,16 +760,27 @@ Item {
 
     onSidebarVisibleChanged: LayoutStore.setValue("sidebarVisible", sidebarVisible)
 
-    // A query of the editor ends (its statement message) or anything fails: the panel opens. The
-    // rows of a data tab go in the editor region, so only its errors and notices open it. A manual
-    // close stands until the next message.
-    Connections {
-        target: queryCtl.current.messages
+    // Another tab comes to the front, or its panel opens by itself: the window follows.
+    function followPanel() {
+        const open = queryCtl.current.panelOpen;
+        if (resultsVisible && !open)
+            leaveRegion(2);
+        resultsVisible = open;
+    }
 
-        function onAppended(kind) {
-            if (queryCtl.current.edits.active && kind !== "error" && kind !== "notice")
-                return;
-            shell.resultsVisible = true;
+    Connections {
+        target: queryCtl
+
+        function onCurrentChanged() {
+            shell.followPanel();
+        }
+    }
+
+    Connections {
+        target: queryCtl.current
+
+        function onPanelOpenChanged() {
+            shell.followPanel();
         }
     }
 
@@ -797,10 +810,9 @@ Item {
         function onApplyRequested(values) {
             if (values.sidebarVisible !== undefined)
                 shell.sidebarVisible = values.sidebarVisible;
-            if (values.resultsVisible !== undefined && values.resultsVisible !== shell.resultsVisible) {
-                if (shell.resultsVisible)
-                    shell.leaveRegion(2);
-                shell.resultsVisible = values.resultsVisible;
+            if (values.resultsVisible !== undefined) {
+                queryCtl.setAllPanelsOpen(values.resultsVisible);
+                shell.followPanel();
             }
             if (values.sidebarWidth !== undefined) {
                 LayoutStore.setValue("sidebarWidth", values.sidebarWidth);

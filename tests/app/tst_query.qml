@@ -299,6 +299,34 @@ TestCase {
         tryCompare(panel.tabBar, "count", 2);
     }
 
+    function test_eachTabHasItsOwnResultsPanel() {
+        addSqlite(newFile());
+        openQuery("SELECT 1 AS one");
+        keyClick(Qt.Key_Return, Qt.ControlModifier);
+        tryCompare(current(), "state", "done");
+        tryVerify(() => shell.resultsVisible);
+        shell.resultsPanel.tabBar.currentIndex = 1; // Messages
+        compare(shell.resultsPanel.pane, "messages");
+
+        openQuery("SELECT 2 AS two");
+        verify(!shell.resultsVisible, "a new tab starts with the panel closed");
+        compare(shell.resultsPanel.pane, "results");
+
+        tabs().currentIndex = 0;
+        tryVerify(() => shell.resultsVisible);
+        compare(shell.resultsPanel.pane, "messages");
+
+        // Closed by hand in one tab: the other one is not touched.
+        tabs().currentIndex = 1;
+        tryVerify(() => !shell.resultsVisible);
+        keyClick(Qt.Key_J, Qt.ControlModifier);
+        tabs().currentIndex = 0;
+        keyClick(Qt.Key_J, Qt.ControlModifier);
+        verify(!shell.resultsVisible);
+        tabs().currentIndex = 1;
+        tryVerify(() => shell.resultsVisible);
+    }
+
     // ---- announcements -----------------------------------------------------------------------
 
     function test_startAndEndAreAnnouncedWithoutMovingTheFocus() {

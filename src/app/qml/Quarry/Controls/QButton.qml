@@ -15,8 +15,9 @@ T.Button {
     property color tintInk: Qt.alpha(Theme.bgSurface, 0)
     readonly property bool tinted: tintInk.a > 0
     readonly property string effectiveGlyph: iconGlyph !== "" ? iconGlyph : (variant === "danger" ? Icons.triangleAlert : "")
-    readonly property color foreground: !enabled ? Theme.fgDisabled
-        : tinted ? tintInk
+    // A disabled button on a colored surface keeps the readable color (its opacity says it).
+    readonly property color foreground: tinted ? tintInk
+        : !enabled ? Theme.fgDisabled
         : variant === "primary" ? Theme.fgOnAccent
         : variant === "danger" ? Theme.danger
         : Theme.fgDefault
@@ -98,5 +99,6 @@ T.Button {
 
     FocusRing {
         shown: control.visualFocus
+        ringColor: control.tinted ? control.tintInk : Theme.focusRing
     }
 }

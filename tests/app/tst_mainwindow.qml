@@ -1282,6 +1282,7 @@ TestCase {
         shell.editorArea.currentEditor.edit.text = "WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x < 100000000000) SELECT count(*) FROM c";
         keyClick(Qt.Key_Return, Qt.ControlModifier);
         tryCompare(shell.queries.current, "running", true);
+        shell.resultsVisible = true; // the new tab starts closed: the check is with the panel open
 
         Theme.zoom = 2.0;
         tryVerify(() => shell.queries.current.elapsedText !== "00:00", 5000); // a second of running

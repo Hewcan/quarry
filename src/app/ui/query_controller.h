@@ -86,6 +86,9 @@ public:
     // `rows` as dataPageRows would keep it.
     Q_INVOKABLE static int clampDataPageRows(int rows);
 
+    // Opens or closes the Results panel of every tab, and of the tabs to come (the layout file
+    // and "Reset layout").
+    Q_INVOKABLE void setAllPanelsOpen(bool open);
     // The state of a tab, created the first time it is asked for. Null for an unknown tab.
     Q_INVOKABLE quarry::ui::QueryState *stateOf(const QString &tabId);
     Q_INVOKABLE bool hasSession(const QString &tabId) const;
@@ -453,6 +456,7 @@ private:
     };
     std::optional<InitialView> m_initialView;
     int m_dataPageRows = ResultTableModel::kDataPageRows;
+    bool m_panelsOpen = false; // what a new tab starts with
     // Parses plans too big for the UI thread (kParseOnUiChars). One thread: plans come one at a
     // time per tab and parsing is CPU-bound. Last member: it joins before the rest goes.
     QThreadPool m_parsePool;

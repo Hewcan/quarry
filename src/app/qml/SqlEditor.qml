@@ -29,6 +29,7 @@ FocusScope {
     property string connectionId: ""
     property string connectionName: ""
     property bool production: false
+    property int colorIndex: -1 // of the connection; the query bar takes it
     property string placeholder: ""
     // Read-only mode: shows sourceText; accessibleName / accessibleDescription replace the SQL ones.
     property bool readOnly: false

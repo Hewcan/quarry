@@ -460,6 +460,8 @@ ColumnLayout {
                     anchors.fill: parent
                     queries: shell.queries
                     exporter: shell.exporter
+                    colorIndex: editorArea.currentView?.colorIndex ?? -1
+                    production: editorArea.currentView?.production ?? false
                     onAllClosed: {
                         if (shell.resultsVisible)
                             shell.toggleResults();

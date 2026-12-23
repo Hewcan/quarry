@@ -30,6 +30,7 @@ FocusScope {
     property string database: ""
     property string connectionName: ""
     property bool production: false
+    property int colorIndex: -1
 
     readonly property bool isEditor: false
     readonly property bool isMigration: true
@@ -229,7 +230,7 @@ FocusScope {
         // action is doing, then why the actions are off.
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: bar.implicitHeight + Theme.spacing * 2
+            implicitHeight: bar.implicitHeight
             color: Theme.bgSurface
 
             Rectangle {
@@ -243,231 +244,259 @@ FocusScope {
                 id: bar
 
                 anchors.fill: parent
-                anchors.margins: Theme.spacing
-                spacing: Theme.spacing
+                spacing: 0
 
-                Flow {
-                    id: actions
+                HeaderBand {
+                    id: band
 
                     Layout.fillWidth: true
-                    spacing: Theme.spacing
+                    implicitHeight: head.implicitHeight + Theme.spacing * 2
+                    colorIndex: root.colorIndex
 
-                    Accessible.role: Accessible.ToolBar
-                    Accessible.name: qsTr("Migration actions")
+                    ColumnLayout {
+                        id: head
 
-                    // What it does while it can, why it does not while it cannot (tooltip and
-                    // accessible description).
-                    component ActionButton: QButton {
-                        id: action
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: Theme.spacing
+                        spacing: Theme.spacing
 
-                        property string actionId: ""
-                        property string doing: ""
-                        readonly property var check: {
-                            root.availability;
-                            root.entry;
-                            return root.migrations.canRunAction(root.connectionId, root.database, root.tabTitle, actionId);
+                        Flow {
+                            id: actions
+
+                            Layout.fillWidth: true
+                            spacing: Theme.spacing
+
+                            Accessible.role: Accessible.ToolBar
+                            Accessible.name: qsTr("Migration actions")
+
+                            // What it does while it can, why it does not while it cannot (tooltip and
+                            // accessible description).
+                            component ActionButton: QButton {
+                                id: action
+
+                                property string actionId: ""
+                                property string doing: ""
+                                readonly property var check: {
+                                    root.availability;
+                                    root.entry;
+                                    return root.migrations.canRunAction(root.connectionId, root.database, root.tabTitle, actionId);
+                                }
+
+                                enabled: check.ok === true
+                                Accessible.description: enabled ? doing : (check.reason ?? root.availability.reason)
+                                onClicked: root.begin(actionId)
+
+                                QToolTip {
+                                    visible: action.hovered
+                                    delay: 500
+                                    text: action.enabled ? action.doing : (action.check.reason ?? root.availability.reason)
+                                }
+                            }
+
+                            ActionButton {
+                                id: runBtn
+                                tintInk: band.controlInk
+
+                                text: qsTr("Run")
+                                iconGlyph: Icons.play
+                                actionId: "run"
+                                doing: qsTr("Applies this migration to the database")
+                            }
+
+                            ActionButton {
+                                id: runAllBtn
+                                tintInk: band.controlInk
+
+                                text: qsTr("Run all pending")
+                                iconGlyph: Icons.listVideo
+                                actionId: "runAll"
+                                doing: qsTr("Applies all pending migrations in order to the database")
+                            }
+
+                            ActionButton {
+                                id: rollbackBtn
+                                tintInk: band.controlInk
+
+                                text: qsTr("Rollback")
+                                iconGlyph: Icons.undo2
+                                actionId: "rollback"
+                                doing: qsTr("Reverts this migration if it is in the latest batch")
+                            }
+
+                            ActionButton {
+                                id: dryRunBtn
+                                tintInk: band.controlInk
+
+                                text: qsTr("Dry run")
+                                iconGlyph: Icons.flaskConical
+                                actionId: "dryRun"
+                                doing: qsTr("Shows the SQL this migration would run, without running it")
+                            }
+
+                            // Only while something runs. Esc does the same.
+                            QButton {
+                                id: cancelBtn
+                                tintInk: band.controlInk
+
+                                visible: root.running
+                                text: qsTr("Cancel")
+                                iconGlyph: Icons.square
+                                onClicked: root.cancelRun()
+                                Accessible.description: root.run.state === "running" && root.run.action !== "dryRun" ? qsTr("Stops the process. The database may be left half migrated.") : qsTr("Stops the process")
+                            }
                         }
 
-                        enabled: check.ok === true
-                        Accessible.description: enabled ? doing : (check.reason ?? root.availability.reason)
-                        onClicked: root.begin(actionId)
+                        // The state (icon and words) and the file.
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: Theme.spacing * 3
 
-                        QToolTip {
-                            visible: action.hovered
-                            delay: 500
-                            text: action.enabled ? action.doing : (action.check.reason ?? root.availability.reason)
+                            Row {
+                                spacing: Theme.spacing
+
+                                Icon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: root.statusIcon
+                                    color: band.ink
+                                }
+
+                                Text {
+                                    id: statusLine
+
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: root.statusText
+                                    font.pointSize: Theme.fontSize
+                                    font.bold: true
+                                    color: band.ink
+
+                                    Accessible.role: Accessible.StaticText
+                                    Accessible.name: qsTr("State: %1").arg(text)
+                                }
+                            }
+
+                            Row {
+                                spacing: Theme.spacing
+
+                                Icon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: Icons.fileCode
+                                    color: band.mutedInk
+                                }
+
+                                Text {
+                                    id: fileLine
+
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: root.source.file !== "" ? root.source.file : root.tabTitle
+                                    font.family: Theme.monoFontFamily
+                                    font.pointSize: Theme.fontSize
+                                    color: band.mutedInk
+
+                                    Accessible.role: Accessible.StaticText
+                                    Accessible.name: qsTr("File: %1").arg(text)
+                                }
+                            }
                         }
-                    }
-
-                    ActionButton {
-                        id: runBtn
-
-                        text: qsTr("Run")
-                        iconGlyph: Icons.play
-                        actionId: "run"
-                        doing: qsTr("Applies this migration to the database")
-                    }
-
-                    ActionButton {
-                        id: runAllBtn
-
-                        text: qsTr("Run all pending")
-                        iconGlyph: Icons.listVideo
-                        actionId: "runAll"
-                        doing: qsTr("Applies all pending migrations in order to the database")
-                    }
-
-                    ActionButton {
-                        id: rollbackBtn
-
-                        text: qsTr("Rollback")
-                        iconGlyph: Icons.undo2
-                        actionId: "rollback"
-                        doing: qsTr("Reverts this migration if it is in the latest batch")
-                    }
-
-                    ActionButton {
-                        id: dryRunBtn
-
-                        text: qsTr("Dry run")
-                        iconGlyph: Icons.flaskConical
-                        actionId: "dryRun"
-                        doing: qsTr("Shows the SQL this migration would run, without running it")
-                    }
-
-                    // Only while something runs. Esc does the same.
-                    QButton {
-                        id: cancelBtn
-
-                        visible: root.running
-                        text: qsTr("Cancel")
-                        iconGlyph: Icons.square
-                        onClicked: root.cancelRun()
-                        Accessible.description: root.run.state === "running" && root.run.action !== "dryRun" ? qsTr("Stops the process. The database may be left half migrated.") : qsTr("Stops the process")
                     }
                 }
 
-                // The state (icon and words) and the file.
-                Flow {
+                ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: Theme.spacing * 3
+                    Layout.margins: visibleChildren.length > 0 ? Theme.spacing : 0
+                    spacing: Theme.spacing
 
-                    Row {
+                    // What the last action is doing or did: icon and words.
+                    RowLayout {
+                        Layout.fillWidth: true
+                        visible: root.run.state !== "idle"
                         spacing: Theme.spacing
 
                         Icon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.statusIcon
-                            color: Theme.fgDefault
+                            Layout.alignment: Qt.AlignTop
+                            text: root.runIcon
+                            color: root.run.state === "done" ? Theme.success : root.run.state === "failed" || root.run.state === "blocked" ? Theme.danger : Theme.fgDefault
                         }
 
                         Text {
-                            id: statusLine
+                            id: runLine
 
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.statusText
+                            Layout.fillWidth: true
+                            text: root.run.message
                             font.pointSize: Theme.fontSize
                             font.bold: true
                             color: Theme.fgDefault
+                            wrapMode: Text.WordWrap
 
                             Accessible.role: Accessible.StaticText
-                            Accessible.name: qsTr("State: %1").arg(text)
+                            Accessible.name: qsTr("Action: %1").arg(text)
                         }
                     }
 
-                    Row {
+                    // A dry run on another database than the connection's: a warning, not a stop.
+                    RowLayout {
+                        Layout.fillWidth: true
+                        visible: root.run.warning !== ""
                         spacing: Theme.spacing
 
                         Icon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: Icons.fileCode
+                            Layout.alignment: Qt.AlignTop
+                            text: Icons.triangleAlert
+                            color: Theme.warning
+                        }
+
+                        Text {
+                            id: warningLine
+
+                            Layout.fillWidth: true
+                            text: root.run.warning
+                            font.pointSize: Theme.fontSize
+                            color: Theme.fgDefault
+                            wrapMode: Text.WordWrap
+
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: qsTr("Warning: %1").arg(text)
+                        }
+                    }
+
+                    // Blocked (the two databases are shown) or failed (the output is in Messages).
+                    ErrorPanel {
+                        id: runErrorPanel
+
+                        readonly property bool twoDatabases: root.run.state === "blocked" && root.run.target.known
+
+                        Layout.fillWidth: true
+                        visible: root.run.state === "blocked" || (root.run.state === "failed" && !root.run.cancelled)
+                        title: root.run.message
+                        message: twoDatabases ? qsTr("Database artisan uses: %1 on host %2").arg(root.run.target.database).arg(root.run.target.host) + "\n" + qsTr("Database of this connection: %1 on host %2").arg(root.run.connection.database ?? "").arg(root.run.connection.host ?? "") : qsTr("The output is in the Messages panel.")
+                        hint: twoDatabases ? root.run.why : ""
+                        detail: twoDatabases ? "" : root.run.detail
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        visible: root.disabledReason !== ""
+                        spacing: Theme.spacing
+
+                        Icon {
+                            Layout.alignment: Qt.AlignTop
+                            text: Icons.info
                             color: Theme.fgMuted
                         }
 
                         Text {
-                            id: fileLine
+                            id: reasonLine
 
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.source.file !== "" ? root.source.file : root.tabTitle
-                            font.family: Theme.monoFontFamily
+                            Layout.fillWidth: true
+                            text: root.disabledReason
                             font.pointSize: Theme.fontSize
                             color: Theme.fgMuted
+                            wrapMode: Text.WordWrap
 
                             Accessible.role: Accessible.StaticText
-                            Accessible.name: qsTr("File: %1").arg(text)
+                            Accessible.name: qsTr("Migration actions are off. %1").arg(text)
                         }
-                    }
-                }
-
-                // What the last action is doing or did: icon and words.
-                RowLayout {
-                    Layout.fillWidth: true
-                    visible: root.run.state !== "idle"
-                    spacing: Theme.spacing
-
-                    Icon {
-                        Layout.alignment: Qt.AlignTop
-                        text: root.runIcon
-                        color: root.run.state === "done" ? Theme.success : root.run.state === "failed" || root.run.state === "blocked" ? Theme.danger : Theme.fgDefault
-                    }
-
-                    Text {
-                        id: runLine
-
-                        Layout.fillWidth: true
-                        text: root.run.message
-                        font.pointSize: Theme.fontSize
-                        font.bold: true
-                        color: Theme.fgDefault
-                        wrapMode: Text.WordWrap
-
-                        Accessible.role: Accessible.StaticText
-                        Accessible.name: qsTr("Action: %1").arg(text)
-                    }
-                }
-
-                // A dry run on another database than the connection's: a warning, not a stop.
-                RowLayout {
-                    Layout.fillWidth: true
-                    visible: root.run.warning !== ""
-                    spacing: Theme.spacing
-
-                    Icon {
-                        Layout.alignment: Qt.AlignTop
-                        text: Icons.triangleAlert
-                        color: Theme.warning
-                    }
-
-                    Text {
-                        id: warningLine
-
-                        Layout.fillWidth: true
-                        text: root.run.warning
-                        font.pointSize: Theme.fontSize
-                        color: Theme.fgDefault
-                        wrapMode: Text.WordWrap
-
-                        Accessible.role: Accessible.StaticText
-                        Accessible.name: qsTr("Warning: %1").arg(text)
-                    }
-                }
-
-                // Blocked (the two databases are shown) or failed (the output is in Messages).
-                ErrorPanel {
-                    id: runErrorPanel
-
-                    readonly property bool twoDatabases: root.run.state === "blocked" && root.run.target.known
-
-                    Layout.fillWidth: true
-                    visible: root.run.state === "blocked" || (root.run.state === "failed" && !root.run.cancelled)
-                    title: root.run.message
-                    message: twoDatabases ? qsTr("Database artisan uses: %1 on host %2").arg(root.run.target.database).arg(root.run.target.host) + "\n" + qsTr("Database of this connection: %1 on host %2").arg(root.run.connection.database ?? "").arg(root.run.connection.host ?? "") : qsTr("The output is in the Messages panel.")
-                    hint: twoDatabases ? root.run.why : ""
-                    detail: twoDatabases ? "" : root.run.detail
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    visible: root.disabledReason !== ""
-                    spacing: Theme.spacing
-
-                    Icon {
-                        Layout.alignment: Qt.AlignTop
-                        text: Icons.info
-                        color: Theme.fgMuted
-                    }
-
-                    Text {
-                        id: reasonLine
-
-                        Layout.fillWidth: true
-                        text: root.disabledReason
-                        font.pointSize: Theme.fontSize
-                        color: Theme.fgMuted
-                        wrapMode: Text.WordWrap
-
-                        Accessible.role: Accessible.StaticText
-                        Accessible.name: qsTr("Migration actions are off. %1").arg(text)
                     }
                 }
             }

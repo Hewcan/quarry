@@ -225,6 +225,7 @@ qt_add_qml_module(quarry
         qml/AiDiffReview.qml
         qml/ColorPicker.qml
         qml/ConnectionTint.qml
+        qml/HeaderBand.qml
         qml/DeleteConnectionDialog.qml
         qml/ProductionBadge.qml
         qml/FilePicker.qml

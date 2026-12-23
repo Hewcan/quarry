@@ -5,6 +5,10 @@ import QtQuick.Templates as T
 T.CheckBox {
     id: control
 
+    // Set (not transparent) on a colored surface, as in QButton.
+    property color tintInk: Qt.alpha(Theme.bgSurface, 0)
+    readonly property bool tinted: tintInk.a > 0
+
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding, implicitIndicatorHeight + topPadding + bottomPadding, Theme.controlHeight)
     spacing: Theme.spacing * 2
@@ -42,6 +46,7 @@ T.CheckBox {
 
         FocusRing {
             shown: control.visualFocus
+            ringColor: control.tinted ? control.tintInk : Theme.focusRing
         }
     }
 
@@ -50,7 +55,7 @@ T.CheckBox {
         rightPadding: control.indicator && control.mirrored ? control.indicator.width + control.spacing : 0
         text: control.text
         font: control.font
-        color: control.enabled ? Theme.fgDefault : Theme.fgDisabled
+        color: control.tinted ? control.tintInk : control.enabled ? Theme.fgDefault : Theme.fgDisabled
         elide: Text.ElideRight
         verticalAlignment: Text.AlignVCenter
     }

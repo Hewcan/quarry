@@ -26,6 +26,7 @@ FocusScope {
     property string connectionId: ""
     property string connectionName: ""
     property bool production: false
+    property int colorIndex: -1
     // The QueryState of the tab.
     property var queryState: null
     // ExportController (null in tests that do not export).
@@ -501,70 +502,82 @@ FocusScope {
 
         // DBeaver-style filter and navigation toolbar: Show SQL, expanded SQL filter field,
         // Clear filters, and Back / Forward history buttons.
-        RowLayout {
-            id: viewBar
+        HeaderBand {
+            id: band
 
             Layout.fillWidth: true
-            Layout.leftMargin: Theme.spacing
-            Layout.rightMargin: Theme.spacing
-            Layout.topMargin: Theme.spacing
-            Layout.bottomMargin: filterErrorRow.visible ? 0 : Theme.spacing
+            implicitHeight: viewBar.implicitHeight + Theme.spacing * 2
+            plainColor: Qt.alpha(Theme.bgSurface, 0)
+            colorIndex: root.colorIndex
             visible: root.queries !== null && root.tabId !== ""
-            spacing: Theme.spacing
 
-            Accessible.role: Accessible.ToolBar
-            Accessible.name: qsTr("Filter and navigation")
+            RowLayout {
+                id: viewBar
 
-            IconButton {
-                id: showSqlBtn
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: Theme.spacing
+                spacing: Theme.spacing
 
-                accessibleName: qsTr("Show SQL")
-                iconGlyph: Icons.fileCode
-                enabled: root.queries !== null && root.tabId !== ""
-                Accessible.description: qsTr("Shows the full SQL statement currently executing")
-                onClicked: root.openShowSql()
-            }
+                Accessible.role: Accessible.ToolBar
+                Accessible.name: qsTr("Filter and navigation")
 
-            QTextField {
-                id: filterField
+                IconButton {
+                    id: showSqlBtn
+                    tintInk: band.controlInk
 
-                Layout.fillWidth: true
-                Layout.minimumWidth: Theme.controlHeight * 10
-                accessibleName: qsTr("Filter condition")
-                placeholderText: qsTr("Filter: a SQL condition, e.g. age > 30 AND city = 'Madrid'")
-                enabled: !root.saving
-                Accessible.description: root.filterError !== "" ? qsTr("Filter error: %1").arg(root.filterError) : ""
-                onAccepted: root.applyView(text)
-            }
+                    accessibleName: qsTr("Show SQL")
+                    iconGlyph: Icons.fileCode
+                    enabled: root.queries !== null && root.tabId !== ""
+                    Accessible.description: qsTr("Shows the full SQL statement currently executing")
+                    onClicked: root.openShowSql()
+                }
 
-            IconButton {
-                id: clearFilterBtn
+                QTextField {
+                    id: filterField
 
-                accessibleName: qsTr("Clear filters")
-                iconGlyph: Icons.filterX
-                enabled: !root.saving && (filterField.text !== "" || root.hasActiveView || root.filterOrigin !== "")
-                Accessible.description: qsTr("Clears all active filters and resets the search")
-                onClicked: root.clearFilter()
-            }
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: Theme.controlHeight * 10
+                    accessibleName: qsTr("Filter condition")
+                    placeholderText: qsTr("Filter: a SQL condition, e.g. age > 30 AND city = 'Madrid'")
+                    enabled: !root.saving
+                    Accessible.description: root.filterError !== "" ? qsTr("Filter error: %1").arg(root.filterError) : ""
+                    onAccepted: root.applyView(text)
+                }
 
-            IconButton {
-                id: backBtn
+                IconButton {
+                    id: clearFilterBtn
+                    tintInk: band.controlInk
 
-                accessibleName: qsTr("Back")
-                iconGlyph: Icons.arrowLeft
-                enabled: !root.saving && root.canGoBack
-                Accessible.description: qsTr("Go back to the previous search")
-                onClicked: root.goBack()
-            }
+                    accessibleName: qsTr("Clear filters")
+                    iconGlyph: Icons.filterX
+                    enabled: !root.saving && (filterField.text !== "" || root.hasActiveView || root.filterOrigin !== "")
+                    Accessible.description: qsTr("Clears all active filters and resets the search")
+                    onClicked: root.clearFilter()
+                }
 
-            IconButton {
-                id: forwardBtn
+                IconButton {
+                    id: backBtn
+                    tintInk: band.controlInk
 
-                accessibleName: qsTr("Forward")
-                iconGlyph: Icons.arrowRight
-                enabled: !root.saving && root.canGoForward
-                Accessible.description: qsTr("Go forward to a more recent search")
-                onClicked: root.goForward()
+                    accessibleName: qsTr("Back")
+                    iconGlyph: Icons.arrowLeft
+                    enabled: !root.saving && root.canGoBack
+                    Accessible.description: qsTr("Go back to the previous search")
+                    onClicked: root.goBack()
+                }
+
+                IconButton {
+                    id: forwardBtn
+                    tintInk: band.controlInk
+
+                    accessibleName: qsTr("Forward")
+                    iconGlyph: Icons.arrowRight
+                    enabled: !root.saving && root.canGoForward
+                    Accessible.description: qsTr("Go forward to a more recent search")
+                    onClicked: root.goForward()
+                }
             }
         }
 
@@ -573,6 +586,7 @@ FocusScope {
             id: filterErrorRow
 
             Layout.fillWidth: true
+            Layout.topMargin: Theme.spacing
             Layout.leftMargin: Theme.spacing * 2
             Layout.rightMargin: Theme.spacing * 2
             Layout.bottomMargin: Theme.spacing

@@ -202,10 +202,19 @@ QueryController::Tab &QueryController::tabFor(const QString &tabId)
         slot = std::make_unique<Tab>();
         slot->id = tabId;
         slot->state = new QueryState(this);
+        slot->state->setPanelOpen(m_panelsOpen);
         connect(slot->state, &QueryState::fetchRequested, this,
                 [this, id = tabId](qsizetype rows) { onFetchRequested(id, rows); });
     }
     return *slot;
+}
+
+void QueryController::setAllPanelsOpen(bool open)
+{
+    m_panelsOpen = open;
+    m_none->setPanelOpen(open);
+    for (const auto &[id, tab] : m_tabStates)
+        tab->state->setPanelOpen(open);
 }
 
 QueryState *QueryController::stateOf(const QString &tabId)
