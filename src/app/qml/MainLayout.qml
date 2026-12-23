@@ -678,10 +678,14 @@ ColumnLayout {
                     Text {
                         Layout.row: 0
                         Layout.column: 4
+                        // Gives way, on more lines, so the cursor position stays in the window.
+                        Layout.fillWidth: true
+                        Layout.maximumWidth: implicitWidth
                         visible: sidebar.hasCurrent
                         text: qsTr("Selected: %1").arg(sidebar.currentName)
                         font.pointSize: Theme.fontSize
                         color: Theme.fgMuted
+                        wrapMode: Text.Wrap
                     }
 
                     ProductionBadge {
