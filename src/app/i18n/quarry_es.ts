@@ -1605,6 +1605,10 @@
 <context>
     <name>DataTabColumnMenu</name>
     <message>
+        <source>Add to filter</source>
+        <translation>Añadir al filtro</translation>
+    </message>
+    <message>
         <source>Unavailable while changes are being saved.</source>
         <translation>No disponible mientras se guardan los cambios.</translation>
     </message>
@@ -8708,6 +8712,20 @@
     <message>
         <source>Change %1: this engine cannot set a cell to DEFAULT.</source>
         <translation>Cambio %1: este motor no puede poner una celda por defecto.</translation>
+    </message>
+</context>
+<context>
+    <name>FilterAssist</name>
+    <message>
+        <source>Column suggestions</source>
+        <translation>Sugerencias de columnas</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n column suggestion(s)</source>
+        <translation>
+            <numerusform>%n columna sugerida</numerusform>
+            <numerusform>%n columnas sugeridas</numerusform>
+        </translation>
     </message>
 </context>
 </TS>

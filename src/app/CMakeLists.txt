@@ -261,6 +261,7 @@ qt_add_qml_module(quarry
         qml/DataTab.qml
         qml/DataTabToolbar.qml
         qml/DataTabColumnMenu.qml
+        qml/FilterAssist.qml
         qml/RecordPanel.qml
         qml/ErDiagramFilePicker.qml
         qml/ErDiagramTab.qml

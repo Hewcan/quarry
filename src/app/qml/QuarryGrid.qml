@@ -169,6 +169,9 @@ FocusScope {
     signal sortRequested(string column)
     // The downward triangle in a column header was activated (or keyboard menu key on header).
     signal columnMenuRequested(int columnIndex, Item anchorItem)
+    // A column title dragged away from the header (sortable grids), in scene coordinates.
+    signal columnDragged(string column, point at)
+    signal columnDropped(point at)
 
     function sortInfoOf(name) {
         if (!sortable || name === "")

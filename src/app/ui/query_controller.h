@@ -162,6 +162,9 @@ public:
     Q_INVOKABLE bool clearColumnFilters(const QString &tabId, const QString &column);
     // True when `column` has at least one active column filter.
     Q_INVOKABLE bool hasColumnFilter(const QString &tabId, const QString &column) const;
+    // A column name as a hand written condition must spell it: quoted unless it is plain lower
+    // case and not a keyword of the tab's engine.
+    Q_INVOKABLE QString filterName(const QString &tabId, const QString &column) const;
     // Navigation history (Back / Forward) across data views of a tab.
     Q_INVOKABLE bool canGoBack(const QString &tabId) const;
     Q_INVOKABLE bool canGoForward(const QString &tabId) const;

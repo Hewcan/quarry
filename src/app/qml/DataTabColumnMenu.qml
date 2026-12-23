@@ -46,6 +46,14 @@ QMenu {
         }
     }
 
+    QMenuItem {
+        text: qsTr("Add to filter")
+        iconGlyph: Icons.listFilter
+        enabled: !tab.saving && columnMenu.columnName !== ""
+        disabledReason: columnMenu.savingReason
+        onTriggered: tab.filterAssist.addCondition(columnMenu.columnName)
+    }
+
     QMenuSeparator {}
 
     QMenuHeading {

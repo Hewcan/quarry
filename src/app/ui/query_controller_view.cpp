@@ -6,6 +6,8 @@
 
 #include <quarry/table_query.h>
 
+#include <QRegularExpression>
+
 #include <algorithm>
 
 namespace quarry::ui {
@@ -354,6 +356,19 @@ bool QueryController::hasColumnFilter(const QString &tabId, const QString &colum
         return false;
     return std::ranges::any_of(it->second->filters,
                                [&](const ColumnFilter &f) { return f.column == column; });
+}
+
+QString QueryController::filterName(const QString &tabId, const QString &column) const
+{
+    const auto it = m_tabStates.find(tabId);
+    const ISqlDialect *dialect = it != m_tabStates.end() ? dialectOf(*it->second) : nullptr;
+    if (dialect == nullptr)
+        return column;
+    static const QRegularExpression plain(QStringLiteral("^[a-z_][a-z0-9_]*$"));
+    if (plain.match(column).hasMatch()
+        && !dialect->keywords().contains(column, Qt::CaseInsensitive))
+        return column;
+    return dialect->quoteIdentifier(column);
 }
 
 bool QueryController::canGoBack(const QString &tabId) const

@@ -73,6 +73,7 @@ FocusScope {
     readonly property alias backButton: backBtn
     readonly property alias forwardButton: forwardBtn
     readonly property alias columnMenu: columnMenu
+    readonly property alias filterAssist: filterAssist
     // The rows group of the toolbar: rows to load, count button, loaded / total text.
     readonly property alias rowsField: dataToolbar.rowsField
     readonly property alias countButton: dataToolbar.countBtn
@@ -544,6 +545,9 @@ FocusScope {
                     enabled: !root.saving
                     Accessible.description: root.filterError !== "" ? qsTr("Filter error: %1").arg(root.filterError) : ""
                     onAccepted: root.applyView(text)
+                    onTextEdited: filterAssist.refresh()
+                    Keys.onPressed: event => event.accepted = filterAssist.handleKey(event)
+                    Keys.onShortcutOverride: event => event.accepted = filterAssist.open && event.key === Qt.Key_Escape
                 }
 
                 IconButton {
@@ -738,6 +742,8 @@ FocusScope {
                     onLinkRequested: column => root.goToRelated()
                     onSortRequested: column => root.sortBy(column)
                     onColumnMenuRequested: (columnIndex, anchorItem) => root.openColumnMenu(columnIndex, anchorItem)
+                    onColumnDragged: (column, point) => filterAssist.drag(column, point)
+                    onColumnDropped: point => filterAssist.drop(point)
                 }
             }
 
@@ -824,6 +830,16 @@ FocusScope {
                 tableGrid.announce(qsTr("SQL copied to clipboard"), false);
             }
         }
+    }
+
+    FilterAssist {
+        id: filterAssist
+
+        anchors.fill: parent
+        z: 20
+        field: filterField
+        results: root.results
+        quote: name => root.queries ? root.queries.filterName(root.tabId, name) : name
     }
 
     DataTabColumnMenu {
