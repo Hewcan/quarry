@@ -160,7 +160,8 @@ public:
     Q_INVOKABLE void cycle(int step); // next (+1) / previous (-1), wrapping
 
     Q_INVOKABLE QString idOf(int row) const;
-    // The tabs on screen besides the current one (split view): their pending rows are asked for too.
+    // The tabs on screen besides the current one (split view): their pending rows are asked for
+    // too.
     Q_INVOKABLE void setShownTabs(const QStringList &tabIds);
     Q_INVOKABLE QString titleOf(int row) const;
     Q_INVOKABLE QString connectionIdOf(int row) const;
