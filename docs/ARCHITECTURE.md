@@ -854,6 +854,7 @@ Decidido por el agente en modo autónomo (2026-12-11), pendiente de revisión. F
 | libmariadb | vcpkg | provider MySQL / MariaDB |
 | unixODBC 2.3 | vcpkg (Linux y macOS; `odbc32` del sistema en Windows) | providers `odbc` y `mssql` |
 | libssh2 | vcpkg | túneles SSH (H8) |
+| OpenSSL (`libcrypto`) | vcpkg (ya iba con libpq) | `core`: descifrar las credenciales al importar de DBeaver (§17) |
 
 **Overlay *shim* de Qt.** `vcpkg-overlays/ports/qtbase` y `qttools` son ports vacíos (`VCPKG_POLICY_EMPTY_PACKAGE`) con la versión de `.qt-version`. Los triplets overlay (`x64-windows-quarry`, `x64-linux-quarry`, `arm64-osx-quarry`…) añaden `VCPKG_ENV_PASSTHROUGH QT_ROOT_DIR` y pasan `-DCMAKE_PREFIX_PATH=$ENV{QT_ROOT_DIR}` a los ports. Así QtKeychain y KSyntaxHighlighting se compilan contra la Qt de aqt y no aparece una segunda Qt. Ventajas: un solo gestor de dependencias, caché binaria de vcpkg en la CI y Perl (lo necesita KSyntaxHighlighting) gestionado por vcpkg. `vcpkg.json` fija un `builtin-baseline`.
 
@@ -945,6 +946,9 @@ struct EditorTab {
     int cursorPosition = 0;
     int position = 0;                   // orden en la barra de pestañas
     QDateTime updatedAt;                // UTC, lo fija el store
+    // Migración 12: dónde guarda Mod+S una consulta (un .sql o una consulta guardada) y lo último
+    // escrito allí. `file_path`, `saved_query_id`, `saved_text`.
+    QString filePath, savedQueryId, savedText;
 };
 
 class EditorTabStore : public QObject {           // tabla `editor_tabs` (migración 2)
@@ -1077,3 +1081,12 @@ Contrato en `quarry/csv_reader.h` y `quarry/csv_importer.h` (solo `Qt6::Core`).
 - **Asistente (sin UI todavía):** `previewCsv()` devuelve la cabecera y las primeras filas; `suggestCsvMapping()` empareja cabeceras con columnas por nombre (sin cabecera, por posición). El mapeo (`CsvColumnMapping`: columna destino, `ValueType`, índice de campo o -1) decide la conversión del texto: Bool (`true/false/t/f/1/0/yes/no`), Int64, Double, Bytes (base64, como escribe H5) y el resto como texto. Vacío = NULL (`emptyAsNull`; en columnas no textuales siempre).
 - **`CsvImporter`:** un objeto = una importación, con una `Session` propia ya abierta. Un hilo lee y convierte un lote cada vez; el siguiente solo se pide cuando el INSERT anterior terminó (contrapresión). Ejecuta `BEGIN`, INSERT multifila con parámetros (máx. 900 parámetros y 500 filas por sentencia) y `COMMIT`; los identificadores van por `ISqlDialect`. Una fila que no encaja (campos de más o de menos, número o base64 inválido) se omite y se cuenta; pasar `maxErrors` (0 = ninguno) o un error de la base hace `ROLLBACK` y `failed()`. `cancel()` hace `ROLLBACK` y `cancelled()`. Las primeras 100 filas omitidas se devuelven con su línea.
 - **Fuera del core:** la confirmación reforzada en producción (la UI pasa `SqlSafety` y pide confirmar antes de `start()`).
+
+## 17. Importación de conexiones (DBeaver)
+
+Aprobado el 2026-12-23. Contrato en `quarry/dbeaver_import.h`.
+
+- `readDBeaverConnections(data-sources.json)` (bloqueante, nunca en el hilo de UI) lee también el `credentials-config.json` de al lado y devuelve perfiles de Quarry con la contraseña y el secreto SSH aparte, nunca dentro de `values`. Motores: PostgreSQL, MySQL/MariaDB, SQL Server y SQLite; los demás salen sin `providerId` y no se importan.
+- DBeaver cifra las credenciales con AES-128-CBC y una clave fija publicada en su código. Con contraseña maestra no se pueden leer: `passwordsUnreadable` y las conexiones llegan sin contraseñas.
+- `ImportController` (app) guarda cada secreto en el llavero antes que la conexión. Si el llavero lo rechaza, la conexión queda en "Ask every time"; no se guarda en ningún otro sitio.
+- No se trasladan: modos SSL, propiedades del driver, carpetas, colores ni hosts de salto SSH.

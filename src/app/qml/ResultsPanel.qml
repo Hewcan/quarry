@@ -18,8 +18,11 @@ ColumnLayout {
     readonly property alias tabBar: resultsTabs
     readonly property alias exportButton: exportBtn
     readonly property alias messageList: messageList
-    // "results" | "messages" | "plan": what is in front.
-    property string pane: "results"
+    // Of the current editor tab's connection, for the header.
+    property int colorIndex: -1
+    property bool production: false
+    // "results" | "messages" | "plan": what is in front (QueryState.pane, one per tab).
+    readonly property string pane: root.query.pane
     // The tabs of the bar, rebuilt only when they change.
     property var shownTabs: []
     property bool syncing: false
@@ -46,7 +49,7 @@ ColumnLayout {
     function showPlan() {
         if (!planShown)
             return;
-        pane = "plan";
+        root.query.pane = "plan";
         refresh();
         if (root.planView)
             root.planView.takeFocus();
@@ -97,7 +100,7 @@ ColumnLayout {
         let at = list.findIndex(t => t.pane === pane && (t.row < 0 || t.row === root.query.currentResult));
         if (at < 0 && list.length > 0) {
             at = 0;
-            pane = list[0].pane;
+            root.query.pane = list[0].pane;
         }
         resultsTabs.currentIndex = at;
         currentTab = resultsTabs.itemAt(at);
@@ -180,89 +183,176 @@ ColumnLayout {
         target: root.queries
 
         function onPlanFailed(tabId) {
-            if (root.queries.stateOf(tabId) !== root.query)
-                return;
-            root.pane = root.query.currentKind === "error" ? "results" : "messages";
-            root.refresh();
+            const state = root.queries.stateOf(tabId);
+            state.pane = state.currentKind === "error" ? "results" : "messages";
+            if (state === root.query)
+                root.refresh();
         }
 
         // A normal run: the results come back to the front; the plan stays for the next look.
         function onRunStarted(tabId) {
-            if (root.queries.stateOf(tabId) !== root.query)
-                return;
-            root.pane = "results";
-            root.refresh();
+            if (root.queries.stateOf(tabId) === root.query)
+                root.refresh();
         }
     }
 
-    RowLayout {
+    HeaderBand {
+        id: band
+
         Layout.fillWidth: true
-        spacing: Theme.spacing
+        implicitHeight: header.implicitHeight
+        colorIndex: root.colorIndex
 
-        QTabBar {
-            id: resultsTabs
+        RowLayout {
+            id: header
 
-            Layout.fillWidth: true
-            accessibleName: qsTr("Results panel tabs")
+            anchors.left: parent.left
+            anchors.right: parent.right
+            spacing: Theme.spacing
 
-            onCurrentIndexChanged: {
-                if (!root.syncing)
-                    root.currentTab = itemAt(currentIndex);
-                const tab = root.shownTabs[currentIndex];
-                if (root.syncing || !tab)
-                    return;
-                root.pane = tab.pane;
-                if (tab.row >= 0)
-                    root.query.currentResult = tab.row;
+            QTabBar {
+                id: resultsTabs
+
+                Layout.fillWidth: true
+                accessibleName: qsTr("Results panel tabs")
+                tintColor: band.tinted ? band.color : Qt.alpha(Theme.bgSurface, 0)
+
+                onCurrentIndexChanged: {
+                    if (!root.syncing)
+                        root.currentTab = itemAt(currentIndex);
+                    const tab = root.shownTabs[currentIndex];
+                    if (root.syncing || !tab)
+                        return;
+                    root.query.pane = tab.pane;
+                    if (tab.row >= 0)
+                        root.query.currentResult = tab.row;
+                }
+
+                Repeater {
+                    model: root.shownTabs
+
+                    QTabButton {
+                        required property var modelData
+
+                        text: root.titleOf(modelData)
+                        tintColor: resultsTabs.tintColor
+                        tintInk: band.controlInk
+                        closable: true
+                        fitContent: true
+                        // Removing the tab from inside its own handler would destroy the sender.
+                        onCloseRequested: Qt.callLater(root.closeTab, modelData)
+                    }
+                }
             }
 
-            Repeater {
-                model: root.shownTabs
+            ProductionBadge {
+                visible: root.production
+                framed: band.tinted
+            }
 
-                QTabButton {
-                    required property var modelData
+            // The loaded rows on the clipboard, in a format that pastes well elsewhere.
+            IconButton {
+                id: copyResultButton
 
-                    text: root.titleOf(modelData)
-                    closable: true
-                    fitContent: true
-                    // Removing the tab from inside its own handler would destroy the sender.
-                    onCloseRequested: Qt.callLater(root.closeTab, modelData)
+                objectName: "copyResultButton"
+                tintInk: band.controlInk
+                accessibleName: qsTr("Copy result")
+                iconGlyph: Icons.copy
+                enabled: root.pane === "results" && (root.grid?.rowCount ?? 0) > 0 && root.grid.results.columns > 0
+                onClicked: copyResultMenu.popup(copyResultButton, 0, copyResultButton.height)
+
+                QMenu {
+                    id: copyResultMenu
+
+                    objectName: "copyResultMenu"
+                    title: qsTr("Copy result")
+
+                    QMenuItem {
+                        text: qsTr("Markdown")
+                        onTriggered: root.grid.copyAll("markdown")
+                    }
+                    QMenuItem {
+                        text: qsTr("CSV")
+                        onTriggered: root.grid.copyAll("csv")
+                    }
+                    QMenuItem {
+                        text: qsTr("TSV")
+                        onTriggered: root.grid.copyAll("tsv")
+                    }
+                    QMenuItem {
+                        text: qsTr("JSON")
+                        onTriggered: root.grid.copyAll("json")
+                    }
+                    QMenuItem {
+                        text: qsTr("Plain text")
+                        onTriggered: root.grid.copyAll("text")
+                    }
+                }
+            }
+
+            // Export of the current tab (UX.md "Exportacion"). When it cannot, the reason is in a tooltip
+            // (the hover goes to the holder: a disabled button gets none) and in its description.
+            Item {
+                id: exportHolder
+
+                Layout.rightMargin: Theme.spacing
+                implicitWidth: exportBtn.implicitWidth
+                implicitHeight: exportBtn.implicitHeight
+
+                IconButton {
+                    id: exportBtn
+
+                    readonly property string reason: root.exporter?.info.reason ?? ""
+
+                    anchors.fill: parent
+                    tintInk: band.controlInk
+                    accessibleName: qsTr("Export…")
+                    iconGlyph: Icons.download
+                    shortcutText: enabled ? CommandRegistry.find("export.open")?.shortcutText ?? "" : ""
+                    enabled: (root.exporter?.info.available ?? false) && !(root.exporter?.busy ?? false)
+                    Accessible.description: enabled ? shortcutText : reason
+                    onClicked: CommandRegistry.trigger("export.open")
+                }
+
+                QToolTip {
+                    visible: !exportBtn.enabled && exportHover.hovered && exportBtn.reason !== ""
+                    delay: 500
+                    text: exportBtn.reason
+                }
+
+                HoverHandler {
+                    id: exportHover
                 }
             }
         }
+    }
 
-        // Export of the current tab (UX.md "Exportacion"). When it cannot, the reason is in a tooltip
-        // (the hover goes to the holder: a disabled button gets none) and in its description.
-        Item {
-            id: exportHolder
+    // The session is already gone: running again opens a new one; this also renews the tree's.
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.margins: Theme.spacing
+        visible: root.query.connectionLost
+        spacing: Theme.spacing
 
-            Layout.rightMargin: Theme.spacing
-            implicitWidth: exportBtn.implicitWidth
-            implicitHeight: exportBtn.implicitHeight
+        Icon {
+            text: Icons.unplug
+            color: Theme.danger
+        }
 
-            IconButton {
-                id: exportBtn
+        Text {
+            Layout.fillWidth: true
+            text: qsTr("The connection was lost.")
+            font.pointSize: Theme.fontSize
+            color: Theme.fgDefault
+            wrapMode: Text.WordWrap
+        }
 
-                readonly property string reason: root.exporter?.info.reason ?? ""
-
-                anchors.fill: parent
-                accessibleName: qsTr("Export…")
-                iconGlyph: Icons.download
-                shortcutText: enabled ? CommandRegistry.find("export.open")?.shortcutText ?? "" : ""
-                enabled: (root.exporter?.info.available ?? false) && !(root.exporter?.busy ?? false)
-                Accessible.description: enabled ? shortcutText : reason
-                onClicked: CommandRegistry.trigger("export.open")
-            }
-
-            QToolTip {
-                visible: !exportBtn.enabled && exportHover.hovered && exportBtn.reason !== ""
-                delay: 500
-                text: exportBtn.reason
-            }
-
-            HoverHandler {
-                id: exportHover
-            }
+        QButton {
+            objectName: "lostReconnectButton"
+            text: qsTr("Reconnect")
+            iconGlyph: Icons.refreshCw
+            Accessible.name: text
+            onClicked: CommandRegistry.trigger("connection.reconnectTab")
         }
     }
 
@@ -339,6 +429,8 @@ ColumnLayout {
                 sourceComponent: QuarryGrid {
                     results: root.query.results
                     running: root.query.running
+                    queries: root.queries
+                    queryTabId: root.queries.tabs ? root.queries.tabs.idOf(root.queries.tabs.currentIndex) : ""
                 }
             }
         }

@@ -24,7 +24,7 @@ QtObject {
     readonly property var modConsoleLoader: shell.modConsoleLoader
 
     // What MainWindow registers in CommandRegistry (cmdCheckUpdates is not one of them).
-    readonly property list<Command> all: [cmdPalette, cmdSettings, cmdAbout, cmdNewConnection, cmdOpenSqlite, cmdEditConnection, cmdDuplicateConnection, cmdDeleteConnection, cmdDisconnect, cmdSidebar, cmdResults, cmdResetLayout, cmdZoomIn, cmdZoomOut, cmdZoomReset, cmdFocusSidebar, cmdFocusEditor, cmdFocusResults, cmdFocusTreeSearch, cmdNextRegion, cmdPreviousRegion, cmdNewTab, cmdOpenSqlFile, cmdCloseTab, cmdNextTab, cmdPreviousTab, cmdRunStatement, cmdRunAll, cmdExplain, cmdExplainAnalyze, cmdCancelQuery, cmdManualTransactions, cmdCommit, cmdRollback, cmdSuggest, cmdFind, cmdFormatSql, cmdAiChat, cmdRefreshMetadata, cmdOpenData, cmdInsertRow, cmdDuplicateRow, cmdDeleteRows, cmdSetNull, cmdUndo, cmdRedo, cmdPreview, cmdApply, cmdDiscard, cmdRefresh, cmdToggleRecord, cmdGoToRelated, cmdSortByColumn, cmdShowStructure, cmdHistory, cmdSavedShow, cmdSaveQuery, cmdClearHistory, cmdExport, cmdModsConsole]
+    readonly property list<Command> all: [cmdPalette, cmdSettings, cmdAbout, cmdNewConnection, cmdOpenSqlite, cmdImportConnections, cmdEditConnection, cmdDuplicateConnection, cmdDeleteConnection, cmdDisconnect, cmdSidebar, cmdResults, cmdResetLayout, cmdSplitRight, cmdSplitDown, cmdClosePane, cmdZoomIn, cmdZoomOut, cmdZoomReset, cmdFocusSidebar, cmdFocusEditor, cmdFocusResults, cmdFocusTreeSearch, cmdNextRegion, cmdPreviousRegion, cmdNewTab, cmdOpenSqlFile, cmdSaveTab, cmdRenameTab, cmdMoveTabLeft, cmdMoveTabRight, cmdCloseTab, cmdNextTab, cmdPreviousTab, cmdRunStatement, cmdRunNewTab, cmdRunAll, cmdExplain, cmdExplainAnalyze, cmdCancelQuery, cmdManualTransactions, cmdCommit, cmdRollback, cmdSuggest, cmdFind, cmdFormatSql, cmdAiChat, cmdRefreshMetadata, cmdOpenData, cmdInsertRow, cmdDuplicateRow, cmdDeleteRows, cmdSetNull, cmdUndo, cmdRedo, cmdPreview, cmdApply, cmdDiscard, cmdRefresh, cmdToggleRecord, cmdGoToRelated, cmdSortByColumn, cmdShowStructure, cmdHistory, cmdSavedShow, cmdSaveQuery, cmdClearHistory, cmdExport, cmdModsConsole]
 
     readonly property Command cmdPalette: Command {
         commandId: "palette.open"
@@ -79,6 +79,13 @@ QtObject {
         onTriggered: shell.showOverlay(pickerLoader)
     }
 
+    readonly property Command cmdImportConnections: Command {
+        commandId: "connection.import"
+        category: qsTr("Connection")
+        title: qsTr("Import connections…")
+        onTriggered: shell.importConnections()
+    }
+
     readonly property Command cmdEditConnection: Command {
         commandId: "connection.edit"
         category: qsTr("Connection")
@@ -101,6 +108,22 @@ QtObject {
         title: qsTr("Delete connection")
         enabled: sidebar.hasCurrent
         onTriggered: shell.askDelete(sidebar.currentId)
+    }
+
+    readonly property Command cmdReconnect: Command {
+        commandId: "connection.reconnect"
+        category: qsTr("Connection")
+        title: qsTr("Reconnect")
+        enabled: sidebar.hasCurrent
+        onTriggered: shell.reconnect(sidebar.currentId)
+    }
+
+    readonly property Command cmdReconnectTab: Command {
+        commandId: "connection.reconnectTab"
+        category: qsTr("Connection")
+        title: qsTr("Reconnect the tab's connection")
+        enabled: editorArea.currentTabId !== ""
+        onTriggered: shell.reconnect(shell.editorTabs.connectionIdOf(shell.editorTabs.currentIndex))
     }
 
     readonly property Command cmdDisconnect: Command {
@@ -232,6 +255,42 @@ QtObject {
         onTriggered: shell.showOverlay(sqlPickerLoader)
     }
 
+    // Ctrl+S belongs to this one, or to "Save changes" on a data tab: never to both.
+    readonly property Command cmdSaveTab: Command {
+        commandId: "editor.save"
+        category: qsTr("Editor")
+        title: qsTr("Save query to file")
+        shortcut: editorArea.currentData === null ? "Ctrl+S" : ""
+        enabled: editorArea.currentEditor !== null
+        onTriggered: shell.saveTab(tabsModel.currentIndex)
+    }
+
+    readonly property Command cmdRenameTab: Command {
+        commandId: "editor.renameTab"
+        category: qsTr("Editor")
+        title: qsTr("Rename query")
+        enabled: editorArea.currentEditor !== null
+        onTriggered: editorArea.renameCurrentTab()
+    }
+
+    readonly property Command cmdMoveTabLeft: Command {
+        commandId: "editor.moveTabLeft"
+        category: qsTr("Editor")
+        title: qsTr("Move tab left")
+        shortcut: "Ctrl+Shift+PgUp"
+        enabled: tabsModel.currentIndex > 0
+        onTriggered: shell.moveCurrentTab(-1)
+    }
+
+    readonly property Command cmdMoveTabRight: Command {
+        commandId: "editor.moveTabRight"
+        category: qsTr("Editor")
+        title: qsTr("Move tab right")
+        shortcut: "Ctrl+Shift+PgDown"
+        enabled: tabsModel.currentIndex >= 0 && tabsModel.currentIndex < tabsModel.count - 1
+        onTriggered: shell.moveCurrentTab(1)
+    }
+
     readonly property Command cmdCloseTab: Command {
         commandId: "editor.closeTab"
         category: qsTr("Editor")
@@ -258,6 +317,30 @@ QtObject {
         onTriggered: shell.cycleQuery(-1)
     }
 
+    readonly property Command cmdSplitRight: Command {
+        commandId: "view.splitRight"
+        category: qsTr("View")
+        title: qsTr("Split view to the right")
+        enabled: editorArea.tabs.count > editorArea.panes.shownIds.length && editorArea.panes.shownIds.length < editorArea.panes.maxPanes
+        onTriggered: editorArea.splitActivePane("right")
+    }
+
+    readonly property Command cmdSplitDown: Command {
+        commandId: "view.splitDown"
+        category: qsTr("View")
+        title: qsTr("Split view downwards")
+        enabled: cmdSplitRight.enabled
+        onTriggered: editorArea.splitActivePane("bottom")
+    }
+
+    readonly property Command cmdClosePane: Command {
+        commandId: "view.closePane"
+        category: qsTr("View")
+        title: qsTr("Close pane")
+        enabled: editorArea.panes.tree !== null
+        onTriggered: editorArea.closePane()
+    }
+
     readonly property Command cmdRunStatement: Command {
         commandId: "editor.runStatement"
         category: qsTr("Editor")
@@ -267,6 +350,16 @@ QtObject {
         // The main Enter key is Return; Enter is the keypad's.
         alternateShortcut: "Ctrl+Return"
         onTriggered: shell.runQuery(false)
+    }
+
+    readonly property Command cmdRunNewTab: Command {
+        commandId: "editor.runStatementNewTab"
+        category: qsTr("Editor")
+        title: qsTr("Run current statement in a new tab")
+        enabled: cmdRunStatement.enabled
+        shortcut: "Ctrl+Alt+Enter"
+        alternateShortcut: "Ctrl+Alt+Return"
+        onTriggered: shell.runQuery(false, true)
     }
 
     readonly property Command cmdRunAll: Command {
@@ -523,7 +616,7 @@ QtObject {
         commandId: "data.apply"
         category: qsTr("Data")
         title: qsTr("Save changes")
-        shortcut: "Ctrl+S"
+        shortcut: editorArea.currentData !== null ? "Ctrl+S" : ""
         enabled: shell.dataPending
         onTriggered: shell.applyChanges()
     }

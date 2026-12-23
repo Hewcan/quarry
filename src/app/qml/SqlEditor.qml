@@ -29,6 +29,7 @@ FocusScope {
     property string connectionId: ""
     property string connectionName: ""
     property bool production: false
+    property int colorIndex: -1 // of the connection; the query bar takes it
     property string placeholder: ""
     // Read-only mode: shows sourceText; accessibleName / accessibleDescription replace the SQL ones.
     property bool readOnly: false
@@ -453,6 +454,10 @@ FocusScope {
         contentHeight: Math.max(height, textEdit.contentHeight + textEdit.topPadding * 2)
         boundsBehavior: Flickable.StopAtBounds
         flickableDirection: Flickable.AutoFlickDirection
+
+        ShiftWheelScroll {
+            flickable: scroller
+        }
 
         // The statement under the cursor.
         Rectangle {

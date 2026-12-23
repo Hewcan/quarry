@@ -62,6 +62,30 @@
 <context>
     <name>AiChatPanel</name>
     <message>
+        <source>Connection</source>
+        <translation>Conexión</translation>
+    </message>
+    <message>
+        <source>Connection of the assistant</source>
+        <translation>Conexión del asistente</translation>
+    </message>
+    <message>
+        <source>Choose a connection</source>
+        <translation>Elige una conexión</translation>
+    </message>
+    <message>
+        <source>Database</source>
+        <translation>Base de datos</translation>
+    </message>
+    <message>
+        <source>Connection default</source>
+        <translation>La de la conexión</translation>
+    </message>
+    <message>
+        <source>Database of the assistant</source>
+        <translation>Base de datos del asistente</translation>
+    </message>
+    <message>
         <source>AI assistant</source>
         <translation>Asistente de IA</translation>
     </message>
@@ -758,6 +782,10 @@
 <context>
     <name>ConnectionActionMenu</name>
     <message>
+        <source>Reconnect</source>
+        <translation>Reconectar</translation>
+    </message>
+    <message>
         <source>Connection actions</source>
         <translation>Acciones de la conexión</translation>
     </message>
@@ -1382,10 +1410,10 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n match(es) inside</source>
+        <source>%n match(es)</source>
         <translation>
-            <numerusform>%n coincidencia dentro</numerusform>
-            <numerusform>%n coincidencias dentro</numerusform>
+            <numerusform>%n coincidencia</numerusform>
+            <numerusform>%n coincidencias</numerusform>
         </translation>
     </message>
     <message>
@@ -1576,6 +1604,10 @@
 </context>
 <context>
     <name>DataTabColumnMenu</name>
+    <message>
+        <source>Add to filter</source>
+        <translation>Añadir al filtro</translation>
+    </message>
     <message>
         <source>Unavailable while changes are being saved.</source>
         <translation>No disponible mientras se guardan los cambios.</translation>
@@ -2223,6 +2255,34 @@
 <context>
     <name>EditorArea</name>
     <message>
+        <source>View split</source>
+        <translation>Vista dividida</translation>
+    </message>
+    <message>
+        <source>The view is already split in four.</source>
+        <translation>La vista ya está dividida en cuatro.</translation>
+    </message>
+    <message>
+        <source>Open another tab to split the view.</source>
+        <translation>Abre otra pestaña para dividir la vista.</translation>
+    </message>
+    <message>
+        <source>Pane closed. The tab stays open.</source>
+        <translation>Panel cerrado. La pestaña sigue abierta.</translation>
+    </message>
+    <message>
+        <source>Resize panes</source>
+        <translation>Cambiar el tamaño de los paneles</translation>
+    </message>
+    <message>
+        <source>unsaved changes</source>
+        <translation>cambios sin guardar</translation>
+    </message>
+    <message>
+        <source>Name of the query</source>
+        <translation>Nombre de la consulta</translation>
+    </message>
+    <message>
         <source>Commit</source>
         <translation>Confirmar</translation>
     </message>
@@ -2793,6 +2853,46 @@
 <context>
     <name>MainCommands</name>
     <message>
+        <source>Split view to the right</source>
+        <translation>Dividir la vista a la derecha</translation>
+    </message>
+    <message>
+        <source>Split view downwards</source>
+        <translation>Dividir la vista hacia abajo</translation>
+    </message>
+    <message>
+        <source>Close pane</source>
+        <translation>Cerrar panel</translation>
+    </message>
+    <message>
+        <source>Run current statement in a new tab</source>
+        <translation>Ejecutar la sentencia actual en una pestaña nueva</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>Reconectar</translation>
+    </message>
+    <message>
+        <source>Reconnect the tab's connection</source>
+        <translation>Reconectar la conexión de la pestaña</translation>
+    </message>
+    <message>
+        <source>Save query to file</source>
+        <translation>Guardar la consulta en un fichero</translation>
+    </message>
+    <message>
+        <source>Rename query</source>
+        <translation>Renombrar consulta</translation>
+    </message>
+    <message>
+        <source>Move tab left</source>
+        <translation>Mover pestaña a la izquierda</translation>
+    </message>
+    <message>
+        <source>Move tab right</source>
+        <translation>Mover pestaña a la derecha</translation>
+    </message>
+    <message>
         <source>Open SQL file</source>
         <translation>Abrir fichero SQL</translation>
     </message>
@@ -3072,9 +3172,21 @@
         <source>Open console</source>
         <translation>Abrir consola</translation>
     </message>
+    <message>
+        <source>Import connections…</source>
+        <translation>Importar conexiones…</translation>
+    </message>
 </context>
 <context>
     <name>MainLayout</name>
+    <message>
+        <source>Reconnect</source>
+        <translation>Reconectar</translation>
+    </message>
+    <message>
+        <source>Resize AI assistant</source>
+        <translation>Cambiar el tamaño del asistente de IA</translation>
+    </message>
     <message>
         <source>Database</source>
         <translation>Base de datos</translation>
@@ -3217,6 +3329,25 @@
 </context>
 <context>
     <name>MainWindow</name>
+    <message numerus="yes">
+        <source>%n tab(s) kept their session: they are busy or in a transaction.</source>
+        <translation>
+            <numerusform>%n pestaña conserva su sesión: está ocupada o en una transacción.</numerusform>
+            <numerusform>%n pestañas conservan su sesión: están ocupadas o en una transacción.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Saved query updated</source>
+        <translation>Consulta guardada actualizada</translation>
+    </message>
+    <message>
+        <source>%1 moved, tab %2 of %3</source>
+        <translation>%1 movida, pestaña %2 de %3</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>Guardado en %1</translation>
+    </message>
     <message>
         <source>Selected connection: %1</source>
         <translation>Conexión seleccionada: %1</translation>
@@ -4143,6 +4274,22 @@
 <context>
     <name>QuarryGridActions</name>
     <message>
+        <source>%1 set to DEFAULT, row %2</source>
+        <translation>%1 definido por defecto, fila %2</translation>
+    </message>
+    <message>
+        <source>The clipboard has no text.</source>
+        <translation>El portapapeles no tiene texto.</translation>
+    </message>
+    <message>
+        <source>Pasted %1 cells, %2 left out</source>
+        <translation>Pegadas %1 celdas, %2 omitidas</translation>
+    </message>
+    <message>
+        <source>Pasted %1 cells</source>
+        <translation>Pegadas %1 celdas</translation>
+    </message>
+    <message>
         <source>Too many cells to copy (%1). Select fewer than %2 or use export.</source>
         <translation>Demasiadas celdas para copiar (%1). Selecciona menos de %2 o usa la exportación.</translation>
     </message>
@@ -4481,6 +4628,38 @@
 </context>
 <context>
     <name>ResultsPanel</name>
+    <message>
+        <source>The connection was lost.</source>
+        <translation>Se ha perdido la conexión.</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>Reconectar</translation>
+    </message>
+    <message>
+        <source>Copy result</source>
+        <translation>Copiar resultado</translation>
+    </message>
+    <message>
+        <source>Markdown</source>
+        <translation>Markdown</translation>
+    </message>
+    <message>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
+    <message>
+        <source>TSV</source>
+        <translation>TSV</translation>
+    </message>
+    <message>
+        <source>JSON</source>
+        <translation>JSON</translation>
+    </message>
+    <message>
+        <source>Plain text</source>
+        <translation>Texto plano</translation>
+    </message>
     <message>
         <source>Result %1</source>
         <translation>Resultado %1</translation>
@@ -6259,6 +6438,10 @@
 <context>
     <name>quarry::ui::EditorTabsModel</name>
     <message>
+        <source>“%1” could not be saved.</source>
+        <translation>No se ha podido guardar «%1».</translation>
+    </message>
+    <message>
         <source>“%1” is larger than 10 MB and was not opened.</source>
         <translation>“%1” pesa más de 10 MB y no se ha abierto.</translation>
     </message>
@@ -6893,6 +7076,10 @@
 <context>
     <name>quarry::ui::QueryController</name>
     <message>
+        <source>The open transaction was lost with the connection.</source>
+        <translation>La transacción abierta se perdió con la conexión.</translation>
+    </message>
+    <message>
         <source>On this engine, statements that change the schema (CREATE, ALTER, DROP) commit the open transaction automatically.</source>
         <translation>En este motor, las sentencias que cambian el esquema (CREATE, ALTER, DROP) confirman automáticamente la transacción abierta.</translation>
     </message>
@@ -7362,6 +7549,10 @@
 <context>
     <name>quarry::ui::SchemaTreeModel</name>
     <message>
+        <source>Connection lost. Reconnecting…</source>
+        <translation>Conexión perdida. Reconectando…</translation>
+    </message>
+    <message>
         <source>The connection is closed.</source>
         <translation>La conexión está cerrada.</translation>
     </message>
@@ -7619,6 +7810,22 @@
 </context>
 <context>
     <name>quarry::ui::TableEditModel</name>
+    <message>
+        <source>paste</source>
+        <translation>pegado</translation>
+    </message>
+    <message>
+        <source>fill</source>
+        <translation>relleno</translation>
+    </message>
+    <message>
+        <source>This column does not allow NULL.</source>
+        <translation>Esta columna no admite NULL.</translation>
+    </message>
+    <message>
+        <source>This engine cannot set an existing cell to DEFAULT.</source>
+        <translation>Este motor no puede poner por defecto una celda existente.</translation>
+    </message>
     <message>
         <source>DEFAULT</source>
         <translation>DEFAULT</translation>
@@ -8202,6 +8409,323 @@
     <message>
         <source>All files (*)</source>
         <translation>Todos los ficheros (*)</translation>
+    </message>
+</context>
+<context>
+    <name>ImportConnectionsDialog</name>
+    <message>
+        <source>Import connections</source>
+        <translation>Importar conexiones</translation>
+    </message>
+    <message>
+        <source>Choose the DBeaver connections to copy. Saved passwords go to the system keychain.</source>
+        <translation>Elige las conexiones de DBeaver que quieres copiar. Las contraseñas guardadas van al llavero del sistema.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n connection(s) found</source>
+        <translation>
+            <numerusform>%n conexión encontrada</numerusform>
+            <numerusform>%n conexiones encontradas</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n connection(s) imported.</source>
+        <translation>
+            <numerusform>%n conexión importada.</numerusform>
+            <numerusform>%n conexiones importadas.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The keychain did not take some passwords: %n connection(s) will ask for them.</source>
+        <translation>
+            <numerusform>El llavero no ha aceptado algunas contraseñas: %n conexión las pedirá.</numerusform>
+            <numerusform>El llavero no ha aceptado algunas contraseñas: %n conexiones las pedirán.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>File: %1</source>
+        <translation>Fichero: %1</translation>
+    </message>
+    <message>
+        <source>Choose file…</source>
+        <translation>Elegir fichero…</translation>
+    </message>
+    <message>
+        <source>Working…</source>
+        <translation>Trabajando…</translation>
+    </message>
+    <message>
+        <source>The saved passwords could not be read (DBeaver master password?). Quarry will ask for them when connecting.</source>
+        <translation>No se han podido leer las contraseñas guardadas (¿contraseña maestra de DBeaver?). Quarry las pedirá al conectar.</translation>
+    </message>
+    <message>
+        <source>Connections found</source>
+        <translation>Conexiones encontradas</translation>
+    </message>
+    <message>
+        <source>already saved</source>
+        <translation>ya guardada</translation>
+    </message>
+    <message>
+        <source>not supported</source>
+        <translation>no soportada</translation>
+    </message>
+    <message>
+        <source>production</source>
+        <translation>producción</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Importar</translation>
+    </message>
+    <message>
+        <source>Tick at least one connection</source>
+        <translation>Marca al menos una conexión</translation>
+    </message>
+</context>
+<context>
+    <name>ImportFilePicker</name>
+    <message>
+        <source>Choose the connections file</source>
+        <translation>Elige el fichero de conexiones</translation>
+    </message>
+    <message>
+        <source>Connection files (data-sources*.json)</source>
+        <translation>Ficheros de conexiones (data-sources*.json)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Todos los ficheros (*)</translation>
+    </message>
+</context>
+<context>
+    <name>SaveConflictDialog</name>
+    <message>
+        <source>“%1” was changed by another program since it was opened. Overwrite it with the text of this tab?</source>
+        <translation>Otro programa ha cambiado «%1» desde que se abrió. ¿Sobrescribirlo con el texto de esta pestaña?</translation>
+    </message>
+    <message>
+        <source>The file has changed</source>
+        <translation>El fichero ha cambiado</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Overwrite</source>
+        <translation>Sobrescribir</translation>
+    </message>
+</context>
+<context>
+    <name>SqlSavePicker</name>
+    <message>
+        <source>Save query</source>
+        <translation>Guardar consulta</translation>
+    </message>
+    <message>
+        <source>SQL files (*.sql)</source>
+        <translation>Ficheros SQL (*.sql)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Todos los ficheros (*)</translation>
+    </message>
+</context>
+<context>
+    <name>CellMenu</name>
+    <message>
+        <source>Only in a table opened from the tree.</source>
+        <translation>Solo en una tabla abierta desde el árbol.</translation>
+    </message>
+    <message>
+        <source>Unavailable while changes are being saved.</source>
+        <translation>No disponible mientras se guardan los cambios.</translation>
+    </message>
+    <message>
+        <source>Cell options</source>
+        <translation>Opciones de la celda</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <source>Advanced copy</source>
+        <translation>Copiado avanzado</translation>
+    </message>
+    <message>
+        <source>With headers</source>
+        <translation>Con cabeceras</translation>
+    </message>
+    <message>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
+    <message>
+        <source>Markdown</source>
+        <translation>Markdown</translation>
+    </message>
+    <message>
+        <source>JSON</source>
+        <translation>JSON</translation>
+    </message>
+    <message>
+        <source>SQL INSERT</source>
+        <translation>SQL INSERT</translation>
+    </message>
+    <message>
+        <source>SQL IN list</source>
+        <translation>Lista SQL IN</translation>
+    </message>
+    <message>
+        <source>Select cells of one column.</source>
+        <translation>Selecciona celdas de una sola columna.</translation>
+    </message>
+    <message>
+        <source>Column name</source>
+        <translation>Nombre de la columna</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Pegar</translation>
+    </message>
+    <message>
+        <source>Advanced paste</source>
+        <translation>Pegado avanzado</translation>
+    </message>
+    <message>
+        <source>Empty values as NULL</source>
+        <translation>Valores vacíos como NULL</translation>
+    </message>
+    <message>
+        <source>Fill the selection with the clipboard</source>
+        <translation>Rellenar la selección con el portapapeles</translation>
+    </message>
+    <message>
+        <source>Filter</source>
+        <translation>Filtrar</translation>
+    </message>
+    <message>
+        <source>= NULL</source>
+        <translation>= NULL</translation>
+    </message>
+    <message>
+        <source>= this value</source>
+        <translation>= este valor</translation>
+    </message>
+    <message>
+        <source>&lt;&gt; NULL</source>
+        <translation>&lt;&gt; NULL</translation>
+    </message>
+    <message>
+        <source>&lt;&gt; this value</source>
+        <translation>&lt;&gt; este valor</translation>
+    </message>
+    <message>
+        <source>Contains this value</source>
+        <translation>Contiene este valor</translation>
+    </message>
+    <message>
+        <source>NULL has no text to match.</source>
+        <translation>NULL no tiene texto que buscar.</translation>
+    </message>
+    <message>
+        <source>Clear column</source>
+        <translation>Limpiar columna</translation>
+    </message>
+    <message>
+        <source>This column has no filter.</source>
+        <translation>Esta columna no tiene filtro.</translation>
+    </message>
+    <message>
+        <source>Order</source>
+        <translation>Ordenar</translation>
+    </message>
+    <message>
+        <source>Sort ascending (ASC)</source>
+        <translation>Orden ascendente (ASC)</translation>
+    </message>
+    <message>
+        <source>Sort descending (DESC)</source>
+        <translation>Orden descendente (DESC)</translation>
+    </message>
+    <message>
+        <source>Navigate</source>
+        <translation>Navegar</translation>
+    </message>
+    <message>
+        <source>Go to related row</source>
+        <translation>Ir a la fila relacionada</translation>
+    </message>
+    <message>
+        <source>The current column is not a foreign key.</source>
+        <translation>La columna actual no es una clave foránea.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Atrás</translation>
+    </message>
+    <message>
+        <source>There is no previous view.</source>
+        <translation>No hay una vista anterior.</translation>
+    </message>
+    <message>
+        <source>Forward</source>
+        <translation>Adelante</translation>
+    </message>
+    <message>
+        <source>There is no next view.</source>
+        <translation>No hay una vista siguiente.</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Editar</translation>
+    </message>
+    <message>
+        <source>Edit cell</source>
+        <translation>Modificar celda</translation>
+    </message>
+    <message>
+        <source>Set to NULL</source>
+        <translation>Definir como NULL</translation>
+    </message>
+    <message>
+        <source>Set to DEFAULT</source>
+        <translation>Definir por defecto</translation>
+    </message>
+    <message>
+        <source>Duplicate row</source>
+        <translation>Duplicar fila</translation>
+    </message>
+    <message>
+        <source>Delete rows</source>
+        <translation>Eliminar filas</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ChangeSqlBuilder</name>
+    <message>
+        <source>Change %1: this engine cannot set a cell to DEFAULT.</source>
+        <translation>Cambio %1: este motor no puede poner una celda por defecto.</translation>
+    </message>
+</context>
+<context>
+    <name>FilterAssist</name>
+    <message>
+        <source>Column suggestions</source>
+        <translation>Sugerencias de columnas</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n column suggestion(s)</source>
+        <translation>
+            <numerusform>%n columna sugerida</numerusform>
+            <numerusform>%n columnas sugeridas</numerusform>
+        </translation>
     </message>
 </context>
 </TS>

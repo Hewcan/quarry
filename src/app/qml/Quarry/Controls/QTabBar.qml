@@ -7,6 +7,8 @@ T.TabBar {
     id: control
 
     property string accessibleName: ""
+    // Set (not transparent) when the bar sits on a colored header.
+    property color tintColor: Qt.alpha(Theme.bgSurface, 0)
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, contentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, contentHeight + topPadding + bottomPadding, Theme.controlHeight)
@@ -33,7 +35,7 @@ T.TabBar {
     }
 
     background: Rectangle {
-        color: Theme.bgSurface
+        color: control.tintColor.a > 0 ? control.tintColor : Theme.bgSurface
 
         Rectangle {
             anchors.bottom: parent.bottom

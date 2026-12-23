@@ -25,6 +25,7 @@ FocusScope {
     property string connectionId: ""
     property string connectionName: ""
     property bool production: false
+    property int colorIndex: -1
 
     readonly property bool isEditor: false
     readonly property bool isStructure: false
@@ -167,10 +168,12 @@ FocusScope {
         anchors.fill: parent
         spacing: 0
 
-        Rectangle {
+        HeaderBand {
+            id: band
+
             Layout.fillWidth: true
             implicitHeight: bar.implicitHeight + Theme.spacing * 2
-            color: Theme.bgSurface
+            colorIndex: root.colorIndex
 
             Rectangle {
                 anchors.bottom: parent.bottom
@@ -198,7 +201,7 @@ FocusScope {
                     text: root.info.scope ? qsTr("Diagram of %1").arg(root.info.scope) : qsTr("Diagram")
                     font.pointSize: Theme.fontSize
                     font.bold: true
-                    color: Theme.fgDefault
+                    color: band.ink
 
                     Accessible.role: Accessible.StaticText
                     Accessible.name: text
@@ -206,6 +209,7 @@ FocusScope {
 
                 QButton {
                     id: zoomOut
+                    tintInk: band.controlInk
 
                     text: qsTr("Zoom out")
                     iconGlyph: Icons.minus
@@ -216,6 +220,7 @@ FocusScope {
 
                 QButton {
                     id: zoomIn
+                    tintInk: band.controlInk
 
                     text: qsTr("Zoom in")
                     iconGlyph: Icons.plus
@@ -226,6 +231,7 @@ FocusScope {
 
                 QButton {
                     id: fitBtn
+                    tintInk: band.controlInk
 
                     text: qsTr("Fit")
                     enabled: root.view === "ready"
@@ -235,6 +241,7 @@ FocusScope {
 
                 QButton {
                     id: svgBtn
+                    tintInk: band.controlInk
 
                     text: qsTr("Export SVG")
                     iconGlyph: Icons.download
@@ -244,6 +251,7 @@ FocusScope {
 
                 QButton {
                     id: pngBtn
+                    tintInk: band.controlInk
 
                     text: qsTr("Export PNG")
                     iconGlyph: Icons.download
@@ -257,7 +265,7 @@ FocusScope {
                     visible: root.view === "ready" && (root.info.skipped ?? []).length > 0
                     text: qsTr("%n table(s) left out", "", (root.info.skipped ?? []).length)
                     font.pointSize: Theme.fontSize
-                    color: Theme.fgMuted
+                    color: band.mutedInk
                     Accessible.role: Accessible.StaticText
                     Accessible.name: qsTr("%n table(s) could not be read and are left out: %1", "", (root.info.skipped ?? []).length).arg((root.info.skipped ?? []).join(", "))
                 }
@@ -268,7 +276,7 @@ FocusScope {
                     visible: root.view === "ready"
                     text: Math.round(root.zoom * 100) + "%"
                     font.pointSize: Theme.fontSize
-                    color: Theme.fgMuted
+                    color: band.mutedInk
                     Accessible.ignored: true
                 }
             }

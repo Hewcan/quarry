@@ -50,6 +50,12 @@ FocusScope {
     required property ResultTableModel results
     // The TableEditModel of a data tab, null for a query result.
     property var edits: null
+    // QueryController and the editor tab the rows belong to: needed to copy in other formats.
+    property var queries: null
+    property string queryTabId: ""
+    // The DataTab around the grid, for filtering, ordering and navigating; null for a query result.
+    property var dataTab: null
+    readonly property alias cellMenu: cellMenuLoader.item
     readonly property bool editable: edits !== null && edits.editable
     // Rows the grid navigates: the base rows plus the new ones.
     readonly property int rowCount: edits ? edits.rows : results.rows
@@ -163,6 +169,9 @@ FocusScope {
     signal sortRequested(string column)
     // The downward triangle in a column header was activated (or keyboard menu key on header).
     signal columnMenuRequested(int columnIndex, Item anchorItem)
+    // A column title dragged away from the header (sortable grids), in scene coordinates.
+    signal columnDragged(string column, point at)
+    signal columnDropped(point at)
 
     function sortInfoOf(name) {
         if (!sortable || name === "")
@@ -353,6 +362,33 @@ FocusScope {
 
     function copySelection(withHeader) {
         actions.copySelection(withHeader);
+    }
+
+    // `atCell`: opened from the keyboard, so under the current cell rather than at the pointer.
+    function openCellMenu(atCell) {
+        cellMenuLoader.active = true;
+        cellMenuLoader.item.openFor(atCell ? table.itemAtCell(Qt.point(currentColumn, currentRow)) : null);
+    }
+
+    function paste(emptyAsNull) {
+        actions.paste(emptyAsNull);
+    }
+
+    function fillSelection() {
+        actions.fillSelection();
+    }
+
+    function setDefault() {
+        actions.setDefault();
+    }
+
+    function copyAs(format, top, left, bottom, right, header) {
+        actions.copyAs(format, top, left, bottom, right, header);
+    }
+
+    // Every loaded row and column.
+    function copyAll(format) {
+        actions.copyAs(format, 0, 0, rowCount - 1, results.columns - 1, true);
     }
 
     function resizeColumn(column, delta) {
@@ -714,6 +750,10 @@ FocusScope {
                         columnWidthProvider: column => root.widthOf(column)
                         onBottomRowChanged: root.loadAhead()
 
+                        ShiftWheelScroll {
+                            flickable: table
+                        }
+
                         Behavior on opacity {
                             NumberAnimation {
                                 duration: Theme.animationDuration
@@ -838,26 +878,34 @@ FocusScope {
                         // The scroll bars are not ours: left out, so their thumbs can be dragged.
                         anchors.rightMargin: vbar.width
                         anchors.bottomMargin: hbar.height
-                        acceptedButtons: Qt.LeftButton
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
                         preventStealing: true
                         onPressed: mouse => {
                             body.forceActiveFocus(Qt.MouseFocusReason);
                             const cell = cellAt(mouse.x, mouse.y);
                             if (cell.x < 0 || cell.y < 0)
                                 return;
+                            if (mouse.button === Qt.RightButton) {
+                                // A click inside the selection keeps it: the menu acts on all of it.
+                                const s = root.selection;
+                                if (cell.y < s.top || cell.y > s.bottom || cell.x < s.left || cell.x > s.right)
+                                    root.moveTo(cell.y, cell.x, false);
+                                root.openCellMenu(false);
+                                return;
+                            }
                             root.moveTo(cell.y, cell.x, (mouse.modifiers & Qt.ShiftModifier) !== 0);
                             const item = table.itemAtCell(cell);
                             if (onLink(mouse.x, mouse.y) || ((mouse.modifiers & Qt.ControlModifier) !== 0 && item?.linkShown))
                                 root.linkRequested(cell.x);
                         }
                         onDoubleClicked: mouse => {
-                            if (root.edits && !onLink(mouse.x, mouse.y))
+                            if (mouse.button === Qt.LeftButton && root.edits && !onLink(mouse.x, mouse.y))
                                 root.startEdit(undefined);
                         }
                         onExited: root.overLink = false
                         onPositionChanged: mouse => {
                             root.overLink = onLink(mouse.x, mouse.y);
-                            if (!pressed || root.overLink)
+                            if (!(pressedButtons & Qt.LeftButton) || root.overLink)
                                 return;
                             const cell = cellAt(mouse.x, mouse.y);
                             if (cell.x >= 0 && cell.y >= 0)
@@ -1031,6 +1079,17 @@ FocusScope {
         QuarryGridFooter {
             id: gridFooter
 
+            grid: root
+        }
+    }
+
+    // Made on the first right click.
+    Loader {
+        id: cellMenuLoader
+
+        active: false
+
+        sourceComponent: CellMenu {
             grid: root
         }
     }

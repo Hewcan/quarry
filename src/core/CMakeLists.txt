@@ -24,6 +24,8 @@ quarry_assert_no_ui_deps(quarry_provider_api)
 find_package(Qt6Keychain CONFIG REQUIRED GLOBAL)
 find_package(unofficial-sqlite3 CONFIG REQUIRED GLOBAL)
 find_package(libssh2 CONFIG REQUIRED GLOBAL)
+# libcrypto only (the same one libpq ships with): decrypts DBeaver's credentials file on import.
+find_package(OpenSSL REQUIRED GLOBAL)
 
 # Core: no UI dependencies, enforced below.
 qt_add_library(quarry_core STATIC
@@ -38,6 +40,7 @@ qt_add_library(quarry_core STATIC
     include/quarry/credential_store.h
     include/quarry/csv_importer.h
     include/quarry/csv_reader.h
+    include/quarry/dbeaver_import.h
     include/quarry/ddl_builder.h
     include/quarry/dump.h
     include/quarry/dump_runner.h
@@ -63,6 +66,7 @@ qt_add_library(quarry_core STATIC
     include/quarry/sql_safety.h
     include/quarry/sql_variables.h
     include/quarry/table_query.h
+    include/quarry/text_format.h
     include/quarry/text_search.h
     include/quarry/ssh_host_key.h
     include/quarry/ssh_tunnel_config.h
@@ -84,6 +88,7 @@ qt_add_library(quarry_core STATIC
     src/csv_import_worker.cpp
     src/csv_importer.cpp
     src/csv_reader.cpp
+    src/dbeaver_import.cpp
     src/ddl_builder.cpp
     src/dump.cpp
     src/dump_runner.cpp
@@ -122,6 +127,7 @@ qt_add_library(quarry_core STATIC
     src/sql_lexer.h
     src/sql_lexer.cpp
     src/sql_formatter.cpp
+    src/text_format.cpp
     src/text_search.cpp
     src/sql_context.cpp
     src/sql_safety.cpp
@@ -145,7 +151,8 @@ target_include_directories(quarry_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/includ
 # Internal header-only helpers shared with quarry_ai (process_tree.h): not part of the public API.
 target_include_directories(quarry_core PRIVATE ${PROJECT_SOURCE_DIR}/src/common/include)
 target_link_libraries(quarry_core PUBLIC quarry_provider_api Qt6::Core
-    PRIVATE Qt6Keychain::Qt6Keychain unofficial::sqlite3::sqlite3 libssh2::libssh2)
+    PRIVATE Qt6Keychain::Qt6Keychain unofficial::sqlite3::sqlite3 libssh2::libssh2
+        OpenSSL::Crypto)
 if(WIN32)
     # Raw sockets for the SSH tunnel (connect, accept, WSAPoll).
     target_link_libraries(quarry_core PRIVATE ws2_32)

@@ -234,6 +234,25 @@ bool SavedQueriesModel::renameQuery(const QString &id, const QString &name)
     return true;
 }
 
+bool SavedQueriesModel::updateSql(const QString &id, const QString &sql)
+{
+    const QUuid uuid = QUuid::fromString(id);
+    if (uuid.isNull())
+        return false;
+    start();
+    if (!m_loaded) {
+        m_pendingSql.insert(uuid, sql);
+        return true;
+    }
+    const int i = queryIndex(uuid);
+    if (i < 0)
+        return false;
+    SavedQuery q = m_queries[static_cast<std::size_t>(i)];
+    q.sql = sql;
+    store()->saveQuery(q);
+    return true;
+}
+
 void SavedQueriesModel::moveQuery(const QString &id, const QString &folderId)
 {
     const int i = queryIndex(QUuid::fromString(id));
@@ -310,6 +329,9 @@ void SavedQueriesModel::onLoaded(const QList<SavedFolder> &folders,
     rebuild();
     if (wasLoading)
         emit loadingChanged();
+    const auto pending = std::exchange(m_pendingSql, {});
+    for (auto it = pending.cbegin(); it != pending.cend(); ++it)
+        updateSql(it.key().toString(QUuid::WithoutBraces), it.value());
 }
 
 void SavedQueriesModel::onQuerySaved(const SavedQuery &query)

@@ -34,7 +34,7 @@ Item {
     readonly property bool currentIsQuery: hasCurrent && current().kind === "query"
     readonly property bool currentIsFolder: hasCurrent && current().kind === "folder"
 
-    signal openRequested(string sql, string connectionId)
+    signal openRequested(string sql, string connectionId, string queryId)
     signal saveCurrentRequested
     signal useConnectionRequested(string connectionId)
 
@@ -52,7 +52,7 @@ Item {
     function openCurrent() {
         const q = current();
         if (q && q.kind === "query")
-            root.openRequested(q.sql, q.connectionId);
+            root.openRequested(q.sql, q.connectionId, q.id);
     }
 
     // Name dialog for a new saved query (the panel passes what the editor holds).

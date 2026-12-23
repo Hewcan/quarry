@@ -22,6 +22,27 @@ QueryState::QueryState(QObject *parent)
     connect(&m_results, &ResultTableModel::fetchRequested, this, &QueryState::fetchRequested);
     m_tick.setInterval(kTickMs);
     connect(&m_tick, &QTimer::timeout, this, &QueryState::changed);
+    // Here and not in the UI: a run that ends in a background tab opens that tab's panel too.
+    connect(&m_messages, &QueryMessagesModel::appended, this, [this](const QString &kind) {
+        if (!m_edits.active() || kind == QLatin1String("error") || kind == QLatin1String("notice"))
+            setPanelOpen(true);
+    });
+}
+
+void QueryState::setPanelOpen(bool open)
+{
+    if (open == m_panelOpen)
+        return;
+    m_panelOpen = open;
+    emit panelOpenChanged();
+}
+
+void QueryState::setPane(const QString &pane)
+{
+    if (pane == m_pane)
+        return;
+    m_pane = pane;
+    emit paneChanged();
 }
 
 ResultTableModel *QueryState::results()
@@ -95,6 +116,7 @@ ResultTableModel *QueryState::addRows(int number, const QString &sql,
 
 void QueryState::addNote(ResultSet set)
 {
+    set.number += m_numberBase;
     m_currentResult = m_sets.append(std::move(set));
     emit currentResultChanged();
 }
@@ -230,11 +252,19 @@ QString QueryState::statusText() const
     return {};
 }
 
-void QueryState::begin(bool keepResults)
+void QueryState::begin(bool keepResults, bool append)
 {
-    m_messages.clear();
+    setConnectionLost(false);
+    if (!append)
+        m_messages.clear();
     reopenTabs();
-    if (!keepResults) {
+    m_numberBase = 0;
+    if (append) {
+        setPane(QStringLiteral("results"));
+        for (int row = 0; row < m_sets.count(); ++row)
+            m_numberBase = std::max(m_numberBase, m_sets.at(row)->number);
+    } else if (!keepResults) {
+        setPane(QStringLiteral("results")); // a normal run: the results come to the front
         clearSets();
         m_edits.unconfigure();
         m_results.clear();
@@ -313,6 +343,7 @@ void QueryState::finish(State state)
 
 void QueryState::reset()
 {
+    setConnectionLost(false);
     m_tick.stop();
     m_messages.clear();
     reopenTabs();

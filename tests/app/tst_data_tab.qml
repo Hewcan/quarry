@@ -245,6 +245,60 @@ TestCase {
         tryCompare(model(), "count", 0);
     }
 
+    // ---- help with the filter condition -------------------------------------------------------
+
+    function test_typingInTheFilterSuggestsColumns() {
+        peopleDb();
+        openFromTree("people");
+        const field = view().filterField;
+        const assist = view().filterAssist;
+        field.forceActiveFocus(Qt.TabFocusReason);
+        typeText("na");
+        tryVerify(() => assist.open);
+        compare(assist.matches.map(m => m.name), ["name"]);
+        keyClick(Qt.Key_Return);
+        compare(field.text, "name");
+        verify(!assist.open);
+        typeText(" = 'no");
+        verify(!assist.open, "nothing inside a quoted text");
+        typeText("' or i");
+        tryVerify(() => assist.open);
+        keyClick(Qt.Key_Escape);
+        verify(!assist.open);
+        verify(field.activeFocus);
+    }
+
+    function test_aColumnIsAddedToTheFilterByMenuAndByDrag() {
+        peopleDb();
+        openFromTree("people");
+        const field = view().filterField;
+        const assist = view().filterAssist;
+        assist.addCondition("name");
+        compare(field.text, "name = ");
+        field.text = "id > 1";
+        assist.addCondition("note");
+        compare(field.text, "id > 1 AND note = ");
+        field.text = "id > 1 or ";
+        assist.addCondition("note");
+        compare(field.text, "id > 1 or note = ");
+
+        field.text = "";
+        const head = find(grid(), i => i.columnTitle === "name" && i.menuTrigger !== undefined);
+        verify(head !== undefined);
+        wait(200); // the columns settle on the widths of their first rows
+        const to = head.mapFromItem(field, field.width / 2, field.height / 2);
+        mousePress(head, head.width / 3, head.height / 2);
+        // Past the drag threshold first, then onto the field: a DragHandler needs both moves.
+        for (let step = 1; step <= 4; ++step)
+            mouseMove(head, head.width / 3 + step * 12, head.height / 2);
+        mouseMove(head, to.x, to.y);
+        mouseMove(head, to.x + 2, to.y);
+        tryVerify(() => assist.overField);
+        mouseRelease(head, to.x, to.y);
+        tryCompare(field, "text", "name = ");
+        compare(assist.dragged, "");
+    }
+
     function initTestCase() {
         const comp = Qt.createComponent(Qt.resolvedUrl("../../src/app/qml/MainWindow.qml"));
         compare(comp.status, Component.Ready, comp.errorString());
@@ -1294,7 +1348,7 @@ TestCase {
         typeText("prod");
         keyClick(Qt.Key_Return);
         compare(edits().pendingCount, 1);
-        tryVerify(() => find(shell.editorArea, i => i.text === "PRODUCTION") !== undefined, 5000, "the PRODUCTION mark is above the table");
+        compare(find(shell.editorArea, i => i.text === "PRODUCTION"), undefined, "no PRODUCTION mark above the table");
 
         keyClick(Qt.Key_S, Qt.ControlModifier);
         tryVerify(() => shell.applyConfirmDialog?.opened);
@@ -2082,6 +2136,34 @@ TestCase {
     // ---- responsiveness ----------------------------------------------------------------------
 
     // Editing keeps working, and the event loop keeps turning, while a big table is still loading.
+    function test_cellMenuPastesAndSetsDefault() {
+        peopleDb("Menu db", false);
+        openFromTree("people");
+        const cell = grid().tableView.itemAtCell(Qt.point(1, 1));
+        mouseClick(cell, 4, cell.height / 2, Qt.RightButton);
+        const menu = grid().cellMenu;
+        tryVerify(() => menu.opened);
+        compare(grid().currentRow, 1);
+        compare(grid().currentColumn, 1);
+        compare(menu.editReason, "");
+        compare(menu.cellValue, "b");
+        verify(menu.defaultReason !== "", "SQLite has no SET column = DEFAULT");
+        menu.close();
+        tryVerify(() => !menu.visible);
+
+        grid().body.forceActiveFocus();
+        a11yProbe.setClipboardText("p\tq\nr\ts\n");
+        keyClick(Qt.Key_V, Qt.ControlModifier);
+        compare(cellText(1, 1), "p");
+        compare(cellText(2, 2), "s");
+        compare(grid().lastAnnouncement, "Pasted 4 cells");
+        keyClick(Qt.Key_Menu);
+        tryVerify(() => menu.opened);
+        menu.copyAs("insert", true);
+        compare(a11yProbe.clipboardText(), "INSERT INTO \"people\" (\"name\") VALUES ('p');");
+        menu.close();
+    }
+
     function test_editingWhileABigTableLoads() {
         addSqlite(newFile());
         setup("CREATE TABLE big AS WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x < 300000) SELECT x AS id, 'name ' || x AS name FROM c;");

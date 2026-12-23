@@ -86,6 +86,9 @@ public:
     // `rows` as dataPageRows would keep it.
     Q_INVOKABLE static int clampDataPageRows(int rows);
 
+    // Opens or closes the Results panel of every tab, and of the tabs to come (the layout file
+    // and "Reset layout").
+    Q_INVOKABLE void setAllPanelsOpen(bool open);
     // The state of a tab, created the first time it is asked for. Null for an unknown tab.
     Q_INVOKABLE quarry::ui::QueryState *stateOf(const QString &tabId);
     Q_INVOKABLE bool hasSession(const QString &tabId) const;
@@ -105,6 +108,15 @@ public:
     // System clipboard text (for "Filter by clipboard" in the column header menu) and copy helper.
     Q_INVOKABLE QString clipboardText() const;
     Q_INVOKABLE bool copyTextToClipboard(const QString &text) const;
+    // Puts a block of `model` (a ResultTableModel or TableEditModel) on the clipboard as "csv",
+    // "tsv", "markdown", "json", "text", "insert" or "in". `tabId` gives the SQL dialect and, for
+    // a data tab, the table of the INSERTs. false (clipboard untouched) when there is nothing to
+    // copy or the block has more than ResultTableModel::kMaxCopyCells cells.
+    // Closes the idle sessions of the tabs of `connectionId`, so their next run opens new ones.
+    // Tabs that are running, saving or in a transaction are left alone; returns how many.
+    Q_INVOKABLE int reconnect(const QString &connectionId);
+    Q_INVOKABLE bool copyAs(QObject *model, const QString &tabId, const QString &format, int top,
+                            int left, int bottom, int right, bool header = true) const;
     // ---- query plan (H9, ARCHITECTURE section 6.9) ----
     // The tab's engine can show a plan (Capability::Explain); loads the engine the first time.
     Q_INVOKABLE bool supportsExplain(const QString &connectionId);
@@ -150,6 +162,9 @@ public:
     Q_INVOKABLE bool clearColumnFilters(const QString &tabId, const QString &column);
     // True when `column` has at least one active column filter.
     Q_INVOKABLE bool hasColumnFilter(const QString &tabId, const QString &column) const;
+    // A column name as a hand written condition must spell it: quoted unless it is plain lower
+    // case and not a keyword of the tab's engine.
+    Q_INVOKABLE QString filterName(const QString &tabId, const QString &column) const;
     // Navigation history (Back / Forward) across data views of a tab.
     Q_INVOKABLE bool canGoBack(const QString &tabId) const;
     Q_INVOKABLE bool canGoForward(const QString &tabId) const;
@@ -270,6 +285,8 @@ private:
         // engine's EXPLAIN, written once the server (ServerInfo::product) is known.
         std::optional<ExplainMode> explain;
         QString explainSql;
+        bool retried = false; // a data read already repeated after the connection was lost
+        bool append = false; // new result tabs beside the previous ones
     };
     struct ViewSnapshot
     {
@@ -356,6 +373,11 @@ private:
     void updateCurrent();
     void dropPlan(Tab &t);
     void closeSession(Tab &t);
+    // The server or the network closed the session under an operation.
+    void onSessionLost(Tab &t, const Error &error);
+    // Drops the dead session and repeats a data read on a new one; false when `t` has no read to
+    // repeat.
+    bool retryRead(Tab &t);
     // Forgets the running count: no signal of its session is heard any more. The session itself is
     // not cancelled here.
     void dropCount(Tab &t);
@@ -453,6 +475,7 @@ private:
     };
     std::optional<InitialView> m_initialView;
     int m_dataPageRows = ResultTableModel::kDataPageRows;
+    bool m_panelsOpen = false; // what a new tab starts with
     // Parses plans too big for the UI thread (kParseOnUiChars). One thread: plans come one at a
     // time per tab and parsing is CPU-bound. Last member: it joins before the rest goes.
     QThreadPool m_parsePool;

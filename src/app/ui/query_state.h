@@ -57,6 +57,10 @@ class QueryState : public QObject
     Q_PROPERTY(bool messagesClosed READ messagesClosed NOTIFY closedChanged FINAL)
     Q_PROPERTY(bool planClosed READ planClosed NOTIFY closedChanged FINAL)
     Q_PROPERTY(bool emptyClosed READ emptyClosed NOTIFY closedChanged FINAL)
+    // The Results panel of this tab: whether it is open and what is in front ("results" |
+    // "messages" | "plan"). A statement message opens it; a data tab only for errors and notices.
+    Q_PROPERTY(bool panelOpen READ panelOpen WRITE setPanelOpen NOTIFY panelOpenChanged FINAL)
+    Q_PROPERTY(QString pane READ pane WRITE setPane NOTIFY paneChanged FINAL)
     // The pending changes of a data tab (inactive for a query tab). Its rows are the ones of
     // results() plus the new ones; the grid of a data tab shows this model.
     Q_PROPERTY(quarry::ui::TableEditModel *edits READ edits CONSTANT FINAL)
@@ -78,6 +82,8 @@ class QueryState : public QObject
     Q_PROPERTY(int errorLength READ errorLength NOTIFY errorChanged FINAL)
     Q_PROPERTY(int errorLine READ errorLine NOTIFY errorChanged FINAL)
     Q_PROPERTY(int errorColumn READ errorColumn NOTIFY errorChanged FINAL)
+    // The last operation failed because the server or the network closed the session.
+    Q_PROPERTY(bool connectionLost READ connectionLost NOTIFY connectionLostChanged FINAL)
     // Manual transactions (H24). manualTransaction: the tab is in manual mode (a run begins a
     // transaction); transactionOpen: one is open on the session; pendingStatements: how many
     // statements ran in it; transactionText: "3 statements pending" ("" in auto-commit mode);
@@ -132,6 +138,10 @@ public:
     void addNote(ResultSet set);
     // At the end of a run: the last rows stay in front, else the last tab.
     void selectFinal();
+    bool panelOpen() const { return m_panelOpen; }
+    void setPanelOpen(bool open);
+    QString pane() const { return m_pane; }
+    void setPane(const QString &pane);
     TableEditModel *edits() { return &m_edits; }
     PlanModel *plan() { return &m_plan; }
     bool counting() const { return m_counting; }
@@ -142,6 +152,14 @@ public:
     int errorLength() const { return m_errorLength; }
     int errorLine() const { return m_errorLine; }
     int errorColumn() const { return m_errorColumn; }
+    bool connectionLost() const { return m_connectionLost; }
+    void setConnectionLost(bool lost)
+    {
+        if (lost != m_connectionLost) {
+            m_connectionLost = lost;
+            emit connectionLostChanged();
+        }
+    }
     bool manualTransaction() const { return m_manual; }
     bool transactionOpen() const { return m_txOpen; }
     int pendingStatements() const { return m_txStatements; }
@@ -157,7 +175,9 @@ public:
     // Controller side.
     // Running, with the previous summary, messages and error cleared. keepResults: the rows of the
     // grid stay (an Explain shows its own tab and leaves the last result where it was).
-    void begin(bool keepResults = false);
+    // append: the result tabs and messages stay, and the new tabs are numbered after them.
+    void begin(bool keepResults = false, bool append = false);
+    int numberBase() const { return m_numberBase; }
     void setSummary(qint64 rows, qint64 affected, qint64 elapsedMs, const QStringList &columns,
                     bool atEnd);
     void finish(State state);
@@ -176,8 +196,11 @@ signals:
     // A result model wants more rows.
     void fetchRequested(qsizetype rows);
     void countChanged();
+    void panelOpenChanged();
+    void paneChanged();
     void filterOriginChanged();
     void errorChanged();
+    void connectionLostChanged();
     void transactionChanged();
 
 private:
@@ -201,6 +224,8 @@ private:
     int m_errorOffset = -1;
     int m_errorLength = 0;
     int m_errorLine = 0;
+    int m_numberBase = 0; // highest result number before the current run
+    bool m_connectionLost = false;
     int m_errorColumn = 0;
     QElapsedTimer m_clock;
     QTimer m_tick;
@@ -217,6 +242,8 @@ private:
     bool m_messagesClosed = false;
     bool m_planClosed = false;
     bool m_emptyClosed = false;
+    bool m_panelOpen = false;
+    QString m_pane = QStringLiteral("results");
     TableEditModel m_edits; // after m_results: it connects to it
     PlanModel m_plan;
 };

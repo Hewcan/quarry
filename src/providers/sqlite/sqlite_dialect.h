@@ -28,6 +28,7 @@ public:
     // or "oid" (whichever is not a column name).
     std::optional<QString> rowIdentifier() const override;
     QStringList typeNames() const override;
+    bool supportsSetDefault() const override { return false; }
 };
 
 } // namespace quarry::sqlite

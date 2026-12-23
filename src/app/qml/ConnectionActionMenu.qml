@@ -42,6 +42,8 @@ QMenu {
                     list.editRequested(id);
                 else if (what === "duplicate")
                     list.duplicateRequested(id);
+                else if (what === "reconnect")
+                    list.reconnectRequested(id);
                 else if (what === "disconnect")
                     list.connections.tree.disconnectConnection(id);
                 else if (what === "migrations")
@@ -65,6 +67,12 @@ QMenu {
     QMenuItem {
         text: qsTr("Duplicate")
         onTriggered: actionMenu.action = "duplicate"
+    }
+
+    QMenuItem {
+        text: qsTr("Reconnect")
+        iconGlyph: Icons.refreshCw
+        onTriggered: actionMenu.action = "reconnect"
     }
 
     QMenuItem {

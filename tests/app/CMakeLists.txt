@@ -1,6 +1,7 @@
 quarry_add_test(tst_command_registry SOURCES tst_command_registry.cpp LIBS quarry_ui)
 quarry_add_test(tst_connection_list_model SOURCES tst_connection_list_model.cpp LIBS quarry_ui)
 quarry_add_test(tst_connection_controller SOURCES tst_connection_controller.cpp LIBS quarry_ui)
+quarry_add_test(tst_import_controller SOURCES tst_import_controller.cpp LIBS quarry_ui)
 quarry_add_test(tst_connection_form_model SOURCES tst_connection_form_model.cpp LIBS quarry_ui)
 quarry_add_test(tst_connection_preflight SOURCES tst_connection_preflight.cpp LIBS quarry_ui)
 quarry_add_test(tst_editor_tabs_model SOURCES tst_editor_tabs_model.cpp LIBS quarry_ui)
@@ -45,7 +46,7 @@ add_dependencies(tst_ai_chat_controller fake_claude)
 set_tests_properties(tst_ai_chat_controller PROPERTIES TIMEOUT 240)
 target_compile_definitions(tst_ai_schema_adapter PRIVATE
     QUARRY_APP_UI_DIR="${PROJECT_SOURCE_DIR}/src/app/ui")
-foreach(t tst_ai_controller tst_ai_chat_controller tst_ai_schema_adapter tst_connection_list_model tst_connection_controller tst_migration_controller tst_schema_tree_model tst_editor_tabs_model tst_query_controller tst_explain_controller tst_export_controller tst_structure_controller tst_er_diagram_controller tst_dump_controller tst_data_editing tst_completion_controller tst_history_model tst_saved_queries_model tst_mod_controller)
+foreach(t tst_ai_controller tst_ai_chat_controller tst_ai_schema_adapter tst_connection_list_model tst_connection_controller tst_import_controller tst_migration_controller tst_schema_tree_model tst_editor_tabs_model tst_query_controller tst_explain_controller tst_export_controller tst_structure_controller tst_er_diagram_controller tst_dump_controller tst_data_editing tst_completion_controller tst_history_model tst_saved_queries_model tst_mod_controller)
     # The real SQLite plugin, like tests/core/tst_connection_tester.cpp.
     target_compile_definitions(${t} PRIVATE QUARRY_PLUGIN_DIR="${QUARRY_PLUGIN_OUTPUT_DIR}")
     add_dependencies(${t} quarry_provider_sqlite)
@@ -66,6 +67,9 @@ add_subdirectory(fake_tree)
 target_compile_definitions(tst_schema_tree_model PRIVATE
     QUARRY_FAKE_TREE_DIR="${QUARRY_FAKE_TREE_PLUGIN_OUTPUT_DIR}")
 add_dependencies(tst_schema_tree_model quarry_provider_fake_tree)
+target_compile_definitions(tst_query_controller PRIVATE
+    QUARRY_FAKE_TREE_DIR="${QUARRY_FAKE_TREE_PLUGIN_OUTPUT_DIR}")
+add_dependencies(tst_query_controller quarry_provider_fake_tree)
 # It takes about a minute (10 000 tables, the search, the migrations folder): a loaded runner went over 60 s.
 set_tests_properties(tst_schema_tree_model PROPERTIES TIMEOUT 180)
 # About 10 s alone, but it went over the default 60 s when the whole suite runs in parallel.

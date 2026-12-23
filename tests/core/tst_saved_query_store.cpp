@@ -407,7 +407,7 @@ void TstSavedQueryStore::upgradesVersion2Database()
     SavedQuery stored;
     QVERIFY(saveQuery(store, saved, query, stored));
     QCOMPARE(stored.connectionId, std::optional<QUuid>(id));
-    QCOMPARE(scalar(path, "PRAGMA user_version"), 11);
+    QCOMPARE(scalar(path, "PRAGMA user_version"), 12);
 }
 
 void TstSavedQueryStore::futureVersionIsRefused()

@@ -130,6 +130,10 @@ constexpr const char *kMigrations[AppDatabase::kLatestVersion] = {
     "ALTER TABLE editor_tabs ADD COLUMN is_current INTEGER NOT NULL DEFAULT 0",
     // The database chosen for a query tab; '' = the connection's own.
     "ALTER TABLE editor_tabs ADD COLUMN database_name TEXT NOT NULL DEFAULT ''",
+    // Where Save writes a query tab (a .sql file or a saved query) and what was last saved there.
+    "ALTER TABLE editor_tabs ADD COLUMN file_path TEXT NOT NULL DEFAULT '';"
+    "ALTER TABLE editor_tabs ADD COLUMN saved_query_id TEXT NOT NULL DEFAULT '';"
+    "ALTER TABLE editor_tabs ADD COLUMN saved_text TEXT NOT NULL DEFAULT ''",
 };
 
 QString tr(const char *text)

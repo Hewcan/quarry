@@ -12,6 +12,8 @@ ColumnLayout {
     // The MainWindow this part belongs to.
     required property Item shell
 
+    readonly property alias aiButton: aiButton
+    readonly property alias assistant: chatLoader
     readonly property alias connectionCombo: connectionCombo
     readonly property alias editorArea: editorArea
     readonly property alias editorRegion: editorRegion
@@ -98,6 +100,23 @@ ColumnLayout {
                 CommandButton {
                     command: shell.commands.cmdOpenSqlFile
                     iconGlyph: Icons.fileCode
+                }
+
+                ToolSeparator {}
+
+                CommandButton {
+                    id: aiButton
+
+                    command: shell.commands.cmdAiChat
+                    iconGlyph: Icons.sparkles
+                    // The button's own checkable too: Qt reports that one to screen readers.
+                    checkable: true
+
+                    Binding {
+                        target: aiButton
+                        property: "checked"
+                        value: aiButton.command.checked
+                    }
                 }
 
                 // The connection of the current editor tab. Its color paints the chooser; the name
@@ -348,6 +367,7 @@ ColumnLayout {
                     onNewRequested: CommandRegistry.trigger(shell.commands.cmdNewConnection.commandId)
                     onOpenSqliteRequested: CommandRegistry.trigger(shell.commands.cmdOpenSqlite.commandId)
                     onEditRequested: id => shell.openConnectionDialog(id, false)
+                    onReconnectRequested: id => shell.reconnect(id)
                     onDuplicateRequested: id => shell.connections.duplicate(id)
                     onDeleteRequested: id => shell.askDelete(id)
                     onOpenDataRequested: object => shell.openData(object)
@@ -375,7 +395,7 @@ ColumnLayout {
                         activeConnectionId: editorArea.currentView?.connectionId ?? ""
                         onCopyRequested: (sql, connectionId) => shell.insertSql(sql, connectionId, false)
                         onRunRequested: (sql, connectionId) => shell.insertSql(sql, connectionId, true)
-                        onOpenSavedRequested: (sql, connectionId) => shell.openSaved(sql, connectionId)
+                        onOpenSavedRequested: (sql, connectionId, queryId) => shell.openSaved(sql, connectionId, queryId)
                         onSaveCurrentRequested: shell.saveCurrentQuery()
                         onUseConnectionRequested: id => shell.useConnection(id)
                         onCloseRequested: shell.hideLibrary()
@@ -385,87 +405,140 @@ ColumnLayout {
             }
         }
 
+        // The editor over its results, and the assistant of the current tab to the right of both.
         QSplitView {
+            id: assistantSplit
+
             T.SplitView.fillWidth: true
             T.SplitView.minimumWidth: Theme.controlHeight * 8
-            orientation: Qt.Vertical
-            accessibleName: qsTr("Resize results panel")
+            orientation: Qt.Horizontal
+            accessibleName: qsTr("Resize AI assistant")
 
-            onResized: shell.saveLayout.restart()
+            onResized: chatWidthSave.restart()
 
-            Region {
-                id: editorRegion
+            QSplitView {
+                T.SplitView.fillWidth: true
+                T.SplitView.minimumWidth: Theme.controlHeight * 6
+                orientation: Qt.Vertical
+                accessibleName: qsTr("Resize results panel")
 
-                regionName: qsTr("Editor")
-                color: Theme.bgCanvas
-                defaultFocus: editorArea.defaultFocus
-                T.SplitView.fillHeight: true
-                T.SplitView.minimumHeight: Theme.controlHeight * 4
+                onResized: shell.saveLayout.restart()
+
+                Region {
+                    id: editorRegion
+
+                    regionName: qsTr("Editor")
+                    color: Theme.bgCanvas
+                    defaultFocus: editorArea.defaultFocus
+                    T.SplitView.fillHeight: true
+                    T.SplitView.minimumHeight: Theme.controlHeight * 4
+                    Keys.onEscapePressed: event => shell.cancelOnEscape(event)
+
+                    EditorArea {
+                        id: editorArea
+
+                        anchors.fill: parent
+                        tabs: shell.editorTabs
+                        queries: shell.queries
+                        connections: shell.connections
+                        completion: shell.completion
+                        exporter: shell.exporter
+                        migrations: shell.migrations
+                        structure: shell.structure
+                        diagrams: shell.diagrams
+                        onOpenTableRequested: (object, target) => {
+                            if (target === "data")
+                                shell.openData(object);
+                            else
+                                shell.openStructure(object);
+                        }
+                        runCommand: shell.commands.cmdRunStatement
+                        runNewTabCommand: shell.commands.cmdRunNewTab
+                        runAllCommand: shell.commands.cmdRunAll
+                        cancelCommand: shell.commands.cmdCancelQuery
+                        manualCommand: shell.commands.cmdManualTransactions
+                        commitCommand: shell.commands.cmdCommit
+                        rollbackCommand: shell.commands.cmdRollback
+                        explainCommand: shell.commands.cmdExplain
+                        explainAnalyzeCommand: shell.commands.cmdExplainAnalyze
+                        ai: shell.ai
+                        chatPanelLoader: chatLoader
+                        chatSplit: assistantSplit
+                        onAiSettingsRequested: (kind, connectionId) => {
+                            if (kind === "connection" && connectionId !== "")
+                                shell.openConnectionDialog(connectionId, false);
+                            else
+                                CommandRegistry.trigger(shell.commands.cmdSettings.commandId);
+                        }
+                        newShortcut: shell.commands.cmdNewTab.shortcutText
+                        onNewRequested: CommandRegistry.trigger(shell.commands.cmdNewTab.commandId)
+                        onCloseRequested: row => shell.closeQuery(row)
+                    }
+                }
+
+                Region {
+                    id: resultsRegion
+
+                    regionName: qsTr("Results panel")
+                    color: Theme.bgCanvas
+                    defaultFocus: resultsPanel.focusTarget
+                    visible: shell.resultsVisible
+                    Keys.onEscapePressed: event => shell.cancelOnEscape(event)
+                    T.SplitView.preferredHeight: Number(LayoutStore.value("resultsHeight", shell.defaultResultsHeight))
+                    T.SplitView.minimumHeight: Theme.controlHeight * 4
+
+                    ResultsPanel {
+                        id: resultsPanel
+
+                        anchors.fill: parent
+                        queries: shell.queries
+                        exporter: shell.exporter
+                        colorIndex: editorArea.currentView?.colorIndex ?? -1
+                        production: editorArea.currentView?.production ?? false
+                        onAllClosed: {
+                            if (shell.resultsVisible)
+                                shell.toggleResults();
+                        }
+                    }
+                }
+            }
+
+            // Made the first time the panel opens, and kept (the chats live in AiController).
+            Loader {
+                id: chatLoader
+
+                active: false
+                visible: editorArea.aiPanelVisible
                 Keys.onEscapePressed: event => shell.cancelOnEscape(event)
+                T.SplitView.preferredWidth: Number(LayoutStore.value("aiChatWidth", editorArea.defaultChatWidth))
+                T.SplitView.minimumWidth: Theme.controlHeight * 8
+                T.SplitView.maximumWidth: Math.max(T.SplitView.minimumWidth, shell.width * 0.6)
 
-                EditorArea {
-                    id: editorArea
-
-                    anchors.fill: parent
-                    tabs: shell.editorTabs
-                    queries: shell.queries
+                sourceComponent: AiChatPanel {
+                    chat: editorArea.currentChat
+                    ai: editorArea.ai
                     connections: shell.connections
-                    completion: shell.completion
-                    exporter: shell.exporter
-                    migrations: shell.migrations
-                    structure: shell.structure
-                    diagrams: shell.diagrams
-                    onOpenTableRequested: (object, target) => {
-                        if (target === "data")
-                            shell.openData(object);
-                        else
-                            shell.openStructure(object);
-                    }
-                    runCommand: shell.commands.cmdRunStatement
-                    runAllCommand: shell.commands.cmdRunAll
-                    cancelCommand: shell.commands.cmdCancelQuery
-                    manualCommand: shell.commands.cmdManualTransactions
-                    commitCommand: shell.commands.cmdCommit
-                    rollbackCommand: shell.commands.cmdRollback
-                    explainCommand: shell.commands.cmdExplain
-                    explainAnalyzeCommand: shell.commands.cmdExplainAnalyze
-                    ai: shell.ai
-                    aiCommand: shell.commands.cmdAiChat
-                    onAiSettingsRequested: (kind, connectionId) => {
-                        if (kind === "connection" && connectionId !== "")
-                            shell.openConnectionDialog(connectionId, false);
-                        else
-                            CommandRegistry.trigger(shell.commands.cmdSettings.commandId);
-                    }
-                    newShortcut: shell.commands.cmdNewTab.shortcutText
-                    onNewRequested: CommandRegistry.trigger(shell.commands.cmdNewTab.commandId)
-                    onCloseRequested: row => shell.closeQuery(row)
-                }
-            }
-
-            Region {
-                id: resultsRegion
-
-                regionName: qsTr("Results panel")
-                color: Theme.bgCanvas
-                defaultFocus: resultsPanel.focusTarget
-                visible: shell.resultsVisible
-                Keys.onEscapePressed: event => shell.cancelOnEscape(event)
-                T.SplitView.preferredHeight: Number(LayoutStore.value("resultsHeight", shell.defaultResultsHeight))
-                T.SplitView.minimumHeight: Theme.controlHeight * 4
-
-                ResultsPanel {
-                    id: resultsPanel
-
-                    anchors.fill: parent
-                    queries: shell.queries
-                    exporter: shell.exporter
-                    onAllClosed: {
-                        if (shell.resultsVisible)
-                            shell.toggleResults();
+                    noticeOpen: !editorArea.noticeSeenBefore
+                    onCloseRequested: editorArea.setChatOpen(editorArea.currentTabId, false)
+                    onFocusEditorRequested: editorArea.focusEditor()
+                    onSettingsRequested: kind => editorArea.aiSettingsRequested(kind, editorArea.currentChat?.connectionId ?? "")
+                    onReviewRequested: {
+                        if (editorArea.review)
+                            editorArea.review.focusTarget.forceActiveFocus(Qt.TabFocusReason);
                     }
                 }
             }
+        }
+    }
+
+    // Waits for the layout to settle after a resize, then stores the width of the assistant.
+    Timer {
+        id: chatWidthSave
+
+        interval: 300
+        onTriggered: {
+            if (chatLoader.visible && chatLoader.width > 0)
+                LayoutStore.setValue("aiChatWidth", Math.round(chatLoader.width));
         }
     }
 
@@ -492,63 +565,34 @@ ColumnLayout {
             anchors.topMargin: 1
             spacing: 0
 
-            // The last or running query of the current tab. Its own row, so "Running… 00:03" and
-            // Cancel never squeeze the connection and cursor texts (200% zoom).
-            RowLayout {
-                id: queryRow
-
-                Layout.fillWidth: true
-                Layout.leftMargin: Theme.spacing * 2
-                Layout.rightMargin: Theme.spacing * 2
-                visible: statusRegion.queryShown
-                spacing: Theme.spacing
-
-                Icon {
-                    text: shell.queries.current.state === "running" ? Icons.loaderCircle : shell.queries.current.state === "done" ? Icons.circleCheck : shell.queries.current.state === "failed" ? Icons.circleAlert : Icons.info
-                    color: shell.queries.current.state === "failed" ? Theme.danger : Theme.fgMuted
-                }
-
-                Text {
-                    id: queryText
-
-                    Layout.fillWidth: true
-                    text: shell.queries.current.statusText
-                    font.pointSize: Theme.fontSize
-                    color: Theme.fgDefault
-                    wrapMode: Text.WordWrap
-                }
-
-                QButton {
-                    id: cancelQueryButton
-
-                    visible: shell.queries.current.running
-                    text: qsTr("Cancel")
-                    iconGlyph: Icons.square
-                    Accessible.name: qsTr("Cancel query")
-                    Accessible.description: shell.commands.cmdCancelQuery.shortcutText
-                    onClicked: CommandRegistry.trigger(shell.commands.cmdCancelQuery.commandId)
-                }
-            }
-
             // Focusable so keyboard and screen-reader users can read the status.
             Item {
                 id: statusItem
 
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.max(Theme.controlHeight, Math.max(statusText.implicitHeight, modNotice.visible ? modNotice.implicitHeight : 0) + Theme.spacing * 2)
+                Layout.preferredHeight: Math.max(Theme.controlHeight, statusGrid.implicitHeight + Theme.spacing * 2)
                 activeFocusOnTab: true
 
                 Accessible.role: Accessible.StaticText
                 Accessible.name: (statusRegion.queryShown ? shell.queries.current.statusText + ". " : "") + statusText.text + (sidebar.hasCurrent ? ". " + shell.selectedSummary : "") + (shell.tabHistoryOff ? ". " + qsTr("History is off for this connection") : "") + (shell.mods.notice !== "" ? ". " + shell.mods.notice : "") + (shell.cursorSummary !== "" ? ". " + shell.cursorSummary : "")
                 Accessible.focusable: true
 
-                RowLayout {
+                // Narrow or zoomed: the query takes a row of its own, so it is never cut.
+                GridLayout {
+                    id: statusGrid
+
+                    readonly property bool compact: width < Theme.controlHeight * 30
+
                     anchors.fill: parent
                     anchors.leftMargin: Theme.spacing * 2
                     anchors.rightMargin: Theme.spacing * 2
-                    spacing: Theme.spacing
+                    columns: 9
+                    rowSpacing: 0
+                    columnSpacing: Theme.spacing
 
                     Icon {
+                        Layout.row: 0
+                        Layout.column: 0
                         text: sidebar.currentConnected ? Icons.plug : Icons.unplug
                         color: Theme.fgMuted
                     }
@@ -556,27 +600,104 @@ ColumnLayout {
                     Text {
                         id: statusText
 
-                        Layout.fillWidth: true
+                        Layout.row: 0
+                        Layout.column: 1
                         text: sidebar.currentConnected ? qsTr("Connected") : qsTr("Not connected")
                         font.pointSize: Theme.fontSize
                         color: Theme.fgDefault
                         wrapMode: Text.WordWrap
                     }
 
+                    IconButton {
+                        objectName: "reconnectButton"
+                        Layout.row: 0
+                        Layout.column: 2
+                        visible: sidebar.hasCurrent
+                        accessibleName: qsTr("Reconnect")
+                        iconGlyph: Icons.refreshCw
+                        onClicked: CommandRegistry.trigger("connection.reconnect")
+                    }
+
+                    // The last or running query of the current tab, beside the connection state. It
+                    // takes the spare width, so the items after it stay on the right.
+                    RowLayout {
+                        id: queryRow
+
+                        Layout.row: statusGrid.compact ? 1 : 0
+                        Layout.column: statusGrid.compact ? 0 : 3
+                        Layout.columnSpan: statusGrid.compact ? statusGrid.columns : 1
+                        visible: !statusGrid.compact || statusRegion.queryShown
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing
+
+                        Icon {
+                            visible: statusRegion.queryShown
+                            Layout.leftMargin: Theme.spacing
+                            text: shell.queries.current.state === "running" ? Icons.loaderCircle : shell.queries.current.state === "done" ? Icons.circleCheck : shell.queries.current.state === "failed" ? Icons.circleAlert : Icons.info
+                            color: shell.queries.current.state === "failed" ? Theme.danger : Theme.fgMuted
+                        }
+
+                        Text {
+                            id: queryText
+
+                            visible: statusRegion.queryShown
+
+                            Layout.fillWidth: true
+                            text: shell.queries.current.statusText
+                            font.pointSize: Theme.fontSize
+                            color: Theme.fgDefault
+                            wrapMode: Text.WordWrap
+                        }
+
+                        QButton {
+                            id: cancelQueryButton
+
+                            visible: shell.queries.current.running
+                            text: qsTr("Cancel")
+                            iconGlyph: Icons.square
+                            Accessible.name: qsTr("Cancel query")
+                            Accessible.description: shell.commands.cmdCancelQuery.shortcutText
+                            onClicked: CommandRegistry.trigger(shell.commands.cmdCancelQuery.commandId)
+                        }
+
+                        Item {
+                            visible: !statusRegion.queryShown
+                            Layout.fillWidth: true
+                        }
+                    }
+
+                    // Keeps the items after it on the right when the query is on its own row.
+                    Item {
+                        Layout.row: 0
+                        Layout.column: 3
+                        Layout.fillWidth: true
+                        visible: statusGrid.compact
+                    }
+
                     // The connection of the selected node.
                     Text {
+                        Layout.row: 0
+                        Layout.column: 4
+                        // Gives way, on more lines, so the cursor position stays in the window.
+                        Layout.fillWidth: true
+                        Layout.maximumWidth: implicitWidth
                         visible: sidebar.hasCurrent
                         text: qsTr("Selected: %1").arg(sidebar.currentName)
                         font.pointSize: Theme.fontSize
                         color: Theme.fgMuted
+                        wrapMode: Text.Wrap
                     }
 
                     ProductionBadge {
+                        Layout.row: 0
+                        Layout.column: 5
                         visible: sidebar.hasCurrent && sidebar.currentProduction
                     }
 
                     // The connection of the current tab does not record history: icon and words.
                     RowLayout {
+                        Layout.row: 0
+                        Layout.column: 6
                         visible: shell.tabHistoryOff
                         spacing: Theme.spacing
 
@@ -595,6 +716,8 @@ ColumnLayout {
 
                     // What a mod said or the app did about one; it goes away by itself.
                     RowLayout {
+                        Layout.row: 0
+                        Layout.column: 7
                         visible: shell.mods.notice !== ""
                         Layout.maximumWidth: Theme.controlHeight * 24
                         spacing: Theme.spacing
@@ -620,6 +743,8 @@ ColumnLayout {
                     // The cursor of the current editor.
                     Text {
                         // Never cut: the other status items give way first.
+                        Layout.row: 0
+                        Layout.column: 8
                         Layout.minimumWidth: implicitWidth
                         Layout.preferredWidth: implicitWidth
                         visible: shell.cursorSummary !== ""

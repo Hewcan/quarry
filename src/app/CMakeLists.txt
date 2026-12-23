@@ -70,6 +70,8 @@ qt_add_qml_module(quarry_ui
         ui/completion_model.h
         ui/connection_controller.cpp
         ui/connection_controller.h
+        ui/import_controller.cpp
+        ui/import_controller.h
         ui/connection_form_model.cpp
         ui/connection_form_model.h
         ui/connection_list_model.cpp
@@ -225,19 +227,27 @@ qt_add_qml_module(quarry
         qml/AiDiffReview.qml
         qml/ColorPicker.qml
         qml/ConnectionTint.qml
+        qml/HeaderBand.qml
         qml/DeleteConnectionDialog.qml
+        qml/ImportConnectionsDialog.qml
+        qml/ImportFilePicker.qml
         qml/ProductionBadge.qml
         qml/FilePicker.qml
         qml/SqlFilePicker.qml
+        qml/SqlSavePicker.qml
         qml/FolderPicker.qml
         qml/ErrorPanel.qml
         qml/LayoutErrorBanner.qml
         qml/EditorArea.qml
+        qml/PaneLayout.qml
+        qml/ShiftWheelScroll.qml
+        qml/CellMenu.qml
         qml/SqlEditor.qml
         qml/EditorFindBar.qml
         qml/CompletionPopup.qml
         qml/SuggestionRow.qml
         qml/CloseTabDialog.qml
+        qml/SaveConflictDialog.qml
         qml/ConfirmRunDialog.qml
         qml/ConfirmAnalyzeDialog.qml
         qml/PlanView.qml
@@ -251,6 +261,7 @@ qt_add_qml_module(quarry
         qml/DataTab.qml
         qml/DataTabToolbar.qml
         qml/DataTabColumnMenu.qml
+        qml/FilterAssist.qml
         qml/RecordPanel.qml
         qml/ErDiagramFilePicker.qml
         qml/ErDiagramTab.qml

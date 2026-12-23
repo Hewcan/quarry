@@ -276,6 +276,8 @@ public:
     // Native type names for the column editor ("integer", "varchar"), lowercase. Empty: the
     // engine has no fixed list. Kept last so the vtable of older plugins is not shifted.
     virtual QStringList typeNames() const { return {}; }
+    // Whether UPDATE ... SET column = DEFAULT is valid. Appended after typeNames().
+    virtual bool supportsSetDefault() const { return true; }
 };
 
 class IDatabaseProvider

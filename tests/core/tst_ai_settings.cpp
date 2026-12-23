@@ -332,7 +332,7 @@ private slots:
 
         AiSettingsService service(path);
         QVERIFY(loadAll(service).isEmpty()); // the connection has no row: the defaults
-        QCOMPARE(scalar(path, "PRAGMA user_version"), 11);
+        QCOMPARE(scalar(path, "PRAGMA user_version"), 12);
         QCOMPARE(scalar(path, "SELECT COUNT(*) FROM sqlite_master WHERE name='ai_settings'"), 1);
         QCOMPARE(scalar(path, "SELECT COUNT(*) FROM connections"), 1);
         QCOMPARE(scalar(path, "SELECT COUNT(*) FROM migration_settings"), 1);

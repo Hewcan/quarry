@@ -137,16 +137,47 @@ int AiChatController::row() const
     return -1;
 }
 
-QString AiChatController::tabDatabase() const
+QString AiChatController::tabConnectionId() const
 {
     const int r = row();
-    return r < 0 ? QString() : m_owner->tabs()->databaseOf(r);
+    return r < 0 ? QString() : m_owner->tabs()->connectionIdOf(r);
 }
 
 QString AiChatController::connectionId() const
 {
+    return m_chosenConnection.isEmpty() ? tabConnectionId() : m_chosenConnection;
+}
+
+QString AiChatController::database() const
+{
+    if (m_chosenDatabase)
+        return *m_chosenDatabase;
     const int r = row();
-    return r < 0 ? QString() : m_owner->tabs()->connectionIdOf(r);
+    // The tab's database names one of the tab's connection only.
+    return r < 0 || connectionId() != tabConnectionId() ? QString()
+                                                        : m_owner->tabs()->databaseOf(r);
+}
+
+void AiChatController::chooseConnection(const QString &connectionId)
+{
+    const QString chosen = connectionId == tabConnectionId() ? QString() : connectionId;
+    if (busy() || chosen == m_chosenConnection)
+        return;
+    m_chosenConnection = chosen;
+    m_chosenDatabase.reset();
+    refresh();
+    emit availabilityChanged();
+}
+
+void AiChatController::chooseDatabase(const QString &database)
+{
+    if (busy())
+        return;
+    const int r = row();
+    const bool tabs = r >= 0 && connectionId() == tabConnectionId()
+        && database == m_owner->tabs()->databaseOf(r);
+    m_chosenDatabase = tabs ? std::nullopt : std::optional<QString>(database);
+    emit availabilityChanged();
 }
 
 QString AiChatController::scriptNow() const
@@ -190,7 +221,10 @@ QString AiChatController::computeUnavailable()
     if (id.isEmpty())
         return QStringLiteral("noConnection");
     // Until the settings are read the answer is not known: the field stays usable and send() waits.
-    if (m_owner->settingsReady() && !m_owner->isEnabled(id))
+    // The script belongs to the tab's connection: another one chosen here does not lift its "off".
+    const QString own = tabConnectionId();
+    if (m_owner->settingsReady()
+        && (!m_owner->isEnabled(id) || (!own.isEmpty() && !m_owner->isEnabled(own))))
         return QStringLiteral("off");
     const QString custom = m_owner->cliPath().trimmed();
     if ((!custom.isEmpty() && !QFileInfo(custom).isFile())
@@ -519,7 +553,7 @@ void AiChatController::startContext()
     request.prioritize = wordsOf(m_script, m_request);
     request.options = AiController::optionsFrom(settings);
     request.providerId = profile ? profile->providerId : QString();
-    request.database = tabDatabase();
+    request.database = database();
     request.session = connections->tree()->metadataSession(id);
     request.cache = m_owner->completion() ? m_owner->completion()->cache(id) : nullptr;
 
@@ -576,16 +610,25 @@ void AiChatController::build(const quarry::ai::SchemaContext &schema, const QStr
     builder.setSchema(known);
     quarry::ai::SelectedContext selected = builder.build(m_script, m_request, options);
 
+    // The script is the tab's: the masking its connection asks for applies with another chosen.
+    const QString own = tabConnectionId();
+    const quarry::AiConnectionSettings tab
+        = own.isEmpty() ? settings : m_owner->storedSettings(own);
+    const bool maskText = settings.maskLiterals || tab.maskLiterals;
+    const bool maskNumbers
+        = (settings.maskLiterals && settings.maskNumbers) || (tab.maskLiterals && tab.maskNumbers);
     // maskNumbers only means something with the masking on.
-    m_masked = settings.maskLiterals ? quarry::ai::maskLiterals(m_script, settings.maskNumbers)
-                                     : quarry::ai::MaskedScript { m_script, {} };
+    m_masked = maskText ? quarry::ai::maskLiterals(m_script, maskNumbers)
+                        : quarry::ai::MaskedScript { m_script, {} };
 
     quarry::ai::PromptInput input;
     input.request = m_request;
     input.scriptName = m_scriptName;
     input.script = m_masked.text;
     input.context = selected;
-    input.errorMessage = m_lastRunError;
+    // An error of a run on the tab's connection says nothing about another one, and that
+    // connection's settings would not cover it.
+    input.errorMessage = id == own ? m_lastRunError : QString();
     input.history = m_history;
     const QByteArray prompt = quarry::ai::buildPrompt(input);
 

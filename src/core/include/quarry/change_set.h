@@ -32,6 +32,7 @@ struct CellChange
 {
     int column = 0; // index into EditTarget::columns
     QVariant value; // QVariant() = NULL
+    bool useDefault = false; // the column's DEFAULT instead of `value`
 };
 
 struct RowEdit
@@ -57,7 +58,8 @@ public:
     // One statement per RowEdit, in order. Values are always parameters (numbered from 1 per
     // statement); identifiers go through quoteIdentifier, the table through qualifiedName.
     // Errors (ErrorKind::Internal): empty key columns, key size mismatch, NULL key value, Update
-    // without cells, column index out of range. The message names the offending edit.
+    // without cells, column index out of range, or DEFAULT in an Update of an engine without it.
+    // The message names the offending edit.
     static Result<std::vector<PlannedStatement>>
     build(const ISqlDialect &dialect, const EditTarget &target, const std::vector<RowEdit> &edits);
 };

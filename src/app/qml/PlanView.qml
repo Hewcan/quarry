@@ -96,6 +96,10 @@ FocusScope {
             contentHeight: Math.max(height, textEdit.contentHeight + textEdit.topPadding * 2)
             boundsBehavior: Flickable.StopAtBounds
 
+            ShiftWheelScroll {
+                flickable: flick
+            }
+
             TextEdit {
                 id: textEdit
 

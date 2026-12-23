@@ -296,6 +296,23 @@ Rectangle {
                     }
                 }
 
+                DragHandler {
+                    property point last: Qt.point(0, 0)
+
+                    target: null
+                    enabled: grid.sortable
+                    onCentroidChanged: {
+                        if (!active)
+                            return;
+                        last = centroid.scenePosition;
+                        grid.columnDragged(head.columnTitle, last);
+                    }
+                    onActiveChanged: {
+                        if (!active)
+                            grid.columnDropped(last);
+                    }
+                }
+
                 QToolTip {
                     visible: hover.hovered && head.typeTitle !== ""
                     delay: 700

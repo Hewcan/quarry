@@ -39,12 +39,12 @@ QMenuBar {
     // of the menu that is not listed goes into a last section, in registration order.
     readonly property var menuOrder: ["connection", "editor", "data", "history", "navigate", "view", "help", "other"]
     readonly property var sectionsOf: ({
-            "connection": [["connection.new", "connection.openSqlite"], ["connection.edit", "connection.duplicate", "connection.delete"], ["connection.disconnect", "connection.refreshMetadata"]],
-            "editor": [["editor.newTab", "editor.openSqlFile", "editor.closeTab", "editor.nextTab", "editor.previousTab"], ["editor.runStatement", "editor.runAll", "query.cancel"], ["editor.explain", "editor.explainAnalyze"], ["editor.suggest"], ["editor.find", "editor.formatSql"], ["ai.toggleChat"]],
+            "connection": [["connection.new", "connection.openSqlite", "connection.import"], ["connection.edit", "connection.duplicate", "connection.delete"], ["connection.disconnect", "connection.refreshMetadata"]],
+            "editor": [["editor.newTab", "editor.openSqlFile", "editor.save", "editor.renameTab", "editor.closeTab", "editor.nextTab", "editor.previousTab", "editor.moveTabLeft", "editor.moveTabRight"], ["editor.runStatement", "editor.runStatementNewTab", "editor.runAll", "query.cancel"], ["editor.explain", "editor.explainAnalyze"], ["editor.suggest"], ["editor.find", "editor.formatSql"], ["ai.toggleChat"]],
             "data": [["data.open", "data.refresh"], ["data.toggleRecord", "data.goToRelated", "data.sortByCurrentColumn", "table.showStructure", "table.showDiagram"], ["data.insertRow", "data.duplicateRow", "data.deleteRows", "data.setNull"], ["data.undo", "data.redo"], ["data.preview", "data.apply", "data.discard"], ["export.open"]],
             "history": [["history.show", "saved.show"], ["saved.saveCurrent"], ["history.clear"]],
             "navigate": [["palette.open"], ["focus.sidebar", "focus.editor", "focus.results"], ["tree.focusFilter"], ["focus.nextRegion", "focus.previousRegion"]],
-            "view": [["view.toggleSidebar", "view.toggleResults", "view.resetLayout"], ["view.zoomIn", "view.zoomOut", "view.zoomReset"], ["settings.open"], ["mods.openConsole"]],
+            "view": [["view.toggleSidebar", "view.toggleResults", "view.resetLayout"], ["view.splitRight", "view.splitDown", "view.closePane"], ["view.zoomIn", "view.zoomOut", "view.zoomReset"], ["settings.open"], ["mods.openConsole"]],
             "help": [["update.check"], ["about.open"]]
         })
 

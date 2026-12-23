@@ -24,7 +24,7 @@ Item {
 
     signal copyRequested(string sql, string connectionId)
     signal runRequested(string sql, string connectionId)
-    signal openSavedRequested(string sql, string connectionId)
+    signal openSavedRequested(string sql, string connectionId, string queryId)
     signal saveCurrentRequested
     signal useConnectionRequested(string connectionId)
     signal closeRequested
@@ -113,7 +113,7 @@ Item {
 
                 saved: root.saved
                 connections: root.connections
-                onOpenRequested: (sql, connectionId) => root.openSavedRequested(sql, connectionId)
+                onOpenRequested: (sql, connectionId, queryId) => root.openSavedRequested(sql, connectionId, queryId)
                 onSaveCurrentRequested: root.saveCurrentRequested()
                 onUseConnectionRequested: id => root.useConnectionRequested(id)
             }

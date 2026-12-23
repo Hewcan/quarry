@@ -118,12 +118,14 @@ void SchemaTreeModel::connectRoot(Node *root)
             Error { ErrorKind::NotFound, tr("This connection no longer exists."), {}, {}, {} });
         return;
     }
-    setState(root, Loading);
-    auto row = std::make_unique<Node>();
-    row->type = Node::Type::Loading;
-    row->name = tr("Loading…");
-    setChildren(root, one(std::move(row)));
-    emit announcement(tr("Loading…"), false);
+    if (c.resume.empty()) { // a recovery keeps the tree on show
+        setState(root, Loading);
+        auto row = std::make_unique<Node>();
+        row->type = Node::Type::Loading;
+        row->name = tr("Loading…");
+        setChildren(root, one(std::move(row)));
+        emit announcement(tr("Loading…"), false);
+    }
     c.interactive = !std::exchange(c.quiet, false);
 
     switch (profile->passwordMode) {
@@ -278,7 +280,11 @@ void SchemaTreeModel::openSession(Node *root, quarry::api::SessionId id)
     connect(
         s, &Session::childrenFailed, this,
         [this, t](quint64 id, const ObjectPath &, const Error &e) { onChildrenFailed(t, id, e); });
-    m_requests.insert({ t, s->children(root->path) }, root);
+    const std::vector<Node *> resume = std::exchange(c.resume, {});
+    if (resume.empty())
+        m_requests.insert({ t, s->children(root->path) }, root);
+    for (Node *n : resume)
+        m_requests.insert({ t, s->children(n->path) }, n);
 }
 
 void SchemaTreeModel::onSessionOpened(quint64 token)
@@ -331,7 +337,8 @@ void SchemaTreeModel::onChildrenReady(quint64 token, quint64 requestId,
     }
     Node *n = m_requests.take({ token, requestId });
     if (n == nullptr)
-        return; // stale: the session was closed or the connection removed
+        return;
+    rootOf(n)->conn->recovering = false; // stale: the session was closed or the connection removed
     Node *root = rootOf(n);
     ConnData &conn = *root->conn;
     if (n == root && conn.flatParts.isEmpty()) {
@@ -558,7 +565,29 @@ void SchemaTreeModel::onChildrenFailed(quint64 token, quint64 requestId, const E
     Node *n = m_requests.take({ token, requestId });
     if (n == nullptr)
         return;
+    const ConnData &c = *rootOf(n)->conn;
+    if (error.kind == ErrorKind::Connection && c.connected && !c.recovering) {
+        recover(n);
+        return;
+    }
     failNode(n, error);
+}
+
+void SchemaTreeModel::recover(Node *n)
+{
+    Node *root = rootOf(n);
+    ConnData &c = *root->conn;
+    std::vector<Node *> pending { n };
+    for (auto it = m_requests.cbegin(); it != m_requests.cend(); ++it)
+        if (it.key().first == c.token)
+            pending.push_back(it.value());
+    disposeSession(c);
+    c.stage = ConnData::Stage::None;
+    setConnected(root, false);
+    c.resume = std::move(pending);
+    c.recovering = true;
+    emit announcement(tr("Connection lost. Reconnecting…"), false);
+    connectRoot(root);
 }
 
 void SchemaTreeModel::failNode(Node *n, const Error &error)

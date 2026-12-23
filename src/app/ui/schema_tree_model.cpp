@@ -652,6 +652,7 @@ void SchemaTreeModel::dropRequests(quint64 token)
 void SchemaTreeModel::disposeSession(ConnData &c)
 {
     c.deferred.clear();
+    c.resume.clear();
     if (c.preflight != 0 && m_preflight != nullptr)
         m_preflight->cancel(c.preflight);
     c.preflight = 0;
@@ -681,6 +682,17 @@ void SchemaTreeModel::disconnectConnection(const QString &connectionId)
     setState(root, Idle);
     setConnected(root, false);
     emit announcement(tr("Disconnected from %1").arg(rootData(root, NameRole).toString()), false);
+}
+
+void SchemaTreeModel::reconnect(const QString &connectionId)
+{
+    Node *root = rootById(QUuid::fromString(connectionId));
+    if (root == nullptr)
+        return;
+    disconnectConnection(connectionId);
+    emit metadataInvalidated(connectionId);
+    emit expandRequested(indexFor(root));
+    fetchMore(indexFor(root));
 }
 
 // ---- autocompletion and reveal -----------------------------------------------------------------

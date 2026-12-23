@@ -247,6 +247,28 @@ TestCase {
         verify(close !== undefined);
     }
 
+    function test_shiftWheelScrollsSideways() {
+        keyClick(Qt.Key_T, Qt.ControlModifier);
+        waitForViews();
+        editor().edit.text = "select " + "1 + ".repeat(400) + "1";
+        const view = find(editor(), i => i.flickableDirection !== undefined);
+        tryVerify(() => view.contentWidth > view.width);
+        waitForRendering(view);
+        mouseWheel(view, view.width / 2, view.height / 2, 0, -120, Qt.NoButton, Qt.ShiftModifier);
+        verify(view.contentX > 0);
+        compare(view.contentY, 0);
+        mouseWheel(view, view.width / 2, view.height / 2, 0, 120, Qt.NoButton, Qt.ShiftModifier);
+        compare(view.contentX, 0);
+    }
+
+    function test_theWindowTitleNamesTheCurrentTab() {
+        compare(shell.activeTabTitle, "");
+        keyClick(Qt.Key_T, Qt.ControlModifier);
+        compare(shell.activeTabTitle, "Query 1");
+        tabs().renameTab(0, "Sales");
+        compare(shell.activeTabTitle, "Sales");
+    }
+
     // ---- tabs: the width of their content, the color of their connection -----------------------
 
     function openTabsOn(id, n) {
@@ -335,24 +357,21 @@ TestCase {
         const bar = area().tabBar;
         tryVerify(() => bar.itemAt(2) !== null && bar.itemAt(2).width > 0);
         const fill = Theme.connectionColor(4);
+        // The selected tab has the color as it is, the others a much darker shade; no bar.
+        tabs().currentIndex = 0;
+        tryCompare(bar, "currentIndex", 0);
         for (const i of [0, 1]) {
             const t = bar.itemAt(i);
             verify(t.tinted);
             compare(t.tintColor.toString(), fill.toString());
-            verify(Theme.contrastRatio(t.tintInk, t.tintColor) >= 4.5);
-            // The background rectangle is painted with it, and the title uses the readable color.
-            compare(t.background.color.toString(), fill.toString());
+            compare(t.background.color.toString(), (i === 0 ? fill : Qt.darker(fill, 1.8)).toString());
+            verify(Theme.contrastRatio(t.ink, t.fill) >= 4.5);
             const title = find(t, i2 => i2.elide === Text.ElideRight);
-            compare(title.color.toString(), t.tintInk.toString());
+            compare(title.color.toString(), t.ink.toString());
+            compare(walker.findAll(t.background, r => r.visible && r.height === Theme.focusRingWidth * 2 && r.width === t.width).length, 0);
         }
+        verify(Theme.contrastRatio(bar.itemAt(0).fill, bar.itemAt(1).fill) >= 1.8, "the selected tab stands out");
         verify(!bar.itemAt(2).tinted, "no color: the usual look");
-        // The selected tab differs without color: a bar.
-        tabs().currentIndex = 0;
-        tryCompare(bar, "currentIndex", 0);
-        const selected = 0;
-        const bars = t => walker.findAll(t.background, r => r.visible && r.height === Theme.focusRingWidth * 2 && r.width === t.width).length;
-        compare(bars(bar.itemAt(selected)), 1);
-        compare(bars(bar.itemAt(1)), 0);
         compare(walker.problems(shell.regions[1]), []);
 
         // Live: another color, then none.
@@ -557,14 +576,14 @@ TestCase {
         keyClick(Qt.Key_Escape);
         verify(!bar.visible);
         verify(editor().edit.activeFocus);
-        // Mod+F opens with the replace row; its button folds it, reopening shows it again.
+        // The replace row starts folded; its button shows it, and reopening remembers that.
         keyClick(Qt.Key_F, Qt.ControlModifier);
-        verify(bar.replaceMode);
+        verify(!bar.replaceMode);
+        verify(!bar.replaceField.visible);
         verify(bar.findField.activeFocus);
         waitForRendering(bar); // the button is not laid out yet on every platform
         mouseClick(findChild(bar, "replaceToggle"));
-        verify(!bar.replaceMode);
-        verify(!bar.replaceField.visible);
+        verify(bar.replaceMode);
         keyClick(Qt.Key_Escape);
         keyClick(Qt.Key_F, Qt.ControlModifier);
         verify(bar.replaceField.visible);
@@ -596,6 +615,40 @@ TestCase {
         // Delete on a focused tab asks to close it, like the close button.
         keyClick(Qt.Key_Delete);
         tryCompare(tabs(), "count", 1); // empty tab: closed at once
+    }
+
+    function test_tabsAreDraggedAndRenamed() {
+        keyClick(Qt.Key_T, Qt.ControlModifier);
+        keyClick(Qt.Key_T, Qt.ControlModifier);
+        waitForViews();
+        const bar = area().tabBar;
+        const first = tabs().idOf(0);
+        let tab = bar.itemAt(0);
+        const to = bar.itemAt(1).mapToItem(tab, bar.itemAt(1).width / 2, tab.height / 2);
+        mouseDrag(tab, tab.width / 3, tab.height / 2, to.x - tab.width / 3, 0);
+        compare(tabs().idOf(1), first);
+        // The keyboard moves it back.
+        tabs().currentIndex = 1;
+        keyClick(Qt.Key_PageUp, Qt.ControlModifier | Qt.ShiftModifier);
+        compare(tabs().idOf(0), first);
+        waitForViews();
+        compare(bar.currentIndex, 0);
+        compare(tabs().currentIndex, 0);
+
+        tab = bar.itemAt(0);
+        tab.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_F2);
+        tryVerify(() => tab.renaming);
+        keyClick(Qt.Key_R);
+        keyClick(Qt.Key_Return);
+        compare(tabs().titleOf(0), "r");
+        verify(!tab.renaming);
+        tryVerify(() => editor().edit.activeFocus); // the editor takes the focus back first
+        tab.doubleClicked(); // a synthesized double click is timing-dependent on a real window
+        tryVerify(() => tab.renaming);
+        keyClick(Qt.Key_X);
+        keyClick(Qt.Key_Escape);
+        compare(tabs().titleOf(0), "r");
     }
 
     // ---- line, column, statement band ---------------------------------------------------------

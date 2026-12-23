@@ -277,15 +277,15 @@ TestCase {
         // "Show structure" is only for a table or view: a connection has none.
         // The database tools (H14) go between flat separators, for the engines that have them:
         // SQLite does. "Delete" is always last, after an always-visible separator.
-        compare(menu.count, 10);
-        compare([0, 1, 2, 3, 4, 6, 7, 9].map(i => menu.itemAt(i).text), ["Edit", "Duplicate", "Disconnect", "Migrations…", "Show structure", "Dump…", "Restore…", "Delete"]);
-        compare(menu.itemAt(3).visible, true);
-        compare(menu.itemAt(4).visible, false);
-        compare([5, 6, 7, 8].map(i => menu.itemAt(i).visible), [true, true, true, true]);
-        compare(menu.itemAt(4).shortcutText, CommandRegistry.displayShortcut("Ctrl+Shift+U"));
-        compare(menu.itemAt(9).shortcutText, CommandRegistry.displayShortcut("Delete"));
-        compare(menu.itemAt(9).Accessible.description, CommandRegistry.displayShortcut("Delete"));
-        compare(menu.itemAt(2).enabled, false, "nothing to disconnect yet");
+        compare(menu.count, 11);
+        compare([0, 1, 2, 3, 4, 5, 7, 8, 10].map(i => menu.itemAt(i).text), ["Edit", "Duplicate", "Reconnect", "Disconnect", "Migrations…", "Show structure", "Dump…", "Restore…", "Delete"]);
+        compare(menu.itemAt(4).visible, true);
+        compare(menu.itemAt(5).visible, false);
+        compare([6, 7, 8, 9].map(i => menu.itemAt(i).visible), [true, true, true, true]);
+        compare(menu.itemAt(5).shortcutText, CommandRegistry.displayShortcut("Ctrl+Shift+U"));
+        compare(menu.itemAt(10).shortcutText, CommandRegistry.displayShortcut("Delete"));
+        compare(menu.itemAt(10).Accessible.description, CommandRegistry.displayShortcut("Delete"));
+        compare(menu.itemAt(3).enabled, false, "nothing to disconnect yet");
         keyClick(Qt.Key_Escape);
         tryVerify(() => !menu.visible);
         tryVerify(() => shell.sidebar.tree.activeFocus);
@@ -1018,7 +1018,7 @@ TestCase {
         keyClick(Qt.Key_F10, Qt.ShiftModifier);
         const menu = shell.sidebar.menu;
         tryVerify(() => menu.opened);
-        menu.itemAt(3).triggered();
+        menu.itemAt(4).triggered();
         menu.close();
         tryVerify(() => shell.migrationSettingsDialog?.opened);
         compare(shell.migrationSettingsDialog.connectionId, id);
@@ -1212,5 +1212,25 @@ TestCase {
             const bottom = t.mapToItem(flick, 0, t.height).y;
             verify(bottom <= flick.height, name + " is cut off: bottom " + bottom + " of " + flick.height);
         }
+    }
+
+    function test_importConnectionsListsWhatItFindsAndSavesTheChosen() {
+        // Never the real DBeaver workspace of whoever runs the tests.
+        a11yProbe.setEnvironment("APPDATA", testTempDir);
+        CommandRegistry.trigger("connection.import");
+        tryVerify(() => shell.importDialog?.opened);
+        const dialog = shell.importDialog;
+        tryVerify(() => !dialog.importer.busy && dialog.importer.errorMessage !== "");
+        verify(!dialog.importButton.enabled);
+
+        dialog.read(shell.connections.toLocalPath(Qt.resolvedUrl("fixtures/data-sources.json")));
+        tryCompare(dialog.list, "count", 2);
+        compare(dialog.tickedCount, 1); // the unsupported one is not
+        compare(walker.problems(overlay()), []);
+        dialog.importButton.clicked();
+        tryCompare(model(), "count", 1);
+        verify(dialog.outcome !== "");
+        dialog.close();
+        tryVerify(() => !dialog.visible);
     }
 }

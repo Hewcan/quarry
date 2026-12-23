@@ -10,6 +10,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QPointer>
+#include <QSaveFile>
 #include <QSet>
 #include <QStringDecoder>
 #include <QThreadPool>
@@ -48,6 +49,7 @@ std::optional<ObjectKind> kindFromName(const QString &kind)
 EditorTabsModel::EditorTabsModel(QObject *parent)
     : QAbstractListModel(parent)
 {
+    m_writer.setMaxThreadCount(1);
     m_saveTimer.setSingleShot(true);
     m_saveTimer.setInterval(kDefaultSaveDelayMs);
     connect(&m_saveTimer, &QTimer::timeout, this, &EditorTabsModel::flush);
@@ -123,6 +125,8 @@ QVariant EditorTabsModel::data(const QModelIndex &index, int role) const
         return tab.data.title;
     case DisplayTitleRole:
         return tab.migration.isEmpty() ? tab.data.title : shortMigrationName(tab.data.title);
+    case ModifiedRole:
+        return isModified(index.row());
     case DatabaseRole:
         return tab.data.database;
     case ConnectionIdRole:
@@ -162,6 +166,7 @@ QHash<int, QByteArray> EditorTabsModel::roleNames() const
         { IdRole, "tabId" },
         { TitleRole, "title" },
         { DisplayTitleRole, "displayTitle" },
+        { ModifiedRole, "modified" },
         { ConnectionIdRole, "connectionId" },
         { DatabaseRole, "database" },
         { ConnectionNameRole, "connectionName" },
@@ -186,11 +191,26 @@ void EditorTabsModel::connectionsRefreshed()
     requestPendingData(); // the connection of a restored data tab may have just been loaded
 }
 
+void EditorTabsModel::setShownTabs(const QStringList &tabIds)
+{
+    m_shownTabs = tabIds;
+    requestPendingData();
+}
+
 void EditorTabsModel::requestPendingData()
 {
-    if (!valid(m_current))
+    requestPendingData(m_current);
+    for (const QString &id : std::as_const(m_shownTabs)) {
+        if (const int row = rowOfId(id); row != m_current)
+            requestPendingData(row);
+    }
+}
+
+void EditorTabsModel::requestPendingData(int row)
+{
+    if (!valid(row))
         return;
-    Tab &tab = m_tabs[static_cast<std::size_t>(m_current)];
+    Tab &tab = m_tabs[static_cast<std::size_t>(row)];
     if (!tab.dataPending || !tab.table || !tab.data.connectionId)
         return;
     // Before the connection list is loaded the profile is not there to read yet.
@@ -383,6 +403,7 @@ QString EditorTabsModel::uniqueTitle(const QString &name) const
 namespace {
 struct SqlFile
 {
+    QString path;
     QString name;
     QString text;
     bool read = false;
@@ -394,6 +415,7 @@ SqlFile readSqlFile(const QUrl &url)
 {
     const QString path = url.isLocalFile() ? url.toLocalFile() : url.toString();
     SqlFile out;
+    out.path = QFileInfo(path).absoluteFilePath();
     out.name = QFileInfo(path).fileName();
     QFile file(path);
     if (!QFileInfo(path).isFile() || !file.open(QIODevice::ReadOnly)) {
@@ -416,7 +438,209 @@ SqlFile readSqlFile(const QUrl &url)
     out.read = true;
     return out;
 }
+struct SqlWrite
+{
+    bool written = false;
+    bool conflict = false;
+    QString detail;
+};
+
+// Keeps the encoding, BOM and line endings of the file that is there. With `expected`, a file
+// whose text is no longer that (someone else wrote it) is not touched.
+SqlWrite writeSqlFile(const QString &path, const QString &text,
+                      const std::optional<QString> &expected)
+{
+    SqlWrite out;
+    QStringConverter::Encoding encoding = QStringConverter::Utf8;
+    bool bom = false;
+    bool crlf = false;
+    QFile old(path);
+    if (old.open(QIODevice::ReadOnly)) {
+        const QByteArray bytes = old.read(EditorTabsModel::kMaxSqlFileBytes + 1);
+        old.close();
+        const auto found = QStringConverter::encodingForData(bytes);
+        bom = found.has_value();
+        QStringDecoder decoder(found.value_or(QStringConverter::Utf8));
+        QString current = decoder.decode(bytes);
+        if (!bom && decoder.hasError()) {
+            encoding = QStringConverter::System;
+            current = QString::fromLocal8Bit(bytes);
+        } else if (found) {
+            encoding = *found;
+        }
+        crlf = current.contains(QLatin1String("\r\n"));
+        current.replace(QLatin1String("\r\n"), QLatin1String("\n"));
+        if (expected && current != *expected && current != text) {
+            out.conflict = true;
+            return out;
+        }
+    }
+    QString bytesText = text;
+    if (crlf)
+        bytesText.replace(QLatin1Char('\n'), QLatin1String("\r\n"));
+    QStringEncoder encoder(
+        encoding, bom ? QStringConverter::Flag::WriteBom : QStringConverter::Flag::Default);
+    QByteArray bytes = encoder.encode(bytesText);
+    if (encoder.hasError())
+        bytes = bytesText.toUtf8(); // the old encoding cannot hold what was typed
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit()) {
+        out.detail = path + QLatin1String(": ") + file.errorString();
+        return out;
+    }
+    out.written = true;
+    return out;
+}
 } // namespace
+
+// ---- order, names and saving -------------------------------------------------------------------
+
+void EditorTabsModel::moveTab(int from, int to)
+{
+    if (!valid(from) || !valid(to) || from == to)
+        return;
+    const QString current = idOf(m_current);
+    if (!beginMoveRows({}, from, from, {}, to > from ? to + 1 : to))
+        return;
+    const auto begin = m_tabs.begin();
+    if (from < to)
+        std::rotate(begin + from, begin + from + 1, begin + to + 1);
+    else
+        std::rotate(begin + to, begin + from, begin + from + 1);
+    m_current = rowOfId(current);
+    endMoveRows();
+    emit currentIndexChanged();
+    renumber();
+}
+
+bool EditorTabsModel::isQuery(int row) const
+{
+    if (!valid(row))
+        return false;
+    const Tab &tab = m_tabs[static_cast<std::size_t>(row)];
+    return !tab.table && !tab.structure && !tab.diagram && tab.migration.isEmpty();
+}
+
+void EditorTabsModel::renameTab(int row, const QString &title)
+{
+    const QString name = title.trimmed();
+    if (!isQuery(row) || name.isEmpty() || name == titleOf(row))
+        return;
+    m_tabs[static_cast<std::size_t>(row)].data.title = name;
+    emit dataChanged(index(row), index(row), { TitleRole, DisplayTitleRole });
+    saveNow(row);
+}
+
+bool EditorTabsModel::isModified(int row) const
+{
+    if (!isQuery(row))
+        return false;
+    const EditorTab &tab = m_tabs[static_cast<std::size_t>(row)].data;
+    return (!tab.filePath.isEmpty() || !tab.savedQueryId.isEmpty()) && tab.text != tab.savedText;
+}
+
+int EditorTabsModel::rowOfId(const QString &tabId) const
+{
+    for (int i = 0; i < count(); ++i)
+        if (idOf(i) == tabId)
+            return i;
+    return -1;
+}
+
+void EditorTabsModel::markSaved(int row, const QString &text)
+{
+    m_tabs[static_cast<std::size_t>(row)].data.savedText = text;
+    emit dataChanged(index(row), index(row), { ModifiedRole });
+    saveNow(row);
+}
+
+QString EditorTabsModel::saveTab(int row, bool overwrite)
+{
+    if (!isQuery(row))
+        return QStringLiteral("none");
+    const EditorTab &tab = m_tabs[static_cast<std::size_t>(row)].data;
+    if (!tab.filePath.isEmpty()) {
+        writeFile(row, tab.filePath, !overwrite);
+        return QStringLiteral("file");
+    }
+    if (!tab.savedQueryId.isEmpty()) {
+        const QString text = tab.text;
+        emit savedQuerySaveRequested(toId(tab.id), tab.savedQueryId, text);
+        // The request may have unlinked the tab (the saved query is gone).
+        if (m_tabs[static_cast<std::size_t>(row)].data.savedQueryId.isEmpty())
+            return QStringLiteral("needsPath");
+        markSaved(row, text);
+        return QStringLiteral("library");
+    }
+    return QStringLiteral("needsPath");
+}
+
+void EditorTabsModel::saveTabAs(int row, const QUrl &file)
+{
+    const QString path = file.isLocalFile() ? file.toLocalFile() : file.toString();
+    if (isQuery(row) && !path.isEmpty())
+        writeFile(row, QFileInfo(path).absoluteFilePath(), false);
+}
+
+void EditorTabsModel::writeFile(int row, const QString &path, bool checkDisk)
+{
+    const EditorTab &tab = m_tabs[static_cast<std::size_t>(row)].data;
+    const std::optional<QString> expected
+        = checkDisk ? std::optional<QString>(tab.savedText) : std::nullopt;
+    m_writer.start([self = QPointer<EditorTabsModel>(this), id = toId(tab.id), path,
+                    text = tab.text, expected] {
+        const SqlWrite result = writeSqlFile(path, text, expected);
+        QMetaObject::invokeMethod(
+            QCoreApplication::instance(),
+            [self, id, path, text, result] {
+                if (!self)
+                    return;
+                const QString name = QFileInfo(path).fileName();
+                const int at = self->rowOfId(id);
+                if (result.conflict) {
+                    emit self->saveConflict(id, name);
+                    return;
+                }
+                if (!result.written) {
+                    emit self->failed(tr("“%1” could not be saved.").arg(name), result.detail);
+                    return;
+                }
+                if (at >= 0) { // closed meanwhile: the file is written all the same
+                    EditorTab &saved = self->m_tabs[static_cast<std::size_t>(at)].data;
+                    if (saved.filePath != path) {
+                        saved.filePath = path;
+                        saved.savedQueryId.clear();
+                        saved.title = name;
+                        emit self->dataChanged(self->index(at), self->index(at),
+                                               { TitleRole, DisplayTitleRole });
+                    }
+                    self->markSaved(at, text);
+                }
+                emit self->fileSaved(name);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void EditorTabsModel::linkSavedQuery(int row, const QString &savedQueryId)
+{
+    if (!isQuery(row) || savedQueryId.isEmpty())
+        return;
+    EditorTab &tab = m_tabs[static_cast<std::size_t>(row)].data;
+    tab.savedQueryId = savedQueryId;
+    tab.filePath.clear();
+    markSaved(row, tab.text);
+}
+
+void EditorTabsModel::unlinkSavedQuery(const QString &tabId)
+{
+    const int row = rowOfId(tabId);
+    if (row < 0)
+        return;
+    m_tabs[static_cast<std::size_t>(row)].data.savedQueryId.clear();
+    emit dataChanged(index(row), index(row), { ModifiedRole });
+    saveNow(row);
+}
 
 void EditorTabsModel::openSqlFiles(const QString &treeConnectionId, const QList<QUrl> &files)
 {
@@ -439,10 +663,12 @@ void EditorTabsModel::openSqlFiles(const QString &treeConnectionId, const QList<
                 for (const SqlFile &file : read) {
                     if (!self)
                         return;
-                    if (file.read)
-                        self->addQueryTab(treeConnectionId, file.text,
-                                          self->uniqueTitle(file.name));
-                    else
+                    if (file.read) {
+                        const int row = self->addQueryTab(treeConnectionId, file.text,
+                                                          self->uniqueTitle(file.name));
+                        self->m_tabs[static_cast<std::size_t>(row)].data.filePath = file.path;
+                        self->markSaved(row, file.text);
+                    } else
                         emit self->failed(
                             file.tooBig
                                 ? tr("“%1” is larger than 10 MB and was not opened.").arg(file.name)
@@ -781,10 +1007,13 @@ void EditorTabsModel::setText(int row, const QString &text)
     Tab &tab = m_tabs[static_cast<std::size_t>(row)];
     if (tab.data.text == text)
         return;
+    const bool modified = isModified(row);
     tab.data.text = text;
     tab.stale = true;
     m_splitTimer.start();
     markDirty(row);
+    if (isModified(row) != modified)
+        emit dataChanged(index(row), index(row), { ModifiedRole });
 }
 
 void EditorTabsModel::setCursor(int row, int position)
@@ -948,9 +1177,9 @@ QVariantMap EditorTabsModel::statementNow(int row, int position)
     return statementAt(row, position);
 }
 
-QVariantMap EditorTabsModel::run(int row, bool all, int position)
+QVariantMap EditorTabsModel::run(int row, bool all, int position, bool append)
 {
-    return plan(row, all, position, -1, -1);
+    return plan(row, all, position, -1, -1, append);
 }
 
 QVariantMap EditorTabsModel::runSelection(int row, int position, int begin, int end)
@@ -959,7 +1188,7 @@ QVariantMap EditorTabsModel::runSelection(int row, int position, int begin, int 
 }
 
 QVariantMap EditorTabsModel::plan(int row, bool all, int position, int selectionBegin,
-                                  int selectionEnd)
+                                  int selectionEnd, bool append)
 {
     QVariantMap plan { { QStringLiteral("ok"), false },
                        { QStringLiteral("kind"), QStringLiteral("none") },
@@ -1031,6 +1260,7 @@ QVariantMap EditorTabsModel::plan(int row, bool all, int position, int selection
     plan.insert(QStringLiteral("ok"), true);
     plan.insert(QStringLiteral("ranges"), ranges);
     plan.insert(QStringLiteral("message"), message);
+    plan.insert(QStringLiteral("append"), append);
     emit runRequested(plan);
     return plan;
 }

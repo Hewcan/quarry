@@ -6,6 +6,7 @@
 
 #include <QAbstractListModel>
 #include <QString>
+#include <QThreadPool>
 #include <QTimer>
 #include <QUrl>
 #include <QUuid>
@@ -75,6 +76,7 @@ public:
         DefinitionRole, // KSyntaxHighlighting definition of the tab's dialect (loads the engine)
         TabKindRole, // "query" | "data" | "structure" | "migration"
         DisplayTitleRole, // what the tab shows: the title, or a migration's name without its date
+        ModifiedRole, // a query tab with a file or saved query behind it and changes not in it
     };
 
     static constexpr int kDefaultSaveDelayMs = 1000;
@@ -158,6 +160,9 @@ public:
     Q_INVOKABLE void cycle(int step); // next (+1) / previous (-1), wrapping
 
     Q_INVOKABLE QString idOf(int row) const;
+    // The tabs on screen besides the current one (split view): their pending rows are asked for
+    // too.
+    Q_INVOKABLE void setShownTabs(const QStringList &tabIds);
     Q_INVOKABLE QString titleOf(int row) const;
     Q_INVOKABLE QString connectionIdOf(int row) const;
     Q_INVOKABLE QString textOf(int row) const;
@@ -186,13 +191,31 @@ public:
     // tabId, connectionId, index, count, ranges: [{begin, end, startLine, endLine}]}. Splits
     // fresh text, ignoring the debounce. With ok, runRequested() is emitted with the same map:
     // the hook H1.6 uses to execute those ranges.
-    Q_INVOKABLE QVariantMap run(int row, bool all, int position);
+    // `append`: the results go in new result tabs, beside those of the previous run.
+    Q_INVOKABLE QVariantMap run(int row, bool all, int position, bool append = false);
     // Mod+Shift+Enter with a selection [begin, end): only the statements it touches run (kind
     // "selection"). An empty selection is the same as run(row, true, position).
     Q_INVOKABLE QVariantMap runSelection(int row, int position, int begin, int end);
 
     // Writes every tab with pending changes now.
     Q_INVOKABLE void flush();
+
+    // Moves a tab to another place of the bar; the order is stored.
+    Q_INVOKABLE void moveTab(int from, int to);
+    // Query tabs only; an empty name is ignored. The file or saved query keeps its own name.
+    Q_INVOKABLE void renameTab(int row, const QString &title);
+    Q_INVOKABLE bool isQuery(int row) const;
+    Q_INVOKABLE bool isModified(int row) const;
+    // Writes a query tab where it came from. "file": writing on a pool thread (fileSaved(),
+    // saveConflict() or failed() follow); "library": savedQuerySaveRequested() was emitted;
+    // "needsPath": it has neither, ask for a file and call saveTabAs(); "none": not a query tab.
+    // Without `overwrite` a file that changed on disk since it was read is left alone.
+    Q_INVOKABLE QString saveTab(int row, bool overwrite = false);
+    Q_INVOKABLE void saveTabAs(int row, const QUrl &file);
+    // The tab holds a saved query: Save writes back to it.
+    Q_INVOKABLE void linkSavedQuery(int row, const QString &savedQueryId);
+    // The saved query of that tab is gone: the next Save asks for a file.
+    Q_INVOKABLE void unlinkSavedQuery(const QString &tabId);
 
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;
@@ -208,11 +231,17 @@ signals:
     void runRequested(const QVariantMap &plan);
     // A data tab was opened: QueryController reads its rows.
     void dataRequested(const QString &tabId);
+    void fileSaved(const QString &fileName);
+    // The file changed on disk since it was read: saveTab(row, true) overwrites it.
+    void saveConflict(const QString &tabId, const QString &fileName);
+    void savedQuerySaveRequested(const QString &tabId, const QString &savedQueryId,
+                                 const QString &sql);
     // A store operation failed (message in plain language, technical detail apart).
     void failed(const QString &message, const QString &detail);
 
 private:
-    QVariantMap plan(int row, bool all, int position, int selectionBegin, int selectionEnd);
+    QVariantMap plan(int row, bool all, int position, int selectionBegin, int selectionEnd,
+                     bool append = false);
     struct Statement
     {
         qsizetype begin = 0;
@@ -239,6 +268,10 @@ private:
     bool valid(int row) const { return row >= 0 && row < count(); }
     void ensureStore();
     void saveNow(int row);
+    int rowOfId(const QString &tabId) const;
+    void writeFile(int row, const QString &path, bool checkDisk);
+    // Remembers what is now in the tab's file or saved query.
+    void markSaved(int row, const QString &text);
     void markDirty(int row);
     void renumber();
     void onLoaded(const QList<quarry::EditorTab> &tabs);
@@ -247,6 +280,8 @@ private:
     void connectionsRefreshed();
     // Asks for the rows of the current data tab if it was restored and is waiting for them.
     void requestPendingData();
+    void requestPendingData(int row);
+    QStringList m_shownTabs;
     void storeCurrent();
     QString nextTitle() const;
     int addQueryTab(const QString &treeConnectionId, const QString &text, const QString &title);
@@ -268,6 +303,8 @@ private:
     QTimer m_saveTimer;
     QTimer m_splitTimer;
     mutable QHash<QString, QString> m_definitions; // engine id -> definition name
+    // One thread, so two saves of a file land in order. Its destructor waits for them.
+    QThreadPool m_writer;
 };
 
 } // namespace quarry::ui

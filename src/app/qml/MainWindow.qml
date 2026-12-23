@@ -21,6 +21,10 @@ Item {
     readonly property var aboutDialog: overlays.aboutLoader.item
     readonly property var connectionDialog: overlays.connectionLoader.item
     readonly property var deleteDialog: overlays.deleteLoader.item
+    readonly property var importDialog: overlays.importLoader.item
+    readonly property var savePicker: overlays.savePickerLoader.item
+    readonly property var saveConflictDialog: overlays.saveConflictLoader.item
+    readonly property Item aiButton: mainLayout.aiButton
     readonly property var closeTabDialog: overlays.closeTabLoader.item
     readonly property var confirmRunDialog: overlays.confirmRunLoader.item
     readonly property var confirmAnalyzeDialog: overlays.confirmAnalyzeLoader.item
@@ -75,9 +79,10 @@ Item {
     property string databasePath: ""
     property string providerDirectory: ""
     property bool sidebarVisible: shell.flag("sidebarVisible", true)
-    // Not remembered between runs: the panel starts closed and opens when a query ends or an
-    // error arrives (see the Connections on the messages below).
+    // The panel of the current tab (QueryState.panelOpen): each tab starts with it closed and
+    // opens it when a query ends or an error arrives. Not remembered between runs.
     property bool resultsVisible: false
+    onResultsVisibleChanged: queryCtl.current.panelOpen = resultsVisible
     // Not remembered between runs: the panel starts closed so it adds nothing to the startup.
     property bool libraryVisible: false
     // Bumped when a connection changes, so the status bar re-reads "history off".
@@ -121,6 +126,11 @@ Item {
         overlays.connectionLoader.item.openFor(id, copied === true);
     }
 
+    function importConnections() {
+        overlays.importLoader.active = true;
+        overlays.importLoader.item.openImport();
+    }
+
     function askDelete(id) {
         const row = connectionsCtl.model.indexOf(id);
         if (row < 0)
@@ -150,6 +160,37 @@ Item {
         mainLayout.editorArea.errorMessage = "";
         mainLayout.editorArea.announce(qsTr("%1 opened, table data").arg(object.name));
         Qt.callLater(() => mainLayout.editorRegion.focusDefault());
+    }
+
+    // The name of the current tab, for the window title. titleOf() is a method, so the revision
+    // is what tells the binding that a tab was renamed or moved.
+    property int titleRevision: 0
+    readonly property string activeTabTitle: {
+        void titleRevision;
+        void tabsModel.count;
+        return tabsModel.currentIndex < 0 ? "" : tabsModel.titleOf(tabsModel.currentIndex);
+    }
+
+    Connections {
+        target: tabsModel
+
+        function onDataChanged() {
+            shell.titleRevision++;
+        }
+
+        function onRowsMoved() {
+            shell.titleRevision++;
+        }
+    }
+
+    // Fresh sessions for a connection: the one of the tree and the idle ones of its tabs.
+    function reconnect(connectionId) {
+        if (connectionId === "")
+            return;
+        const kept = queryCtl.reconnect(connectionId);
+        connectionsCtl.tree.reconnect(connectionId);
+        if (kept > 0)
+            mainLayout.editorArea.announce(qsTr("%n tab(s) kept their session: they are busy or in a transaction.", "", kept));
     }
 
     // ---- structure tabs (H11 phase 4) ----
@@ -433,9 +474,13 @@ Item {
         return editor;
     }
 
-    function openSaved(sql, connectionId) {
+    function openSaved(sql, connectionId, queryId) {
+        // A tab that only holds this saved query is the query: Save writes back to it.
+        const blank = mainLayout.editorArea.currentEditor === null || mainLayout.editorArea.currentEditor.edit.text.trim() === "";
         if (!insertSql(sql, connectionId, false))
             return;
+        if (blank && queryId)
+            tabsModel.linkSavedQuery(tabsModel.currentIndex, queryId);
         const name = connectionNameOf(connectionId);
         // A query for a connection the tab does not have: offered, never forced.
         if (name !== "" && tabsModel.connectionIdOf(tabsModel.currentIndex) === "")
@@ -448,6 +493,37 @@ Item {
             return;
         tabsModel.setConnection(row, connectionId);
         mainLayout.editorArea.announce(qsTr("%1 now uses connection %2").arg(tabsModel.titleOf(row)).arg(connectionNameOf(connectionId)));
+    }
+
+    // Ctrl+S on a query tab: to its file or saved query, else it asks for a file.
+    function saveTab(row) {
+        const editor = mainLayout.editorArea.currentEditor;
+        if (editor && row === tabsModel.currentIndex)
+            tabsModel.setText(row, editor.edit.text);
+        const result = tabsModel.saveTab(row);
+        if (result === "needsPath") {
+            overlays.savePickerLoader.active = true;
+            overlays.savePickerLoader.item.tabId = tabsModel.idOf(row);
+            overlays.savePickerLoader.item.open();
+        } else if (result === "library") {
+            mainLayout.editorArea.announce(qsTr("Saved query updated"));
+        }
+    }
+
+    function rowOfTab(tabId) {
+        for (let i = 0; i < tabsModel.count; ++i)
+            if (tabsModel.idOf(i) === tabId)
+                return i;
+        return -1;
+    }
+
+    function moveCurrentTab(step) {
+        const row = tabsModel.currentIndex;
+        const to = row + step;
+        if (row < 0 || to < 0 || to >= tabsModel.count)
+            return;
+        tabsModel.moveTab(row, to);
+        mainLayout.editorArea.announce(qsTr("%1 moved, tab %2 of %3").arg(tabsModel.titleOf(to)).arg(to + 1).arg(tabsModel.count));
     }
 
     // "Save current query": the selection, else the statement under the cursor, else all the text.
@@ -585,12 +661,12 @@ Item {
 
     // Marks what runs and runs it: QueryController hooks tabsModel.runRequested, which `run`
     // emits, and announces the start. Only a plan that cannot run is said here.
-    function runQuery(all) {
+    function runQuery(all, append) {
         const editor = mainLayout.editorArea.currentEditor;
         const position = editor ? editor.edit.cursorPosition : 0;
         const plan = all && editor
             ? tabsModel.runSelection(tabsModel.currentIndex, position, editor.edit.selectionStart, editor.edit.selectionEnd)
-            : tabsModel.run(tabsModel.currentIndex, all, position);
+            : tabsModel.run(tabsModel.currentIndex, all, position, append === true);
         if (!plan.ok)
             mainLayout.editorArea.announce(plan.message);
         else if (editor)
@@ -694,6 +770,9 @@ Item {
 
     function regionOf(item) {
         for (let p = item; p; p = p.parent) {
+            // The assistant sits beside the editor and belongs to its region.
+            if (p === mainLayout.assistant)
+                return 1;
             const i = regions.indexOf(p);
             if (i >= 0)
                 return i;
@@ -747,10 +826,12 @@ Item {
             LayoutStore.remove(key);
         mainLayout.editorArea.closeAllChats();
         mainLayout.editorArea.resetRecordPanels();
+        mainLayout.editorArea.panes.reset();
         mainLayout.editorArea.resetChatWidth();
         sidebarVisible = true;
         if (resultsVisible)
             leaveRegion(2);
+        queryCtl.setAllPanelsOpen(false);
         resultsVisible = false;
         mainLayout.sidebarRegion.T.SplitView.preferredWidth = defaultSidebarWidth;
         mainLayout.resultsRegion.T.SplitView.preferredHeight = defaultResultsHeight;
@@ -758,16 +839,27 @@ Item {
 
     onSidebarVisibleChanged: LayoutStore.setValue("sidebarVisible", sidebarVisible)
 
-    // A query of the editor ends (its statement message) or anything fails: the panel opens. The
-    // rows of a data tab go in the editor region, so only its errors and notices open it. A manual
-    // close stands until the next message.
-    Connections {
-        target: queryCtl.current.messages
+    // Another tab comes to the front, or its panel opens by itself: the window follows.
+    function followPanel() {
+        const open = queryCtl.current.panelOpen;
+        if (resultsVisible && !open)
+            leaveRegion(2);
+        resultsVisible = open;
+    }
 
-        function onAppended(kind) {
-            if (queryCtl.current.edits.active && kind !== "error" && kind !== "notice")
-                return;
-            shell.resultsVisible = true;
+    Connections {
+        target: queryCtl
+
+        function onCurrentChanged() {
+            shell.followPanel();
+        }
+    }
+
+    Connections {
+        target: queryCtl.current
+
+        function onPanelOpenChanged() {
+            shell.followPanel();
         }
     }
 
@@ -797,10 +889,9 @@ Item {
         function onApplyRequested(values) {
             if (values.sidebarVisible !== undefined)
                 shell.sidebarVisible = values.sidebarVisible;
-            if (values.resultsVisible !== undefined && values.resultsVisible !== shell.resultsVisible) {
-                if (shell.resultsVisible)
-                    shell.leaveRegion(2);
-                shell.resultsVisible = values.resultsVisible;
+            if (values.resultsVisible !== undefined) {
+                queryCtl.setAllPanelsOpen(values.resultsVisible);
+                shell.followPanel();
             }
             if (values.sidebarWidth !== undefined) {
                 LayoutStore.setValue("sidebarWidth", values.sidebarWidth);
@@ -931,6 +1022,24 @@ Item {
 
         connections: connectionsCtl
         databasePath: shell.databasePath
+    }
+
+    Connections {
+        target: tabsModel
+
+        function onSavedQuerySaveRequested(tabId, savedQueryId, sql) {
+            if (!savedModel.updateSql(savedQueryId, sql))
+                tabsModel.unlinkSavedQuery(tabId);
+        }
+
+        function onFileSaved(fileName) {
+            mainLayout.editorArea.announce(qsTr("Saved to %1").arg(fileName));
+        }
+
+        function onSaveConflict(tabId, fileName) {
+            overlays.saveConflictLoader.active = true;
+            overlays.saveConflictLoader.item.openFor(tabId, fileName);
+        }
     }
 
     Connections {
