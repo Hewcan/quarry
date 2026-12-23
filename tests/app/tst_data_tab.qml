@@ -2082,6 +2082,34 @@ TestCase {
     // ---- responsiveness ----------------------------------------------------------------------
 
     // Editing keeps working, and the event loop keeps turning, while a big table is still loading.
+    function test_cellMenuPastesAndSetsDefault() {
+        peopleDb("Menu db", false);
+        openFromTree("people");
+        const cell = grid().tableView.itemAtCell(Qt.point(1, 1));
+        mouseClick(cell, 4, cell.height / 2, Qt.RightButton);
+        const menu = grid().cellMenu;
+        tryVerify(() => menu.opened);
+        compare(grid().currentRow, 1);
+        compare(grid().currentColumn, 1);
+        compare(menu.editReason, "");
+        compare(menu.cellValue, "b");
+        verify(menu.defaultReason !== "", "SQLite has no SET column = DEFAULT");
+        menu.close();
+        tryVerify(() => !menu.visible);
+
+        grid().body.forceActiveFocus();
+        a11yProbe.setClipboardText("p\tq\nr\ts\n");
+        keyClick(Qt.Key_V, Qt.ControlModifier);
+        compare(cellText(1, 1), "p");
+        compare(cellText(2, 2), "s");
+        compare(grid().lastAnnouncement, "Pasted 4 cells");
+        keyClick(Qt.Key_Menu);
+        tryVerify(() => menu.opened);
+        menu.copyAs("insert", true);
+        compare(a11yProbe.clipboardText(), "INSERT INTO \"people\" (\"name\") VALUES ('p');");
+        menu.close();
+    }
+
     function test_editingWhileABigTableLoads() {
         addSqlite(newFile());
         setup("CREATE TABLE big AS WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x < 300000) SELECT x AS id, 'name ' || x AS name FROM c;");

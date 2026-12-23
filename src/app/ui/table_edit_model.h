@@ -88,6 +88,8 @@ public:
         // identifier the select starts with that hidden column.
         QStringList keyColumns;
         QString readOnlyReason; // set for views: the tab is read-only and says why
+        bool supportsSetDefault = true; // the engine takes SET column = DEFAULT
+        QStringList notNullColumns;
         QString warning;
     };
 
@@ -142,6 +144,16 @@ public:
     Q_INVOKABLE QString editText(int row, int column) const;
     Q_INVOKABLE bool setCell(int row, int column, const QString &text);
     Q_INVOKABLE bool setNull(int row, int column);
+    // Like blockReason(), plus why this cell cannot be NULL or DEFAULT.
+    Q_INVOKABLE QString nullBlockReason(int row, int column) const;
+    Q_INVOKABLE QString defaultBlockReason(int row, int column) const;
+    Q_INVOKABLE bool setDefault(int row, int column);
+    // Writes tab-separated lines into the cells from (top, left) as one undo step. Cells past the
+    // last row or column, and cells that cannot be edited, are left out. Returns {cells, skipped}.
+    Q_INVOKABLE QVariantMap paste(int top, int left, const QString &text, bool emptyAsNull);
+    // The same value in every cell of the block, as one undo step.
+    Q_INVOKABLE QVariantMap fill(int top, int left, int bottom, int right, const QString &text,
+                                 bool emptyAsNull);
     // The row of the new row, or -1 when the table is read-only.
     Q_INVOKABLE int insertRow();
     // A new row with the values of `row` (pending ones included), except the primary key columns.
@@ -197,6 +209,7 @@ private:
     {
         bool null = false;
         QString text; // never a null QString when `null` is false
+        bool useDefault = false; // DEFAULT; `null` is then true
         bool operator==(const Value &) const = default;
     };
     // What one row differs in. For a new row `present` says whether it exists.
@@ -230,6 +243,10 @@ private:
     QVariant keyValue(int row, int sourceColumn) const;
     void resolve();
     bool setValue(int row, int column, const Value &value);
+    // The change that puts `values` (by column) in a row; nothing when the row stays as it is.
+    std::optional<Change> changeOf(int row, const std::map<int, Value> &values) const;
+    QVariantMap setMany(const std::map<int, std::map<int, Value>> &values, int skipped,
+                        const QString &label);
     void push(Command command);
     void run(const Command &command, bool forward);
     void apply(const Change &change, bool forward, int *top, int *bottom);

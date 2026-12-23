@@ -145,13 +145,61 @@ QtObject {
         const g = grid;
         if (!g.edits || g.rowCount === 0)
             return;
-        const reason = g.edits.blockReason(g.currentRow, g.currentColumn);
+        const reason = g.edits.nullBlockReason(g.currentRow, g.currentColumn);
         if (reason !== "") {
             g.announce(reason, true);
             return;
         }
         g.edits.setNull(g.currentRow, g.currentColumn);
         g.announce(qsTr("%1 set to NULL, row %2").arg(g.results.columnName(g.currentColumn)).arg(g.currentRow + 1), false);
+    }
+
+    function setDefault() {
+        const g = grid;
+        if (!g.edits || g.rowCount === 0)
+            return;
+        const reason = g.edits.defaultBlockReason(g.currentRow, g.currentColumn);
+        if (reason !== "") {
+            g.announce(reason, true);
+            return;
+        }
+        g.edits.setDefault(g.currentRow, g.currentColumn);
+        g.announce(qsTr("%1 set to DEFAULT, row %2").arg(g.results.columnName(g.currentColumn)).arg(g.currentRow + 1), false);
+    }
+
+    function clipboard() {
+        const g = grid;
+        const text = g.edits && g.queries ? g.queries.clipboardText() : "";
+        if (g.edits && text === "")
+            g.announce(qsTr("The clipboard has no text."), true);
+        return text;
+    }
+
+    function pasted(result) {
+        const g = grid;
+        const cells = result.cells.toLocaleString(Qt.locale(), "f", 0);
+        g.announce(result.skipped > 0 ? qsTr("Pasted %1 cells, %2 left out").arg(cells).arg(result.skipped) : qsTr("Pasted %1 cells").arg(cells), result.cells === 0);
+    }
+
+    // The clipboard from the first selected cell; one value alone fills the whole selection.
+    function paste(emptyAsNull) {
+        const g = grid;
+        const text = clipboard();
+        if (text === "")
+            return;
+        const s = g.selection;
+        if (text.indexOf("\t") < 0 && text.indexOf("\n") < 0)
+            pasted(g.edits.fill(s.top, s.left, s.bottom, s.right, text, emptyAsNull));
+        else
+            pasted(g.edits.paste(s.top, s.left, text, emptyAsNull));
+    }
+
+    function fillSelection() {
+        const g = grid;
+        const text = clipboard();
+        const s = g.selection;
+        if (text !== "")
+            pasted(g.edits.fill(s.top, s.left, s.bottom, s.right, text, false));
     }
 
     function showEdited(text) {
@@ -269,6 +317,21 @@ QtObject {
         case Qt.Key_A:
             if (ctrl && !shift)
                 g.selectAll();
+            else
+                event.accepted = false;
+            break;
+        case Qt.Key_V:
+            if (ctrl && !shift && g.edits)
+                paste(false);
+            else
+                event.accepted = false;
+            break;
+        case Qt.Key_Menu:
+            g.openCellMenu(true);
+            break;
+        case Qt.Key_F10:
+            if (shift)
+                g.openCellMenu(true);
             else
                 event.accepted = false;
             break;

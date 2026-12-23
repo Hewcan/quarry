@@ -309,6 +309,46 @@ private slots:
         QCOMPARE(edits[1].cells[0].value.toString(), QString());
     }
 
+    void pasteAndFillAreOneStepEach()
+    {
+        Fixture f;
+        load(f, pkConfig());
+        // name of rows 0 and 1; the third column is binary, so those cells are skipped.
+        QVariantMap out = f.edits.paste(0, 1, QStringLiteral("a\tx\r\n\ty\n"), true);
+        QCOMPARE(out.value(QStringLiteral("cells")).toInt(), 2);
+        QCOMPARE(out.value(QStringLiteral("skipped")).toInt(), 2);
+        QCOMPARE(text(f.edits, 0, 1), QStringLiteral("a"));
+        QVERIFY(f.edits.isNullAt(1, 1));
+        out = f.edits.fill(0, 1, 4, 1, QStringLiteral("z"), false);
+        QCOMPARE(out.value(QStringLiteral("cells")).toInt(), 5);
+        QCOMPARE(text(f.edits, 4, 1), QStringLiteral("z"));
+        f.edits.undo();
+        QCOMPARE(text(f.edits, 0, 1), QStringLiteral("a"));
+        f.edits.undo();
+        QCOMPARE(f.edits.pendingCount(), 0);
+    }
+
+    void nullAndDefaultFollowTheColumnAndTheEngine()
+    {
+        Fixture f;
+        TableEditModel::Config config = pkConfig();
+        config.notNullColumns = { QStringLiteral("id") };
+        config.supportsSetDefault = false;
+        load(f, config);
+        QVERIFY(!f.edits.nullBlockReason(0, 0).isEmpty());
+        QVERIFY(f.edits.nullBlockReason(0, 1).isEmpty());
+        QVERIFY(!f.edits.setDefault(0, 1));
+        const int added = f.edits.insertRow();
+        QVERIFY(f.edits.setDefault(added, 1));
+
+        Fixture g;
+        load(g, pkConfig());
+        QVERIFY(g.edits.setDefault(0, 1));
+        QCOMPARE(text(g.edits, 0, 1), QStringLiteral("DEFAULT"));
+        std::vector<int> rows;
+        QVERIFY(g.edits.buildEdits(&rows).at(0).cells.at(0).useDefault);
+    }
+
     void undoAndRedoWorkPerAction()
     {
         Fixture f;

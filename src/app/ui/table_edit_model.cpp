@@ -123,6 +123,8 @@ TableEditModel::RowDelta TableEditModel::stateOf(int row) const
 
 QString TableEditModel::shown(const Value &v)
 {
+    if (v.useDefault)
+        return tr("DEFAULT");
     if (v.null)
         return QStringLiteral("NULL");
     const qsizetype lineEnd = v.text.indexOf(QLatin1Char('\n'));
@@ -246,7 +248,7 @@ std::vector<RowEdit> TableEditModel::buildEdits(std::vector<int> *rowsOut) const
         std::vector<CellChange> cells;
         cells.reserve(d.cells.size());
         for (const auto &[column, value] : d.cells)
-            cells.push_back({ column, toVariant(value) });
+            cells.push_back({ column, toVariant(value), value.useDefault });
         return cells;
     };
     for (const auto &[row, d] : m_rows) {
@@ -419,7 +421,9 @@ QVariantList TableEditModel::recordFields(int row) const
         bool cut = false;
         const auto pending
             = d != nullptr ? d->cells.find(c) : std::map<int, Value>::const_iterator();
-        if (d != nullptr && pending != d->cells.end()) {
+        if (d != nullptr && pending != d->cells.end() && pending->second.useDefault) {
+            text = tr("DEFAULT");
+        } else if (d != nullptr && pending != d->cells.end()) {
             null = pending->second.null;
             text = pending->second.text.left(kDetectChars);
             cut = pending->second.text.size() > kDetectChars;
@@ -531,27 +535,122 @@ bool TableEditModel::copyField(int row, int column) const
 
 // ---- editing -----------------------------------------------------------------------------------
 
-bool TableEditModel::setValue(int row, int column, const Value &value)
+std::optional<TableEditModel::Change>
+TableEditModel::changeOf(int row, const std::map<int, Value> &values) const
 {
-    if (!blockReason(row, column).isEmpty())
-        return false;
     const RowDelta before = stateOf(row);
     RowDelta after = before;
-    // Back to the original value: the cell is no longer changed.
-    if (row < baseRows() && value == originalOf(row, column))
-        after.cells.erase(column);
-    else
-        after.cells[column] = value;
+    for (const auto &[column, value] : values) {
+        // Back to the original value: the cell is no longer changed.
+        if (row < baseRows() && value == originalOf(row, column))
+            after.cells.erase(column);
+        else
+            after.cells[column] = value;
+    }
     if (after == before)
-        return true;
+        return std::nullopt;
     Change change;
     change.isNew = row >= baseRows();
     change.index = change.isNew ? row - baseRows() : row;
     change.before = before;
-    change.after = after;
-    push({ tr("edit of %1, %2").arg(m_base->columnName(column), rowLabel(row)),
-           { std::move(change) } });
+    change.after = std::move(after);
+    return change;
+}
+
+bool TableEditModel::setValue(int row, int column, const Value &value)
+{
+    if (!blockReason(row, column).isEmpty())
+        return false;
+    if (auto change = changeOf(row, { { column, value } }))
+        push({ tr("edit of %1, %2").arg(m_base->columnName(column), rowLabel(row)),
+               { std::move(*change) } });
     return true;
+}
+
+QVariantMap TableEditModel::setMany(const std::map<int, std::map<int, Value>> &values, int skipped,
+                                    const QString &label)
+{
+    int cells = 0;
+    Command command { label, {} };
+    for (const auto &[row, columns] : values) {
+        cells += static_cast<int>(columns.size());
+        if (auto change = changeOf(row, columns))
+            command.changes.push_back(std::move(*change));
+    }
+    if (!command.changes.empty())
+        push(std::move(command));
+    return { { QStringLiteral("cells"), cells }, { QStringLiteral("skipped"), skipped } };
+}
+
+QVariantMap TableEditModel::paste(int top, int left, const QString &text, bool emptyAsNull)
+{
+    QString block = text;
+    block.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+    if (block.endsWith(QLatin1Char('\n')))
+        block.chop(1);
+    std::map<int, std::map<int, Value>> values;
+    int skipped = 0;
+    if (!text.isEmpty()) {
+        const QStringList lines = block.split(QLatin1Char('\n'));
+        for (qsizetype r = 0; r < lines.size() && r < kMaxDeleteRows; ++r) {
+            const QStringList fields = lines.at(r).split(QLatin1Char('\t'));
+            for (qsizetype c = 0; c < fields.size(); ++c) {
+                const int row = top + static_cast<int>(r);
+                const int column = left + static_cast<int>(c);
+                if (!blockReason(row, column).isEmpty())
+                    ++skipped;
+                else if (emptyAsNull && fields.at(c).isEmpty())
+                    values[row][column] = Value { true, {} };
+                else
+                    values[row][column] = Value { false, nonNull(fields.at(c)) };
+            }
+        }
+    }
+    return setMany(values, skipped, tr("paste"));
+}
+
+QVariantMap TableEditModel::fill(int top, int left, int bottom, int right, const QString &text,
+                                 bool emptyAsNull)
+{
+    const Value value
+        = emptyAsNull && text.isEmpty() ? Value { true, {} } : Value { false, nonNull(text) };
+    top = std::max(top, 0);
+    bottom = std::min({ bottom, rowCount() - 1, top + kMaxDeleteRows - 1 });
+    std::map<int, std::map<int, Value>> values;
+    int skipped = 0;
+    for (int row = top; row <= bottom; ++row) {
+        for (int column = std::max(left, 0); column <= std::min(right, columnCount() - 1);
+             ++column) {
+            if (!blockReason(row, column).isEmpty())
+                ++skipped;
+            else
+                values[row][column] = value;
+        }
+    }
+    return setMany(values, skipped, tr("fill"));
+}
+
+QString TableEditModel::nullBlockReason(int row, int column) const
+{
+    const QString reason = blockReason(row, column);
+    if (reason.isEmpty() && m_config.notNullColumns.contains(m_base->columnName(column)))
+        return tr("This column does not allow NULL.");
+    return reason;
+}
+
+QString TableEditModel::defaultBlockReason(int row, int column) const
+{
+    const QString reason = blockReason(row, column);
+    // A new row gets the default by leaving the column out, on every engine.
+    if (reason.isEmpty() && row < baseRows() && !m_config.supportsSetDefault)
+        return tr("This engine cannot set an existing cell to DEFAULT.");
+    return reason;
+}
+
+bool TableEditModel::setDefault(int row, int column)
+{
+    return defaultBlockReason(row, column).isEmpty()
+        && setValue(row, column, Value { true, {}, true });
 }
 
 bool TableEditModel::setCell(int row, int column, const QString &text)

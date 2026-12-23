@@ -258,7 +258,7 @@ ColumnLayout {
                 tintInk: band.controlInk
                 accessibleName: qsTr("Copy result")
                 iconGlyph: Icons.copy
-                enabled: root.pane === "results" && root.grid.rowCount > 0 && root.grid.results.columns > 0
+                enabled: root.pane === "results" && (root.grid?.rowCount ?? 0) > 0 && root.grid.results.columns > 0
                 onClicked: copyResultMenu.popup(copyResultButton, 0, copyResultButton.height)
 
                 QMenu {

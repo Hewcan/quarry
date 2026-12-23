@@ -58,6 +58,17 @@ Result<std::vector<PlannedStatement>> ChangeSqlBuilder::build(const ISqlDialect 
                 return fail(internal(tr("Change %1: column index %2 is out of range.")
                                          .arg(number)
                                          .arg(cell.column)));
+            if (cell.useDefault) {
+                // An Insert gets the default by leaving the column out.
+                if (edit.kind == RowEdit::Kind::Insert)
+                    continue;
+                if (!dialect.supportsSetDefault())
+                    return fail(internal(
+                        tr("Change %1: this engine cannot set a cell to DEFAULT.").arg(number)));
+                names << dialect.quoteIdentifier(target.columns.at(cell.column));
+                markers << QStringLiteral("DEFAULT");
+                continue;
+            }
             names << dialect.quoteIdentifier(target.columns.at(cell.column));
             markers << dialect.placeholder(next++);
             params.push_back(cell.value);

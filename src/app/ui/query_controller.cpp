@@ -607,14 +607,19 @@ void QueryController::onChildren(const QString &tabId, quint64 requestId,
         return;
     }
     QStringList primary;
+    QStringList notNull;
     QSet<QString> names;
     for (const SchemaNode &n : nodes) {
         names.insert(n.name.toLower());
+        if (n.detail.contains(QLatin1String("NOT NULL")))
+            notNull.append(n.name);
         if (n.detail.split(QLatin1Char(' '), Qt::SkipEmptyParts).contains(QLatin1String("PK")))
             primary.append(n.name);
     }
     TableEditModel::Config config;
     config.table = *t->table;
+    config.supportsSetDefault = dialect->supportsSetDefault();
+    config.notNullColumns = notNull;
     std::optional<QString> hidden;
     if (!primary.isEmpty()) {
         config.keyKind = RowKey::Kind::PrimaryKey;

@@ -240,6 +240,7 @@ qt_add_qml_module(quarry
         qml/LayoutErrorBanner.qml
         qml/EditorArea.qml
         qml/ShiftWheelScroll.qml
+        qml/CellMenu.qml
         qml/SqlEditor.qml
         qml/EditorFindBar.qml
         qml/CompletionPopup.qml

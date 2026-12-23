@@ -142,6 +142,22 @@ private slots:
         QCOMPARE(r.value().at(1).statement.sql,
                  QStringLiteral("DELETE FROM \"public\".\"t\" WHERE \"id\" = $1"));
     }
+    void defaultValue()
+    {
+        const FakeDialect dialect(true);
+        EditTarget target;
+        target.table = ObjectPath { { QStringLiteral("t") }, ObjectKind::Table };
+        target.columns = { QStringLiteral("id"), QStringLiteral("name") };
+        target.key.columns = { QStringLiteral("id") };
+        const RowEdit update { RowEdit::Kind::Update, { 1 }, { { 1, {}, true } } };
+        const RowEdit insert { RowEdit::Kind::Insert, {}, { { 1, {}, true } } };
+        const auto built = ChangeSqlBuilder::build(dialect, target, { update, insert });
+        QVERIFY(built);
+        QVERIFY(built->at(0).statement.sql.contains(QStringLiteral("= DEFAULT WHERE")));
+        QCOMPARE(built->at(0).statement.parameters, QVariantList { 1 });
+        QVERIFY(built->at(1).statement.sql.endsWith(QStringLiteral("DEFAULT VALUES")));
+    }
+
     void errors_data()
     {
         QTest::addColumn<int>("kind");

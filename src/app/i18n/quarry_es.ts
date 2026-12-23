@@ -4211,6 +4211,22 @@
 <context>
     <name>QuarryGridActions</name>
     <message>
+        <source>%1 set to DEFAULT, row %2</source>
+        <translation>%1 definido por defecto, fila %2</translation>
+    </message>
+    <message>
+        <source>The clipboard has no text.</source>
+        <translation>El portapapeles no tiene texto.</translation>
+    </message>
+    <message>
+        <source>Pasted %1 cells, %2 left out</source>
+        <translation>Pegadas %1 celdas, %2 omitidas</translation>
+    </message>
+    <message>
+        <source>Pasted %1 cells</source>
+        <translation>Pegadas %1 celdas</translation>
+    </message>
+    <message>
         <source>Too many cells to copy (%1). Select fewer than %2 or use export.</source>
         <translation>Demasiadas celdas para copiar (%1). Selecciona menos de %2 o usa la exportación.</translation>
     </message>
@@ -7716,6 +7732,22 @@
 <context>
     <name>quarry::ui::TableEditModel</name>
     <message>
+        <source>paste</source>
+        <translation>pegado</translation>
+    </message>
+    <message>
+        <source>fill</source>
+        <translation>relleno</translation>
+    </message>
+    <message>
+        <source>This column does not allow NULL.</source>
+        <translation>Esta columna no admite NULL.</translation>
+    </message>
+    <message>
+        <source>This engine cannot set an existing cell to DEFAULT.</source>
+        <translation>Este motor no puede poner por defecto una celda existente.</translation>
+    </message>
+    <message>
         <source>DEFAULT</source>
         <translation>DEFAULT</translation>
     </message>
@@ -8423,6 +8455,184 @@
     <message>
         <source>All files (*)</source>
         <translation>Todos los ficheros (*)</translation>
+    </message>
+</context>
+<context>
+    <name>CellMenu</name>
+    <message>
+        <source>Only in a table opened from the tree.</source>
+        <translation>Solo en una tabla abierta desde el árbol.</translation>
+    </message>
+    <message>
+        <source>Unavailable while changes are being saved.</source>
+        <translation>No disponible mientras se guardan los cambios.</translation>
+    </message>
+    <message>
+        <source>Cell options</source>
+        <translation>Opciones de la celda</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <source>Advanced copy</source>
+        <translation>Copiado avanzado</translation>
+    </message>
+    <message>
+        <source>With headers</source>
+        <translation>Con cabeceras</translation>
+    </message>
+    <message>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
+    <message>
+        <source>Markdown</source>
+        <translation>Markdown</translation>
+    </message>
+    <message>
+        <source>JSON</source>
+        <translation>JSON</translation>
+    </message>
+    <message>
+        <source>SQL INSERT</source>
+        <translation>SQL INSERT</translation>
+    </message>
+    <message>
+        <source>SQL IN list</source>
+        <translation>Lista SQL IN</translation>
+    </message>
+    <message>
+        <source>Select cells of one column.</source>
+        <translation>Selecciona celdas de una sola columna.</translation>
+    </message>
+    <message>
+        <source>Column name</source>
+        <translation>Nombre de la columna</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Pegar</translation>
+    </message>
+    <message>
+        <source>Advanced paste</source>
+        <translation>Pegado avanzado</translation>
+    </message>
+    <message>
+        <source>Empty values as NULL</source>
+        <translation>Valores vacíos como NULL</translation>
+    </message>
+    <message>
+        <source>Fill the selection with the clipboard</source>
+        <translation>Rellenar la selección con el portapapeles</translation>
+    </message>
+    <message>
+        <source>Filter</source>
+        <translation>Filtrar</translation>
+    </message>
+    <message>
+        <source>= NULL</source>
+        <translation>= NULL</translation>
+    </message>
+    <message>
+        <source>= this value</source>
+        <translation>= este valor</translation>
+    </message>
+    <message>
+        <source>&lt;&gt; NULL</source>
+        <translation>&lt;&gt; NULL</translation>
+    </message>
+    <message>
+        <source>&lt;&gt; this value</source>
+        <translation>&lt;&gt; este valor</translation>
+    </message>
+    <message>
+        <source>Contains this value</source>
+        <translation>Contiene este valor</translation>
+    </message>
+    <message>
+        <source>NULL has no text to match.</source>
+        <translation>NULL no tiene texto que buscar.</translation>
+    </message>
+    <message>
+        <source>Clear column</source>
+        <translation>Limpiar columna</translation>
+    </message>
+    <message>
+        <source>This column has no filter.</source>
+        <translation>Esta columna no tiene filtro.</translation>
+    </message>
+    <message>
+        <source>Order</source>
+        <translation>Ordenar</translation>
+    </message>
+    <message>
+        <source>Sort ascending (ASC)</source>
+        <translation>Orden ascendente (ASC)</translation>
+    </message>
+    <message>
+        <source>Sort descending (DESC)</source>
+        <translation>Orden descendente (DESC)</translation>
+    </message>
+    <message>
+        <source>Navigate</source>
+        <translation>Navegar</translation>
+    </message>
+    <message>
+        <source>Go to related row</source>
+        <translation>Ir a la fila relacionada</translation>
+    </message>
+    <message>
+        <source>The current column is not a foreign key.</source>
+        <translation>La columna actual no es una clave foránea.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Atrás</translation>
+    </message>
+    <message>
+        <source>There is no previous view.</source>
+        <translation>No hay una vista anterior.</translation>
+    </message>
+    <message>
+        <source>Forward</source>
+        <translation>Adelante</translation>
+    </message>
+    <message>
+        <source>There is no next view.</source>
+        <translation>No hay una vista siguiente.</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Editar</translation>
+    </message>
+    <message>
+        <source>Edit cell</source>
+        <translation>Modificar celda</translation>
+    </message>
+    <message>
+        <source>Set to NULL</source>
+        <translation>Definir como NULL</translation>
+    </message>
+    <message>
+        <source>Set to DEFAULT</source>
+        <translation>Definir por defecto</translation>
+    </message>
+    <message>
+        <source>Duplicate row</source>
+        <translation>Duplicar fila</translation>
+    </message>
+    <message>
+        <source>Delete rows</source>
+        <translation>Eliminar filas</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ChangeSqlBuilder</name>
+    <message>
+        <source>Change %1: this engine cannot set a cell to DEFAULT.</source>
+        <translation>Cambio %1: este motor no puede poner una celda por defecto.</translation>
     </message>
 </context>
 </TS>
