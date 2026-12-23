@@ -131,8 +131,16 @@ Flow {
         accessibleName: qsTr("Record view")
         shortcutText: tab.shortcutOf("data.toggleRecord")
         iconGlyph: Icons.panelRight
+        // The button's own checkable too: Qt reports that one to screen readers.
+        checkable: true
         Accessible.checkable: true
         Accessible.checked: tab.recordOpen
+
+        Binding {
+            target: recordBtn
+            property: "checked"
+            value: tab.recordOpen
+        }
         Accessible.description: qsTr("Shows the fields of the current row beside the table. %1").arg(shortcutText)
         onClicked: tab.run("data.toggleRecord")
     }
