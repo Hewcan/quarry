@@ -116,7 +116,7 @@ TestCase {
     }
 
     function openPanel() {
-        area().aiButton.forceActiveFocus(Qt.TabFocusReason);
+        shell.aiButton.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Space);
         tryVerify(() => area().aiPanelVisible);
         tryVerify(() => panel() !== null && panel().visible && panel().width > 0);
@@ -192,8 +192,8 @@ TestCase {
         verify(!shell.ai.hasAdapter());
         compare(area().chatPanel, null);
 
-        // The button of the query bar: a name, the shortcut in the tooltip, and a toggle state.
-        const button = area().aiButton;
+        // The button of the toolbar: a name, the shortcut in the tooltip, and a toggle state.
+        const button = shell.aiButton;
         verify(button.visible);
         compare(button.accessibleName, "Toggle AI assistant");
         compare(button.shortcutText, CommandRegistry.displayShortcut("Ctrl+Shift+I"));
@@ -229,6 +229,27 @@ TestCase {
         tryVerify(() => editor().edit.activeFocus);
     }
 
+    function test_thePanelChoosesItsOwnConnection() {
+        addSqlite(true);
+        openQuery("SELECT 1;");
+        openPanel();
+        const own = tabs().connectionIdOf(tabs().currentIndex);
+        compare(chat().connectionId, own);
+        compare(panel().connectionChoice.currentIndex, model().indexOf(own));
+        // Another one is for the chat only: the tab keeps its own.
+        shell.connections.duplicate(own);
+        tryCompare(model(), "count", 2);
+        const other = model().get(0).connectionId === own ? model().get(1).connectionId : model().get(0).connectionId;
+        chat().chooseConnection(other);
+        compare(chat().connectionId, other);
+        compare(tabs().connectionIdOf(tabs().currentIndex), own);
+        tryCompare(panel().connectionChoice, "currentIndex", model().indexOf(other));
+        compare(chat().unavailableKind, "off"); // the other one does not allow the assistant
+        chat().chooseConnection(own);
+        compare(chat().connectionId, own);
+        compare(chat().unavailableKind, "");
+    }
+
     function openQueryWithoutPanel() {
         openQuery(original);
     }
@@ -238,13 +259,13 @@ TestCase {
         verify(command !== undefined);
         compare(command.title, "Toggle AI assistant");
         compare(command.shortcutText, CommandRegistry.displayShortcut("Ctrl+Shift+I"));
-        // No query open: it cannot act, and the button is not there.
+        // No query open: it cannot act, and the button is disabled.
         compare(command.enabled, false);
-        verify(!area().aiButton.visible);
+        verify(!shell.aiButton.enabled);
         addSqlite(true);
         openQuery("SELECT 1;");
         compare(command.enabled, true);
-        verify(area().aiButton.visible);
+        verify(shell.aiButton.enabled);
         // It lives in the Editor menu, in the menu bar only.
         const group = shell.menuBar.groups.find(g => g.key === "editor");
         verify(group !== undefined);
@@ -385,6 +406,9 @@ TestCase {
         verify(p.lastAnnouncement.indexOf("Claude answered: Use a join on customer_id.") === 0, p.lastAnnouncement);
         compare(editor().edit.text, "SELECT * FROM customers;");
         // The authors are words, and the items of the list have names.
+        p.noticeOpen = false; // room for both: the list only makes the messages in view
+        p.messageList.positionViewAtBeginning();
+        p.messageList.forceLayout();
         const items = walker.findAll(p.messageList.contentItem, i => i.Accessible.role === Accessible.ListItem);
         compare(items.length, 2);
         compare(items[0].Accessible.name, "You: hi\nx");
@@ -754,7 +778,7 @@ TestCase {
         compare(p.closeButton.accessibleName, "Cerrar el asistente de IA");
         compare(p.sendButton.text, "Enviar");
         compare(p.contextButton.Accessible.name, "Contexto enviado");
-        compare(area().aiButton.accessibleName, "Mostrar u ocultar el asistente de IA");
+        compare(shell.aiButton.accessibleName, "Mostrar u ocultar el asistente de IA");
         compare(walker.problems(shell), []);
         proposeSpanish();
         const r = review();

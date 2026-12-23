@@ -537,7 +537,7 @@ TestCase {
             // saved.saveCurrent needs an open query (tst_library.qml); export.open needs a result (tst_export.qml).
             // editor.explain* need a tab with a connection (tst_plan.qml); ai.toggleChat needs a query tab (tst_ai_chat.qml).
             if (!c.enabled) {
-                verify(c.commandId === "ai.toggleChat" || c.commandId.startsWith("connection.") || c.commandId.startsWith("data.") || c.commandId === "table.showStructure" || c.commandId === "table.showDiagram" || c.commandId === "query.cancel" || c.commandId === "query.manualTransactions" || c.commandId === "query.commit" || c.commandId === "query.rollback" || c.commandId === "saved.saveCurrent" || c.commandId === "export.open" || c.commandId.startsWith("editor.explain"), c.commandId + " is disabled");
+                verify(c.commandId === "ai.toggleChat" || c.commandId.startsWith("connection.") || c.commandId.startsWith("data.") || c.commandId === "table.showStructure" || c.commandId === "table.showDiagram" || c.commandId === "query.cancel" || c.commandId === "query.manualTransactions" || c.commandId === "query.commit" || c.commandId === "query.rollback" || c.commandId === "saved.saveCurrent" || ["editor.save", "editor.renameTab", "editor.moveTabLeft", "editor.moveTabRight"].includes(c.commandId) || c.commandId === "export.open" || c.commandId.startsWith("editor.explain"), c.commandId + " is disabled");
                 continue;
             }
             // The platform file dialog cannot be dismissed reliably offscreen: only check that
@@ -751,7 +751,7 @@ TestCase {
                 verify(it.mapToItem(null, 0, 0).x + it.width <= 640 + 1, it.text + " is cut off");
         }
         const buttons = walker.findAll(shell.toolbarArea, i => i.visible && i.accessibleName !== undefined && i.clicked !== undefined && i.tooltip !== undefined);
-        compare(buttons.length, 11); // Run, Run all, Cancel and Explain moved to the editor's bar
+        compare(buttons.length, 12); // Run, Run all, Cancel and Explain moved to the editor's bar
         for (const b of buttons)
             verify(b.mapToItem(null, 0, 0).x + b.width <= 640 + 1, b.accessibleName + " is cut off: x " + b.mapToItem(null, 0, 0).x + " w " + b.width + " y " + b.mapToItem(null, 0, 0).y);
         compare(walker.problems(shell), []);

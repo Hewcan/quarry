@@ -12,7 +12,8 @@ namespace {
 
 constexpr const char *kColumns
     = "id, connection_id, title, text, cursor_position, position, updated_at, kind,"
-      " object_kind, object_parts, is_current, database_name";
+      " object_kind, object_parts, is_current, database_name,"
+      " file_path, saved_query_id, saved_text";
 
 using Stmt = std::unique_ptr<sqlite3_stmt, decltype(&sqlite3_finalize)>;
 
@@ -49,6 +50,9 @@ EditorTab readRow(sqlite3_stmt *stmt)
     t.kind = columnText(stmt, 7);
     t.objectKind = columnText(stmt, 8);
     t.database = columnText(stmt, 11);
+    t.filePath = columnText(stmt, 12);
+    t.savedQueryId = columnText(stmt, 13);
+    t.savedText = columnText(stmt, 14);
     for (const auto &part : QJsonDocument::fromJson(columnText(stmt, 9).toUtf8()).array())
         t.objectParts.append(part.toString());
     t.current = sqlite3_column_int(stmt, 10) != 0;
@@ -109,13 +113,15 @@ void EditorTabStoreWorker::save(const EditorTab &input)
 
     constexpr const char *kUpsert
         = "INSERT INTO editor_tabs(id, connection_id, title, text, cursor_position, position,"
-          " updated_at, kind, object_kind, object_parts, database_name)"
-          " VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)"
+          " updated_at, kind, object_kind, object_parts, database_name, file_path,"
+          " saved_query_id, saved_text)"
+          " VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)"
           " ON CONFLICT(id) DO UPDATE SET connection_id=excluded.connection_id,"
           " title=excluded.title, text=excluded.text, cursor_position=excluded.cursor_position,"
           " position=excluded.position, updated_at=excluded.updated_at, kind=excluded.kind,"
           " object_kind=excluded.object_kind, object_parts=excluded.object_parts,"
-          " database_name=excluded.database_name";
+          " database_name=excluded.database_name, file_path=excluded.file_path,"
+          " saved_query_id=excluded.saved_query_id, saved_text=excluded.saved_text";
     sqlite3_stmt *raw = nullptr;
     int rc = sqlite3_prepare_v2(m_database.handle(), kUpsert, -1, &raw, nullptr);
     Stmt stmt(raw, &sqlite3_finalize);
@@ -136,6 +142,9 @@ void EditorTabStoreWorker::save(const EditorTab &input)
                  QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(t.objectParts))
                                        .toJson(QJsonDocument::Compact)));
         bindText(stmt.get(), 11, t.database);
+        bindText(stmt.get(), 12, t.filePath);
+        bindText(stmt.get(), 13, t.savedQueryId);
+        bindText(stmt.get(), 14, t.savedText);
         rc = sqlite3_step(stmt.get());
     }
     if (rc != SQLITE_DONE) {

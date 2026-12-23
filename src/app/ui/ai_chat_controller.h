@@ -15,6 +15,7 @@
 #include <QTimer>
 #include <QtQml/qqmlregistration.h>
 
+#include <optional>
 #include <vector>
 
 namespace quarry::ui {
@@ -22,7 +23,8 @@ namespace quarry::ui {
 class AiController;
 
 // The chat of ONE query tab (H13 phase C, ARCHITECTURE section 6.13), born the first time the panel
-// of that tab opens and destroyed with the tab. It uses the connection of the tab. The history
+// of that tab opens and destroyed with the tab. It uses the connection and database of the tab
+// unless others are chosen in the panel. The history
 // lives in memory only: nothing is written to quarry.db, and closing the tab loses it.
 //
 // One request at a time. send() runs: availability (the AI is on for the connection and Claude Code
@@ -50,8 +52,10 @@ class AiChatController : public QObject
     Q_PROPERTY(QString unavailableKind READ unavailableKind NOTIFY availabilityChanged FINAL)
     Q_PROPERTY(QString unavailableText READ unavailableText NOTIFY availabilityChanged FINAL)
     Q_PROPERTY(bool canSend READ canSend NOTIFY stateChanged FINAL)
-    // The connection of the tab (it can change under the chat).
+    // The connection and database the structure is read from: those of the tab (they can change
+    // under the chat) until others are chosen here.
     Q_PROPERTY(QString connectionId READ connectionId NOTIFY availabilityChanged FINAL)
+    Q_PROPERTY(QString database READ database NOTIFY availabilityChanged FINAL)
     // {role: "user" | "assistant", author: "You" | "Claude", text}
     Q_PROPERTY(quarry::ui::AiRecordModel *messages READ messages CONSTANT FINAL)
     // What each request sent, in the order they were made (the "Context sent" panel).
@@ -94,6 +98,10 @@ public:
     QString unavailableText() const;
     bool canSend() const { return !busy() && m_unavailable.isEmpty(); }
     QString connectionId() const;
+    QString database() const;
+    // For this chat only; the tab keeps its own. Choosing what the tab has follows the tab again.
+    Q_INVOKABLE void chooseConnection(const QString &connectionId);
+    Q_INVOKABLE void chooseDatabase(const QString &database);
     AiRecordModel *messages() { return &m_messages; }
     AiRecordModel *contexts() { return &m_contexts; }
     AiScriptDiff *diff() const { return m_diff; }
@@ -142,7 +150,7 @@ private:
     enum class Stage : uint8_t { None, Settings, Locate, Session, Context, Ask };
 
     int row() const;
-    QString tabDatabase() const;
+    QString tabConnectionId() const;
     QString scriptNow() const;
     QString lastRunError() const;
     QString computeUnavailable();
@@ -177,6 +185,8 @@ private:
     QString m_errorDetail;
     QString m_errorAction;
     QString m_draft;
+    QString m_chosenConnection; // "" = the tab's
+    std::optional<QString> m_chosenDatabase; // nullopt = the tab's; "" = the connection's own
     int m_timeout = 120;
 
     // The request in flight.

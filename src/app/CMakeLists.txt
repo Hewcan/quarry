@@ -234,6 +234,7 @@ qt_add_qml_module(quarry
         qml/ProductionBadge.qml
         qml/FilePicker.qml
         qml/SqlFilePicker.qml
+        qml/SqlSavePicker.qml
         qml/FolderPicker.qml
         qml/ErrorPanel.qml
         qml/LayoutErrorBanner.qml
@@ -243,6 +244,7 @@ qt_add_qml_module(quarry
         qml/CompletionPopup.qml
         qml/SuggestionRow.qml
         qml/CloseTabDialog.qml
+        qml/SaveConflictDialog.qml
         qml/ConfirmRunDialog.qml
         qml/ConfirmAnalyzeDialog.qml
         qml/PlanView.qml

@@ -24,8 +24,6 @@ ColumnLayout {
     property var diagrams: null
     // AiController (H13): the chat panel of each query tab. Optional.
     property var ai: null
-    // The command behind the AI button of the query bar.
-    property var aiCommand: null
     // The commands behind the query bar's buttons (null in tests that do not have them).
     property var runCommand: null
     property var runAllCommand: null
@@ -40,6 +38,9 @@ ColumnLayout {
     property string errorMessage: ""
     property string errorDetail: ""
     property int editorRevision: 0
+    // The tab being dragged and the row it would take (-1 = none).
+    property int draggedRow: -1
+    property int dropTarget: -1
 
     // The view of the current tab (a SqlEditor, a DataTab, a StructureTab or a MigrationTab), null when there is none
     // (or it is not created yet).
@@ -61,7 +62,6 @@ ColumnLayout {
     readonly property alias cancelButton: cancelBtn
     readonly property alias explainButton: explainBtn
     readonly property alias explainAnalyzeButton: analyzeBtn
-    readonly property alias aiButton: aiBtn
 
     // ---- the AI assistant (H13 phase C) ----
     // Which tabs have their panel open (by tab id). Never stored: every run starts closed.
@@ -82,10 +82,11 @@ ColumnLayout {
         root.ai.chatCount;
         return root.ai.existingChat(root.currentTabId);
     }
-    readonly property alias chatPanelLoader: panelLoader
+    // The panel is placed by the window, to the right of the editor and the results.
+    property Loader chatPanelLoader: null
+    property Item chatSplit: null
     readonly property alias reviewLoader: reviewLoader
-    readonly property alias chatSplit: split
-    readonly property var chatPanel: panelLoader.item
+    readonly property var chatPanel: chatPanelLoader?.item ?? null
     readonly property var review: reviewLoader.item
     readonly property int defaultChatWidth: Theme.controlHeight * 12
     // The notice of the panel is open the first time it is ever shown, then folded.
@@ -98,6 +99,23 @@ ColumnLayout {
     signal openTableRequested(var object, string target)
     // The chat panel asks to open the settings: "connection" (the connection's AI options) or "app".
     signal aiSettingsRequested(string kind, string connectionId)
+
+    // Shows the name field over the current query tab.
+    function renameCurrentTab() {
+        const tab = bar.itemAt(tabs.currentIndex);
+        if (tab && tabs.isQuery(tabs.currentIndex))
+            tab.startRename();
+    }
+
+    // The row a tab dragged to `x` (in the bar) would take.
+    function dropRow(x) {
+        for (let i = 0; i < bar.count; ++i) {
+            const item = bar.itemAt(i);
+            if (item && x < item.mapToItem(bar, item.width, 0).x)
+                return i;
+        }
+        return bar.count - 1;
+    }
 
     // Opens or closes the assistant of the current query tab. The panel and its objects are made
     // the first time it opens.
@@ -117,7 +135,8 @@ ColumnLayout {
         chatOpen = next;
         chatOpenRevision++;
         if (open) {
-            panelLoader.active = true;
+            if (chatPanelLoader)
+                chatPanelLoader.active = true;
             announce(qsTr("AI assistant opened"));
             Qt.callLater(() => {
                 if (root.chatPanel)
@@ -156,7 +175,8 @@ ColumnLayout {
     }
 
     function resetChatWidth() {
-        panelLoader.T.SplitView.preferredWidth = defaultChatWidth;
+        if (chatPanelLoader)
+            chatPanelLoader.T.SplitView.preferredWidth = defaultChatWidth;
     }
 
     function announce(text, assertive) {
@@ -168,6 +188,10 @@ ColumnLayout {
 
     Connections {
         target: root.tabs
+
+        function onRowsMoved() {
+            root.editorRevision++;
+        }
 
         function onFailed(message, detail) {
             root.errorMessage = message;
@@ -206,6 +230,22 @@ ColumnLayout {
                     required property int colorIndex
                     required property bool production
                     required property string tabKind
+                    required property bool modified
+                    property bool renaming: false
+                    readonly property bool dropHere: root.draggedRow >= 0 && root.dropTarget === index && root.draggedRow !== index
+
+                    function startRename() {
+                        renaming = true;
+                    }
+
+                    function endRename(accept, value) {
+                        if (!renaming)
+                            return;
+                        renaming = false;
+                        if (accept)
+                            root.tabs.renameTab(index, value);
+                        root.focusEditor();
+                    }
 
                     text: displayTitle
                     fullTitle: title
@@ -214,8 +254,74 @@ ColumnLayout {
                     tintColor: tint.fill
                     tintInk: tint.ink
                     shadeUnselected: true
-                    Accessible.name: title + (tabKind === "data" ? ", " + qsTr("table data") : tabKind === "structure" ? ", " + qsTr("table structure") : tabKind === "diagram" ? ", " + qsTr("ER diagram") : tabKind === "migration" ? ", " + qsTr("migration") : "") + (connectionName !== "" ? ", " + connectionName : "") + (production ? ", " + qsTr("production") : "")
+                    Accessible.name: title + (tabKind === "data" ? ", " + qsTr("table data") : tabKind === "structure" ? ", " + qsTr("table structure") : tabKind === "diagram" ? ", " + qsTr("ER diagram") : tabKind === "migration" ? ", " + qsTr("migration") : "") + (connectionName !== "" ? ", " + connectionName : "") + (production ? ", " + qsTr("production") : "") + (modified ? ", " + qsTr("unsaved changes") : "")
                     onCloseRequested: root.closeRequested(index)
+                    onDoubleClicked: {
+                        if (tabKind === "query")
+                            startRename();
+                    }
+                    Keys.onPressed: event => {
+                        if (event.key === Qt.Key_F2 && tab.tabKind === "query") {
+                            tab.startRename();
+                            event.accepted = true;
+                        }
+                    }
+
+                    // Dragged along the bar, it takes the place of the tab it is dropped on.
+                    DragHandler {
+                        target: null
+                        yAxis.enabled: false
+                        enabled: !tab.renaming
+                        grabPermissions: PointerHandler.CanTakeOverFromAnything
+                        onActiveChanged: {
+                            if (active) {
+                                root.draggedRow = tab.index;
+                                root.dropTarget = tab.index;
+                                return;
+                            }
+                            const from = root.draggedRow;
+                            const to = root.dropTarget;
+                            root.draggedRow = -1;
+                            if (from >= 0 && to >= 0 && from !== to)
+                                root.tabs.moveTab(from, to);
+                        }
+                        onCentroidChanged: {
+                            if (active)
+                                root.dropTarget = root.dropRow(tab.mapToItem(bar, centroid.position.x, 0).x);
+                        }
+                    }
+
+                    // Where the dragged tab would land.
+                    Rectangle {
+                        visible: tab.dropHere
+                        x: root.draggedRow > tab.index ? 0 : tab.width - width
+                        width: Theme.focusRingWidth * 2
+                        height: tab.height
+                        color: tab.tinted ? tab.ink : Theme.accent
+                        z: 2
+                    }
+
+                    Loader {
+                        anchors.fill: parent
+                        anchors.margins: Theme.focusRingWidth
+                        active: tab.renaming
+                        z: 3
+
+                        sourceComponent: QTextField {
+                            text: tab.title
+                            accessibleName: qsTr("Name of the query")
+                            Component.onCompleted: {
+                                forceActiveFocus(Qt.TabFocusReason);
+                                selectAll();
+                            }
+                            onAccepted: tab.endRename(true, text)
+                            Keys.onEscapePressed: tab.endRename(false, "")
+                            onActiveFocusChanged: {
+                                if (!activeFocus)
+                                    tab.endRename(true, text);
+                            }
+                        }
+                    }
 
                     // The color of the tab's connection is its background.
                     ConnectionTint {
@@ -224,12 +330,22 @@ ColumnLayout {
                         colorIndex: tab.colorIndex
                     }
 
-                    // A migration or a structure tab is told apart by its icon (the name says it as well).
-                    leading: Icon {
-                        visible: tab.tabKind === "migration" || tab.tabKind === "structure" || tab.tabKind === "diagram"
-                        text: tab.tabKind === "structure" || tab.tabKind === "diagram" ? Icons.tableProperties : Icons.fileCode
-                        color: tab.tinted ? tab.ink : Theme.fgMuted
-                    }
+                    // A migration or a structure tab is told apart by its icon, unsaved changes by a
+                    // dot (the name says both as well).
+                    leading: [
+                        Icon {
+                            visible: tab.tabKind === "migration" || tab.tabKind === "structure" || tab.tabKind === "diagram"
+                            text: tab.tabKind === "structure" || tab.tabKind === "diagram" ? Icons.tableProperties : Icons.fileCode
+                            color: tab.tinted ? tab.ink : Theme.fgMuted
+                        },
+                        Rectangle {
+                            visible: tab.modified
+                            implicitWidth: Theme.spacing * 2
+                            implicitHeight: implicitWidth
+                            radius: width / 2
+                            color: tab.tinted ? tab.ink : Theme.fgDefault
+                        }
+                    ]
                 }
             }
         }
@@ -307,20 +423,6 @@ ColumnLayout {
 
                 command: root.cancelCommand
                 iconGlyph: Icons.square
-            }
-
-            IconButton {
-                id: aiBtn
-                tintInk: band.controlInk
-
-                visible: root.currentEditor !== null && root.ai !== null
-                accessibleName: root.aiCommand?.title ?? ""
-                shortcutText: root.aiCommand?.shortcutText ?? ""
-                iconGlyph: Icons.sparkles
-                enabled: root.aiCommand?.enabled ?? false
-                Accessible.checkable: true
-                Accessible.checked: root.aiPanelVisible
-                onClicked: CommandRegistry.trigger(root.aiCommand.commandId)
             }
 
             IconButton {
@@ -460,228 +562,182 @@ ColumnLayout {
         }
     }
 
-    // The editors, with the assistant of the current tab to their right (closed until asked).
-    QSplitView {
-        id: split
+    // The editors.
+    Item {
+        id: stackHost
 
         Layout.fillWidth: true
         Layout.fillHeight: true
         visible: root.tabs.count > 0
-        orientation: Qt.Horizontal
-        accessibleName: qsTr("Resize AI assistant")
 
-        onResized: widthSave.restart()
+        StackLayout {
+            id: stack
 
-        Item {
-            id: stackHost
+            anchors.fill: parent
+            // While the proposal of Claude is under review the editor under it takes no keys.
+            enabled: reviewLoader.item === null
+            currentIndex: root.tabs.currentIndex
 
-            T.SplitView.fillWidth: true
-            T.SplitView.minimumWidth: Theme.controlHeight * 6
+            Repeater {
+                id: editors
 
-            StackLayout {
-                id: stack
+                model: root.tabs
 
-                anchors.fill: parent
-                // While the proposal of Claude is under review the editor under it takes no keys.
-                enabled: reviewLoader.item === null
-                currentIndex: root.tabs.currentIndex
+                onItemAdded: root.editorRevision++
+                onItemRemoved: root.editorRevision++
 
-                Repeater {
-                    id: editors
+                Loader {
+                    id: holder
 
-                    model: root.tabs
+                    required property int index
+                    required property string tabId
+                    required property string title
+                    required property string connectionId
+                    required property string connectionName
+                    required property string tabKind
+                    required property string definition
+                    required property bool production
+                    required property int colorIndex
+                    property bool shown: false
 
-                    onItemAdded: root.editorRevision++
-                    onItemRemoved: root.editorRevision++
+                    // Sized from the stack itself: a Loader that turns active after the stack's last
+                    // layout pass would otherwise stay 0x0 until the next one (seen on Linux CI).
+                    width: stack.width
+                    height: stack.height
+                    active: shown || StackLayout.isCurrentItem
+                    onItemChanged: root.editorRevision++
+                    StackLayout.onIsCurrentItemChanged: {
+                        if (StackLayout.isCurrentItem)
+                            shown = true;
+                    }
 
-                    Loader {
-                        id: holder
+                    sourceComponent: holder.tabKind === "data" ? dataComponent : holder.tabKind === "structure" ? structureComponent : holder.tabKind === "diagram" ? diagramComponent : holder.tabKind === "migration" ? migrationComponent : editorComponent
 
-                        required property int index
-                        required property string tabId
-                        required property string title
-                        required property string connectionId
-                        required property string connectionName
-                        required property string tabKind
-                        required property string definition
-                        required property bool production
-                        required property int colorIndex
-                        property bool shown: false
+                    Component {
+                        id: dataComponent
 
-                        // Sized from the stack itself: a Loader that turns active after the stack's last
-                        // layout pass would otherwise stay 0x0 until the next one (seen on Linux CI).
-                        width: stack.width
-                        height: stack.height
-                        active: shown || StackLayout.isCurrentItem
-                        onItemChanged: root.editorRevision++
-                        StackLayout.onIsCurrentItemChanged: {
-                            if (StackLayout.isCurrentItem)
-                                shown = true;
-                        }
-
-                        sourceComponent: holder.tabKind === "data" ? dataComponent : holder.tabKind === "structure" ? structureComponent : holder.tabKind === "diagram" ? diagramComponent : holder.tabKind === "migration" ? migrationComponent : editorComponent
-
-                        Component {
-                            id: dataComponent
-
-                            DataTab {
-                                anchors.fill: parent
-                                tabs: root.tabs
-                                row: holder.index
-                                queryState: root.queries.stateOf(holder.tabId)
-                                tabTitle: holder.title
-                                connectionId: holder.connectionId
-                                connectionName: holder.connectionName
-                                production: holder.production
-                                colorIndex: holder.colorIndex
-                                exporter: root.exporter
-                                queries: root.queries
-                                tabId: holder.tabId
-                                structure: root.structure
-                            }
-                        }
-
-                        Component {
-                            id: structureComponent
-
-                            StructureTab {
-                                anchors.fill: parent
-                                tabs: root.tabs
-                                row: holder.index
-                                structure: root.structure
-                                tabId: holder.tabId
-                                tabTitle: holder.title
-                                connectionId: holder.connectionId
-                                connectionName: holder.connectionName
-                                production: holder.production
-                                colorIndex: holder.colorIndex
-                                onOpenTableRequested: (object, target) => root.openTableRequested(object, target)
-                            }
-                        }
-
-                        Component {
-                            id: diagramComponent
-
-                            ErDiagramTab {
-                                anchors.fill: parent
-                                tabs: root.tabs
-                                row: holder.index
-                                diagrams: root.diagrams
-                                tabId: holder.tabId
-                                tabTitle: holder.title
-                                connectionId: holder.connectionId
-                                connectionName: holder.connectionName
-                                production: holder.production
-                                colorIndex: holder.colorIndex
-                            }
-                        }
-
-                        Component {
-                            id: migrationComponent
-
-                            MigrationTab {
-                                anchors.fill: parent
-                                tabs: root.tabs
-                                row: holder.index
-                                migrations: root.migrations
-                                queries: root.queries
-                                tabId: holder.tabId
-                                tabTitle: holder.title
-                                connectionId: holder.connectionId
-                                database: root.tabs.migrationDatabaseOf(holder.index)
-                                connectionName: holder.connectionName
-                                production: holder.production
-                                colorIndex: holder.colorIndex
-                            }
-                        }
-
-                        Component {
-                            id: editorComponent
-
-                            SqlEditor {
-                                anchors.fill: parent
-                                tabs: root.tabs
-                                row: holder.index
-                                queryState: root.queries.stateOf(holder.tabId)
-                                tabTitle: holder.title
-                                connectionId: holder.connectionId
-                                connectionName: holder.connectionName
-                                definition: holder.definition
-                                production: holder.production
-                                colorIndex: holder.colorIndex
-                                completion: root.completion
-                                placeholder: qsTr("Write SQL here. %1 runs the current statement.").arg(CommandRegistry.displayShortcut("Ctrl+Enter"))
-                            }
+                        DataTab {
+                            anchors.fill: parent
+                            tabs: root.tabs
+                            row: holder.index
+                            queryState: root.queries.stateOf(holder.tabId)
+                            tabTitle: holder.title
+                            connectionId: holder.connectionId
+                            connectionName: holder.connectionName
+                            production: holder.production
+                            colorIndex: holder.colorIndex
+                            exporter: root.exporter
+                            queries: root.queries
+                            tabId: holder.tabId
+                            structure: root.structure
                         }
                     }
-                }
-            }
 
-            // The review of Claude's proposal covers the editor of the tab; Apply writes into it.
-            Loader {
-                id: reviewLoader
+                    Component {
+                        id: structureComponent
 
-                anchors.fill: parent
-                active: (root.currentChat?.diff ?? null) !== null
-                sourceComponent: AiDiffReview {
-                    chat: root.currentChat
-                    currentText: root.currentEditor ? root.currentEditor.edit.text : ""
-                    tabTitle: root.currentEditor?.tabTitle ?? ""
-                    onAnnounce: (text, assertive) => root.announce(text, assertive)
-                    onApplyRequested: text => {
-                        const editor = root.currentEditor;
-                        const chat = root.currentChat;
-                        if (editor === null || chat === null)
-                            return;
-                        editor.applyText(text);
-                        chat.diffApplied();
-                        root.announce(qsTr("Changes applied to the script. Nothing was run."));
-                        root.focusEditor();
+                        StructureTab {
+                            anchors.fill: parent
+                            tabs: root.tabs
+                            row: holder.index
+                            structure: root.structure
+                            tabId: holder.tabId
+                            tabTitle: holder.title
+                            connectionId: holder.connectionId
+                            connectionName: holder.connectionName
+                            production: holder.production
+                            colorIndex: holder.colorIndex
+                            onOpenTableRequested: (object, target) => root.openTableRequested(object, target)
+                        }
                     }
-                    onDiscardRequested: {
-                        const chat = root.currentChat;
-                        if (chat)
-                            chat.discardDiff();
-                        root.announce(qsTr("Review discarded. The script was not changed."));
-                        root.focusEditor();
+
+                    Component {
+                        id: diagramComponent
+
+                        ErDiagramTab {
+                            anchors.fill: parent
+                            tabs: root.tabs
+                            row: holder.index
+                            diagrams: root.diagrams
+                            tabId: holder.tabId
+                            tabTitle: holder.title
+                            connectionId: holder.connectionId
+                            connectionName: holder.connectionName
+                            production: holder.production
+                            colorIndex: holder.colorIndex
+                        }
+                    }
+
+                    Component {
+                        id: migrationComponent
+
+                        MigrationTab {
+                            anchors.fill: parent
+                            tabs: root.tabs
+                            row: holder.index
+                            migrations: root.migrations
+                            queries: root.queries
+                            tabId: holder.tabId
+                            tabTitle: holder.title
+                            connectionId: holder.connectionId
+                            database: root.tabs.migrationDatabaseOf(holder.index)
+                            connectionName: holder.connectionName
+                            production: holder.production
+                            colorIndex: holder.colorIndex
+                        }
+                    }
+
+                    Component {
+                        id: editorComponent
+
+                        SqlEditor {
+                            anchors.fill: parent
+                            tabs: root.tabs
+                            row: holder.index
+                            queryState: root.queries.stateOf(holder.tabId)
+                            tabTitle: holder.title
+                            connectionId: holder.connectionId
+                            connectionName: holder.connectionName
+                            definition: holder.definition
+                            production: holder.production
+                            colorIndex: holder.colorIndex
+                            completion: root.completion
+                            placeholder: qsTr("Write SQL here. %1 runs the current statement.").arg(CommandRegistry.displayShortcut("Ctrl+Enter"))
+                        }
                     }
                 }
             }
         }
 
-        // Made the first time the panel opens, and kept (the chats of the tabs live in AiController).
+        // The review of Claude's proposal covers the editor of the tab; Apply writes into it.
         Loader {
-            id: panelLoader
+            id: reviewLoader
 
-            active: false
-            visible: root.aiPanelVisible
-            T.SplitView.preferredWidth: Number(LayoutStore.value("aiChatWidth", root.defaultChatWidth))
-            T.SplitView.minimumWidth: Theme.controlHeight * 8
-            T.SplitView.maximumWidth: Math.max(T.SplitView.minimumWidth, root.width * 0.7)
-
-            sourceComponent: AiChatPanel {
+            anchors.fill: parent
+            active: (root.currentChat?.diff ?? null) !== null
+            sourceComponent: AiDiffReview {
                 chat: root.currentChat
-                ai: root.ai
-                noticeOpen: !root.noticeSeenBefore
-                onCloseRequested: root.setChatOpen(root.currentTabId, false)
-                onFocusEditorRequested: root.focusEditor()
-                onSettingsRequested: kind => root.aiSettingsRequested(kind, root.currentChat?.connectionId ?? "")
-                onReviewRequested: {
-                    if (root.review)
-                        root.review.focusTarget.forceActiveFocus(Qt.TabFocusReason);
+                currentText: root.currentEditor ? root.currentEditor.edit.text : ""
+                tabTitle: root.currentEditor?.tabTitle ?? ""
+                onAnnounce: (text, assertive) => root.announce(text, assertive)
+                onApplyRequested: text => {
+                    const editor = root.currentEditor;
+                    const chat = root.currentChat;
+                    if (editor === null || chat === null)
+                        return;
+                    editor.applyText(text);
+                    chat.diffApplied();
+                    root.announce(qsTr("Changes applied to the script. Nothing was run."));
+                    root.focusEditor();
+                }
+                onDiscardRequested: {
+                    const chat = root.currentChat;
+                    if (chat)
+                        chat.discardDiff();
+                    root.announce(qsTr("Review discarded. The script was not changed."));
+                    root.focusEditor();
                 }
             }
-        }
-    }
-
-    // Waits for the layout to settle after a resize, then stores the width of the panel.
-    Timer {
-        id: widthSave
-
-        interval: 300
-        onTriggered: {
-            if (panelLoader.visible && panelLoader.width > 0)
-                LayoutStore.setValue("aiChatWidth", Math.round(panelLoader.width));
         }
     }
 

@@ -595,6 +595,40 @@ TestCase {
         tryCompare(tabs(), "count", 1); // empty tab: closed at once
     }
 
+    function test_tabsAreDraggedAndRenamed() {
+        keyClick(Qt.Key_T, Qt.ControlModifier);
+        keyClick(Qt.Key_T, Qt.ControlModifier);
+        waitForViews();
+        const bar = area().tabBar;
+        const first = tabs().idOf(0);
+        let tab = bar.itemAt(0);
+        const to = bar.itemAt(1).mapToItem(tab, bar.itemAt(1).width / 2, tab.height / 2);
+        mouseDrag(tab, tab.width / 3, tab.height / 2, to.x - tab.width / 3, 0);
+        compare(tabs().idOf(1), first);
+        // The keyboard moves it back.
+        tabs().currentIndex = 1;
+        keyClick(Qt.Key_PageUp, Qt.ControlModifier | Qt.ShiftModifier);
+        compare(tabs().idOf(0), first);
+        waitForViews();
+        compare(bar.currentIndex, 0);
+        compare(tabs().currentIndex, 0);
+
+        tab = bar.itemAt(0);
+        tab.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_F2);
+        tryVerify(() => tab.renaming);
+        keyClick(Qt.Key_R);
+        keyClick(Qt.Key_Return);
+        compare(tabs().titleOf(0), "r");
+        verify(!tab.renaming);
+        tryVerify(() => editor().edit.activeFocus); // the editor takes the focus back first
+        tab.doubleClicked(); // a synthesized double click is timing-dependent on a real window
+        tryVerify(() => tab.renaming);
+        keyClick(Qt.Key_X);
+        keyClick(Qt.Key_Escape);
+        compare(tabs().titleOf(0), "r");
+    }
+
     // ---- line, column, statement band ---------------------------------------------------------
 
     function test_statusBarSaysLineAndColumn() {

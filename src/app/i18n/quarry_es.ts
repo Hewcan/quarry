@@ -62,6 +62,30 @@
 <context>
     <name>AiChatPanel</name>
     <message>
+        <source>Connection</source>
+        <translation>Conexión</translation>
+    </message>
+    <message>
+        <source>Connection of the assistant</source>
+        <translation>Conexión del asistente</translation>
+    </message>
+    <message>
+        <source>Choose a connection</source>
+        <translation>Elige una conexión</translation>
+    </message>
+    <message>
+        <source>Database</source>
+        <translation>Base de datos</translation>
+    </message>
+    <message>
+        <source>Connection default</source>
+        <translation>La de la conexión</translation>
+    </message>
+    <message>
+        <source>Database of the assistant</source>
+        <translation>Base de datos del asistente</translation>
+    </message>
+    <message>
         <source>AI assistant</source>
         <translation>Asistente de IA</translation>
     </message>
@@ -2223,6 +2247,14 @@
 <context>
     <name>EditorArea</name>
     <message>
+        <source>unsaved changes</source>
+        <translation>cambios sin guardar</translation>
+    </message>
+    <message>
+        <source>Name of the query</source>
+        <translation>Nombre de la consulta</translation>
+    </message>
+    <message>
         <source>Commit</source>
         <translation>Confirmar</translation>
     </message>
@@ -2793,6 +2825,22 @@
 <context>
     <name>MainCommands</name>
     <message>
+        <source>Save query to file</source>
+        <translation>Guardar la consulta en un fichero</translation>
+    </message>
+    <message>
+        <source>Rename query</source>
+        <translation>Renombrar consulta</translation>
+    </message>
+    <message>
+        <source>Move tab left</source>
+        <translation>Mover pestaña a la izquierda</translation>
+    </message>
+    <message>
+        <source>Move tab right</source>
+        <translation>Mover pestaña a la derecha</translation>
+    </message>
+    <message>
         <source>Open SQL file</source>
         <translation>Abrir fichero SQL</translation>
     </message>
@@ -3080,6 +3128,10 @@
 <context>
     <name>MainLayout</name>
     <message>
+        <source>Resize AI assistant</source>
+        <translation>Cambiar el tamaño del asistente de IA</translation>
+    </message>
+    <message>
         <source>Database</source>
         <translation>Base de datos</translation>
     </message>
@@ -3221,6 +3273,18 @@
 </context>
 <context>
     <name>MainWindow</name>
+    <message>
+        <source>Saved query updated</source>
+        <translation>Consulta guardada actualizada</translation>
+    </message>
+    <message>
+        <source>%1 moved, tab %2 of %3</source>
+        <translation>%1 movida, pestaña %2 de %3</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>Guardado en %1</translation>
+    </message>
     <message>
         <source>Selected connection: %1</source>
         <translation>Conexión seleccionada: %1</translation>
@@ -6263,6 +6327,10 @@
 <context>
     <name>quarry::ui::EditorTabsModel</name>
     <message>
+        <source>“%1” could not be saved.</source>
+        <translation>No se ha podido guardar «%1».</translation>
+    </message>
+    <message>
         <source>“%1” is larger than 10 MB and was not opened.</source>
         <translation>“%1” pesa más de 10 MB y no se ha abierto.</translation>
     </message>
@@ -8293,6 +8361,40 @@
     <message>
         <source>Connection files (data-sources*.json)</source>
         <translation>Ficheros de conexiones (data-sources*.json)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Todos los ficheros (*)</translation>
+    </message>
+</context>
+<context>
+    <name>SaveConflictDialog</name>
+    <message>
+        <source>“%1” was changed by another program since it was opened. Overwrite it with the text of this tab?</source>
+        <translation>Otro programa ha cambiado «%1» desde que se abrió. ¿Sobrescribirlo con el texto de esta pestaña?</translation>
+    </message>
+    <message>
+        <source>The file has changed</source>
+        <translation>El fichero ha cambiado</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Overwrite</source>
+        <translation>Sobrescribir</translation>
+    </message>
+</context>
+<context>
+    <name>SqlSavePicker</name>
+    <message>
+        <source>Save query</source>
+        <translation>Guardar consulta</translation>
+    </message>
+    <message>
+        <source>SQL files (*.sql)</source>
+        <translation>Ficheros SQL (*.sql)</translation>
     </message>
     <message>
         <source>All files (*)</source>

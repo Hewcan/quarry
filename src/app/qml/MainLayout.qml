@@ -12,6 +12,8 @@ ColumnLayout {
     // The MainWindow this part belongs to.
     required property Item shell
 
+    readonly property alias aiButton: aiButton
+    readonly property alias assistant: chatLoader
     readonly property alias connectionCombo: connectionCombo
     readonly property alias editorArea: editorArea
     readonly property alias editorRegion: editorRegion
@@ -98,6 +100,23 @@ ColumnLayout {
                 CommandButton {
                     command: shell.commands.cmdOpenSqlFile
                     iconGlyph: Icons.fileCode
+                }
+
+                ToolSeparator {}
+
+                CommandButton {
+                    id: aiButton
+
+                    command: shell.commands.cmdAiChat
+                    iconGlyph: Icons.sparkles
+                    // The button's own checkable too: Qt reports that one to screen readers.
+                    checkable: true
+
+                    Binding {
+                        target: aiButton
+                        property: "checked"
+                        value: aiButton.command.checked
+                    }
                 }
 
                 // The connection of the current editor tab. Its color paints the chooser; the name
@@ -375,7 +394,7 @@ ColumnLayout {
                         activeConnectionId: editorArea.currentView?.connectionId ?? ""
                         onCopyRequested: (sql, connectionId) => shell.insertSql(sql, connectionId, false)
                         onRunRequested: (sql, connectionId) => shell.insertSql(sql, connectionId, true)
-                        onOpenSavedRequested: (sql, connectionId) => shell.openSaved(sql, connectionId)
+                        onOpenSavedRequested: (sql, connectionId, queryId) => shell.openSaved(sql, connectionId, queryId)
                         onSaveCurrentRequested: shell.saveCurrentQuery()
                         onUseConnectionRequested: id => shell.useConnection(id)
                         onCloseRequested: shell.hideLibrary()
@@ -385,89 +404,139 @@ ColumnLayout {
             }
         }
 
+        // The editor over its results, and the assistant of the current tab to the right of both.
         QSplitView {
+            id: assistantSplit
+
             T.SplitView.fillWidth: true
             T.SplitView.minimumWidth: Theme.controlHeight * 8
-            orientation: Qt.Vertical
-            accessibleName: qsTr("Resize results panel")
+            orientation: Qt.Horizontal
+            accessibleName: qsTr("Resize AI assistant")
 
-            onResized: shell.saveLayout.restart()
+            onResized: chatWidthSave.restart()
 
-            Region {
-                id: editorRegion
+            QSplitView {
+                T.SplitView.fillWidth: true
+                T.SplitView.minimumWidth: Theme.controlHeight * 6
+                orientation: Qt.Vertical
+                accessibleName: qsTr("Resize results panel")
 
-                regionName: qsTr("Editor")
-                color: Theme.bgCanvas
-                defaultFocus: editorArea.defaultFocus
-                T.SplitView.fillHeight: true
-                T.SplitView.minimumHeight: Theme.controlHeight * 4
+                onResized: shell.saveLayout.restart()
+
+                Region {
+                    id: editorRegion
+
+                    regionName: qsTr("Editor")
+                    color: Theme.bgCanvas
+                    defaultFocus: editorArea.defaultFocus
+                    T.SplitView.fillHeight: true
+                    T.SplitView.minimumHeight: Theme.controlHeight * 4
+                    Keys.onEscapePressed: event => shell.cancelOnEscape(event)
+
+                    EditorArea {
+                        id: editorArea
+
+                        anchors.fill: parent
+                        tabs: shell.editorTabs
+                        queries: shell.queries
+                        connections: shell.connections
+                        completion: shell.completion
+                        exporter: shell.exporter
+                        migrations: shell.migrations
+                        structure: shell.structure
+                        diagrams: shell.diagrams
+                        onOpenTableRequested: (object, target) => {
+                            if (target === "data")
+                                shell.openData(object);
+                            else
+                                shell.openStructure(object);
+                        }
+                        runCommand: shell.commands.cmdRunStatement
+                        runAllCommand: shell.commands.cmdRunAll
+                        cancelCommand: shell.commands.cmdCancelQuery
+                        manualCommand: shell.commands.cmdManualTransactions
+                        commitCommand: shell.commands.cmdCommit
+                        rollbackCommand: shell.commands.cmdRollback
+                        explainCommand: shell.commands.cmdExplain
+                        explainAnalyzeCommand: shell.commands.cmdExplainAnalyze
+                        ai: shell.ai
+                        chatPanelLoader: chatLoader
+                        chatSplit: assistantSplit
+                        onAiSettingsRequested: (kind, connectionId) => {
+                            if (kind === "connection" && connectionId !== "")
+                                shell.openConnectionDialog(connectionId, false);
+                            else
+                                CommandRegistry.trigger(shell.commands.cmdSettings.commandId);
+                        }
+                        newShortcut: shell.commands.cmdNewTab.shortcutText
+                        onNewRequested: CommandRegistry.trigger(shell.commands.cmdNewTab.commandId)
+                        onCloseRequested: row => shell.closeQuery(row)
+                    }
+                }
+
+                Region {
+                    id: resultsRegion
+
+                    regionName: qsTr("Results panel")
+                    color: Theme.bgCanvas
+                    defaultFocus: resultsPanel.focusTarget
+                    visible: shell.resultsVisible
+                    Keys.onEscapePressed: event => shell.cancelOnEscape(event)
+                    T.SplitView.preferredHeight: Number(LayoutStore.value("resultsHeight", shell.defaultResultsHeight))
+                    T.SplitView.minimumHeight: Theme.controlHeight * 4
+
+                    ResultsPanel {
+                        id: resultsPanel
+
+                        anchors.fill: parent
+                        queries: shell.queries
+                        exporter: shell.exporter
+                        colorIndex: editorArea.currentView?.colorIndex ?? -1
+                        production: editorArea.currentView?.production ?? false
+                        onAllClosed: {
+                            if (shell.resultsVisible)
+                                shell.toggleResults();
+                        }
+                    }
+                }
+            }
+
+            // Made the first time the panel opens, and kept (the chats live in AiController).
+            Loader {
+                id: chatLoader
+
+                active: false
+                visible: editorArea.aiPanelVisible
                 Keys.onEscapePressed: event => shell.cancelOnEscape(event)
+                T.SplitView.preferredWidth: Number(LayoutStore.value("aiChatWidth", editorArea.defaultChatWidth))
+                T.SplitView.minimumWidth: Theme.controlHeight * 8
+                T.SplitView.maximumWidth: Math.max(T.SplitView.minimumWidth, shell.width * 0.6)
 
-                EditorArea {
-                    id: editorArea
-
-                    anchors.fill: parent
-                    tabs: shell.editorTabs
-                    queries: shell.queries
+                sourceComponent: AiChatPanel {
+                    chat: editorArea.currentChat
+                    ai: editorArea.ai
                     connections: shell.connections
-                    completion: shell.completion
-                    exporter: shell.exporter
-                    migrations: shell.migrations
-                    structure: shell.structure
-                    diagrams: shell.diagrams
-                    onOpenTableRequested: (object, target) => {
-                        if (target === "data")
-                            shell.openData(object);
-                        else
-                            shell.openStructure(object);
-                    }
-                    runCommand: shell.commands.cmdRunStatement
-                    runAllCommand: shell.commands.cmdRunAll
-                    cancelCommand: shell.commands.cmdCancelQuery
-                    manualCommand: shell.commands.cmdManualTransactions
-                    commitCommand: shell.commands.cmdCommit
-                    rollbackCommand: shell.commands.cmdRollback
-                    explainCommand: shell.commands.cmdExplain
-                    explainAnalyzeCommand: shell.commands.cmdExplainAnalyze
-                    ai: shell.ai
-                    aiCommand: shell.commands.cmdAiChat
-                    onAiSettingsRequested: (kind, connectionId) => {
-                        if (kind === "connection" && connectionId !== "")
-                            shell.openConnectionDialog(connectionId, false);
-                        else
-                            CommandRegistry.trigger(shell.commands.cmdSettings.commandId);
-                    }
-                    newShortcut: shell.commands.cmdNewTab.shortcutText
-                    onNewRequested: CommandRegistry.trigger(shell.commands.cmdNewTab.commandId)
-                    onCloseRequested: row => shell.closeQuery(row)
-                }
-            }
-
-            Region {
-                id: resultsRegion
-
-                regionName: qsTr("Results panel")
-                color: Theme.bgCanvas
-                defaultFocus: resultsPanel.focusTarget
-                visible: shell.resultsVisible
-                Keys.onEscapePressed: event => shell.cancelOnEscape(event)
-                T.SplitView.preferredHeight: Number(LayoutStore.value("resultsHeight", shell.defaultResultsHeight))
-                T.SplitView.minimumHeight: Theme.controlHeight * 4
-
-                ResultsPanel {
-                    id: resultsPanel
-
-                    anchors.fill: parent
-                    queries: shell.queries
-                    exporter: shell.exporter
-                    colorIndex: editorArea.currentView?.colorIndex ?? -1
-                    production: editorArea.currentView?.production ?? false
-                    onAllClosed: {
-                        if (shell.resultsVisible)
-                            shell.toggleResults();
+                    noticeOpen: !editorArea.noticeSeenBefore
+                    onCloseRequested: editorArea.setChatOpen(editorArea.currentTabId, false)
+                    onFocusEditorRequested: editorArea.focusEditor()
+                    onSettingsRequested: kind => editorArea.aiSettingsRequested(kind, editorArea.currentChat?.connectionId ?? "")
+                    onReviewRequested: {
+                        if (editorArea.review)
+                            editorArea.review.focusTarget.forceActiveFocus(Qt.TabFocusReason);
                     }
                 }
             }
+        }
+    }
+
+    // Waits for the layout to settle after a resize, then stores the width of the assistant.
+    Timer {
+        id: chatWidthSave
+
+        interval: 300
+        onTriggered: {
+            if (chatLoader.visible && chatLoader.width > 0)
+                LayoutStore.setValue("aiChatWidth", Math.round(chatLoader.width));
         }
     }
 

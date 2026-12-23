@@ -31,6 +31,8 @@ Item {
     readonly property alias deleteLoader: deleteLoader
     readonly property alias importLoader: importLoader
     readonly property alias closeTabLoader: closeTabLoader
+    readonly property alias savePickerLoader: savePickerLoader
+    readonly property alias saveConflictLoader: saveConflictLoader
     readonly property alias confirmRunLoader: confirmRunLoader
     readonly property alias confirmAnalyzeLoader: confirmAnalyzeLoader
     readonly property alias migrationSettingsLoader: migrationSettingsLoader
@@ -152,6 +154,38 @@ Item {
         active: false
         sourceComponent: ImportConnectionsDialog {
             connections: connectionsCtl
+        }
+    }
+
+    Loader {
+        id: savePickerLoader
+
+        active: false
+        source: "SqlSavePicker.qml"
+    }
+
+    Connections {
+        target: savePickerLoader.item
+
+        function onAccepted() {
+            // qmllint disable missing-property
+            const row = shell.rowOfTab(savePickerLoader.item["tabId"]);
+            if (row >= 0)
+                shell.editorTabs.saveTabAs(row, savePickerLoader.item["selectedFile"]);
+            // qmllint enable missing-property
+        }
+    }
+
+    Loader {
+        id: saveConflictLoader
+
+        active: false
+        sourceComponent: SaveConflictDialog {
+            onOverwriteConfirmed: tabId => {
+                const row = shell.rowOfTab(tabId);
+                if (row >= 0)
+                    shell.editorTabs.saveTab(row, true);
+            }
         }
     }
 

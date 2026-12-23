@@ -28,6 +28,10 @@ struct EditorTab
     QStringList objectParts;
     bool current = false; // the tab that was active (set by EditorTabStore::setCurrent)
     QString database; // the database the tab runs against; "" = the connection's own
+    // Where Save writes a query tab: a .sql file or a saved query. Both empty = neither yet.
+    QString filePath;
+    QString savedQueryId;
+    QString savedText; // the text as last read from or written to that place
 };
 
 } // namespace quarry

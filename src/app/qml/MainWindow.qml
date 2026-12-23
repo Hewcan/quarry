@@ -22,6 +22,9 @@ Item {
     readonly property var connectionDialog: overlays.connectionLoader.item
     readonly property var deleteDialog: overlays.deleteLoader.item
     readonly property var importDialog: overlays.importLoader.item
+    readonly property var savePicker: overlays.savePickerLoader.item
+    readonly property var saveConflictDialog: overlays.saveConflictLoader.item
+    readonly property Item aiButton: mainLayout.aiButton
     readonly property var closeTabDialog: overlays.closeTabLoader.item
     readonly property var confirmRunDialog: overlays.confirmRunLoader.item
     readonly property var confirmAnalyzeDialog: overlays.confirmAnalyzeLoader.item
@@ -440,9 +443,13 @@ Item {
         return editor;
     }
 
-    function openSaved(sql, connectionId) {
+    function openSaved(sql, connectionId, queryId) {
+        // A tab that only holds this saved query is the query: Save writes back to it.
+        const blank = mainLayout.editorArea.currentEditor === null || mainLayout.editorArea.currentEditor.edit.text.trim() === "";
         if (!insertSql(sql, connectionId, false))
             return;
+        if (blank && queryId)
+            tabsModel.linkSavedQuery(tabsModel.currentIndex, queryId);
         const name = connectionNameOf(connectionId);
         // A query for a connection the tab does not have: offered, never forced.
         if (name !== "" && tabsModel.connectionIdOf(tabsModel.currentIndex) === "")
@@ -455,6 +462,37 @@ Item {
             return;
         tabsModel.setConnection(row, connectionId);
         mainLayout.editorArea.announce(qsTr("%1 now uses connection %2").arg(tabsModel.titleOf(row)).arg(connectionNameOf(connectionId)));
+    }
+
+    // Ctrl+S on a query tab: to its file or saved query, else it asks for a file.
+    function saveTab(row) {
+        const editor = mainLayout.editorArea.currentEditor;
+        if (editor && row === tabsModel.currentIndex)
+            tabsModel.setText(row, editor.edit.text);
+        const result = tabsModel.saveTab(row);
+        if (result === "needsPath") {
+            overlays.savePickerLoader.active = true;
+            overlays.savePickerLoader.item.tabId = tabsModel.idOf(row);
+            overlays.savePickerLoader.item.open();
+        } else if (result === "library") {
+            mainLayout.editorArea.announce(qsTr("Saved query updated"));
+        }
+    }
+
+    function rowOfTab(tabId) {
+        for (let i = 0; i < tabsModel.count; ++i)
+            if (tabsModel.idOf(i) === tabId)
+                return i;
+        return -1;
+    }
+
+    function moveCurrentTab(step) {
+        const row = tabsModel.currentIndex;
+        const to = row + step;
+        if (row < 0 || to < 0 || to >= tabsModel.count)
+            return;
+        tabsModel.moveTab(row, to);
+        mainLayout.editorArea.announce(qsTr("%1 moved, tab %2 of %3").arg(tabsModel.titleOf(to)).arg(to + 1).arg(tabsModel.count));
     }
 
     // "Save current query": the selection, else the statement under the cursor, else all the text.
@@ -701,6 +739,9 @@ Item {
 
     function regionOf(item) {
         for (let p = item; p; p = p.parent) {
+            // The assistant sits beside the editor and belongs to its region.
+            if (p === mainLayout.assistant)
+                return 1;
             const i = regions.indexOf(p);
             if (i >= 0)
                 return i;
@@ -949,6 +990,24 @@ Item {
 
         connections: connectionsCtl
         databasePath: shell.databasePath
+    }
+
+    Connections {
+        target: tabsModel
+
+        function onSavedQuerySaveRequested(tabId, savedQueryId, sql) {
+            if (!savedModel.updateSql(savedQueryId, sql))
+                tabsModel.unlinkSavedQuery(tabId);
+        }
+
+        function onFileSaved(fileName) {
+            mainLayout.editorArea.announce(qsTr("Saved to %1").arg(fileName));
+        }
+
+        function onSaveConflict(tabId, fileName) {
+            overlays.saveConflictLoader.active = true;
+            overlays.saveConflictLoader.item.openFor(tabId, fileName);
+        }
     }
 
     Connections {

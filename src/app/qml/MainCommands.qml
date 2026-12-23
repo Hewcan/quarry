@@ -24,7 +24,7 @@ QtObject {
     readonly property var modConsoleLoader: shell.modConsoleLoader
 
     // What MainWindow registers in CommandRegistry (cmdCheckUpdates is not one of them).
-    readonly property list<Command> all: [cmdPalette, cmdSettings, cmdAbout, cmdNewConnection, cmdOpenSqlite, cmdImportConnections, cmdEditConnection, cmdDuplicateConnection, cmdDeleteConnection, cmdDisconnect, cmdSidebar, cmdResults, cmdResetLayout, cmdZoomIn, cmdZoomOut, cmdZoomReset, cmdFocusSidebar, cmdFocusEditor, cmdFocusResults, cmdFocusTreeSearch, cmdNextRegion, cmdPreviousRegion, cmdNewTab, cmdOpenSqlFile, cmdCloseTab, cmdNextTab, cmdPreviousTab, cmdRunStatement, cmdRunAll, cmdExplain, cmdExplainAnalyze, cmdCancelQuery, cmdManualTransactions, cmdCommit, cmdRollback, cmdSuggest, cmdFind, cmdFormatSql, cmdAiChat, cmdRefreshMetadata, cmdOpenData, cmdInsertRow, cmdDuplicateRow, cmdDeleteRows, cmdSetNull, cmdUndo, cmdRedo, cmdPreview, cmdApply, cmdDiscard, cmdRefresh, cmdToggleRecord, cmdGoToRelated, cmdSortByColumn, cmdShowStructure, cmdHistory, cmdSavedShow, cmdSaveQuery, cmdClearHistory, cmdExport, cmdModsConsole]
+    readonly property list<Command> all: [cmdPalette, cmdSettings, cmdAbout, cmdNewConnection, cmdOpenSqlite, cmdImportConnections, cmdEditConnection, cmdDuplicateConnection, cmdDeleteConnection, cmdDisconnect, cmdSidebar, cmdResults, cmdResetLayout, cmdZoomIn, cmdZoomOut, cmdZoomReset, cmdFocusSidebar, cmdFocusEditor, cmdFocusResults, cmdFocusTreeSearch, cmdNextRegion, cmdPreviousRegion, cmdNewTab, cmdOpenSqlFile, cmdSaveTab, cmdRenameTab, cmdMoveTabLeft, cmdMoveTabRight, cmdCloseTab, cmdNextTab, cmdPreviousTab, cmdRunStatement, cmdRunAll, cmdExplain, cmdExplainAnalyze, cmdCancelQuery, cmdManualTransactions, cmdCommit, cmdRollback, cmdSuggest, cmdFind, cmdFormatSql, cmdAiChat, cmdRefreshMetadata, cmdOpenData, cmdInsertRow, cmdDuplicateRow, cmdDeleteRows, cmdSetNull, cmdUndo, cmdRedo, cmdPreview, cmdApply, cmdDiscard, cmdRefresh, cmdToggleRecord, cmdGoToRelated, cmdSortByColumn, cmdShowStructure, cmdHistory, cmdSavedShow, cmdSaveQuery, cmdClearHistory, cmdExport, cmdModsConsole]
 
     readonly property Command cmdPalette: Command {
         commandId: "palette.open"
@@ -237,6 +237,42 @@ QtObject {
         title: qsTr("Open SQL file")
         shortcut: "Ctrl+Shift+T"
         onTriggered: shell.showOverlay(sqlPickerLoader)
+    }
+
+    // Ctrl+S belongs to this one, or to "Save changes" on a data tab: never to both.
+    readonly property Command cmdSaveTab: Command {
+        commandId: "editor.save"
+        category: qsTr("Editor")
+        title: qsTr("Save query to file")
+        shortcut: editorArea.currentData === null ? "Ctrl+S" : ""
+        enabled: editorArea.currentEditor !== null
+        onTriggered: shell.saveTab(tabsModel.currentIndex)
+    }
+
+    readonly property Command cmdRenameTab: Command {
+        commandId: "editor.renameTab"
+        category: qsTr("Editor")
+        title: qsTr("Rename query")
+        enabled: editorArea.currentEditor !== null
+        onTriggered: editorArea.renameCurrentTab()
+    }
+
+    readonly property Command cmdMoveTabLeft: Command {
+        commandId: "editor.moveTabLeft"
+        category: qsTr("Editor")
+        title: qsTr("Move tab left")
+        shortcut: "Ctrl+Shift+PgUp"
+        enabled: tabsModel.currentIndex > 0
+        onTriggered: shell.moveCurrentTab(-1)
+    }
+
+    readonly property Command cmdMoveTabRight: Command {
+        commandId: "editor.moveTabRight"
+        category: qsTr("Editor")
+        title: qsTr("Move tab right")
+        shortcut: "Ctrl+Shift+PgDown"
+        enabled: tabsModel.currentIndex >= 0 && tabsModel.currentIndex < tabsModel.count - 1
+        onTriggered: shell.moveCurrentTab(1)
     }
 
     readonly property Command cmdCloseTab: Command {
@@ -530,7 +566,7 @@ QtObject {
         commandId: "data.apply"
         category: qsTr("Data")
         title: qsTr("Save changes")
-        shortcut: "Ctrl+S"
+        shortcut: editorArea.currentData !== null ? "Ctrl+S" : ""
         enabled: shell.dataPending
         onTriggered: shell.applyChanges()
     }

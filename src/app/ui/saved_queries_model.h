@@ -80,6 +80,9 @@ public:
     Q_INVOKABLE bool saveQuery(const QString &name, const QString &sql, const QString &connectionId,
                                const QString &folderId);
     Q_INVOKABLE bool renameQuery(const QString &id, const QString &name);
+    // Replaces the statement of a saved query. False when it no longer exists. Before the list is
+    // loaded the text is kept and written when it arrives.
+    Q_INVOKABLE bool updateSql(const QString &id, const QString &sql);
     // "" = top level. The folder opens so the query is seen.
     Q_INVOKABLE void moveQuery(const QString &id, const QString &folderId);
     Q_INVOKABLE void removeQuery(const QString &id);
@@ -150,6 +153,7 @@ private:
     std::vector<quarry::SavedQuery> m_queries;
     QSet<QUuid> m_expanded;
     std::vector<Row> m_rows;
+    QHash<QUuid, QString> m_pendingSql; // updateSql() before the list was loaded
     bool m_started = false;
     bool m_loaded = false;
 };

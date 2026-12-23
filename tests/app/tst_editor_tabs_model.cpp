@@ -116,6 +116,89 @@ private:
     }
 
 private slots:
+    void movedAndRenamedTabsStayThatWayAfterARestart()
+    {
+        auto c = startController();
+        auto m = startModel(*c);
+        QAbstractItemModelTester tester(m.get(),
+                                        QAbstractItemModelTester::FailureReportingMode::Fatal);
+        for (int i = 0; i < 3; ++i)
+            m->openTab(QString());
+        const QString first = m->idOf(0);
+        m->setCurrentIndex(0);
+        m->moveTab(0, 2);
+        QCOMPARE(m->idOf(2), first);
+        QCOMPARE(m->currentIndex(), 2); // the current tab follows its move
+        m->renameTab(2, QStringLiteral("  Report  "));
+        m->renameTab(2, QStringLiteral("   ")); // ignored
+        QCOMPARE(m->titleOf(2), QStringLiteral("Report"));
+        m.reset();
+        auto again = startModel(*c);
+        QCOMPARE(again->count(), 3);
+        QCOMPARE(again->idOf(2), first);
+        QCOMPARE(again->titleOf(2), QStringLiteral("Report"));
+    }
+
+    void saveWritesTheFileAndKeepsItsForm()
+    {
+        auto c = startController();
+        auto m = startModel(*c);
+        const QString path = m_dir.filePath(QStringLiteral("q.sql"));
+        const auto write = [&path](const QByteArray &bytes) {
+            QFile f(path);
+            return f.open(QIODevice::WriteOnly) && f.write(bytes) == bytes.size();
+        };
+        const auto read = [&path] {
+            QFile f(path);
+            return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        };
+        QVERIFY(write("\xEF\xBB\xBFSELECT 1;\r\n"));
+        m->openSqlFiles(QString(), { QUrl::fromLocalFile(path) });
+        QTRY_COMPARE(m->count(), 1);
+        QVERIFY(!m->isModified(0));
+        m->setText(0, QStringLiteral("SELECT 2;\n"));
+        QVERIFY(m->isModified(0));
+        QSignalSpy saved(m.get(), &EditorTabsModel::fileSaved);
+        QCOMPARE(m->saveTab(0), QStringLiteral("file"));
+        QTRY_COMPARE(saved.count(), 1);
+        QCOMPARE(read(), QByteArray("\xEF\xBB\xBFSELECT 2;\r\n")); // BOM and CRLF kept
+        QVERIFY(!m->isModified(0));
+
+        // Someone else wrote the file: it is not overwritten without being asked for.
+        QVERIFY(write("SELECT 'theirs';\n"));
+        m->setText(0, QStringLiteral("SELECT 3;\n"));
+        QSignalSpy conflict(m.get(), &EditorTabsModel::saveConflict);
+        m->saveTab(0);
+        QTRY_COMPARE(conflict.count(), 1);
+        QCOMPARE(read(), QByteArray("SELECT 'theirs';\n"));
+        QVERIFY(m->isModified(0));
+        m->saveTab(0, true);
+        QTRY_COMPARE(saved.count(), 2);
+        QCOMPARE(read(), QByteArray("SELECT 3;\n"));
+
+        // The link survives a restart.
+        m->setText(0, QStringLiteral("SELECT 4;\n"));
+        m.reset();
+        auto again = startModel(*c);
+        QVERIFY(again->isModified(0));
+    }
+
+    void aNewTabAsksForAFileOnce()
+    {
+        auto c = startController();
+        auto m = startModel(*c);
+        m->openTabWithText(QString(), QStringLiteral("SELECT 1;"));
+        QVERIFY(!m->isModified(0)); // no file yet: no dot
+        QCOMPARE(m->saveTab(0), QStringLiteral("needsPath"));
+        const QString path = m_dir.filePath(QStringLiteral("new.sql"));
+        QSignalSpy saved(m.get(), &EditorTabsModel::fileSaved);
+        m->saveTabAs(0, QUrl::fromLocalFile(path));
+        QTRY_COMPARE(saved.count(), 1);
+        QCOMPARE(m->titleOf(0), QStringLiteral("new.sql"));
+        QCOMPARE(m->saveTab(0), QStringLiteral("file"));
+        QTRY_COMPARE(saved.count(), 2);
+    }
+
     void modelContract()
     {
         auto c = startController();

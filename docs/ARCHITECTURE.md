@@ -946,6 +946,9 @@ struct EditorTab {
     int cursorPosition = 0;
     int position = 0;                   // orden en la barra de pestañas
     QDateTime updatedAt;                // UTC, lo fija el store
+    // Migración 12: dónde guarda Mod+S una consulta (un .sql o una consulta guardada) y lo último
+    // escrito allí. `file_path`, `saved_query_id`, `saved_text`.
+    QString filePath, savedQueryId, savedText;
 };
 
 class EditorTabStore : public QObject {           // tabla `editor_tabs` (migración 2)

@@ -91,7 +91,15 @@ Decisiones del usuario del 2026-11-21 (petición literal en el ROADMAP). El cont
 
 ### Abrir ficheros .sql (2026-12-22)
 
-"Open SQL file" (Mod+Shift+T, botón junto a "New query", menú Editor y paleta), arrastrar uno o varios `.sql` a la ventana, `quarry fichero.sql` o "Abrir con" en el explorador abren una pestaña de consulta por fichero, con su nombre como título y la conexión que tendría una consulta nueva. **Es una copia:** editarla no cambia el fichero. Más de 10 MB o un fichero ilegible: no se abre y se dice. Si Quarry ya está abierto, el segundo arranque le pasa los ficheros y sale. Los instaladores ofrecen Quarry para `.sql`; hacerlo predeterminado lo elige el usuario en el sistema (macOS: sin asociación mientras esté en pausa).
+"Open SQL file" (Mod+Shift+T, botón junto a "New query", menú Editor y paleta), arrastrar uno o varios `.sql` a la ventana, `quarry fichero.sql` o "Abrir con" en el explorador abren una pestaña de consulta por fichero, con su nombre como título y la conexión que tendría una consulta nueva. Editarla no cambia el fichero hasta que se guarda (ver "Pestañas: orden, nombre y guardado"). Más de 10 MB o un fichero ilegible: no se abre y se dice. Si Quarry ya está abierto, el segundo arranque le pasa los ficheros y sale. Los instaladores ofrecen Quarry para `.sql`; hacerlo predeterminado lo elige el usuario en el sistema (macOS: sin asociación mientras esté en pausa).
+
+### Pestañas: orden, nombre y guardado (2026-12-23)
+
+- **Orden.** Se arrastra una pestaña sobre otra (una línea marca dónde caerá) o `Mod+Shift+RePág` / `AvPág`. El orden se conserva.
+- **Nombre.** Solo consultas: doble clic, F2 con la pestaña enfocada o "Rename query". Enter o salir del campo aplica, Esc cancela. No renombra el fichero ni la consulta guardada.
+- **Guardar (`Mod+S`).** Una consulta abierta de un `.sql` o de una consulta guardada (abierta en una pestaña vacía) se escribe ahí. Una nueva pide la ruta de un `.sql`. El fichero conserva su codificación, BOM y fin de línea; si otro programa lo cambió, se pregunta antes de sobrescribir. `Mod+Shift+S` sigue guardando la sentencia actual en la biblioteca, y en una pestaña de datos `Mod+S` sigue aplicando los cambios de la tabla.
+- **Punto.** Junto al nombre, solo cuando hay un origen y cambios sin guardar en él; el nombre accesible dice "unsaved changes".
+- **Asistente de IA.** Su botón está en la barra de herramientas, antes de "Connection". El panel ocupa toda la altura del editor y los resultados, con sus propios selectores de conexión y base de datos: por defecto los de la pestaña; cambiarlos solo afecta al chat. Con la IA desactivada en la conexión de la pestaña sigue desactivada aunque se elija otra (el script es de esa conexión), el enmascarado es el más estricto de las dos y el error de la última ejecución no se envía a otra conexión.
 
 ### Selector de base de datos (2026-12-22)
 

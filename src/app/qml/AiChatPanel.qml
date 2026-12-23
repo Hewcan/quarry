@@ -15,6 +15,20 @@ FocusScope {
     property var chat: null
     // AiController: the log of what is sent.
     property var ai: null
+    // ConnectionController: what the two choosers offer. Without it they are hidden.
+    property var connections: null
+    // The databases of the chat's connection, when its engine can switch.
+    property var databases: []
+    // Bumped when a plugin finishes loading or the list of connections changes.
+    property int listRevision: 0
+    readonly property string chosenConnection: chat?.connectionId ?? ""
+    readonly property bool canSwitch: {
+        listRevision;
+        connections?.tree.connectedIds;
+        return chosenConnection !== "" && (connections?.tree.canSwitchDatabase(chosenConnection) ?? false);
+    }
+    readonly property alias connectionChoice: connectionChoice
+    readonly property alias databaseChoice: databaseChoice
     // The notice is open the first time the panel is ever shown (the caller sets it).
     property bool noticeOpen: true
     property bool contextOpen: false
@@ -74,6 +88,47 @@ FocusScope {
 
     function openSettings() {
         root.settingsRequested(chat && chat.unavailableKind === "off" ? "connection" : "app");
+    }
+
+    // Only for an open connection: showing the panel never connects.
+    function listDatabases() {
+        if (canSwitch && connections.tree.connectedIds.includes(chosenConnection))
+            connections.tree.requestDatabases(chosenConnection);
+    }
+
+    onChosenConnectionChanged: {
+        databases = [];
+        listDatabases();
+    }
+    onCanSwitchChanged: listDatabases()
+
+    Connections {
+        target: root.connections
+
+        function onProviderLoaded() {
+            root.listRevision++;
+        }
+    }
+
+    Connections {
+        target: root.connections?.model ?? null
+
+        function onDataChanged() {
+            root.listRevision++;
+        }
+
+        function onModelReset() {
+            root.listRevision++;
+        }
+    }
+
+    Connections {
+        target: root.connections?.tree ?? null
+
+        function onDatabasesListed(id, names) {
+            if (id === root.chosenConnection)
+                root.databases = names;
+        }
     }
 
     onChatChanged: {
@@ -136,6 +191,70 @@ FocusScope {
                 accessibleName: qsTr("Close AI assistant")
                 iconGlyph: Icons.x
                 onClicked: root.closeRequested()
+            }
+        }
+
+        // What the structure is read from: the tab's until others are chosen.
+        GridLayout {
+            Layout.fillWidth: true
+            visible: root.connections !== null && root.chat !== null
+            columns: 2
+            columnSpacing: Theme.spacing
+            rowSpacing: Theme.spacing
+
+            Text {
+                text: qsTr("Connection")
+                font.pointSize: Theme.fontSize
+                color: Theme.fgMuted
+                Accessible.ignored: true // the combo carries the name
+            }
+
+            QComboBox {
+                id: connectionChoice
+
+                Layout.fillWidth: true
+                accessibleName: qsTr("Connection of the assistant")
+                enabled: !(root.chat?.busy ?? false)
+                model: root.connections?.model ?? null
+                textRole: "name"
+                displayText: currentIndex < 0 ? qsTr("Choose a connection") : currentText
+                currentIndex: {
+                    root.listRevision;
+                    return root.chosenConnection === "" ? -1 : root.connections?.model.indexOf(root.chosenConnection) ?? -1;
+                }
+                onActivated: index => root.chat.chooseConnection(root.connections.model.get(index).connectionId)
+            }
+
+            Text {
+                visible: databaseChoice.visible
+                text: qsTr("Database")
+                font.pointSize: Theme.fontSize
+                color: Theme.fgMuted
+                Accessible.ignored: true
+            }
+
+            QComboBox {
+                id: databaseChoice
+
+                // The chosen one is listed even before the server answered.
+                readonly property string chosen: root.chat?.database ?? ""
+                readonly property var entries: [qsTr("Connection default")].concat(chosen !== "" && !root.databases.includes(chosen) ? [chosen] : [], root.databases)
+
+                Layout.fillWidth: true
+                visible: root.canSwitch
+                accessibleName: qsTr("Database of the assistant")
+                enabled: !(root.chat?.busy ?? false)
+                model: entries
+                currentIndex: chosen === "" ? 0 : entries.indexOf(chosen)
+                onActivated: index => root.chat.chooseDatabase(index === 0 ? "" : entries[index])
+
+                Connections {
+                    target: databaseChoice.popup
+
+                    function onAboutToShow() {
+                        root.connections.tree.requestDatabases(root.chosenConnection);
+                    }
+                }
             }
         }
 
