@@ -652,3 +652,6 @@ Comparación de esquemas y de datos, dashboards, tareas programadas, Git, proyec
 - Oracle (ODPI-C; requiere Instant Client instalado por el usuario).
 - Plugins de terceros con SDK estable.
 - Windows arm64 y Linux arm64.
+
+## Importar conexiones de DBeaver (2026-12-23, pedido por el usuario; pendiente de revisión)
+- Connection > "Import connections…", con contraseñas (ARCHITECTURE §17). Otros orígenes, sin fecha.

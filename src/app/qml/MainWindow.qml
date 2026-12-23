@@ -21,6 +21,7 @@ Item {
     readonly property var aboutDialog: overlays.aboutLoader.item
     readonly property var connectionDialog: overlays.connectionLoader.item
     readonly property var deleteDialog: overlays.deleteLoader.item
+    readonly property var importDialog: overlays.importLoader.item
     readonly property var closeTabDialog: overlays.closeTabLoader.item
     readonly property var confirmRunDialog: overlays.confirmRunLoader.item
     readonly property var confirmAnalyzeDialog: overlays.confirmAnalyzeLoader.item
@@ -120,6 +121,11 @@ Item {
     function openConnectionDialog(id, copied) {
         overlays.connectionLoader.active = true;
         overlays.connectionLoader.item.openFor(id, copied === true);
+    }
+
+    function importConnections() {
+        overlays.importLoader.active = true;
+        overlays.importLoader.item.openImport();
     }
 
     function askDelete(id) {

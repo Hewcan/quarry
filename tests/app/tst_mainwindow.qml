@@ -542,9 +542,11 @@ TestCase {
             }
             // The platform file dialog cannot be dismissed reliably offscreen: only check that
             // the palette finds it.
-            if (c.commandId === "connection.openSqlite" || c.commandId === "editor.openSqlFile") {
+            // "Import connections…" is only found too: running it would read the real DBeaver
+            // workspace of whoever runs the tests (tst_connections.qml runs it on a made-up one).
+            if (c.commandId === "connection.openSqlite" || c.commandId === "editor.openSqlFile" || c.commandId === "connection.import") {
                 openPalette();
-                typeText(c.title.toLowerCase());
+                typeText(c.title.toLowerCase().replace("…", ""));
                 tryVerify(() => paletteList().count >= 1);
                 compare(paletteList().currentItem.commandId, c.commandId);
                 init();

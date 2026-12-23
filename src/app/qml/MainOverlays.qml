@@ -29,6 +29,7 @@ Item {
     readonly property alias aboutLoader: aboutLoader
     readonly property alias connectionLoader: connectionLoader
     readonly property alias deleteLoader: deleteLoader
+    readonly property alias importLoader: importLoader
     readonly property alias closeTabLoader: closeTabLoader
     readonly property alias confirmRunLoader: confirmRunLoader
     readonly property alias confirmAnalyzeLoader: confirmAnalyzeLoader
@@ -141,6 +142,16 @@ Item {
         active: false
         sourceComponent: DeleteConnectionDialog {
             onDeleteConfirmed: id => connectionsCtl.remove(id)
+        }
+    }
+
+    // "Import connections…": kept once made, an import goes on if the dialog is closed.
+    Loader {
+        id: importLoader
+
+        active: false
+        sourceComponent: ImportConnectionsDialog {
+            connections: connectionsCtl
         }
     }
 

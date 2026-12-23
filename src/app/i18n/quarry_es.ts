@@ -3072,6 +3072,10 @@
         <source>Open console</source>
         <translation>Abrir consola</translation>
     </message>
+    <message>
+        <source>Import connections…</source>
+        <translation>Importar conexiones…</translation>
+    </message>
 </context>
 <context>
     <name>MainLayout</name>
@@ -8198,6 +8202,97 @@
     <message>
         <source>SQL files (*.sql)</source>
         <translation>Ficheros SQL (*.sql)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Todos los ficheros (*)</translation>
+    </message>
+</context>
+<context>
+    <name>ImportConnectionsDialog</name>
+    <message>
+        <source>Import connections</source>
+        <translation>Importar conexiones</translation>
+    </message>
+    <message>
+        <source>Choose the DBeaver connections to copy. Saved passwords go to the system keychain.</source>
+        <translation>Elige las conexiones de DBeaver que quieres copiar. Las contraseñas guardadas van al llavero del sistema.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n connection(s) found</source>
+        <translation>
+            <numerusform>%n conexión encontrada</numerusform>
+            <numerusform>%n conexiones encontradas</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n connection(s) imported.</source>
+        <translation>
+            <numerusform>%n conexión importada.</numerusform>
+            <numerusform>%n conexiones importadas.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The keychain did not take some passwords: %n connection(s) will ask for them.</source>
+        <translation>
+            <numerusform>El llavero no ha aceptado algunas contraseñas: %n conexión las pedirá.</numerusform>
+            <numerusform>El llavero no ha aceptado algunas contraseñas: %n conexiones las pedirán.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>File: %1</source>
+        <translation>Fichero: %1</translation>
+    </message>
+    <message>
+        <source>Choose file…</source>
+        <translation>Elegir fichero…</translation>
+    </message>
+    <message>
+        <source>Working…</source>
+        <translation>Trabajando…</translation>
+    </message>
+    <message>
+        <source>The saved passwords could not be read (DBeaver master password?). Quarry will ask for them when connecting.</source>
+        <translation>No se han podido leer las contraseñas guardadas (¿contraseña maestra de DBeaver?). Quarry las pedirá al conectar.</translation>
+    </message>
+    <message>
+        <source>Connections found</source>
+        <translation>Conexiones encontradas</translation>
+    </message>
+    <message>
+        <source>already saved</source>
+        <translation>ya guardada</translation>
+    </message>
+    <message>
+        <source>not supported</source>
+        <translation>no soportada</translation>
+    </message>
+    <message>
+        <source>production</source>
+        <translation>producción</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Importar</translation>
+    </message>
+    <message>
+        <source>Tick at least one connection</source>
+        <translation>Marca al menos una conexión</translation>
+    </message>
+</context>
+<context>
+    <name>ImportFilePicker</name>
+    <message>
+        <source>Choose the connections file</source>
+        <translation>Elige el fichero de conexiones</translation>
+    </message>
+    <message>
+        <source>Connection files (data-sources*.json)</source>
+        <translation>Ficheros de conexiones (data-sources*.json)</translation>
     </message>
     <message>
         <source>All files (*)</source>

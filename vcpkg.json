@@ -6,6 +6,7 @@
   "dependencies": [
     "libmariadb",
     "libssh2",
+    "openssl",
     "libpq",
     "qtkeychain-qt6",
     { "name": "unixodbc", "platform": "!windows" },

@@ -70,6 +70,8 @@ qt_add_qml_module(quarry_ui
         ui/completion_model.h
         ui/connection_controller.cpp
         ui/connection_controller.h
+        ui/import_controller.cpp
+        ui/import_controller.h
         ui/connection_form_model.cpp
         ui/connection_form_model.h
         ui/connection_list_model.cpp
@@ -227,6 +229,8 @@ qt_add_qml_module(quarry
         qml/ConnectionTint.qml
         qml/HeaderBand.qml
         qml/DeleteConnectionDialog.qml
+        qml/ImportConnectionsDialog.qml
+        qml/ImportFilePicker.qml
         qml/ProductionBadge.qml
         qml/FilePicker.qml
         qml/SqlFilePicker.qml

@@ -1,0 +1,7 @@
+{
+  "connections": {
+    "a": { "provider": "postgresql", "driver": "postgres-jdbc", "name": "Alpha",
+           "configuration": { "host": "db.example.test", "database": "shop", "type": "prod" } },
+    "b": { "provider": "oracle", "driver": "oracle_thin", "name": "Gamma", "configuration": {} }
+  }
+}

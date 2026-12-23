@@ -1213,4 +1213,24 @@ TestCase {
             verify(bottom <= flick.height, name + " is cut off: bottom " + bottom + " of " + flick.height);
         }
     }
+
+    function test_importConnectionsListsWhatItFindsAndSavesTheChosen() {
+        // Never the real DBeaver workspace of whoever runs the tests.
+        a11yProbe.setEnvironment("APPDATA", testTempDir);
+        CommandRegistry.trigger("connection.import");
+        tryVerify(() => shell.importDialog?.opened);
+        const dialog = shell.importDialog;
+        tryVerify(() => !dialog.importer.busy && dialog.importer.errorMessage !== "");
+        verify(!dialog.importButton.enabled);
+
+        dialog.read(shell.connections.toLocalPath(Qt.resolvedUrl("fixtures/data-sources.json")));
+        tryCompare(dialog.list, "count", 2);
+        compare(dialog.tickedCount, 1); // the unsupported one is not
+        compare(walker.problems(overlay()), []);
+        dialog.importButton.clicked();
+        tryCompare(model(), "count", 1);
+        verify(dialog.outcome !== "");
+        dialog.close();
+        tryVerify(() => !dialog.visible);
+    }
 }
