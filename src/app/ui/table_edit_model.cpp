@@ -632,7 +632,7 @@ QVariantMap TableEditModel::fill(int top, int left, int bottom, int right, const
 
 QString TableEditModel::nullBlockReason(int row, int column) const
 {
-    const QString reason = blockReason(row, column);
+    QString reason = blockReason(row, column);
     if (reason.isEmpty() && m_config.notNullColumns.contains(m_base->columnName(column)))
         return tr("This column does not allow NULL.");
     return reason;
@@ -640,7 +640,7 @@ QString TableEditModel::nullBlockReason(int row, int column) const
 
 QString TableEditModel::defaultBlockReason(int row, int column) const
 {
-    const QString reason = blockReason(row, column);
+    QString reason = blockReason(row, column);
     // A new row gets the default by leaving the column out, on every engine.
     if (reason.isEmpty() && row < baseRows() && !m_config.supportsSetDefault)
         return tr("This engine cannot set an existing cell to DEFAULT.");

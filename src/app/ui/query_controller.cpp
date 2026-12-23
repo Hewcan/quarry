@@ -328,8 +328,9 @@ bool QueryController::copyAs(QObject *model, const QString &tabId, const QString
     QString table = QStringLiteral("export_table");
     if (const auto it = m_tabStates.find(tabId); it != m_tabStates.end()) {
         dialect = dialectOf(*it->second);
-        if (dialect != nullptr && it->second->table)
-            table = dialect->qualifiedName(*it->second->table);
+        const auto &object = it->second->table;
+        if (dialect != nullptr && object)
+            table = dialect->qualifiedName(*object);
     }
     return copyTextToClipboard(formatText(kFormats.value(format), data, header, dialect, table));
 }

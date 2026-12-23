@@ -20,7 +20,7 @@ namespace quarry {
 namespace {
 
 // Far above any real workspace; keeps a wrong file from filling the memory.
-constexpr qint64 kMaxFileBytes = 16 * 1024 * 1024;
+constexpr qint64 kMaxFileBytes = qint64 { 16 } * 1024 * 1024;
 constexpr int kAesBlock = 16;
 
 // DBeaver encrypts credentials-config.json with this key, the same in every installation and
@@ -45,7 +45,7 @@ std::optional<QByteArray> readFile(const QString &path)
 // AES-128-CBC with PKCS#7 padding; the first block of the file is the IV.
 std::optional<QByteArray> decrypt(const QByteArray &data)
 {
-    if (data.size() < 2 * kAesBlock || data.size() % kAesBlock != 0)
+    if (data.size() < qsizetype { 2 } * kAesBlock || data.size() % kAesBlock != 0)
         return std::nullopt;
     const std::unique_ptr<EVP_CIPHER_CTX, decltype(&EVP_CIPHER_CTX_free)> context(
         EVP_CIPHER_CTX_new(), &EVP_CIPHER_CTX_free);
