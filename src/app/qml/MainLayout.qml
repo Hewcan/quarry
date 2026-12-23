@@ -570,20 +570,29 @@ ColumnLayout {
                 id: statusItem
 
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.max(Theme.controlHeight, Math.max(statusText.implicitHeight, queryText.visible ? queryText.implicitHeight : 0, modNotice.visible ? modNotice.implicitHeight : 0) + Theme.spacing * 2)
+                Layout.preferredHeight: Math.max(Theme.controlHeight, statusGrid.implicitHeight + Theme.spacing * 2)
                 activeFocusOnTab: true
 
                 Accessible.role: Accessible.StaticText
                 Accessible.name: (statusRegion.queryShown ? shell.queries.current.statusText + ". " : "") + statusText.text + (sidebar.hasCurrent ? ". " + shell.selectedSummary : "") + (shell.tabHistoryOff ? ". " + qsTr("History is off for this connection") : "") + (shell.mods.notice !== "" ? ". " + shell.mods.notice : "") + (shell.cursorSummary !== "" ? ". " + shell.cursorSummary : "")
                 Accessible.focusable: true
 
-                RowLayout {
+                // Narrow or zoomed: the query takes a row of its own, so it is never cut.
+                GridLayout {
+                    id: statusGrid
+
+                    readonly property bool compact: width < Theme.controlHeight * 30
+
                     anchors.fill: parent
                     anchors.leftMargin: Theme.spacing * 2
                     anchors.rightMargin: Theme.spacing * 2
-                    spacing: Theme.spacing
+                    columns: 9
+                    rowSpacing: 0
+                    columnSpacing: Theme.spacing
 
                     Icon {
+                        Layout.row: 0
+                        Layout.column: 0
                         text: sidebar.currentConnected ? Icons.plug : Icons.unplug
                         color: Theme.fgMuted
                     }
@@ -591,6 +600,8 @@ ColumnLayout {
                     Text {
                         id: statusText
 
+                        Layout.row: 0
+                        Layout.column: 1
                         text: sidebar.currentConnected ? qsTr("Connected") : qsTr("Not connected")
                         font.pointSize: Theme.fontSize
                         color: Theme.fgDefault
@@ -599,6 +610,8 @@ ColumnLayout {
 
                     IconButton {
                         objectName: "reconnectButton"
+                        Layout.row: 0
+                        Layout.column: 2
                         visible: sidebar.hasCurrent
                         accessibleName: qsTr("Reconnect")
                         iconGlyph: Icons.refreshCw
@@ -610,6 +623,10 @@ ColumnLayout {
                     RowLayout {
                         id: queryRow
 
+                        Layout.row: statusGrid.compact ? 1 : 0
+                        Layout.column: statusGrid.compact ? 0 : 3
+                        Layout.columnSpan: statusGrid.compact ? statusGrid.columns : 1
+                        visible: !statusGrid.compact || statusRegion.queryShown
                         Layout.fillWidth: true
                         spacing: Theme.spacing
 
@@ -649,8 +666,18 @@ ColumnLayout {
                         }
                     }
 
+                    // Keeps the items after it on the right when the query is on its own row.
+                    Item {
+                        Layout.row: 0
+                        Layout.column: 3
+                        Layout.fillWidth: true
+                        visible: statusGrid.compact
+                    }
+
                     // The connection of the selected node.
                     Text {
+                        Layout.row: 0
+                        Layout.column: 4
                         visible: sidebar.hasCurrent
                         text: qsTr("Selected: %1").arg(sidebar.currentName)
                         font.pointSize: Theme.fontSize
@@ -658,11 +685,15 @@ ColumnLayout {
                     }
 
                     ProductionBadge {
+                        Layout.row: 0
+                        Layout.column: 5
                         visible: sidebar.hasCurrent && sidebar.currentProduction
                     }
 
                     // The connection of the current tab does not record history: icon and words.
                     RowLayout {
+                        Layout.row: 0
+                        Layout.column: 6
                         visible: shell.tabHistoryOff
                         spacing: Theme.spacing
 
@@ -681,6 +712,8 @@ ColumnLayout {
 
                     // What a mod said or the app did about one; it goes away by itself.
                     RowLayout {
+                        Layout.row: 0
+                        Layout.column: 7
                         visible: shell.mods.notice !== ""
                         Layout.maximumWidth: Theme.controlHeight * 24
                         spacing: Theme.spacing
@@ -706,6 +739,8 @@ ColumnLayout {
                     // The cursor of the current editor.
                     Text {
                         // Never cut: the other status items give way first.
+                        Layout.row: 0
+                        Layout.column: 8
                         Layout.minimumWidth: implicitWidth
                         Layout.preferredWidth: implicitWidth
                         visible: shell.cursorSummary !== ""
