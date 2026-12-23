@@ -108,6 +108,12 @@ public:
     // System clipboard text (for "Filter by clipboard" in the column header menu) and copy helper.
     Q_INVOKABLE QString clipboardText() const;
     Q_INVOKABLE bool copyTextToClipboard(const QString &text) const;
+    // Puts a block of `model` (a ResultTableModel or TableEditModel) on the clipboard as "csv",
+    // "tsv", "markdown", "json", "text", "insert" or "in". `tabId` gives the SQL dialect and, for
+    // a data tab, the table of the INSERTs. false (clipboard untouched) when there is nothing to
+    // copy or the block has more than ResultTableModel::kMaxCopyCells cells.
+    Q_INVOKABLE bool copyAs(QObject *model, const QString &tabId, const QString &format, int top,
+                            int left, int bottom, int right, bool header = true) const;
     // ---- query plan (H9, ARCHITECTURE section 6.9) ----
     // The tab's engine can show a plan (Capability::Explain); loads the engine the first time.
     Q_INVOKABLE bool supportsExplain(const QString &connectionId);

@@ -12,6 +12,7 @@
 #include <QtQml/qqmlregistration.h>
 
 #include <map>
+#include <optional>
 #include <vector>
 
 namespace quarry::ui {
@@ -91,6 +92,7 @@ public:
     };
 
     explicit TableEditModel(ResultTableModel *base, QObject *parent = nullptr);
+    ResultTableModel *base() const { return m_base; }
 
     bool active() const { return m_active; }
     bool editable() const { return m_editable; }
@@ -174,6 +176,8 @@ public:
     Q_INVOKABLE bool copyField(int row, int column) const;
     // Like ResultTableModel, but with the pending values.
     Q_INVOKABLE QString copyText(int top, int left, int bottom, int right, bool withHeader) const;
+    // The text of a cell with its pending change; nullopt for NULL.
+    std::optional<QString> valueAt(int row, int column) const;
     Q_INVOKABLE bool copyToClipboard(int top, int left, int bottom, int right,
                                      bool withHeader) const;
 

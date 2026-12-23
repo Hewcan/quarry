@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace quarry::ui {
@@ -135,6 +136,9 @@ public:
     Q_INVOKABLE void fetchAll();
     Q_INVOKABLE void cancelFetchAll();
     Q_INVOKABLE QString columnName(int column) const;
+    // The column's type; when the engine declares none (a computed column), the one of its first
+    // loaded value.
+    ValueType valueType(int column) const;
     Q_INVOKABLE QString nativeType(int column) const;
     // Badge kind for the column header: "text", "number", "time", "binary", "json" or "".
     Q_INVOKABLE QString columnTypeKind(int column) const;
@@ -161,6 +165,8 @@ public:
     // separated by "\n". NULL is empty, tabs and line breaks inside a value become spaces. With
     // `withHeader` the first line holds the column names.
     Q_INVOKABLE QString copyText(int top, int left, int bottom, int right, bool withHeader) const;
+    // The whole text of a cell as it is copied; nullopt for NULL or a row that is not there.
+    std::optional<QString> valueAt(int row, int column) const;
     // The same, put on the system clipboard.
     // false (and the clipboard untouched) when the range has more than kMaxCopyCells cells.
     Q_INVOKABLE bool copyToClipboard(int top, int left, int bottom, int right,

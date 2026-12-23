@@ -79,6 +79,20 @@ QtObject {
         g.announce(qsTr("Copied %1 cells").arg(count), false);
     }
 
+    function copyAs(format, top, left, bottom, right, header) {
+        const g = grid;
+        if (!g.queries || g.rowCount === 0 || g.results.columns === 0)
+            return;
+        const cells = (bottom - top + 1) * (right - left + 1);
+        const count = cells.toLocaleString(Qt.locale(), "f", 0);
+        if (!g.queries.copyAs(g.edits ?? g.results, g.queryTabId, format, top, left, bottom, right, header)) {
+            g.notice = qsTr("Too many cells to copy (%1). Select fewer than %2 or use export.").arg(count).arg(g.results.maxCopyCells.toLocaleString(Qt.locale(), "f", 0));
+            g.announce(g.notice, true);
+            return;
+        }
+        g.announce(qsTr("Copied %1 cells").arg(count), false);
+    }
+
     function resizeColumn(column, delta) {
         const g = grid;
         g.setWidth(column, g.widthOf(column) + delta);

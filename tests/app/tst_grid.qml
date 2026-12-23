@@ -388,6 +388,18 @@ TestCase {
 
     // ---- copy ----------------------------------------------------------------------------------
 
+    function test_copyResultInOtherFormats() {
+        runSql(sqlRows(2));
+        tryCompare(results(), "rows", 2);
+        const button = findChild(shell.resultsPanel, "copyResultButton");
+        verify(button.enabled);
+        grid().copyAll("markdown");
+        compare(a11yProbe.clipboardText(), "| id | name | score |\n| --- | --- | --- |\n| 1 | name 1 | 1.5 |\n| 2 | name 2 | 3 |");
+        grid().copyAll("json");
+        compare(JSON.parse(a11yProbe.clipboardText())[1].score, 3);
+        expectSaid("Copied 6 cells");
+    }
+
     function test_copyAsTsv() {
         runSql(sqlRows(100));
         tryCompare(results(), "rows", 100);

@@ -725,6 +725,8 @@ FocusScope {
                     results: root.queryState.results
                     edits: root.edits
                     running: root.queryState.running
+                    queries: root.queries
+                    queryTabId: root.tabId
                     sortable: root.queries !== null && root.tabId !== ""
                     transposable: true
                     sortColumnName: root.currentView.sortColumn ?? ""

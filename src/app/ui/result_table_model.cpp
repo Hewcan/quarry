@@ -589,6 +589,42 @@ QString ResultTableModel::copyText(int top, int left, int bottom, int right, boo
     return out;
 }
 
+ValueType ResultTableModel::valueType(int column) const
+{
+    if (column < 0 || column >= columns())
+        return ValueType::Other;
+    const size_t source = sourceIndex(column);
+    ValueType type = m_columns[source].type;
+    for (const Chunk &chunk : m_chunks) {
+        if (type != ValueType::Other && type != ValueType::Null)
+            break;
+        if (source >= chunk.batch->columns.size())
+            break;
+        const ColumnBuffer &buffer = chunk.batch->columns[source];
+        for (qsizetype row = 0; row < buffer.size(); ++row) {
+            if (!buffer.isNull(row)) {
+                type = buffer.typeAt(row);
+                break;
+            }
+        }
+    }
+    return type;
+}
+
+std::optional<QString> ResultTableModel::valueAt(int row, int column) const
+{
+    const Chunk *chunk = chunkOf(row);
+    if (chunk == nullptr || column < 0 || column >= columns())
+        return std::nullopt;
+    const size_t source = sourceIndex(column);
+    if (source >= chunk->batch->columns.size())
+        return std::nullopt;
+    const ColumnBuffer &buffer = chunk->batch->columns[source];
+    if (CellFormatter::isNull(buffer, row - chunk->start))
+        return std::nullopt;
+    return CellFormatter::copy(buffer, row - chunk->start);
+}
+
 bool ResultTableModel::copyToClipboard(int top, int left, int bottom, int right,
                                        bool withHeader) const
 {

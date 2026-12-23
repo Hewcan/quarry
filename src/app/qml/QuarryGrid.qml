@@ -50,6 +50,9 @@ FocusScope {
     required property ResultTableModel results
     // The TableEditModel of a data tab, null for a query result.
     property var edits: null
+    // QueryController and the editor tab the rows belong to: needed to copy in other formats.
+    property var queries: null
+    property string queryTabId: ""
     readonly property bool editable: edits !== null && edits.editable
     // Rows the grid navigates: the base rows plus the new ones.
     readonly property int rowCount: edits ? edits.rows : results.rows
@@ -353,6 +356,15 @@ FocusScope {
 
     function copySelection(withHeader) {
         actions.copySelection(withHeader);
+    }
+
+    function copyAs(format, top, left, bottom, right, header) {
+        actions.copyAs(format, top, left, bottom, right, header);
+    }
+
+    // Every loaded row and column.
+    function copyAll(format) {
+        actions.copyAs(format, 0, 0, rowCount - 1, results.columns - 1, true);
     }
 
     function resizeColumn(column, delta) {

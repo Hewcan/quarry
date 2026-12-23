@@ -250,6 +250,46 @@ ColumnLayout {
                 framed: band.tinted
             }
 
+            // The loaded rows on the clipboard, in a format that pastes well elsewhere.
+            IconButton {
+                id: copyResultButton
+
+                objectName: "copyResultButton"
+                tintInk: band.controlInk
+                accessibleName: qsTr("Copy result")
+                iconGlyph: Icons.copy
+                enabled: root.pane === "results" && root.grid.rowCount > 0 && root.grid.results.columns > 0
+                onClicked: copyResultMenu.popup(copyResultButton, 0, copyResultButton.height)
+
+                QMenu {
+                    id: copyResultMenu
+
+                    objectName: "copyResultMenu"
+                    title: qsTr("Copy result")
+
+                    QMenuItem {
+                        text: qsTr("Markdown")
+                        onTriggered: root.grid.copyAll("markdown")
+                    }
+                    QMenuItem {
+                        text: qsTr("CSV")
+                        onTriggered: root.grid.copyAll("csv")
+                    }
+                    QMenuItem {
+                        text: qsTr("TSV")
+                        onTriggered: root.grid.copyAll("tsv")
+                    }
+                    QMenuItem {
+                        text: qsTr("JSON")
+                        onTriggered: root.grid.copyAll("json")
+                    }
+                    QMenuItem {
+                        text: qsTr("Plain text")
+                        onTriggered: root.grid.copyAll("text")
+                    }
+                }
+            }
+
             // Export of the current tab (UX.md "Exportacion"). When it cannot, the reason is in a tooltip
             // (the hover goes to the holder: a disabled button gets none) and in its description.
             Item {
@@ -360,6 +400,8 @@ ColumnLayout {
                 sourceComponent: QuarryGrid {
                     results: root.query.results
                     running: root.query.running
+                    queries: root.queries
+                    queryTabId: root.queries.tabs ? root.queries.tabs.idOf(root.queries.tabs.currentIndex) : ""
                 }
             }
         }

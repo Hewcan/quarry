@@ -109,6 +109,12 @@ TableEditModel::Value TableEditModel::valueOf(int row, int column) const
     return row < baseRows() ? originalOf(row, column) : Value { true, {} };
 }
 
+std::optional<QString> TableEditModel::valueAt(int row, int column) const
+{
+    const Value v = valueOf(row, column);
+    return v.null ? std::nullopt : std::optional<QString>(v.text);
+}
+
 TableEditModel::RowDelta TableEditModel::stateOf(int row) const
 {
     const RowDelta *d = deltaOf(row);

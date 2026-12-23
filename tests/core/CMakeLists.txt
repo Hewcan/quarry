@@ -10,6 +10,7 @@ add_dependencies(tst_provider_registry quarry_provider_dummy quarry_provider_dum
 quarry_add_test(tst_sql_safety SOURCES tst_sql_safety.cpp LIBS quarry_core)
 quarry_add_test(tst_sql_formatter SOURCES tst_sql_formatter.cpp LIBS quarry_core)
 target_include_directories(tst_sql_formatter PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../src/core/src)
+quarry_add_test(tst_text_format SOURCES tst_text_format.cpp LIBS quarry_core)
 quarry_add_test(tst_text_search SOURCES tst_text_search.cpp LIBS quarry_core)
 quarry_add_test(tst_sql_variables SOURCES tst_sql_variables.cpp LIBS quarry_core)
 quarry_add_test(tst_sql_context SOURCES tst_sql_context.cpp LIBS quarry_core)

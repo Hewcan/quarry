@@ -7,6 +7,7 @@
 
 #include <quarry/change_set.h>
 #include <quarry/sql_safety.h>
+#include <quarry/text_format.h>
 
 #include <QClipboard>
 #include <QGuiApplication>
@@ -274,6 +275,63 @@ QVariantMap QueryController::currentSqlInfoOf(const QString &tabId) const
     }
     return QVariantMap { { QStringLiteral("sql"), sql },
                          { QStringLiteral("parameters"), parameters } };
+}
+
+bool QueryController::copyAs(QObject *model, const QString &tabId, const QString &format, int top,
+                             int left, int bottom, int right, bool header) const
+{
+    static const QHash<QString, TextFormat> kFormats {
+        { QStringLiteral("csv"), TextFormat::Csv },
+        { QStringLiteral("tsv"), TextFormat::Tsv },
+        { QStringLiteral("markdown"), TextFormat::Markdown },
+        { QStringLiteral("json"), TextFormat::Json },
+        { QStringLiteral("text"), TextFormat::PlainText },
+        { QStringLiteral("insert"), TextFormat::SqlInsert },
+        { QStringLiteral("in"), TextFormat::SqlInList },
+    };
+    const auto *edits = qobject_cast<const TableEditModel *>(model);
+    const ResultTableModel *results
+        = edits != nullptr ? edits->base() : qobject_cast<const ResultTableModel *>(model);
+    if (results == nullptr || !kFormats.contains(format))
+        return false;
+    const int rows = edits != nullptr ? edits->rowCount() : results->rows();
+    top = std::max(top, 0);
+    left = std::max(left, 0);
+    bottom = std::min(bottom, rows - 1);
+    right = std::min(right, results->columns() - 1);
+    if (top > bottom || left > right
+        || static_cast<qint64>(bottom - top + 1) * (right - left + 1)
+            > ResultTableModel::kMaxCopyCells)
+        return false;
+
+    TextTable data;
+    for (int c = left; c <= right; ++c) {
+        data.columns << results->columnName(c);
+        const QString kind = results->columnTypeKind(c);
+        const ValueType type = results->valueType(c);
+        const bool number = type == ValueType::Int64 || type == ValueType::Double
+            || type == ValueType::Decimal || kind == u"number";
+        data.kinds.push_back(type == ValueType::Bool ? TextTable::Kind::Boolean
+                                 : kind == u"json"   ? TextTable::Kind::Json
+                                 : kind == u"binary" ? TextTable::Kind::Binary
+                                 : number            ? TextTable::Kind::Number
+                                                     : TextTable::Kind::Text);
+    }
+    for (int r = top; r <= bottom; ++r) {
+        auto &row = data.rows.emplace_back();
+        for (int c = left; c <= right; ++c)
+            row.push_back(edits != nullptr ? edits->valueAt(r, c) : results->valueAt(r, c));
+    }
+
+    // The engine's quoting when the tab has one; the INSERTs of a data tab name its table.
+    const ISqlDialect *dialect = nullptr;
+    QString table = QStringLiteral("export_table");
+    if (const auto it = m_tabStates.find(tabId); it != m_tabStates.end()) {
+        dialect = dialectOf(*it->second);
+        if (dialect != nullptr && it->second->table)
+            table = dialect->qualifiedName(*it->second->table);
+    }
+    return copyTextToClipboard(formatText(kFormats.value(format), data, header, dialect, table));
 }
 
 QString QueryController::clipboardText() const
