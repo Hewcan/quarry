@@ -2251,6 +2251,26 @@
 <context>
     <name>EditorArea</name>
     <message>
+        <source>View split</source>
+        <translation>Vista dividida</translation>
+    </message>
+    <message>
+        <source>The view is already split in four.</source>
+        <translation>La vista ya está dividida en cuatro.</translation>
+    </message>
+    <message>
+        <source>Open another tab to split the view.</source>
+        <translation>Abre otra pestaña para dividir la vista.</translation>
+    </message>
+    <message>
+        <source>Pane closed. The tab stays open.</source>
+        <translation>Panel cerrado. La pestaña sigue abierta.</translation>
+    </message>
+    <message>
+        <source>Resize panes</source>
+        <translation>Cambiar el tamaño de los paneles</translation>
+    </message>
+    <message>
         <source>unsaved changes</source>
         <translation>cambios sin guardar</translation>
     </message>
@@ -2828,6 +2848,18 @@
 </context>
 <context>
     <name>MainCommands</name>
+    <message>
+        <source>Split view to the right</source>
+        <translation>Dividir la vista a la derecha</translation>
+    </message>
+    <message>
+        <source>Split view downwards</source>
+        <translation>Dividir la vista hacia abajo</translation>
+    </message>
+    <message>
+        <source>Close pane</source>
+        <translation>Cerrar panel</translation>
+    </message>
     <message>
         <source>Run current statement in a new tab</source>
         <translation>Ejecutar la sentencia actual en una pestaña nueva</translation>

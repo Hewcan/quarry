@@ -826,6 +826,7 @@ Item {
             LayoutStore.remove(key);
         mainLayout.editorArea.closeAllChats();
         mainLayout.editorArea.resetRecordPanels();
+        mainLayout.editorArea.panes.reset();
         mainLayout.editorArea.resetChatWidth();
         sidebarVisible = true;
         if (resultsVisible)

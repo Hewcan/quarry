@@ -43,6 +43,12 @@ ColumnLayout {
     property int draggedRow: -1
     property int dropTarget: -1
 
+    // The split view: which tab each pane shows and where.
+    readonly property alias panes: paneLayout
+    readonly property var arrangement: paneLayout.arrange(stackHost.width, stackHost.height, Theme.spacing * 2)
+    // Where the tab being dragged would divide the view: {tabId, side, rect}, null elsewhere.
+    property var splitDrop: null
+
     // The view of the current tab (a SqlEditor, a DataTab, a StructureTab or a MigrationTab), null when there is none
     // (or it is not created yet).
     readonly property var currentView: {
@@ -118,6 +124,56 @@ ColumnLayout {
         return bar.count - 1;
     }
 
+    // The half of the pane under (x, y) that a drop would take: the edge nearest to the pointer.
+    function splitDropAt(x, y) {
+        const panes = arrangement.panes;
+        for (const id in panes) {
+            const r = panes[id];
+            if (x < r.x || y < r.y || x >= r.x + r.width || y >= r.y + r.height)
+                continue;
+            const fx = (x - r.x) / r.width;
+            const fy = (y - r.y) / r.height;
+            const nearest = Math.min(fx, 1 - fx, fy, 1 - fy);
+            const side = nearest === fx ? "left" : nearest === 1 - fx ? "right" : nearest === fy ? "top" : "bottom";
+            const half = Qt.rect(side === "right" ? r.x + r.width / 2 : r.x, side === "bottom" ? r.y + r.height / 2 : r.y, side === "left" || side === "right" ? r.width / 2 : r.width, side === "top" || side === "bottom" ? r.height / 2 : r.height);
+            return {
+                tabId: id,
+                side: side,
+                rect: half
+            };
+        }
+        return null;
+    }
+
+    function splitPane(tabId, targetId, side) {
+        if (paneLayout.split(tabId, targetId, side)) {
+            announce(qsTr("View split"));
+            focusEditor();
+        } else {
+            announce(paneLayout.shownIds.length >= paneLayout.maxPanes ? qsTr("The view is already split in four.") : qsTr("Open another tab to split the view."));
+        }
+    }
+
+    function splitActivePane(side) {
+        if (paneLayout.splitActive(side)) {
+            announce(qsTr("View split"));
+            focusEditor();
+        }
+    }
+
+    function closePane() {
+        paneLayout.closeActive();
+        announce(qsTr("Pane closed. The tab stays open."));
+        focusEditor();
+    }
+
+    // A click or the focus inside a pane makes its tab the current one.
+    function activatePane(tabId) {
+        // Only between panes on screen: a hidden editor can still get the focus back.
+        if (tabId !== paneLayout.activeId && paneLayout.tree && paneLayout.shownIds.indexOf(tabId) >= 0)
+            tabs.currentIndex = paneLayout.rowOf(tabId);
+    }
+
     // Opens or closes the assistant of the current query tab. The panel and its objects are made
     // the first time it opens.
     function toggleChat() {
@@ -186,6 +242,25 @@ ColumnLayout {
     }
 
     spacing: 0
+
+    PaneLayout {
+        id: paneLayout
+
+        tabs: root.tabs
+    }
+
+    Connections {
+        target: root.Window.window
+
+        function onActiveFocusItemChanged() {
+            for (let item = root.Window.window?.activeFocusItem ?? null; item; item = item.parent) {
+                if (item.parent === stack) {
+                    root.activatePane(item.tabId);
+                    return;
+                }
+            }
+        }
+    }
 
     Connections {
         target: root.tabs
@@ -268,10 +343,10 @@ ColumnLayout {
                         }
                     }
 
-                    // Dragged along the bar, it takes the place of the tab it is dropped on.
+                    // Dragged along the bar, it takes the place of the tab it is dropped on; dragged
+                    // onto the view, it divides it.
                     DragHandler {
                         target: null
-                        yAxis.enabled: false
                         enabled: !tab.renaming
                         grabPermissions: PointerHandler.CanTakeOverFromAnything
                         onActiveChanged: {
@@ -282,13 +357,20 @@ ColumnLayout {
                             }
                             const from = root.draggedRow;
                             const to = root.dropTarget;
+                            const drop = root.splitDrop;
                             root.draggedRow = -1;
-                            if (from >= 0 && to >= 0 && from !== to)
+                            root.splitDrop = null;
+                            if (drop)
+                                root.splitPane(root.tabs.idOf(from), drop.tabId, drop.side);
+                            else if (from >= 0 && to >= 0 && from !== to)
                                 root.tabs.moveTab(from, to);
                         }
                         onCentroidChanged: {
-                            if (active)
-                                root.dropTarget = root.dropRow(tab.mapToItem(bar, centroid.position.x, 0).x);
+                            if (!active)
+                                return;
+                            const at = tab.mapToItem(stackHost, centroid.position.x, centroid.position.y);
+                            root.splitDrop = root.splitDropAt(at.x, at.y);
+                            root.dropTarget = root.splitDrop ? -1 : root.dropRow(tab.mapToItem(bar, centroid.position.x, 0).x);
                         }
                     }
 
@@ -579,13 +661,10 @@ ColumnLayout {
         Layout.fillHeight: true
         visible: root.tabs.count > 0
 
-        StackLayout {
+        Item {
             id: stack
 
             anchors.fill: parent
-            // While the proposal of Claude is under review the editor under it takes no keys.
-            enabled: reviewLoader.item === null
-            currentIndex: root.tabs.currentIndex
 
             Repeater {
                 id: editors
@@ -608,15 +687,26 @@ ColumnLayout {
                     required property bool production
                     required property int colorIndex
                     property bool shown: false
+                    // Its place in the view, undefined while the tab is in no pane.
+                    readonly property var pane: root.arrangement.panes[tabId]
+                    readonly property bool activePane: tabId === paneLayout.activeId
+                    readonly property int frame: paneLayout.tree ? Theme.focusRingWidth : 0
 
-                    // Sized from the stack itself: a Loader that turns active after the stack's last
-                    // layout pass would otherwise stay 0x0 until the next one (seen on Linux CI).
-                    width: stack.width
-                    height: stack.height
-                    active: shown || StackLayout.isCurrentItem
+                    x: (pane?.x ?? 0) + frame
+                    y: (pane?.y ?? 0) + frame
+                    width: (pane?.width ?? stack.width) - frame * 2
+                    height: (pane?.height ?? stack.height) - frame * 2
+                    visible: pane !== undefined
+                    // While the proposal of Claude is under review the editor under it takes no keys.
+                    enabled: !(activePane && reviewLoader.item !== null)
+                    active: shown || visible
                     onItemChanged: root.editorRevision++
-                    StackLayout.onIsCurrentItemChanged: {
-                        if (StackLayout.isCurrentItem)
+                    onVisibleChanged: {
+                        if (visible)
+                            shown = true;
+                    }
+                    Component.onCompleted: {
+                        if (visible)
                             shown = true;
                     }
 
@@ -718,11 +808,144 @@ ColumnLayout {
             }
         }
 
+        // A press in another pane makes it the active one, and goes on to what is under it.
+        Repeater {
+            model: paneLayout.tree ? paneLayout.shownIds : []
+
+            MouseArea {
+                required property string modelData
+                readonly property var pane: root.arrangement.panes[modelData]
+
+                x: pane?.x ?? 0
+                y: pane?.y ?? 0
+                width: pane?.width ?? 0
+                height: pane?.height ?? 0
+                visible: modelData !== paneLayout.activeId
+                acceptedButtons: Qt.AllButtons
+                onPressed: mouse => {
+                    mouse.accepted = false;
+                    root.activatePane(modelData);
+                }
+            }
+        }
+
+        // The frame of the active pane, in its connection's color.
+        Rectangle {
+            id: activeFrame
+
+            readonly property var pane: paneLayout.tree ? root.arrangement.panes[paneLayout.activeId] : undefined
+            readonly property ConnectionTint tint: ConnectionTint {
+                colorIndex: root.currentView?.colorIndex ?? -1
+            }
+
+            objectName: "activePaneFrame"
+            visible: pane !== undefined
+            x: pane?.x ?? 0
+            y: pane?.y ?? 0
+            width: pane?.width ?? 0
+            height: pane?.height ?? 0
+            color: "transparent"
+            border.width: Theme.focusRingWidth
+            border.color: tint.active ? tint.fill : Theme.accent
+        }
+
+        Repeater {
+            model: root.arrangement.handles.length
+
+            Rectangle {
+                id: handle
+
+                required property int index
+                readonly property var info: root.arrangement.handles[index] ?? null
+                readonly property bool row: info?.row ?? true
+
+                function move(position) {
+                    paneLayout.setRatio(info.path, (position - info.start) / info.room);
+                }
+
+                objectName: "paneHandle"
+                x: info?.x ?? 0
+                y: info?.y ?? 0
+                width: info?.width ?? 0
+                height: info?.height ?? 0
+                color: drag.active || hover.hovered || activeFocus ? Theme.borderStrong : Theme.borderDefault
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Splitter
+                Accessible.name: qsTr("Resize panes")
+                Accessible.focusable: true
+                Keys.onPressed: event => {
+                    const step = event.key === (row ? Qt.Key_Left : Qt.Key_Up) ? -1 : event.key === (row ? Qt.Key_Right : Qt.Key_Down) ? 1 : 0;
+                    if (step === 0)
+                        return;
+                    paneLayout.setRatio(info.path, info.ratio + step * Theme.controlHeight / info.room);
+                    paneLayout.save();
+                    event.accepted = true;
+                }
+
+                HoverHandler {
+                    id: hover
+
+                    cursorShape: handle.row ? Qt.SplitHCursor : Qt.SplitVCursor
+                }
+
+                // The handle moves under the pointer: positions are read in the view.
+                DragHandler {
+                    id: drag
+
+                    target: null
+                    onCentroidChanged: {
+                        if (!active)
+                            return;
+                        const at = handle.mapToItem(stackHost, centroid.position.x, centroid.position.y);
+                        handle.move(handle.row ? at.x : at.y);
+                    }
+                    onActiveChanged: {
+                        if (!active)
+                            paneLayout.save();
+                    }
+                }
+
+                FocusRing {
+                    shown: handle.activeFocus
+                }
+            }
+        }
+
+        // While a tab is dragged over the view: the half it would take and the line of the cut.
+        Rectangle {
+            id: dropPreview
+
+            readonly property var drop: root.splitDrop
+            readonly property string side: drop?.side ?? ""
+
+            objectName: "splitPreview"
+            visible: drop !== null
+            x: drop?.rect.x ?? 0
+            y: drop?.rect.y ?? 0
+            width: drop?.rect.width ?? 0
+            height: drop?.rect.height ?? 0
+            color: Qt.alpha(Theme.accent, 0.18)
+            z: 2
+
+            Rectangle {
+                x: dropPreview.side === "left" ? dropPreview.width - width : 0
+                y: dropPreview.side === "top" ? dropPreview.height - height : 0
+                width: dropPreview.side === "left" || dropPreview.side === "right" ? Theme.focusRingWidth * 2 : dropPreview.width
+                height: dropPreview.side === "top" || dropPreview.side === "bottom" ? Theme.focusRingWidth * 2 : dropPreview.height
+                color: Theme.accent
+            }
+        }
+
         // The review of Claude's proposal covers the editor of the tab; Apply writes into it.
         Loader {
             id: reviewLoader
 
-            anchors.fill: parent
+            readonly property var pane: root.arrangement.panes[paneLayout.activeId]
+
+            x: pane?.x ?? 0
+            y: pane?.y ?? 0
+            width: pane?.width ?? 0
+            height: pane?.height ?? 0
             active: (root.currentChat?.diff ?? null) !== null
             sourceComponent: AiDiffReview {
                 chat: root.currentChat

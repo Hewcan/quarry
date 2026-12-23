@@ -191,11 +191,26 @@ void EditorTabsModel::connectionsRefreshed()
     requestPendingData(); // the connection of a restored data tab may have just been loaded
 }
 
+void EditorTabsModel::setShownTabs(const QStringList &tabIds)
+{
+    m_shownTabs = tabIds;
+    requestPendingData();
+}
+
 void EditorTabsModel::requestPendingData()
 {
-    if (!valid(m_current))
+    requestPendingData(m_current);
+    for (const QString &id : std::as_const(m_shownTabs)) {
+        if (const int row = rowOfId(id); row != m_current)
+            requestPendingData(row);
+    }
+}
+
+void EditorTabsModel::requestPendingData(int row)
+{
+    if (!valid(row))
         return;
-    Tab &tab = m_tabs[static_cast<std::size_t>(m_current)];
+    Tab &tab = m_tabs[static_cast<std::size_t>(row)];
     if (!tab.dataPending || !tab.table || !tab.data.connectionId)
         return;
     // Before the connection list is loaded the profile is not there to read yet.

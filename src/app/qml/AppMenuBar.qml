@@ -44,7 +44,7 @@ QMenuBar {
             "data": [["data.open", "data.refresh"], ["data.toggleRecord", "data.goToRelated", "data.sortByCurrentColumn", "table.showStructure", "table.showDiagram"], ["data.insertRow", "data.duplicateRow", "data.deleteRows", "data.setNull"], ["data.undo", "data.redo"], ["data.preview", "data.apply", "data.discard"], ["export.open"]],
             "history": [["history.show", "saved.show"], ["saved.saveCurrent"], ["history.clear"]],
             "navigate": [["palette.open"], ["focus.sidebar", "focus.editor", "focus.results"], ["tree.focusFilter"], ["focus.nextRegion", "focus.previousRegion"]],
-            "view": [["view.toggleSidebar", "view.toggleResults", "view.resetLayout"], ["view.zoomIn", "view.zoomOut", "view.zoomReset"], ["settings.open"], ["mods.openConsole"]],
+            "view": [["view.toggleSidebar", "view.toggleResults", "view.resetLayout"], ["view.splitRight", "view.splitDown", "view.closePane"], ["view.zoomIn", "view.zoomOut", "view.zoomReset"], ["settings.open"], ["mods.openConsole"]],
             "help": [["update.check"], ["about.open"]]
         })
 
