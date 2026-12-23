@@ -283,6 +283,7 @@ private:
         std::optional<ExplainMode> explain;
         QString explainSql;
         bool retried = false; // a data read already repeated after the connection was lost
+        bool append = false; // new result tabs beside the previous ones
     };
     struct ViewSnapshot
     {

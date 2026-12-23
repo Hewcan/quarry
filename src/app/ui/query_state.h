@@ -175,7 +175,9 @@ public:
     // Controller side.
     // Running, with the previous summary, messages and error cleared. keepResults: the rows of the
     // grid stay (an Explain shows its own tab and leaves the last result where it was).
-    void begin(bool keepResults = false);
+    // append: the result tabs and messages stay, and the new tabs are numbered after them.
+    void begin(bool keepResults = false, bool append = false);
+    int numberBase() const { return m_numberBase; }
     void setSummary(qint64 rows, qint64 affected, qint64 elapsedMs, const QStringList &columns,
                     bool atEnd);
     void finish(State state);
@@ -222,6 +224,7 @@ private:
     int m_errorOffset = -1;
     int m_errorLength = 0;
     int m_errorLine = 0;
+    int m_numberBase = 0; // highest result number before the current run
     bool m_connectionLost = false;
     int m_errorColumn = 0;
     QElapsedTimer m_clock;

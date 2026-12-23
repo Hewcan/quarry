@@ -202,6 +202,25 @@ private slots:
         QCOMPARE(e.queries->sessionCount(), 0);
     }
 
+    void runningInANewTabKeepsTheEarlierResults()
+    {
+        Env e = start();
+        const int row = openTab(e);
+        run(e, row, QStringLiteral("SELECT 1"));
+        QueryState *s = stateOf(e, row);
+        waitFor(s, QStringLiteral("done"));
+        e.tabs->setText(row, QStringLiteral("SELECT 2"));
+        e.tabs->run(row, false, 8, true);
+        QTRY_COMPARE_WITH_TIMEOUT(s->sets()->count(), 2, kWaitMs);
+        waitFor(s, QStringLiteral("done"));
+        QCOMPARE(s->sets()->at(0)->number, 1);
+        QCOMPARE(s->sets()->at(1)->number, 2);
+        QCOMPARE(s->sets()->at(0)->model->rows(), 1);
+        run(e, row, QStringLiteral("SELECT 3"));
+        waitFor(s, QStringLiteral("done"));
+        QCOMPARE(s->sets()->count(), 1);
+    }
+
     void reconnectClosesIdleSessionsButNotTransactions()
     {
         Env e = start();

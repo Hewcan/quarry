@@ -116,6 +116,7 @@ ResultTableModel *QueryState::addRows(int number, const QString &sql,
 
 void QueryState::addNote(ResultSet set)
 {
+    set.number += m_numberBase;
     m_currentResult = m_sets.append(std::move(set));
     emit currentResultChanged();
 }
@@ -251,12 +252,18 @@ QString QueryState::statusText() const
     return {};
 }
 
-void QueryState::begin(bool keepResults)
+void QueryState::begin(bool keepResults, bool append)
 {
     setConnectionLost(false);
-    m_messages.clear();
+    if (!append)
+        m_messages.clear();
     reopenTabs();
-    if (!keepResults) {
+    m_numberBase = 0;
+    if (append) {
+        setPane(QStringLiteral("results"));
+        for (int row = 0; row < m_sets.count(); ++row)
+            m_numberBase = std::max(m_numberBase, m_sets.at(row)->number);
+    } else if (!keepResults) {
         setPane(QStringLiteral("results")); // a normal run: the results come to the front
         clearSets();
         m_edits.unconfigure();

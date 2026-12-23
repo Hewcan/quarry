@@ -24,7 +24,7 @@ QtObject {
     readonly property var modConsoleLoader: shell.modConsoleLoader
 
     // What MainWindow registers in CommandRegistry (cmdCheckUpdates is not one of them).
-    readonly property list<Command> all: [cmdPalette, cmdSettings, cmdAbout, cmdNewConnection, cmdOpenSqlite, cmdImportConnections, cmdEditConnection, cmdDuplicateConnection, cmdDeleteConnection, cmdDisconnect, cmdSidebar, cmdResults, cmdResetLayout, cmdZoomIn, cmdZoomOut, cmdZoomReset, cmdFocusSidebar, cmdFocusEditor, cmdFocusResults, cmdFocusTreeSearch, cmdNextRegion, cmdPreviousRegion, cmdNewTab, cmdOpenSqlFile, cmdSaveTab, cmdRenameTab, cmdMoveTabLeft, cmdMoveTabRight, cmdCloseTab, cmdNextTab, cmdPreviousTab, cmdRunStatement, cmdRunAll, cmdExplain, cmdExplainAnalyze, cmdCancelQuery, cmdManualTransactions, cmdCommit, cmdRollback, cmdSuggest, cmdFind, cmdFormatSql, cmdAiChat, cmdRefreshMetadata, cmdOpenData, cmdInsertRow, cmdDuplicateRow, cmdDeleteRows, cmdSetNull, cmdUndo, cmdRedo, cmdPreview, cmdApply, cmdDiscard, cmdRefresh, cmdToggleRecord, cmdGoToRelated, cmdSortByColumn, cmdShowStructure, cmdHistory, cmdSavedShow, cmdSaveQuery, cmdClearHistory, cmdExport, cmdModsConsole]
+    readonly property list<Command> all: [cmdPalette, cmdSettings, cmdAbout, cmdNewConnection, cmdOpenSqlite, cmdImportConnections, cmdEditConnection, cmdDuplicateConnection, cmdDeleteConnection, cmdDisconnect, cmdSidebar, cmdResults, cmdResetLayout, cmdZoomIn, cmdZoomOut, cmdZoomReset, cmdFocusSidebar, cmdFocusEditor, cmdFocusResults, cmdFocusTreeSearch, cmdNextRegion, cmdPreviousRegion, cmdNewTab, cmdOpenSqlFile, cmdSaveTab, cmdRenameTab, cmdMoveTabLeft, cmdMoveTabRight, cmdCloseTab, cmdNextTab, cmdPreviousTab, cmdRunStatement, cmdRunNewTab, cmdRunAll, cmdExplain, cmdExplainAnalyze, cmdCancelQuery, cmdManualTransactions, cmdCommit, cmdRollback, cmdSuggest, cmdFind, cmdFormatSql, cmdAiChat, cmdRefreshMetadata, cmdOpenData, cmdInsertRow, cmdDuplicateRow, cmdDeleteRows, cmdSetNull, cmdUndo, cmdRedo, cmdPreview, cmdApply, cmdDiscard, cmdRefresh, cmdToggleRecord, cmdGoToRelated, cmdSortByColumn, cmdShowStructure, cmdHistory, cmdSavedShow, cmdSaveQuery, cmdClearHistory, cmdExport, cmdModsConsole]
 
     readonly property Command cmdPalette: Command {
         commandId: "palette.open"
@@ -326,6 +326,16 @@ QtObject {
         // The main Enter key is Return; Enter is the keypad's.
         alternateShortcut: "Ctrl+Return"
         onTriggered: shell.runQuery(false)
+    }
+
+    readonly property Command cmdRunNewTab: Command {
+        commandId: "editor.runStatementNewTab"
+        category: qsTr("Editor")
+        title: qsTr("Run current statement in a new tab")
+        enabled: cmdRunStatement.enabled
+        shortcut: "Ctrl+Alt+Enter"
+        alternateShortcut: "Ctrl+Alt+Return"
+        onTriggered: shell.runQuery(false, true)
     }
 
     readonly property Command cmdRunAll: Command {

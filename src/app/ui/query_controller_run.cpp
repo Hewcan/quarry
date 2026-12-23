@@ -61,6 +61,7 @@ void QueryController::onRunRequested(const QVariantMap &request)
 
     const bool all = request.value(QStringLiteral("kind")).toString() == QLatin1String("all");
     Plan plan;
+    plan.append = request.value(QStringLiteral("append")).toBool();
     plan.connectionId = request.value(QStringLiteral("connectionId")).toString();
     plan.text = m_tabs->textOf(row);
     const QVariantList ranges = request.value(QStringLiteral("ranges")).toList();
@@ -163,7 +164,8 @@ void QueryController::start(Tab &t, Plan plan)
     // A table that is read again keeps the rows on show until the first batch of the new read
     // arrives (the model swaps them in one reset); an Explain leaves the last result where it was.
     const bool rereading = t.plan->data && t.state->results()->columns() > 0;
-    t.state->begin(t.plan->explain.has_value() || rereading);
+    t.state->begin(t.plan->explain.has_value() || rereading,
+                   t.plan->append && t.state->sets()->count() > 0);
     if (t.plan->data) {
         t.state->setCount(false, -1, {}); // the total of the previous view is stale
         if (rereading)
@@ -665,7 +667,7 @@ void QueryController::finishCancelled(Tab &t)
     if (t.plan && !t.plan->data && !t.plan->explain && t.next < t.plan->ranges.size()) {
         const int number = t.plan->ranges.at(t.next).number;
         const int last = t.state->sets()->count() - 1;
-        if (last < 0 || t.state->sets()->at(last)->number != number) {
+        if (last < 0 || t.state->sets()->at(last)->number != number + t.state->numberBase()) {
             ResultSet set;
             set.kind = ResultSet::Kind::Cancelled;
             set.number = number;

@@ -26,6 +26,7 @@ ColumnLayout {
     property var ai: null
     // The commands behind the query bar's buttons (null in tests that do not have them).
     property var runCommand: null
+    property var runNewTabCommand: null
     property var runAllCommand: null
     property var cancelCommand: null
     property var manualCommand: null
@@ -407,6 +408,14 @@ ColumnLayout {
 
                 command: root.runCommand
                 iconGlyph: Icons.play
+            }
+
+            QueryButton {
+                objectName: "runNewTabButton"
+                tintInk: band.controlInk
+
+                command: root.runNewTabCommand
+                iconGlyph: Icons.listPlus
             }
 
             QueryButton {

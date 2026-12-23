@@ -661,12 +661,12 @@ Item {
 
     // Marks what runs and runs it: QueryController hooks tabsModel.runRequested, which `run`
     // emits, and announces the start. Only a plan that cannot run is said here.
-    function runQuery(all) {
+    function runQuery(all, append) {
         const editor = mainLayout.editorArea.currentEditor;
         const position = editor ? editor.edit.cursorPosition : 0;
         const plan = all && editor
             ? tabsModel.runSelection(tabsModel.currentIndex, position, editor.edit.selectionStart, editor.edit.selectionEnd)
-            : tabsModel.run(tabsModel.currentIndex, all, position);
+            : tabsModel.run(tabsModel.currentIndex, all, position, append === true);
         if (!plan.ok)
             mainLayout.editorArea.announce(plan.message);
         else if (editor)

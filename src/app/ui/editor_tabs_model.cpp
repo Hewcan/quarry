@@ -1162,9 +1162,9 @@ QVariantMap EditorTabsModel::statementNow(int row, int position)
     return statementAt(row, position);
 }
 
-QVariantMap EditorTabsModel::run(int row, bool all, int position)
+QVariantMap EditorTabsModel::run(int row, bool all, int position, bool append)
 {
-    return plan(row, all, position, -1, -1);
+    return plan(row, all, position, -1, -1, append);
 }
 
 QVariantMap EditorTabsModel::runSelection(int row, int position, int begin, int end)
@@ -1173,7 +1173,7 @@ QVariantMap EditorTabsModel::runSelection(int row, int position, int begin, int 
 }
 
 QVariantMap EditorTabsModel::plan(int row, bool all, int position, int selectionBegin,
-                                  int selectionEnd)
+                                  int selectionEnd, bool append)
 {
     QVariantMap plan { { QStringLiteral("ok"), false },
                        { QStringLiteral("kind"), QStringLiteral("none") },
@@ -1245,6 +1245,7 @@ QVariantMap EditorTabsModel::plan(int row, bool all, int position, int selection
     plan.insert(QStringLiteral("ok"), true);
     plan.insert(QStringLiteral("ranges"), ranges);
     plan.insert(QStringLiteral("message"), message);
+    plan.insert(QStringLiteral("append"), append);
     emit runRequested(plan);
     return plan;
 }

@@ -188,7 +188,8 @@ public:
     // tabId, connectionId, index, count, ranges: [{begin, end, startLine, endLine}]}. Splits
     // fresh text, ignoring the debounce. With ok, runRequested() is emitted with the same map:
     // the hook H1.6 uses to execute those ranges.
-    Q_INVOKABLE QVariantMap run(int row, bool all, int position);
+    // `append`: the results go in new result tabs, beside those of the previous run.
+    Q_INVOKABLE QVariantMap run(int row, bool all, int position, bool append = false);
     // Mod+Shift+Enter with a selection [begin, end): only the statements it touches run (kind
     // "selection"). An empty selection is the same as run(row, true, position).
     Q_INVOKABLE QVariantMap runSelection(int row, int position, int begin, int end);
@@ -236,7 +237,8 @@ signals:
     void failed(const QString &message, const QString &detail);
 
 private:
-    QVariantMap plan(int row, bool all, int position, int selectionBegin, int selectionEnd);
+    QVariantMap plan(int row, bool all, int position, int selectionBegin, int selectionEnd,
+                     bool append = false);
     struct Statement
     {
         qsizetype begin = 0;

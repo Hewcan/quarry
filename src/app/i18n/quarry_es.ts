@@ -2829,6 +2829,10 @@
 <context>
     <name>MainCommands</name>
     <message>
+        <source>Run current statement in a new tab</source>
+        <translation>Ejecutar la sentencia actual en una pestaña nueva</translation>
+    </message>
+    <message>
         <source>Reconnect</source>
         <translation>Reconectar</translation>
     </message>

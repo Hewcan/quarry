@@ -453,6 +453,7 @@ ColumnLayout {
                                 shell.openStructure(object);
                         }
                         runCommand: shell.commands.cmdRunStatement
+                        runNewTabCommand: shell.commands.cmdRunNewTab
                         runAllCommand: shell.commands.cmdRunAll
                         cancelCommand: shell.commands.cmdCancelQuery
                         manualCommand: shell.commands.cmdManualTransactions
