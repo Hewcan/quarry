@@ -1406,10 +1406,10 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n match(es) inside</source>
+        <source>%n match(es)</source>
         <translation>
-            <numerusform>%n coincidencia dentro</numerusform>
-            <numerusform>%n coincidencias dentro</numerusform>
+            <numerusform>%n coincidencia</numerusform>
+            <numerusform>%n coincidencias</numerusform>
         </translation>
     </message>
     <message>

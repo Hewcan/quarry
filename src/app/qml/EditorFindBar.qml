@@ -3,7 +3,8 @@ import QtQuick
 import QtQuick.Layouts
 import Quarry.Controls
 
-// Find and replace of the SQL editor (H25): Mod+F opens it with the replace row shown; a button folds that row.
+// Find and replace of the SQL editor (H25): Mod+F opens it with the replace row folded unless it was
+// left open the last time; a button shows and folds that row.
 // It floats over the top of the editor and takes the focus while it is open; Esc closes it and
 // gives the focus back to the text. The search itself is quarry::searchText (core), reached through
 // the editor's SqlDocument; this file only holds the state and the keys.
@@ -51,7 +52,7 @@ Rectangle {
 
     // Opens the bar (Mod+F). A one-line selection becomes the text to find.
     function open() {
-        replaceMode = !editor.readOnly;
+        replaceMode = !editor.readOnly && String(LayoutStore.value("findReplaceOpen", false)) === "true";
         const edit = editor.edit;
         const selected = edit.selectedText;
         visible = true;
@@ -131,7 +132,10 @@ Rectangle {
                 accessibleName: root.replaceMode ? qsTr("Hide replace") : qsTr("Show replace")
                 iconGlyph: root.replaceMode ? Icons.chevronDown : Icons.chevronRight
                 visible: !root.editor.readOnly
-                onClicked: root.replaceMode = !root.replaceMode
+                onClicked: {
+                    root.replaceMode = !root.replaceMode;
+                    LayoutStore.setValue("findReplaceOpen", root.replaceMode);
+                }
             }
 
             QTextField {

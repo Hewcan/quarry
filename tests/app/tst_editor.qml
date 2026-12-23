@@ -247,6 +247,28 @@ TestCase {
         verify(close !== undefined);
     }
 
+    function test_shiftWheelScrollsSideways() {
+        keyClick(Qt.Key_T, Qt.ControlModifier);
+        waitForViews();
+        editor().edit.text = "select " + "1 + ".repeat(400) + "1";
+        const view = find(editor(), i => i.flickableDirection !== undefined);
+        tryVerify(() => view.contentWidth > view.width);
+        waitForRendering(view);
+        mouseWheel(view, view.width / 2, view.height / 2, 0, -120, Qt.NoButton, Qt.ShiftModifier);
+        verify(view.contentX > 0);
+        compare(view.contentY, 0);
+        mouseWheel(view, view.width / 2, view.height / 2, 0, 120, Qt.NoButton, Qt.ShiftModifier);
+        compare(view.contentX, 0);
+    }
+
+    function test_theWindowTitleNamesTheCurrentTab() {
+        compare(shell.activeTabTitle, "");
+        keyClick(Qt.Key_T, Qt.ControlModifier);
+        compare(shell.activeTabTitle, "Query 1");
+        tabs().renameTab(0, "Sales");
+        compare(shell.activeTabTitle, "Sales");
+    }
+
     // ---- tabs: the width of their content, the color of their connection -----------------------
 
     function openTabsOn(id, n) {
@@ -554,14 +576,14 @@ TestCase {
         keyClick(Qt.Key_Escape);
         verify(!bar.visible);
         verify(editor().edit.activeFocus);
-        // Mod+F opens with the replace row; its button folds it, reopening shows it again.
+        // The replace row starts folded; its button shows it, and reopening remembers that.
         keyClick(Qt.Key_F, Qt.ControlModifier);
-        verify(bar.replaceMode);
+        verify(!bar.replaceMode);
+        verify(!bar.replaceField.visible);
         verify(bar.findField.activeFocus);
         waitForRendering(bar); // the button is not laid out yet on every platform
         mouseClick(findChild(bar, "replaceToggle"));
-        verify(!bar.replaceMode);
-        verify(!bar.replaceField.visible);
+        verify(bar.replaceMode);
         keyClick(Qt.Key_Escape);
         keyClick(Qt.Key_F, Qt.ControlModifier);
         verify(bar.replaceField.visible);

@@ -13,7 +13,7 @@ ApplicationWindow {
     minimumWidth: 640
     minimumHeight: 400
     visible: true
-    title: qsTr("Quarry")
+    title: "Quarry " + Qt.application.version + (shell.activeTabTitle !== "" ? " - " + shell.activeTabTitle : "")
     color: Theme.bgCanvas
     font.pointSize: Theme.fontSize
 

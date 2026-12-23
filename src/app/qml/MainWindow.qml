@@ -162,6 +162,27 @@ Item {
         Qt.callLater(() => mainLayout.editorRegion.focusDefault());
     }
 
+    // The name of the current tab, for the window title. titleOf() is a method, so the revision
+    // is what tells the binding that a tab was renamed or moved.
+    property int titleRevision: 0
+    readonly property string activeTabTitle: {
+        void titleRevision;
+        void tabsModel.count;
+        return tabsModel.currentIndex < 0 ? "" : tabsModel.titleOf(tabsModel.currentIndex);
+    }
+
+    Connections {
+        target: tabsModel
+
+        function onDataChanged() {
+            shell.titleRevision++;
+        }
+
+        function onRowsMoved() {
+            shell.titleRevision++;
+        }
+    }
+
     // ---- structure tabs (H11 phase 4) ----
 
     // The table the "Show structure" command acts on: the one of the current data or structure tab,

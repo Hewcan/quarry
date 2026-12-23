@@ -169,7 +169,7 @@ Item {
 
     // A search leaves the nodes as the user had them: a folded one says what it hides.
     readonly property int foldedMatches: expandable && !expanded ? filterMatches : 0
-    readonly property string matchesText: qsTr("%n match(es) inside", "", foldedMatches)
+    readonly property string matchesText: qsTr("%n match(es)", "", foldedMatches)
 
     function describe() {
         const parts = [];

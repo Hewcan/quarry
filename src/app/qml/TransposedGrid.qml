@@ -625,6 +625,10 @@ FocusScope {
                     rowHeightProvider: () => root.rowHeight
                     columnWidthProvider: column => root.widthOf(column)
 
+                    ShiftWheelScroll {
+                        flickable: tTable
+                    }
+
                     T.ScrollBar.vertical: QScrollBar {
                         id: tvbar
                     }

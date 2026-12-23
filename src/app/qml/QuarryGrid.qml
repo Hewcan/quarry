@@ -714,6 +714,10 @@ FocusScope {
                         columnWidthProvider: column => root.widthOf(column)
                         onBottomRowChanged: root.loadAhead()
 
+                        ShiftWheelScroll {
+                            flickable: table
+                        }
+
                         Behavior on opacity {
                             NumberAnimation {
                                 duration: Theme.animationDuration

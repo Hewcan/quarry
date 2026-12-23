@@ -455,6 +455,10 @@ FocusScope {
         boundsBehavior: Flickable.StopAtBounds
         flickableDirection: Flickable.AutoFlickDirection
 
+        ShiftWheelScroll {
+            flickable: scroller
+        }
+
         // The statement under the cursor.
         Rectangle {
             visible: root.statement.index >= 0

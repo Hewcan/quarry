@@ -563,50 +563,12 @@ ColumnLayout {
             anchors.topMargin: 1
             spacing: 0
 
-            // The last or running query of the current tab. Its own row, so "Running… 00:03" and
-            // Cancel never squeeze the connection and cursor texts (200% zoom).
-            RowLayout {
-                id: queryRow
-
-                Layout.fillWidth: true
-                Layout.leftMargin: Theme.spacing * 2
-                Layout.rightMargin: Theme.spacing * 2
-                visible: statusRegion.queryShown
-                spacing: Theme.spacing
-
-                Icon {
-                    text: shell.queries.current.state === "running" ? Icons.loaderCircle : shell.queries.current.state === "done" ? Icons.circleCheck : shell.queries.current.state === "failed" ? Icons.circleAlert : Icons.info
-                    color: shell.queries.current.state === "failed" ? Theme.danger : Theme.fgMuted
-                }
-
-                Text {
-                    id: queryText
-
-                    Layout.fillWidth: true
-                    text: shell.queries.current.statusText
-                    font.pointSize: Theme.fontSize
-                    color: Theme.fgDefault
-                    wrapMode: Text.WordWrap
-                }
-
-                QButton {
-                    id: cancelQueryButton
-
-                    visible: shell.queries.current.running
-                    text: qsTr("Cancel")
-                    iconGlyph: Icons.square
-                    Accessible.name: qsTr("Cancel query")
-                    Accessible.description: shell.commands.cmdCancelQuery.shortcutText
-                    onClicked: CommandRegistry.trigger(shell.commands.cmdCancelQuery.commandId)
-                }
-            }
-
             // Focusable so keyboard and screen-reader users can read the status.
             Item {
                 id: statusItem
 
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.max(Theme.controlHeight, Math.max(statusText.implicitHeight, modNotice.visible ? modNotice.implicitHeight : 0) + Theme.spacing * 2)
+                Layout.preferredHeight: Math.max(Theme.controlHeight, Math.max(statusText.implicitHeight, queryText.visible ? queryText.implicitHeight : 0, modNotice.visible ? modNotice.implicitHeight : 0) + Theme.spacing * 2)
                 activeFocusOnTab: true
 
                 Accessible.role: Accessible.StaticText
@@ -627,11 +589,54 @@ ColumnLayout {
                     Text {
                         id: statusText
 
-                        Layout.fillWidth: true
                         text: sidebar.currentConnected ? qsTr("Connected") : qsTr("Not connected")
                         font.pointSize: Theme.fontSize
                         color: Theme.fgDefault
                         wrapMode: Text.WordWrap
+                    }
+
+                    // The last or running query of the current tab, beside the connection state. It
+                    // takes the spare width, so the items after it stay on the right.
+                    RowLayout {
+                        id: queryRow
+
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing
+
+                        Icon {
+                            visible: statusRegion.queryShown
+                            Layout.leftMargin: Theme.spacing
+                            text: shell.queries.current.state === "running" ? Icons.loaderCircle : shell.queries.current.state === "done" ? Icons.circleCheck : shell.queries.current.state === "failed" ? Icons.circleAlert : Icons.info
+                            color: shell.queries.current.state === "failed" ? Theme.danger : Theme.fgMuted
+                        }
+
+                        Text {
+                            id: queryText
+
+                            visible: statusRegion.queryShown
+
+                            Layout.fillWidth: true
+                            text: shell.queries.current.statusText
+                            font.pointSize: Theme.fontSize
+                            color: Theme.fgDefault
+                            wrapMode: Text.WordWrap
+                        }
+
+                        QButton {
+                            id: cancelQueryButton
+
+                            visible: shell.queries.current.running
+                            text: qsTr("Cancel")
+                            iconGlyph: Icons.square
+                            Accessible.name: qsTr("Cancel query")
+                            Accessible.description: shell.commands.cmdCancelQuery.shortcutText
+                            onClicked: CommandRegistry.trigger(shell.commands.cmdCancelQuery.commandId)
+                        }
+
+                        Item {
+                            visible: !statusRegion.queryShown
+                            Layout.fillWidth: true
+                        }
                     }
 
                     // The connection of the selected node.
