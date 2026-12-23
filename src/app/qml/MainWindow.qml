@@ -183,6 +183,16 @@ Item {
         }
     }
 
+    // Fresh sessions for a connection: the one of the tree and the idle ones of its tabs.
+    function reconnect(connectionId) {
+        if (connectionId === "")
+            return;
+        const kept = queryCtl.reconnect(connectionId);
+        connectionsCtl.tree.reconnect(connectionId);
+        if (kept > 0)
+            mainLayout.editorArea.announce(qsTr("%n tab(s) kept their session: they are busy or in a transaction.", "", kept));
+    }
+
     // ---- structure tabs (H11 phase 4) ----
 
     // The table the "Show structure" command acts on: the one of the current data or structure tab,

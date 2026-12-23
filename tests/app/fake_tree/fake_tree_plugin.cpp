@@ -2,6 +2,8 @@
 
 #include <QObject>
 
+#include <atomic>
+
 // A test-only engine ("FakeTree") that lists what SQLite cannot: several databases, a database
 // with a schema, relations that arrive mixed (tables, views, a materialized view, a sequence),
 // the indexes of a whole database and the server's users. Which tree it answers:
@@ -12,10 +14,15 @@
 //   {gamma}            the schema "public"
 //   {gamma, public}    accounts (table), account_view (view)
 //   {<db>[, schema], "Indexes"}   the indexes of alpha and of gamma.public
-//   {"Users"}          admin, reader; an Error when the connection's "users" value is "fail"
+//   {"Users"}          admin, reader; an Error when the connection's "users" value is "fail", and a
+//                      lost connection the first time it is "drop"
+// execute("lose") answers with a lost connection.
 namespace {
 
 using namespace quarry;
+
+// Across connections: the reopened session is another one.
+std::atomic<bool> usersDropped { false };
 
 class FakeDialect : public ISqlDialect
 {
@@ -25,7 +32,10 @@ public:
     QString highlightingDefinition() const override { return QStringLiteral("SQL"); }
     QStringList keywords() const override { return {}; }
     QStringList builtinFunctions() const override { return {}; }
-    std::vector<StatementRange> splitStatements(QStringView) const override { return {}; }
+    std::vector<StatementRange> splitStatements(QStringView script) const override
+    {
+        return { StatementRange { 0, script.size() } };
+    }
     QString limitClause(qint64, qint64) const override { return {}; }
     QString placeholder(int) const override { return QStringLiteral("?"); }
     QString qualifiedName(const ObjectPath &) const override { return {}; }
@@ -46,8 +56,9 @@ SchemaNode node(QStringList parts, ObjectKind kind, const QString &name, bool ha
 class FakeConnection : public IConnection
 {
 public:
-    explicit FakeConnection(bool failUsers)
+    FakeConnection(bool failUsers, bool dropUsers)
         : m_failUsers(failUsers)
+        , m_dropUsers(dropUsers)
     { }
 
     Result<ServerInfo> open(const CancellationToken &) override
@@ -74,6 +85,8 @@ public:
             return out;
         }
         if (parent.kind == ObjectKind::Folder && p == QStringList { QStringLiteral("Users") }) {
+            if (m_dropUsers && !usersDropped.exchange(true))
+                return fail(lost());
             if (m_failUsers)
                 return fail(Error { ErrorKind::Permission,
                                     QStringLiteral("Not allowed to list the users."),
@@ -139,9 +152,11 @@ public:
     {
         return fail(Error { ErrorKind::Unsupported, QStringLiteral("Unsupported."), {}, {}, {} });
     }
-    Result<std::unique_ptr<IResultStream>> execute(const Statement &,
+    Result<std::unique_ptr<IResultStream>> execute(const Statement &statement,
                                                    const CancellationToken &) override
     {
+        if (statement.sql.startsWith(QLatin1String("lose")))
+            return fail(lost());
         return fail(Error { ErrorKind::Unsupported, QStringLiteral("Unsupported."), {}, {}, {} });
     }
     void requestCancel() override { }
@@ -150,11 +165,16 @@ public:
     Result<void> rollback() override { return unsupported(); }
 
 private:
+    static Error lost()
+    {
+        return Error { ErrorKind::Connection, QStringLiteral("The server went away."), {}, {}, {} };
+    }
     static Unexpected unsupported()
     {
         return fail(Error { ErrorKind::Unsupported, QStringLiteral("Unsupported."), {}, {}, {} });
     }
     bool m_failUsers;
+    bool m_dropUsers;
     bool m_open = false;
 };
 
@@ -172,8 +192,9 @@ public:
     std::unique_ptr<IConnection> createConnection(const ConnectionConfig &config,
                                                   const Secrets &) const override
     {
-        return std::make_unique<FakeConnection>(
-            config.values.value(QStringLiteral("users")).toString() == QLatin1String("fail"));
+        const QString users = config.values.value(QStringLiteral("users")).toString();
+        return std::make_unique<FakeConnection>(users == QLatin1String("fail"),
+                                                users == QLatin1String("drop"));
     }
 
 private:

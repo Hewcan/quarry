@@ -542,6 +542,10 @@ void QueryController::onFailed(const QString &tabId, const Error &error)
             failPlan(*t, shown);
         return;
     }
+    if (error.kind == ErrorKind::Connection) {
+        onSessionLost(*t, error);
+        return;
+    }
     if (popFetchOp(*t)) {
         onFetchFailed(*t, error);
         return;
@@ -551,6 +555,44 @@ void QueryController::onFailed(const QString &tabId, const Error &error)
             recordStatement(*t, false, t->statementClock.elapsed(), -1, error.message);
         failPlan(*t, error);
     }
+}
+
+bool QueryController::retryRead(Tab &t)
+{
+    if (!t.plan || !t.plan->data || t.plan->retried || t.applying || t.state->transactionOpen())
+        return false;
+    t.plan->retried = true;
+    closeSession(t);
+    emit sessionsChanged();
+    openSession(t);
+    return true;
+}
+
+void QueryController::onSessionLost(Tab &t, const Error &error)
+{
+    const bool transaction = t.state->transactionOpen();
+    const bool fetching = popFetchOp(t);
+    const bool running = !fetching && popOp(t);
+    if (!fetching && retryRead(t))
+        return;
+    closeSession(t);
+    emit sessionsChanged();
+    if (fetching) {
+        onFetchFailed(t, error);
+    } else if (running) {
+        recordStatement(t, false, t.statementClock.elapsed(), -1, error.message);
+        failPlan(t, error);
+    } else if (t.plan) {
+        openSession(t); // the dead statement was of a replaced plan: the current one still runs
+        return;
+    }
+    if (transaction) {
+        const QString text = tr("The open transaction was lost with the connection.");
+        t.state->messages()->append(
+            { QStringLiteral("error"), kindText(error.kind), text, {}, 0, 0 });
+        announce(t.id, text, true);
+    }
+    t.state->setConnectionLost(true);
 }
 
 void QueryController::onCancelled(const QString &tabId)

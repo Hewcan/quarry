@@ -498,8 +498,8 @@ TestCase {
         keyClick(Qt.Key_Down);
         keyClick(Qt.Key_F10, Qt.ShiftModifier);
         tryVerify(() => shell.sidebar.menu.opened);
-        compare(shell.sidebar.menu.itemAt(2).text, "Disconnect");
-        compare(shell.sidebar.menu.itemAt(2).enabled, true);
+        compare(shell.sidebar.menu.itemAt(3).text, "Disconnect");
+        compare(shell.sidebar.menu.itemAt(3).enabled, true);
         keyClick(Qt.Key_Escape);
         tryVerify(() => !shell.sidebar.menu.visible);
         tryVerify(() => tree().activeFocus);
@@ -507,6 +507,7 @@ TestCase {
         // Disconnect from the menu: the subtree is dropped, the node collapses, the focus stays.
         keyClick(Qt.Key_F10, Qt.ShiftModifier);
         tryVerify(() => shell.sidebar.menu.opened);
+        keyClick(Qt.Key_Down);
         keyClick(Qt.Key_Down);
         keyClick(Qt.Key_Down);
         keyClick(Qt.Key_Down);

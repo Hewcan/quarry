@@ -782,6 +782,10 @@
 <context>
     <name>ConnectionActionMenu</name>
     <message>
+        <source>Reconnect</source>
+        <translation>Reconectar</translation>
+    </message>
+    <message>
         <source>Connection actions</source>
         <translation>Acciones de la conexión</translation>
     </message>
@@ -2825,6 +2829,14 @@
 <context>
     <name>MainCommands</name>
     <message>
+        <source>Reconnect</source>
+        <translation>Reconectar</translation>
+    </message>
+    <message>
+        <source>Reconnect the tab's connection</source>
+        <translation>Reconectar la conexión de la pestaña</translation>
+    </message>
+    <message>
         <source>Save query to file</source>
         <translation>Guardar la consulta en un fichero</translation>
     </message>
@@ -3128,6 +3140,10 @@
 <context>
     <name>MainLayout</name>
     <message>
+        <source>Reconnect</source>
+        <translation>Reconectar</translation>
+    </message>
+    <message>
         <source>Resize AI assistant</source>
         <translation>Cambiar el tamaño del asistente de IA</translation>
     </message>
@@ -3273,6 +3289,13 @@
 </context>
 <context>
     <name>MainWindow</name>
+    <message numerus="yes">
+        <source>%n tab(s) kept their session: they are busy or in a transaction.</source>
+        <translation>
+            <numerusform>%n pestaña conserva su sesión: está ocupada o en una transacción.</numerusform>
+            <numerusform>%n pestañas conservan su sesión: están ocupadas o en una transacción.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Saved query updated</source>
         <translation>Consulta guardada actualizada</translation>
@@ -4565,6 +4588,14 @@
 </context>
 <context>
     <name>ResultsPanel</name>
+    <message>
+        <source>The connection was lost.</source>
+        <translation>Se ha perdido la conexión.</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>Reconectar</translation>
+    </message>
     <message>
         <source>Copy result</source>
         <translation>Copiar resultado</translation>
@@ -7005,6 +7036,10 @@
 <context>
     <name>quarry::ui::QueryController</name>
     <message>
+        <source>The open transaction was lost with the connection.</source>
+        <translation>La transacción abierta se perdió con la conexión.</translation>
+    </message>
+    <message>
         <source>On this engine, statements that change the schema (CREATE, ALTER, DROP) commit the open transaction automatically.</source>
         <translation>En este motor, las sentencias que cambian el esquema (CREATE, ALTER, DROP) confirman automáticamente la transacción abierta.</translation>
     </message>
@@ -7473,6 +7508,10 @@
 </context>
 <context>
     <name>quarry::ui::SchemaTreeModel</name>
+    <message>
+        <source>Connection lost. Reconnecting…</source>
+        <translation>Conexión perdida. Reconectando…</translation>
+    </message>
     <message>
         <source>The connection is closed.</source>
         <translation>La conexión está cerrada.</translation>

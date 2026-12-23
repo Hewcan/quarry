@@ -253,6 +253,7 @@ QString QueryState::statusText() const
 
 void QueryState::begin(bool keepResults)
 {
+    setConnectionLost(false);
     m_messages.clear();
     reopenTabs();
     if (!keepResults) {
@@ -335,6 +336,7 @@ void QueryState::finish(State state)
 
 void QueryState::reset()
 {
+    setConnectionLost(false);
     m_tick.stop();
     m_messages.clear();
     reopenTabs();

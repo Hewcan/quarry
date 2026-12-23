@@ -459,6 +459,30 @@ void QueryController::closeSession(Tab &t)
     s->close();
 }
 
+int QueryController::reconnect(const QString &connectionId)
+{
+    const int before = sessionCount();
+    int kept = 0;
+    for (const QString &id : tabIds()) {
+        Tab *t = find(id);
+        if (t == nullptr || t->connectionId != connectionId)
+            continue;
+        t->state->setConnectionLost(false);
+        stopCount(*t); // it runs on the session of the tree, which is about to be replaced
+        if (t->session == nullptr)
+            continue;
+        if (t->plan || t->applying || !t->ops.isEmpty() || t->txBeginSent
+            || t->state->transactionOpen()) {
+            ++kept;
+            continue;
+        }
+        closeSession(*t);
+    }
+    if (sessionCount() != before)
+        emit sessionsChanged();
+    return kept;
+}
+
 int QueryController::clampDataPageRows(int rows)
 {
     return std::clamp(rows, kMinDataPageRows, kMaxDataPageRows);
@@ -687,6 +711,8 @@ void QueryController::onChildrenFailed(const QString &tabId, quint64 requestId, 
     if (t == nullptr || !t->plan || t->keyRequest == 0 || requestId != t->keyRequest)
         return;
     t->keyRequest = 0;
+    if (error.kind == ErrorKind::Connection && retryRead(*t))
+        return;
     if (error.kind == ErrorKind::Cancelled)
         finishCancelled(*t);
     else
@@ -888,6 +914,12 @@ void QueryController::onChangesFailed(const QString &tabId, int index, const Err
     t->applying = false;
     TableEditModel *edits = t->state->edits();
     edits->setSaving(false);
+    // The pending changes stay: whether the server applied them is not known.
+    if (error.kind == ErrorKind::Connection) {
+        closeSession(*t);
+        t->state->setConnectionLost(true);
+        emit sessionsChanged();
+    }
     QString text = error.message;
     int row = -1;
     if (index >= 0 && static_cast<std::size_t>(index) < t->sentRows.size()) {
@@ -988,6 +1020,11 @@ void QueryController::onTransactionFailed(const QString &tabId, const Error &err
         return;
     t->txEnding = 0;
     t->txBeginSent = t->state->transactionOpen(); // a failed begin leaves nothing open
+    if (error.kind == ErrorKind::Connection) {
+        closeSession(*t);
+        t->state->setConnectionLost(true);
+        emit sessionsChanged();
+    }
     t->state->messages()->append(
         { QStringLiteral("error"), kindText(error.kind), error.message, error.detail, 0, 0 });
     announce(tabId, error.message, true);

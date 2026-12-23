@@ -34,6 +34,9 @@ struct SchemaTreeModel::ConnData
     // SQLite's single database "main" is not shown: its parts, while the second answer (the
     // children of that database) is awaited and while it is loaded. Empty otherwise.
     QStringList flatParts;
+    // The session was lost: the nodes to ask again once the new one is being opened.
+    std::vector<Node *> resume;
+    bool recovering = false; // one automatic reopening, until a request succeeds again
 };
 
 struct SchemaTreeModel::FilterCtx

@@ -45,7 +45,7 @@ struct FakeChecker
                 },
                 Qt::QueuedConnection);
         };
-        h.cancel = [] {};
+        h.cancel = [] { };
         h.accept = [this](const HostKeyInfo &info, bool) { p.onHostKeyAccepted(info); };
         p.setHostKeyBackend(h);
     }
@@ -179,6 +179,47 @@ private:
     }
 
 private slots:
+    // The fake engine answers "lose" with a lost connection.
+    void aLostSessionIsDroppedSoTheNextRunOpensAnother()
+    {
+        Env e = start();
+        e.controller->registry().setAllowedDrivers({ QStringLiteral("fake_tree") });
+        e.controller->setProviderDirectory(QStringLiteral(QUARRY_FAKE_TREE_DIR));
+        e.controller->loadProvidersNow();
+        ConnectionProfile p;
+        p.id = QUuid::createUuid();
+        p.name = QStringLiteral("Fake");
+        p.providerId = QStringLiteral("fake_tree");
+        p.passwordMode = PasswordMode::None;
+        e.controller->model()->store()->save(p);
+        const QString id = p.id.toString(QUuid::WithoutBraces);
+        QTRY_VERIFY_WITH_TIMEOUT(e.controller->model()->indexOf(id) >= 0, kWaitMs);
+        const int row = openTab(e, id);
+        run(e, row, QStringLiteral("lose"));
+        QueryState *s = stateOf(e, row);
+        waitFor(s, QStringLiteral("failed"));
+        QVERIFY(s->connectionLost());
+        QCOMPARE(e.queries->sessionCount(), 0);
+    }
+
+    void reconnectClosesIdleSessionsButNotTransactions()
+    {
+        Env e = start();
+        const int idle = openTab(e);
+        run(e, idle, QStringLiteral("SELECT 1"));
+        waitFor(stateOf(e, idle), QStringLiteral("done"));
+        const int busy = openTab(e);
+        e.queries->setTransactionMode(e.tabs->idOf(busy), true);
+        run(e, busy, QStringLiteral("CREATE TABLE t(a)"));
+        waitFor(stateOf(e, busy), QStringLiteral("done"));
+        QTRY_VERIFY_WITH_TIMEOUT(stateOf(e, busy)->transactionOpen(), kWaitMs);
+        QCOMPARE(e.queries->sessionCount(), 2);
+        QCOMPARE(e.queries->reconnect(e.connection), 1);
+        QCOMPARE(e.queries->sessionCount(), 1);
+        run(e, idle, QStringLiteral("SELECT 2"));
+        waitFor(stateOf(e, idle), QStringLiteral("done"));
+    }
+
     void singleStatementAndRunAll()
     {
         Env e = start();
@@ -834,9 +875,9 @@ private slots:
                 c, [c, id] { c->onPasswordRead(id, QStringLiteral("secret")); },
                 Qt::QueuedConnection);
         };
-        backend.write = [](QUuid, const QString &) {};
-        backend.remove = [](QUuid) {};
-        backend.forget = [](QUuid) {};
+        backend.write = [](QUuid, const QString &) { };
+        backend.remove = [](QUuid) { };
+        backend.forget = [](QUuid) { };
         c->setCredentialBackend(backend);
         const QString saved = addProfile(*c, QStringLiteral("Saved"), PasswordMode::Saved);
         const int row = openTab(e, saved);

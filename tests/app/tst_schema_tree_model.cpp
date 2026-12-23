@@ -230,6 +230,8 @@ private slots:
     void failingUsersShowTheErrorInThatFolderOnly();
     void revealCrossesTheFolders();
     void testerWalksTheNewTree();
+    void aLostSessionIsReopenedAndTheRequestRepeated();
+    void reconnectLoadsTheTreeAgain();
     // tree search
     void searchKeepsMatchesAndTheirAncestors();
     void searchScopesLookAtTheirOwnKind();
@@ -363,9 +365,9 @@ void TstSchemaTreeModel::savedPasswordComesFromTheKeychainBackend()
     bool fail = false;
     QStringList reads;
     CredentialBackend b;
-    b.write = [](QUuid, const QString &) {};
-    b.remove = [](QUuid) {};
-    b.forget = [](QUuid) {};
+    b.write = [](QUuid, const QString &) { };
+    b.remove = [](QUuid) { };
+    b.forget = [](QUuid) { };
     b.read = [&](QUuid id) {
         reads << id.toString(QUuid::WithoutBraces);
         QMetaObject::invokeMethod(
@@ -766,7 +768,7 @@ struct FakeChecker
                 },
                 Qt::QueuedConnection);
         };
-        h.cancel = [] {};
+        h.cancel = [] { };
         h.accept = [this](const HostKeyInfo &info, bool) { p.onHostKeyAccepted(info); };
         p.setHostKeyBackend(h);
     }
@@ -1021,6 +1023,41 @@ void TstSchemaTreeModel::aDatabaseOfSchemasKeepsItsSchemas()
     const QModelIndex indexes = m->index(2, 0, schema);
     expand(m, indexes);
     QCOMPARE(names(m, indexes), QStringList { QStringLiteral("accounts_pkey") });
+}
+
+void TstSchemaTreeModel::aLostSessionIsReopenedAndTheRequestRepeated()
+{
+    ConnectionController c;
+    SchemaTreeModel *m = c.tree();
+    startFake(c);
+    const QString id = addFakeTree(c, QStringLiteral("Fake"), QStringLiteral("drop"));
+    const QModelIndex root = m->indexOfConnection(id);
+    expand(m, root);
+    const QModelIndex databases = m->index(0, 0, root);
+    const QModelIndex users = m->index(1, 0, root);
+    m->fetchMore(users);
+    QTRY_COMPARE_WITH_TIMEOUT(m->data(users, SchemaTreeModel::LoadStateRole).toInt(),
+                              int(SchemaTreeModel::Loaded), 10000);
+    QCOMPARE(m->rowCount(users), 2);
+    QTRY_VERIFY_WITH_TIMEOUT(m->isConnected(id), 10000);
+    QCOMPARE(m->rowCount(databases), 3); // the rest of the tree was never thrown away
+}
+
+void TstSchemaTreeModel::reconnectLoadsTheTreeAgain()
+{
+    ConnectionController c;
+    SchemaTreeModel *m = c.tree();
+    startFake(c);
+    const QString id = addFakeTree(c, QStringLiteral("Fake"));
+    const QModelIndex root = m->indexOfConnection(id);
+    expand(m, root);
+    QTRY_VERIFY_WITH_TIMEOUT(m->isConnected(id), 10000);
+    QSignalSpy expanding(m, &SchemaTreeModel::expandRequested);
+    m->reconnect(id);
+    QCOMPARE(expanding.count(), 1);
+    QTRY_COMPARE_WITH_TIMEOUT(m->data(root, SchemaTreeModel::LoadStateRole).toInt(),
+                              int(SchemaTreeModel::Loaded), 10000);
+    QTRY_VERIFY_WITH_TIMEOUT(m->isConnected(id), 10000);
 }
 
 void TstSchemaTreeModel::failingUsersShowTheErrorInThatFolderOnly()

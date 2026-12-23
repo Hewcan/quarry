@@ -67,6 +67,9 @@ add_subdirectory(fake_tree)
 target_compile_definitions(tst_schema_tree_model PRIVATE
     QUARRY_FAKE_TREE_DIR="${QUARRY_FAKE_TREE_PLUGIN_OUTPUT_DIR}")
 add_dependencies(tst_schema_tree_model quarry_provider_fake_tree)
+target_compile_definitions(tst_query_controller PRIVATE
+    QUARRY_FAKE_TREE_DIR="${QUARRY_FAKE_TREE_PLUGIN_OUTPUT_DIR}")
+add_dependencies(tst_query_controller quarry_provider_fake_tree)
 # It takes about a minute (10 000 tables, the search, the migrations folder): a loaded runner went over 60 s.
 set_tests_properties(tst_schema_tree_model PROPERTIES TIMEOUT 180)
 # About 10 s alone, but it went over the default 60 s when the whole suite runs in parallel.

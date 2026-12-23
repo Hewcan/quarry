@@ -367,6 +367,7 @@ ColumnLayout {
                     onNewRequested: CommandRegistry.trigger(shell.commands.cmdNewConnection.commandId)
                     onOpenSqliteRequested: CommandRegistry.trigger(shell.commands.cmdOpenSqlite.commandId)
                     onEditRequested: id => shell.openConnectionDialog(id, false)
+                    onReconnectRequested: id => shell.reconnect(id)
                     onDuplicateRequested: id => shell.connections.duplicate(id)
                     onDeleteRequested: id => shell.askDelete(id)
                     onOpenDataRequested: object => shell.openData(object)
@@ -593,6 +594,14 @@ ColumnLayout {
                         font.pointSize: Theme.fontSize
                         color: Theme.fgDefault
                         wrapMode: Text.WordWrap
+                    }
+
+                    IconButton {
+                        objectName: "reconnectButton"
+                        visible: sidebar.hasCurrent
+                        accessibleName: qsTr("Reconnect")
+                        iconGlyph: Icons.refreshCw
+                        onClicked: CommandRegistry.trigger("connection.reconnect")
                     }
 
                     // The last or running query of the current tab, beside the connection state. It

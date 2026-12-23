@@ -82,6 +82,8 @@ class QueryState : public QObject
     Q_PROPERTY(int errorLength READ errorLength NOTIFY errorChanged FINAL)
     Q_PROPERTY(int errorLine READ errorLine NOTIFY errorChanged FINAL)
     Q_PROPERTY(int errorColumn READ errorColumn NOTIFY errorChanged FINAL)
+    // The last operation failed because the server or the network closed the session.
+    Q_PROPERTY(bool connectionLost READ connectionLost NOTIFY connectionLostChanged FINAL)
     // Manual transactions (H24). manualTransaction: the tab is in manual mode (a run begins a
     // transaction); transactionOpen: one is open on the session; pendingStatements: how many
     // statements ran in it; transactionText: "3 statements pending" ("" in auto-commit mode);
@@ -150,6 +152,14 @@ public:
     int errorLength() const { return m_errorLength; }
     int errorLine() const { return m_errorLine; }
     int errorColumn() const { return m_errorColumn; }
+    bool connectionLost() const { return m_connectionLost; }
+    void setConnectionLost(bool lost)
+    {
+        if (lost != m_connectionLost) {
+            m_connectionLost = lost;
+            emit connectionLostChanged();
+        }
+    }
     bool manualTransaction() const { return m_manual; }
     bool transactionOpen() const { return m_txOpen; }
     int pendingStatements() const { return m_txStatements; }
@@ -188,6 +198,7 @@ signals:
     void paneChanged();
     void filterOriginChanged();
     void errorChanged();
+    void connectionLostChanged();
     void transactionChanged();
 
 private:
@@ -211,6 +222,7 @@ private:
     int m_errorOffset = -1;
     int m_errorLength = 0;
     int m_errorLine = 0;
+    bool m_connectionLost = false;
     int m_errorColumn = 0;
     QElapsedTimer m_clock;
     QTimer m_tick;

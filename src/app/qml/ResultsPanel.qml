@@ -327,6 +327,35 @@ ColumnLayout {
         }
     }
 
+    // The session is already gone: running again opens a new one; this also renews the tree's.
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.margins: Theme.spacing
+        visible: root.query.connectionLost
+        spacing: Theme.spacing
+
+        Icon {
+            text: Icons.unplug
+            color: Theme.danger
+        }
+
+        Text {
+            Layout.fillWidth: true
+            text: qsTr("The connection was lost.")
+            font.pointSize: Theme.fontSize
+            color: Theme.fgDefault
+            wrapMode: Text.WordWrap
+        }
+
+        QButton {
+            objectName: "lostReconnectButton"
+            text: qsTr("Reconnect")
+            iconGlyph: Icons.refreshCw
+            Accessible.name: text
+            onClicked: CommandRegistry.trigger("connection.reconnectTab")
+        }
+    }
+
     StackLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true

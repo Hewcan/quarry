@@ -110,6 +110,22 @@ QtObject {
         onTriggered: shell.askDelete(sidebar.currentId)
     }
 
+    readonly property Command cmdReconnect: Command {
+        commandId: "connection.reconnect"
+        category: qsTr("Connection")
+        title: qsTr("Reconnect")
+        enabled: sidebar.hasCurrent
+        onTriggered: shell.reconnect(sidebar.currentId)
+    }
+
+    readonly property Command cmdReconnectTab: Command {
+        commandId: "connection.reconnectTab"
+        category: qsTr("Connection")
+        title: qsTr("Reconnect the tab's connection")
+        enabled: editorArea.currentTabId !== ""
+        onTriggered: shell.reconnect(shell.editorTabs.connectionIdOf(shell.editorTabs.currentIndex))
+    }
+
     readonly property Command cmdDisconnect: Command {
         commandId: "connection.disconnect"
         category: qsTr("Connection")

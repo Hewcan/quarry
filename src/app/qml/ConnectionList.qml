@@ -69,6 +69,7 @@ Item {
     signal openSqliteRequested
     signal editRequested(string id)
     signal duplicateRequested(string id)
+    signal reconnectRequested(string id)
     signal deleteRequested(string id)
     signal openDataRequested(var object)
     // "Show structure" of a table, view or materialized view (same shape as openDataRequested).
@@ -402,6 +403,12 @@ Item {
             const row = root.tree ? root.tree.rowAtIndex(index) : -1;
             if (row >= 0 && root.tree.isExpanded(row))
                 root.tree.collapseRow(row);
+        }
+
+        function onExpandRequested(index) {
+            const row = root.tree ? root.tree.rowAtIndex(index) : -1;
+            if (row >= 0 && !root.tree.isExpanded(row))
+                root.tree.expand(row);
         }
 
         function onPasswordRequested(id, name, retry) {

@@ -168,6 +168,8 @@ public:
                        const MigrationFeed &feed);
     // Error row or its parent: loads the parent's children again (and reconnects a connection).
     Q_INVOKABLE void retry(const QModelIndex &index);
+    // Closes the session and opens a new one; the tree of the connection is loaded again.
+    Q_INVOKABLE void reconnect(const QString &connectionId);
     // Closes the session and returns the connection's subtree to "not loaded".
     Q_INVOKABLE void disconnectConnection(const QString &connectionId);
     // Answer to passwordRequested(). An empty password is allowed.
@@ -231,6 +233,8 @@ signals:
     void announcement(const QString &text, bool assertive);
     // The node must be shown collapsed (disconnected, or the password prompt was dismissed).
     void collapseRequested(const QModelIndex &index);
+    // reconnect(): the node was collapsed by it and must be shown open again.
+    void expandRequested(const QModelIndex &index);
     // "Ask every time" and no password remembered for this run. `retry` = the last one failed.
     void passwordRequested(const QString &connectionId, const QString &name, bool retry);
     // The tree was loaded again (retry): the metadata cache of the connection is stale.
@@ -327,6 +331,9 @@ private:
     void drainDeferred();
     void load(Node *n);
     void connectRoot(Node *root);
+    // The server closed the session under a request of `n`: opens a new one and asks again for
+    // everything that was in flight, keeping the tree as it is.
+    void recover(Node *n);
     void proceedConnect(Node *root, const QString &password);
     void connectWith(Node *root, const quarry::ConnectionProfile &profile,
                      const quarry::Secrets &secrets);

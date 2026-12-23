@@ -112,6 +112,9 @@ public:
     // "tsv", "markdown", "json", "text", "insert" or "in". `tabId` gives the SQL dialect and, for
     // a data tab, the table of the INSERTs. false (clipboard untouched) when there is nothing to
     // copy or the block has more than ResultTableModel::kMaxCopyCells cells.
+    // Closes the idle sessions of the tabs of `connectionId`, so their next run opens new ones.
+    // Tabs that are running, saving or in a transaction are left alone; returns how many.
+    Q_INVOKABLE int reconnect(const QString &connectionId);
     Q_INVOKABLE bool copyAs(QObject *model, const QString &tabId, const QString &format, int top,
                             int left, int bottom, int right, bool header = true) const;
     // ---- query plan (H9, ARCHITECTURE section 6.9) ----
@@ -279,6 +282,7 @@ private:
         // engine's EXPLAIN, written once the server (ServerInfo::product) is known.
         std::optional<ExplainMode> explain;
         QString explainSql;
+        bool retried = false; // a data read already repeated after the connection was lost
     };
     struct ViewSnapshot
     {
@@ -365,6 +369,11 @@ private:
     void updateCurrent();
     void dropPlan(Tab &t);
     void closeSession(Tab &t);
+    // The server or the network closed the session under an operation.
+    void onSessionLost(Tab &t, const Error &error);
+    // Drops the dead session and repeats a data read on a new one; false when `t` has no read to
+    // repeat.
+    bool retryRead(Tab &t);
     // Forgets the running count: no signal of its session is heard any more. The session itself is
     // not cancelled here.
     void dropCount(Tab &t);
