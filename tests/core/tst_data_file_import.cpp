@@ -107,7 +107,7 @@ std::vector<Part> workbook(const std::vector<std::pair<QByteArray, QByteArray>> 
     QByteArray rels;
     std::vector<Part> parts;
     for (size_t i = 0; i < sheets.size(); ++i) {
-        const QByteArray n = QByteArray::number(qulonglong(i + 1));
+        const QByteArray n = QByteArray::number(qulonglong(i) + 1);
         list += "<sheet name=\"" + sheets[i].first + "\" sheetId=\"" + n + "\" r:id=\"rId" + n
             + "\"/>";
         rels += "<Relationship Id=\"rId" + n + "\" Type=\"x/worksheet\" Target=\"worksheets/s" + n

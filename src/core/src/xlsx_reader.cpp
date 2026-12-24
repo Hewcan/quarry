@@ -570,8 +570,8 @@ QString XlsxReader::dateText(const QString &value, Style style) const
     const qint64 total = std::llround(serial * double(kDayMs));
     const qint64 days = total / kDayMs;
     const QTime time = QTime::fromMSecsSinceStartOfDay(int(total % kDayMs));
-    const QString clock = time.toString(time.msec() != 0 ? QStringLiteral("HH:mm:ss.zzz")
-                                                         : QStringLiteral("HH:mm:ss"));
+    QString clock = time.toString(time.msec() != 0 ? QStringLiteral("HH:mm:ss.zzz")
+                                                   : QStringLiteral("HH:mm:ss"));
     if (style == Style::Time && days == 0)
         return clock;
     QDate date;
@@ -584,7 +584,7 @@ QString XlsxReader::dateText(const QString &value, Style style) const
     }
     if (!date.isValid() || date.year() > 9999)
         return value;
-    const QString day = date.toString(Qt::ISODate);
+    QString day = date.toString(Qt::ISODate);
     if (style == Style::Date && total % kDayMs == 0)
         return day;
     return day + u' ' + clock;

@@ -114,12 +114,13 @@ private slots:
         QCOMPARE(table.value(QStringLiteral("name")).toString(), QStringLiteral("people"));
         QCOMPARE(table.value(QStringLiteral("rows")).toLongLong(), 2);
         QVERIFY(done.at(0).at(2).toBool());
-        const auto profile
+        const auto found
             = f.connections.model()->profile(QUuid::fromString(done.at(0).at(1).toString()));
-        QVERIFY(profile.has_value());
-        QCOMPARE(profile->name, QStringLiteral("shop"));
-        QCOMPARE(profile->providerId, QStringLiteral("sqlite"));
-        QVERIFY(profile->acceptsDataFiles);
+        QVERIFY(found.has_value());
+        const auto profile = found.value_or(quarry::ConnectionProfile {});
+        QCOMPARE(profile.name, QStringLiteral("shop"));
+        QCOMPARE(profile.providerId, QStringLiteral("sqlite"));
+        QVERIFY(profile.acceptsDataFiles);
         QCOMPARE(f.importer.destinations().size(), 1);
     }
 
