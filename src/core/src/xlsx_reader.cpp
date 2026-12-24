@@ -39,12 +39,14 @@ Error cancelledError()
     return dataFileError(ErrorKind::Cancelled, DataFileText::tr("The operation was cancelled."));
 }
 
-quint16 le16(const QByteArray &data, qsizetype at)
+// Not inlined: GCC otherwise follows QByteArray's empty buffer into the read and reports a false
+// -Warray-bounds. Callers check the size first.
+Q_NEVER_INLINE quint16 le16(const QByteArray &data, qsizetype at)
 {
     return qFromLittleEndian<quint16>(data.constData() + at);
 }
 
-quint32 le32(const QByteArray &data, qsizetype at)
+Q_NEVER_INLINE quint32 le32(const QByteArray &data, qsizetype at)
 {
     return qFromLittleEndian<quint32>(data.constData() + at);
 }
