@@ -497,7 +497,8 @@ ColumnLayout {
                 tintInk: band.controlInk
 
                 command: root.runNewTabCommand
-                iconGlyph: Icons.listPlus
+                iconGlyph: Icons.play
+                badgeGlyph: Icons.plus
             }
 
             QueryButton {
