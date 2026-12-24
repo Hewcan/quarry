@@ -211,6 +211,7 @@ QVariantMap ConnectionController::draftOf(const ConnectionProfile &p) const
              { QStringLiteral("colorIndex"), p.colorIndex },
              { QStringLiteral("production"), p.production },
              { QStringLiteral("recordHistory"), p.recordHistory },
+             { QStringLiteral("acceptsDataFiles"), p.acceptsDataFiles },
              { QStringLiteral("passwordMode"), static_cast<int>(p.passwordMode) } };
 }
 
@@ -296,6 +297,8 @@ ConnectionProfile ConnectionController::profileFrom(const QVariantMap &draft) co
         p.colorIndex = -1;
     p.production = draft.value(QStringLiteral("production")).toBool();
     p.recordHistory = draft.value(QStringLiteral("recordHistory"), true).toBool();
+    p.acceptsDataFiles = p.providerId == QLatin1String("sqlite")
+        && draft.value(QStringLiteral("acceptsDataFiles")).toBool();
     // Without a Secret field there is nothing to ask for or to keep.
     const int mode
         = std::clamp(draft.value(QStringLiteral("passwordMode"), 1).toInt(), 0, kPasswordModeMax);

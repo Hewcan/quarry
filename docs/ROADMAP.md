@@ -656,6 +656,10 @@ Comparación de esquemas y de datos, dashboards, tareas programadas, Git, proyec
 ## Importar conexiones de DBeaver (2026-12-23, pedido por el usuario; pendiente de revisión)
 - Connection > "Import connections…", con contraseñas (ARCHITECTURE §17). Otros orígenes, sin fecha.
 
+## Abrir CSV y Excel como tablas (2026-12-24, pedido por el usuario; pendiente de revisión)
+- Importación a SQLite con arrastrar y soltar y casilla por conexión (ARCHITECTURE §18, UX §3).
+- Pendiente: probar a mano arrastrar y soltar, los diálogos de fichero y el aspecto; elegir fila de cabecera o rango en hojas maquetadas queda fuera.
+
 ## Pestañas y asistente (2026-12-23, pendiente de revisión)
 
 - [x] Reordenar y renombrar pestañas; guardar consultas con `Mod+S` y punto de cambios pendientes.

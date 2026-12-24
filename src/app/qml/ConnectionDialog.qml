@@ -19,6 +19,8 @@ QDialog {
     property bool production: false
     // false = "Don't save query history for this connection" (the privacy opt-out).
     property bool recordHistory: true
+    // CSV and Excel files can be imported into this connection (SQLite only).
+    property bool acceptsDataFiles: false
     property int passwordMode: 1 // 1 = keychain, 2 = ask every time
     property string password: ""
     property bool passwordTouched: false
@@ -90,6 +92,7 @@ QDialog {
     readonly property alias flick: formBody.flick
     readonly property alias nameField: formBody.nameInput
     readonly property alias noHistoryBox: formBody.noHistoryBox
+    readonly property alias dataFilesBox: formBody.dataFilesBox
     readonly property alias testButton: testButton
     readonly property alias saveButton: saveButton
     readonly property alias cancelButton: cancelButton
@@ -131,6 +134,7 @@ QDialog {
         colorIndex = d.colorIndex ?? -1;
         production = d.production ?? false;
         recordHistory = d.recordHistory ?? true;
+        acceptsDataFiles = d.acceptsDataFiles ?? false;
         passwordMode = d.passwordMode === 2 ? 2 : 1;
         password = "";
         passwordTouched = false;
@@ -160,6 +164,7 @@ QDialog {
             "colorIndex": colorIndex,
             "production": production,
             "recordHistory": recordHistory,
+            "acceptsDataFiles": providerId === "sqlite" && acceptsDataFiles,
             "passwordMode": passwordMode,
             "password": password,
             "passwordTouched": passwordTouched,

@@ -45,9 +45,10 @@ struct CredentialBackend
 // fields of the engine being edited. Every operation is asynchronous and ends in a signal.
 //
 // Draft maps (from the dialog): id ("" = new), providerId, name, colorIndex, production,
-// recordHistory (false = no query history for this connection), passwordMode (0 none, 1 saved,
-// 2 ask every time), password, passwordTouched, sshSecret, sshSecretTouched (the SSH password or
-// key passphrase; whether it is kept follows form.sshSecretMode).
+// recordHistory (false = no query history for this connection), acceptsDataFiles (SQLite only:
+// data files can be imported into it), passwordMode (0 none, 1 saved, 2 ask every time), password,
+// passwordTouched, sshSecret, sshSecretTouched (the SSH password or key passphrase; whether it is
+// kept follows form.sshSecretMode).
 class ConnectionController : public QObject
 {
     Q_OBJECT

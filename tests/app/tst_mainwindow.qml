@@ -545,7 +545,7 @@ TestCase {
             // the palette finds it.
             // "Import connections…" is only found too: running it would read the real DBeaver
             // workspace of whoever runs the tests (tst_connections.qml runs it on a made-up one).
-            if (c.commandId === "connection.openSqlite" || c.commandId === "editor.openSqlFile" || c.commandId === "connection.import") {
+            if (c.commandId === "connection.openSqlite" || c.commandId === "connection.openDataFile" || c.commandId === "editor.openSqlFile" || c.commandId === "connection.import") {
                 openPalette();
                 typeText(c.title.toLowerCase().replace("…", ""));
                 tryVerify(() => paletteList().count >= 1);

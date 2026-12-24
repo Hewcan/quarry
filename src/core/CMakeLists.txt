@@ -26,6 +26,8 @@ find_package(unofficial-sqlite3 CONFIG REQUIRED GLOBAL)
 find_package(libssh2 CONFIG REQUIRED GLOBAL)
 # libcrypto only (the same one libpq ships with): decrypts DBeaver's credentials file on import.
 find_package(OpenSSL REQUIRED GLOBAL)
+# Deflated entries of XLSX workbooks.
+find_package(ZLIB REQUIRED GLOBAL)
 
 # Core: no UI dependencies, enforced below.
 qt_add_library(quarry_core STATIC
@@ -40,6 +42,7 @@ qt_add_library(quarry_core STATIC
     include/quarry/credential_store.h
     include/quarry/csv_importer.h
     include/quarry/csv_reader.h
+    include/quarry/data_file_import.h
     include/quarry/dbeaver_import.h
     include/quarry/ddl_builder.h
     include/quarry/dump.h
@@ -88,6 +91,14 @@ qt_add_library(quarry_core STATIC
     src/csv_import_worker.cpp
     src/csv_importer.cpp
     src/csv_reader.cpp
+    src/data_file_import.cpp
+    src/data_file_source.h
+    src/data_file_source.cpp
+    src/data_file_text.h
+    src/data_import_worker.h
+    src/data_import_worker.cpp
+    src/xlsx_reader.h
+    src/xlsx_reader.cpp
     src/dbeaver_import.cpp
     src/ddl_builder.cpp
     src/dump.cpp
@@ -152,7 +163,7 @@ target_include_directories(quarry_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/includ
 target_include_directories(quarry_core PRIVATE ${PROJECT_SOURCE_DIR}/src/common/include)
 target_link_libraries(quarry_core PUBLIC quarry_provider_api Qt6::Core
     PRIVATE Qt6Keychain::Qt6Keychain unofficial::sqlite3::sqlite3 libssh2::libssh2
-        OpenSSL::Crypto)
+        OpenSSL::Crypto ZLIB::ZLIB)
 if(WIN32)
     # Raw sockets for the SSH tunnel (connect, accept, WSAPoll).
     target_link_libraries(quarry_core PRIVATE ws2_32)
