@@ -247,6 +247,7 @@ qt_add_qml_module(quarry
         qml/ErrorPanel.qml
         qml/LayoutErrorBanner.qml
         qml/EditorArea.qml
+        qml/QueryToolbar.qml
         qml/PaneLayout.qml
         qml/ShiftWheelScroll.qml
         qml/CellMenu.qml

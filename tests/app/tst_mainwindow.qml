@@ -868,6 +868,10 @@ TestCase {
 
     function test_toolbarHasNoHamburgerAndIconsRunTheirCommands() {
         verify(button("Menu") === undefined);
+        // The run buttons belong to a tab's pane: there is none without a tab.
+        if (shell.editorTabs.count === 0)
+            CommandRegistry.trigger("editor.newTab");
+        tryVerify(() => button("Run current statement") !== undefined);
         const run = button("Run current statement");
         verify(run !== undefined);
         compare(run.enabled, CommandRegistry.find("editor.runStatement").enabled);

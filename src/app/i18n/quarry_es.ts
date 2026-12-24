@@ -2350,30 +2350,6 @@
         <source>No query open</source>
         <translation>Ninguna consulta abierta</translation>
     </message>
-    <message>
-        <source>Query toolbar</source>
-        <translation>Barra de consultas</translation>
-    </message>
-    <message>
-        <source>Commit</source>
-        <translation>Confirmar</translation>
-    </message>
-    <message>
-        <source>Makes the pending statements permanent.</source>
-        <translation>Hace permanentes las sentencias pendientes.</translation>
-    </message>
-    <message>
-        <source>Roll back</source>
-        <translation>Deshacer</translation>
-    </message>
-    <message>
-        <source>Undoes the pending statements.</source>
-        <translation>Deshace las sentencias pendientes.</translation>
-    </message>
-    <message>
-        <source>Not available: this connection&apos;s engine cannot show a query plan.</source>
-        <translation>No disponible: el motor de esta conexión no puede mostrar un plan de consulta.</translation>
-    </message>
 </context>
 <context>
     <name>ErrorPanel</name>
@@ -9047,6 +9023,33 @@
     <message>
         <source>The sheet &quot;%1&quot; does not exist.</source>
         <translation>La hoja «%1» no existe.</translation>
+    </message>
+</context>
+<context>
+    <name>QueryToolbar</name>
+    <message>
+        <source>Query toolbar</source>
+        <translation>Barra de consultas</translation>
+    </message>
+    <message>
+        <source>Commit</source>
+        <translation>Confirmar</translation>
+    </message>
+    <message>
+        <source>Makes the pending statements permanent.</source>
+        <translation>Hace permanentes las sentencias pendientes.</translation>
+    </message>
+    <message>
+        <source>Roll back</source>
+        <translation>Deshacer</translation>
+    </message>
+    <message>
+        <source>Undoes the pending statements.</source>
+        <translation>Deshace las sentencias pendientes.</translation>
+    </message>
+    <message>
+        <source>Not available: this connection&apos;s engine cannot show a query plan.</source>
+        <translation>No disponible: el motor de esta conexión no puede mostrar un plan de consulta.</translation>
     </message>
 </context>
 </TS>
