@@ -21,10 +21,11 @@ QtObject {
     readonly property var updateLoader: shell.updateLoader
     readonly property var pickerLoader: shell.pickerLoader
     readonly property var sqlPickerLoader: shell.sqlPickerLoader
+    readonly property var dataPickerLoader: shell.dataPickerLoader
     readonly property var modConsoleLoader: shell.modConsoleLoader
 
     // What MainWindow registers in CommandRegistry (cmdCheckUpdates is not one of them).
-    readonly property list<Command> all: [cmdPalette, cmdSettings, cmdAbout, cmdNewConnection, cmdOpenSqlite, cmdImportConnections, cmdEditConnection, cmdDuplicateConnection, cmdDeleteConnection, cmdDisconnect, cmdSidebar, cmdResults, cmdResetLayout, cmdSplitRight, cmdSplitDown, cmdClosePane, cmdZoomIn, cmdZoomOut, cmdZoomReset, cmdFocusSidebar, cmdFocusEditor, cmdFocusResults, cmdFocusTreeSearch, cmdNextRegion, cmdPreviousRegion, cmdNewTab, cmdOpenSqlFile, cmdSaveTab, cmdRenameTab, cmdMoveTabLeft, cmdMoveTabRight, cmdCloseTab, cmdNextTab, cmdPreviousTab, cmdRunStatement, cmdRunNewTab, cmdRunAll, cmdExplain, cmdExplainAnalyze, cmdCancelQuery, cmdManualTransactions, cmdCommit, cmdRollback, cmdSuggest, cmdFind, cmdFormatSql, cmdAiChat, cmdRefreshMetadata, cmdOpenData, cmdInsertRow, cmdDuplicateRow, cmdDeleteRows, cmdSetNull, cmdUndo, cmdRedo, cmdPreview, cmdApply, cmdDiscard, cmdRefresh, cmdToggleRecord, cmdGoToRelated, cmdSortByColumn, cmdShowStructure, cmdHistory, cmdSavedShow, cmdSaveQuery, cmdClearHistory, cmdExport, cmdModsConsole]
+    readonly property list<Command> all: [cmdPalette, cmdSettings, cmdAbout, cmdNewConnection, cmdOpenSqlite, cmdOpenDataFile, cmdImportConnections, cmdEditConnection, cmdDuplicateConnection, cmdDeleteConnection, cmdDisconnect, cmdSidebar, cmdResults, cmdResetLayout, cmdSplitRight, cmdSplitDown, cmdClosePane, cmdZoomIn, cmdZoomOut, cmdZoomReset, cmdFocusSidebar, cmdFocusEditor, cmdFocusResults, cmdFocusTreeSearch, cmdNextRegion, cmdPreviousRegion, cmdNewTab, cmdOpenSqlFile, cmdSaveTab, cmdRenameTab, cmdMoveTabLeft, cmdMoveTabRight, cmdCloseTab, cmdNextTab, cmdPreviousTab, cmdRunStatement, cmdRunNewTab, cmdRunAll, cmdExplain, cmdExplainAnalyze, cmdCancelQuery, cmdManualTransactions, cmdCommit, cmdRollback, cmdSuggest, cmdFind, cmdFormatSql, cmdAiChat, cmdRefreshMetadata, cmdOpenData, cmdInsertRow, cmdDuplicateRow, cmdDeleteRows, cmdSetNull, cmdUndo, cmdRedo, cmdPreview, cmdApply, cmdDiscard, cmdRefresh, cmdToggleRecord, cmdGoToRelated, cmdSortByColumn, cmdShowStructure, cmdHistory, cmdSavedShow, cmdSaveQuery, cmdClearHistory, cmdExport, cmdModsConsole]
 
     readonly property Command cmdPalette: Command {
         commandId: "palette.open"
@@ -77,6 +78,14 @@ QtObject {
         title: qsTr("Open SQLite file")
         shortcut: "Ctrl+O"
         onTriggered: shell.showOverlay(pickerLoader)
+    }
+
+    // Not "data.*": that prefix is for what acts on the rows of a data tab.
+    readonly property Command cmdOpenDataFile: Command {
+        commandId: "connection.openDataFile"
+        category: qsTr("Connection")
+        title: qsTr("Open data file…")
+        onTriggered: shell.showOverlay(dataPickerLoader)
     }
 
     readonly property Command cmdImportConnections: Command {

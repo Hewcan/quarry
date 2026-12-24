@@ -44,6 +44,7 @@ private slots:
     void roundtrip();
     void recordHistoryDefaultsToTrueAndRoundtrips();
     void version2DatabaseMigratesWithRecordHistoryTrue();
+    void acceptsDataFilesDefaultsToFalseAndRoundtrips();
     void createsMissingParentDirectory();
     void timestampsAreUtcAndUpdatedAtMoves();
     void validationErrors();
@@ -180,6 +181,31 @@ void TstConnectionStore::version2DatabaseMigratesWithRecordHistoryTrue()
     QCOMPARE(all.size(), 1);
     QCOMPARE(all.at(0).id, id);
     QVERIFY(all.at(0).recordHistory);
+    QVERIFY(!all.at(0).acceptsDataFiles);
+}
+
+void TstConnectionStore::acceptsDataFilesDefaultsToFalseAndRoundtrips()
+{
+    QTemporaryDir dir;
+    ConnectionStore store(dir.filePath(QStringLiteral("quarry.db")));
+    QSignalSpy loaded(&store, &ConnectionStore::loaded);
+    QSignalSpy saved(&store, &ConnectionStore::saved);
+
+    store.save(makeProfile());
+    QTRY_COMPARE(saved.count(), 1);
+    auto profile = saved.at(0).at(0).value<ConnectionProfile>();
+    QVERIFY(!profile.acceptsDataFiles);
+
+    profile.acceptsDataFiles = true;
+    store.save(profile);
+    QTRY_COMPARE(saved.count(), 2);
+    QVERIFY(saved.at(1).at(0).value<ConnectionProfile>().acceptsDataFiles);
+
+    store.load();
+    QTRY_COMPARE(loaded.count(), 1);
+    const auto all = loaded.at(0).at(0).value<QList<ConnectionProfile>>();
+    QCOMPARE(all.size(), 1);
+    QVERIFY(all.at(0).acceptsDataFiles);
 }
 
 void TstConnectionStore::createsMissingParentDirectory()
@@ -330,7 +356,7 @@ void TstConnectionStore::migrationIsIdempotentAcrossReopen()
     sqlite3_stmt *stmt = nullptr;
     QCOMPARE(sqlite3_prepare_v2(db, "PRAGMA user_version", -1, &stmt, nullptr), SQLITE_OK);
     QCOMPARE(sqlite3_step(stmt), SQLITE_ROW);
-    QCOMPARE(sqlite3_column_int(stmt, 0), 12);
+    QCOMPARE(sqlite3_column_int(stmt, 0), 13);
     sqlite3_finalize(stmt);
     sqlite3_close(db);
 }

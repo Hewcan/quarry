@@ -24,6 +24,7 @@ struct ConnectionProfile
     bool production = false;
     bool recordHistory = true; // false = QueryHistoryStore ignores this connection (sensitive data)
     PasswordMode passwordMode = PasswordMode::None;
+    bool acceptsDataFiles = false; // CSV/XLSX files can be imported into it (SQLite only)
     QDateTime createdAt, updatedAt; // UTC, set by ConnectionStore
     std::optional<QDateTime> lastUsedAt;
 };
