@@ -52,6 +52,8 @@ add_dependencies(tst_exporter quarry_provider_sqlite)
 quarry_add_test(tst_csv_import SOURCES tst_csv_import.cpp LIBS quarry_core unofficial::sqlite3::sqlite3)
 target_compile_definitions(tst_csv_import PRIVATE QUARRY_PLUGIN_DIR="${QUARRY_PLUGIN_OUTPUT_DIR}")
 add_dependencies(tst_csv_import quarry_provider_sqlite)
+quarry_add_test(tst_data_file_import SOURCES tst_data_file_import.cpp
+    LIBS quarry_core unofficial::sqlite3::sqlite3 ZLIB::ZLIB)
 quarry_add_test(tst_migrations SOURCES tst_migrations.cpp LIBS quarry_core unofficial::sqlite3::sqlite3)
 target_compile_definitions(tst_migrations PRIVATE QUARRY_PLUGIN_DIR="${QUARRY_PLUGIN_OUTPUT_DIR}")
 add_dependencies(tst_migrations quarry_provider_sqlite)

@@ -11,7 +11,8 @@
     "qtkeychain-qt6",
     { "name": "unixodbc", "platform": "!windows" },
     { "name": "sqlite3", "features": ["fts5"] },
-    "syntax-highlighting"
+    "syntax-highlighting",
+    "zlib"
   ],
   "vcpkg-configuration": {
     "overlay-ports": ["./vcpkg-overlays/ports"],

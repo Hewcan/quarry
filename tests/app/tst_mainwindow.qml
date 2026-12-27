@@ -545,7 +545,7 @@ TestCase {
             // the palette finds it.
             // "Import connections…" is only found too: running it would read the real DBeaver
             // workspace of whoever runs the tests (tst_connections.qml runs it on a made-up one).
-            if (c.commandId === "connection.openSqlite" || c.commandId === "editor.openSqlFile" || c.commandId === "connection.import") {
+            if (c.commandId === "connection.openSqlite" || c.commandId === "connection.openDataFile" || c.commandId === "editor.openSqlFile" || c.commandId === "connection.import") {
                 openPalette();
                 typeText(c.title.toLowerCase().replace("…", ""));
                 tryVerify(() => paletteList().count >= 1);
@@ -868,6 +868,10 @@ TestCase {
 
     function test_toolbarHasNoHamburgerAndIconsRunTheirCommands() {
         verify(button("Menu") === undefined);
+        // The run buttons belong to a tab's pane: there is none without a tab.
+        if (shell.editorTabs.count === 0)
+            CommandRegistry.trigger("editor.newTab");
+        tryVerify(() => button("Run current statement") !== undefined);
         const run = button("Run current statement");
         verify(run !== undefined);
         compare(run.enabled, CommandRegistry.find("editor.runStatement").enabled);

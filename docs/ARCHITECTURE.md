@@ -855,6 +855,7 @@ Decidido por el agente en modo autónomo (2026-12-11), pendiente de revisión. F
 | unixODBC 2.3 | vcpkg (Linux y macOS; `odbc32` del sistema en Windows) | providers `odbc` y `mssql` |
 | libssh2 | vcpkg | túneles SSH (H8) |
 | OpenSSL (`libcrypto`) | vcpkg (ya iba con libpq) | `core`: descifrar las credenciales al importar de DBeaver (§17) |
+| zlib | vcpkg (ya iba con libmariadb) | `core`: leer las entradas comprimidas de un XLSX (§18) |
 
 **Overlay *shim* de Qt.** `vcpkg-overlays/ports/qtbase` y `qttools` son ports vacíos (`VCPKG_POLICY_EMPTY_PACKAGE`) con la versión de `.qt-version`. Los triplets overlay (`x64-windows-quarry`, `x64-linux-quarry`, `arm64-osx-quarry`…) añaden `VCPKG_ENV_PASSTHROUGH QT_ROOT_DIR` y pasan `-DCMAKE_PREFIX_PATH=$ENV{QT_ROOT_DIR}` a los ports. Así QtKeychain y KSyntaxHighlighting se compilan contra la Qt de aqt y no aparece una segunda Qt. Ventajas: un solo gestor de dependencias, caché binaria de vcpkg en la CI y Perl (lo necesita KSyntaxHighlighting) gestionado por vcpkg. `vcpkg.json` fija un `builtin-baseline`.
 
@@ -1090,3 +1091,12 @@ Aprobado el 2026-12-23. Contrato en `quarry/dbeaver_import.h`.
 - DBeaver cifra las credenciales con AES-128-CBC y una clave fija publicada en su código. Con contraseña maestra no se pueden leer: `passwordsUnreadable` y las conexiones llegan sin contraseñas.
 - `ImportController` (app) guarda cada secreto en el llavero antes que la conexión. Si el llavero lo rechaza, la conexión queda en "Ask every time"; no se guarda en ningún otro sitio.
 - No se trasladan: modos SSL, propiedades del driver, carpetas, colores ni hosts de salto SSH.
+
+## 18. Abrir CSV y Excel como tablas (SQLite)
+
+Aprobado el 2026-12-24. Contrato en `quarry/data_file_import.h`.
+
+- El archivo solo se lee. Los datos se copian a una base SQLite nueva (en el fichero que elige el usuario) o a una conexión SQLite marcada con `ConnectionProfile::acceptsDataFiles`.
+- Una tabla por CSV/TSV o por hoja de XLSX; la primera fila es la cabecera. CSV: separador detectado (`,`, `;` o tabulador), UTF-8/UTF-16 y, si no es válido, Latin-1. XLSX: valor guardado de las fórmulas, fechas como texto ISO; sin `.xls` ni ZIP64.
+- Tipos `INTEGER`, `REAL` o `TEXT`, decididos leyendo todas las filas; los ceros iniciales se conservan como texto; vacío = NULL.
+- `DataFileImporter` escribe con la API de SQLite en un hilo propio y una sola transacción. Nunca modifica tablas existentes (nombre ocupado: sufijo `_2`); si falla o se cancela no queda nada, ni la base que hubiera creado.

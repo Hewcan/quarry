@@ -206,6 +206,7 @@ private slots:
     void testConnectionFailureHasMessageHintAndDetails();
     void testWithUntouchedSavedPasswordReadsTheKeychain();
     void cancelTestGoesIdle();
+    void acceptsDataFilesIsKeptByEditAndDuplicate();
     void historyOptOutIsSavedAndAsksAboutExistingHistory();
     void sshSettingsAreValuesAndTheSecretGoesToTheKeychain();
     void sshAskEveryTimeAndUntouchedSecretsAreNotWritten();
@@ -581,6 +582,29 @@ void TstConnectionController::cancelTestGoesIdle()
     QCOMPARE(c.testState(), QStringLiteral("idle"));
     QTest::qWait(300); // a late result of the dropped test must not come back
     QCOMPARE(c.testState(), QStringLiteral("idle"));
+}
+
+// acceptsDataFiles is part of the draft, survives editing and duplicating, and is off by default.
+void TstConnectionController::acceptsDataFilesIsKeptByEditAndDuplicate()
+{
+    ConnectionController c;
+    startController(c);
+    const QString id = saveSqlite(c, QStringLiteral("Db"), dataFile());
+    QVERIFY(!c.prepare(id).value(QStringLiteral("acceptsDataFiles")).toBool());
+
+    QSignalSpy saved(&c, &ConnectionController::connectionSaved);
+    c.prepare(id);
+    QVariantMap draft = sqliteDraft(QStringLiteral("Db"), dataFile(), id);
+    draft.insert(QStringLiteral("acceptsDataFiles"), true);
+    QVERIFY(c.save(draft));
+    QTRY_COMPARE_WITH_TIMEOUT(saved.count(), 1, 10000);
+    QVERIFY(c.prepare(id).value(QStringLiteral("acceptsDataFiles")).toBool());
+
+    QSignalSpy duplicated(&c, &ConnectionController::connectionDuplicated);
+    c.duplicate(id);
+    QTRY_COMPARE_WITH_TIMEOUT(duplicated.count(), 1, 10000);
+    const QString copy = duplicated.at(0).at(0).toString();
+    QVERIFY(c.prepare(copy).value(QStringLiteral("acceptsDataFiles")).toBool());
 }
 
 // H4 privacy: recordHistory is part of the draft; turning it off on a connection that was

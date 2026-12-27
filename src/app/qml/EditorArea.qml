@@ -63,12 +63,14 @@ ColumnLayout {
     readonly property Item defaultFocus: reviewLoader.item ? reviewLoader.item.focusTarget : currentView ? currentView.edit : emptyView
     readonly property alias tabBar: bar
     readonly property alias emptyState: emptyView
-    readonly property alias queryBar: queryBar
-    readonly property alias runButton: runBtn
-    readonly property alias runAllButton: runAllBtn
-    readonly property alias cancelButton: cancelBtn
-    readonly property alias explainButton: explainBtn
-    readonly property alias explainAnalyzeButton: analyzeBtn
+    // The query toolbar of the current tab (each pane has its own).
+    readonly property var currentToolbar: (root.editorRevision >= 0 ? editors.itemAt(root.tabs.currentIndex) : null)?.toolbar.item ?? null
+    readonly property var queryBar: currentToolbar?.toolRow ?? null
+    readonly property var runButton: currentToolbar?.runButton ?? null
+    readonly property var runAllButton: currentToolbar?.runAllButton ?? null
+    readonly property var cancelButton: currentToolbar?.cancelButton ?? null
+    readonly property var explainButton: currentToolbar?.explainButton ?? null
+    readonly property var explainAnalyzeButton: currentToolbar?.explainAnalyzeButton ?? null
 
     // ---- the AI assistant (H13 phase C) ----
     // Which tabs have their panel open (by tab id). Never stored: every run starts closed.
@@ -462,184 +464,6 @@ ColumnLayout {
     // run. The connection chooser lives in the application toolbar (MainWindow); the color of the
     // connection is the tab's background and PRODUCTION is in the tab and here, next to the buttons.
     // A Flow: at 200% zoom the badge drops to a second line instead of leaving the window.
-    HeaderBand {
-        id: band
-
-        Layout.fillWidth: true
-        implicitHeight: queryBar.implicitHeight + Theme.spacing * 2
-        plainColor: Qt.alpha(Theme.bgSurface, 0)
-        colorIndex: root.currentView?.colorIndex ?? -1
-        // Not the badge's own `visible`: it stays false while this bar is hidden.
-        visible: root.currentEditor !== null || (root.currentData === null && (root.currentView?.production ?? false))
-
-        Flow {
-            id: queryBar
-
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: Theme.spacing
-            spacing: Theme.spacing
-
-            Accessible.role: Accessible.ToolBar
-            Accessible.name: qsTr("Query toolbar")
-
-            QueryButton {
-                id: runBtn
-                tintInk: band.controlInk
-
-                command: root.runCommand
-                iconGlyph: Icons.play
-            }
-
-            QueryButton {
-                objectName: "runNewTabButton"
-                tintInk: band.controlInk
-
-                command: root.runNewTabCommand
-                iconGlyph: Icons.listPlus
-            }
-
-            QueryButton {
-                id: runAllBtn
-                tintInk: band.controlInk
-
-                command: root.runAllCommand
-                iconGlyph: Icons.listVideo
-            }
-
-            QueryButton {
-                id: cancelBtn
-                tintInk: band.controlInk
-
-                command: root.cancelCommand
-                iconGlyph: Icons.square
-            }
-
-            IconButton {
-                id: explainBtn
-                tintInk: band.controlInk
-
-                visible: root.currentEditor !== null
-                accessibleName: root.explainCommand?.title ?? ""
-                shortcutText: enabled ? root.explainCommand?.shortcutText ?? "" : ""
-                iconGlyph: Icons.listTree
-                enabled: root.explainCommand?.enabled ?? false
-                Accessible.description: enabled ? shortcutText : qsTr("Not available: this connection's engine cannot show a query plan.")
-                onClicked: CommandRegistry.trigger(root.explainCommand.commandId)
-            }
-
-            IconButton {
-                id: analyzeBtn
-                tintInk: band.controlInk
-
-                visible: root.currentEditor !== null
-                accessibleName: root.explainAnalyzeCommand?.title ?? ""
-                shortcutText: enabled ? root.explainAnalyzeCommand?.shortcutText ?? "" : ""
-                iconGlyph: Icons.gauge
-                enabled: root.explainAnalyzeCommand?.enabled ?? false
-                Accessible.description: enabled ? shortcutText : qsTr("Not available: this connection's engine cannot show a query plan.")
-                onClicked: CommandRegistry.trigger(root.explainAnalyzeCommand.commandId)
-            }
-
-            QCheckBox {
-                id: manualBox
-                tintInk: band.controlInk
-
-                visible: root.currentEditor !== null && root.manualCommand !== null
-                text: root.manualCommand?.title ?? ""
-                enabled: root.manualCommand?.enabled ?? false
-                checked: root.queries.current.manualTransaction
-                // The command decides (it can refuse); the binding is restored after the click.
-                onToggled: {
-                    CommandRegistry.trigger(root.manualCommand.commandId);
-                    checked = Qt.binding(() => root.queries.current.manualTransaction);
-                }
-            }
-
-            QButton {
-                id: commitBtn
-                tintInk: band.controlInk
-
-                visible: manualBox.visible && root.queries.current.manualTransaction
-                text: qsTr("Commit")
-                enabled: root.commitCommand?.enabled ?? false
-                Accessible.description: qsTr("Makes the pending statements permanent.")
-                onClicked: CommandRegistry.trigger(root.commitCommand.commandId)
-            }
-
-            QButton {
-                id: rollbackBtn
-                tintInk: band.controlInk
-
-                visible: commitBtn.visible
-                text: qsTr("Roll back")
-                enabled: root.rollbackCommand?.enabled ?? false
-                Accessible.description: qsTr("Undoes the pending statements.")
-                onClicked: CommandRegistry.trigger(root.rollbackCommand.commandId)
-            }
-
-            // Icon and text: the state is never only a colour.
-            Row {
-                id: pendingRow
-
-                readonly property bool open: root.queries.current.transactionOpen
-
-                visible: commitBtn.visible
-                height: runBtn.height
-                spacing: Theme.spacing
-                Accessible.role: Accessible.StaticText
-                Accessible.name: pendingText.text
-
-                Icon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: pendingRow.open ? Icons.clock : Icons.circleCheck
-                    color: band.ink
-                }
-
-                Text {
-                    id: pendingText
-
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: root.queries.current.transactionText
-                    font.pointSize: Theme.fontSize
-                    color: band.ink
-                }
-            }
-
-            ProductionBadge {
-                id: connectionBadge
-
-                height: runBtn.height
-                visible: root.currentView?.production ?? false
-                framed: band.tinted
-            }
-        }
-    }
-
-    // Engine caveat of manual mode (MySQL commits at DDL), in plain words under the toolbar.
-    Text {
-        Layout.fillWidth: true
-        Layout.leftMargin: Theme.spacing
-        Layout.rightMargin: Theme.spacing
-        visible: root.currentEditor !== null && root.queries.current.manualTransaction && text !== ""
-        text: root.queries.current.transactionNote
-        font.pointSize: Theme.fontSize
-        color: Theme.fgDefault
-        wrapMode: Text.WordWrap
-    }
-
-    // A button for a Command of the editor: name, tooltip shortcut and enabled state follow it.
-    component QueryButton: IconButton {
-        property var command: null
-
-        visible: root.currentEditor !== null
-        accessibleName: command?.title ?? ""
-        shortcutText: command?.shortcutText ?? ""
-        enabled: command?.enabled ?? false
-        onClicked: CommandRegistry.trigger(command.commandId)
-    }
-
     // A tab could not be stored: said in plain language, with the driver text below.
     Loader {
         Layout.fillWidth: true
@@ -692,10 +516,46 @@ ColumnLayout {
                     readonly property bool activePane: tabId === paneLayout.activeId
                     readonly property int frame: paneLayout.tree ? Theme.focusRingWidth : 0
 
+                    readonly property bool isEditorTab: ["data", "structure", "diagram", "migration"].indexOf(tabKind) < 0
+                    // Its own query toolbar, above it in the same pane.
+                    readonly property Loader toolbar: Loader {
+                        parent: stack
+                        x: holder.x
+                        y: (holder.pane?.y ?? 0) + holder.frame
+                        width: holder.width
+                        visible: holder.visible
+                        active: holder.active && holder.tabKind !== "data"
+                        // The keyboard can reach it without a press: the pane follows the focus.
+                        onActiveFocusChanged: {
+                            if (activeFocus)
+                                root.activatePane(holder.tabId);
+                        }
+                        sourceComponent: QueryToolbar {
+                            editor: holder.isEditorTab
+                            activePane: holder.tabId === root.currentTabId
+                            production: holder.production
+                            colorIndex: holder.colorIndex
+                            connectionId: holder.connectionId
+                            queries: root.queries
+                            queryState: holder.isEditorTab ? root.queries.stateOf(holder.tabId) : null
+                            runCommand: root.runCommand
+                            runNewTabCommand: root.runNewTabCommand
+                            runAllCommand: root.runAllCommand
+                            cancelCommand: root.cancelCommand
+                            manualCommand: root.manualCommand
+                            commitCommand: root.commitCommand
+                            rollbackCommand: root.rollbackCommand
+                            explainCommand: root.explainCommand
+                            explainAnalyzeCommand: root.explainAnalyzeCommand
+                            onActivated: root.activatePane(holder.tabId)
+                        }
+                    }
+                    readonly property real toolbarHeight: toolbar.item ? toolbar.height : 0
+
                     x: (pane?.x ?? 0) + frame
-                    y: (pane?.y ?? 0) + frame
+                    y: (pane?.y ?? 0) + frame + toolbarHeight
                     width: (pane?.width ?? stack.width) - frame * 2
-                    height: (pane?.height ?? stack.height) - frame * 2
+                    height: (pane?.height ?? stack.height) - frame * 2 - toolbarHeight
                     visible: pane !== undefined
                     // While the proposal of Claude is under review the editor under it takes no keys.
                     enabled: !(activePane && reviewLoader.item !== null)

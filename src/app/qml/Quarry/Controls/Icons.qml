@@ -31,7 +31,6 @@ QtObject {
     readonly property string keyRound: "\ue4a3"
     readonly property string link: "\ue102"
     readonly property string listTree: "\ue408"
-    readonly property string listPlus: "\ue23f"
     readonly property string plug: "\ue37f"
     readonly property string unplug: "\ue45d"
     readonly property string layers: "\ue529"

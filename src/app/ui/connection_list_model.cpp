@@ -220,6 +220,8 @@ QVariant ConnectionListModel::data(const QModelIndex &index, int role) const
         return static_cast<int>(p.passwordMode);
     case RecordHistoryRole:
         return p.recordHistory;
+    case AcceptsDataFilesRole:
+        return p.acceptsDataFiles;
     case SshSecretSavedRole:
         return p.values.value(QStringLiteral("ssh.enabled")).toBool()
             && p.values.value(QStringLiteral("ssh.auth")).toString() != QLatin1String("agent")
@@ -242,6 +244,7 @@ QHash<int, QByteArray> ConnectionListModel::roleNames() const
         { ProductionRole, "production" },
         { PasswordModeRole, "passwordMode" },
         { RecordHistoryRole, "recordHistory" },
+        { AcceptsDataFilesRole, "acceptsDataFiles" },
         { SshSecretSavedRole, "sshSecretSaved" },
     };
 }

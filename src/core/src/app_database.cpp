@@ -134,6 +134,8 @@ constexpr const char *kMigrations[AppDatabase::kLatestVersion] = {
     "ALTER TABLE editor_tabs ADD COLUMN file_path TEXT NOT NULL DEFAULT '';"
     "ALTER TABLE editor_tabs ADD COLUMN saved_query_id TEXT NOT NULL DEFAULT '';"
     "ALTER TABLE editor_tabs ADD COLUMN saved_text TEXT NOT NULL DEFAULT ''",
+    // Whether CSV/XLSX files can be imported into this connection.
+    "ALTER TABLE connections ADD COLUMN accepts_data_files INTEGER NOT NULL DEFAULT 0",
 };
 
 QString tr(const char *text)

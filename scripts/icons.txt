@@ -28,7 +28,6 @@ columns-3
 key-round
 link
 list-tree
-list-plus
 plug
 unplug
 layers

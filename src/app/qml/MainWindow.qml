@@ -22,6 +22,7 @@ Item {
     readonly property var connectionDialog: overlays.connectionLoader.item
     readonly property var deleteDialog: overlays.deleteLoader.item
     readonly property var importDialog: overlays.importLoader.item
+    readonly property var dataImportDialog: overlays.dataImportLoader.item
     readonly property var savePicker: overlays.savePickerLoader.item
     readonly property var saveConflictDialog: overlays.saveConflictLoader.item
     readonly property Item aiButton: mainLayout.aiButton
@@ -72,6 +73,7 @@ Item {
     readonly property var updateLoader: overlays.updateLoader
     readonly property var pickerLoader: overlays.pickerLoader
     readonly property var sqlPickerLoader: overlays.sqlPickerLoader
+    readonly property var dataPickerLoader: overlays.dataPickerLoader
     readonly property var modConsoleLoader: overlays.modConsoleLoader
     // The connection chooser of the current editor tab, in the toolbar.
     readonly property alias connectionCombo: mainLayout.connectionCombo
@@ -129,6 +131,13 @@ Item {
     function importConnections() {
         overlays.importLoader.active = true;
         overlays.importLoader.item.openImport();
+    }
+
+    // CSV, TSV and XLSX files: the import dialog, preselecting the connection in use.
+    function openDataFiles(urls) {
+        overlays.dataImportLoader.active = true;
+        const active = mainLayout.sidebar.hasCurrent ? mainLayout.sidebar.currentId : mainLayout.editorArea.currentView?.connectionId ?? "";
+        overlays.dataImportLoader.item.openFiles(urls, active);
     }
 
     function askDelete(id) {
@@ -982,7 +991,8 @@ Item {
         })
     }
 
-    // .sql files dragged in from outside; anything else is left to what is under the pointer.
+    // .sql and data files (CSV, TSV, XLSX) dragged in from outside; anything else is left to what
+    // is under the pointer.
     DropArea {
         anchors.fill: parent
         z: 1000
@@ -992,9 +1002,18 @@ Item {
             return urls.filter(url => url.toString().toLowerCase().endsWith(".sql"));
         }
 
-        onEntered: drag => drag.accepted = sqlFiles(drag.urls).length > 0
+        function dataFiles(urls) {
+            return urls.filter(url => /^file:.*\.(csv|tsv|xlsx)$/i.test(url.toString()));
+        }
+
+        onEntered: drag => drag.accepted = sqlFiles(drag.urls).length + dataFiles(drag.urls).length > 0
         onDropped: drop => {
-            shell.openSqlFiles(sqlFiles(drop.urls));
+            const sql = sqlFiles(drop.urls);
+            const data = dataFiles(drop.urls);
+            if (sql.length > 0)
+                shell.openSqlFiles(sql);
+            if (data.length > 0)
+                shell.openDataFiles(data);
             drop.accept(Qt.CopyAction);
         }
     }

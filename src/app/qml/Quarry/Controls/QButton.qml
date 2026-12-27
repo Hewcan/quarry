@@ -10,6 +10,7 @@ T.Button {
 
     property string variant: "default"
     property string iconGlyph: ""
+    property string badgeGlyph: ""
     // Set (not transparent) when the button sits on a colored surface: the text, the icon and the
     // hover/press feedback then use this color, which the owner has made readable on it.
     property color tintInk: Qt.alpha(Theme.bgSurface, 0)
@@ -58,6 +59,17 @@ T.Button {
                 text: control.effectiveGlyph
                 color: control.foreground
                 anchors.verticalCenter: parent.verticalCenter
+
+                // Small mark over the corner, for a variant of the same action (play + "new").
+                Icon {
+                    visible: control.badgeGlyph !== ""
+                    text: control.badgeGlyph
+                    color: control.foreground
+                    font.pointSize: Theme.fontSize * 0.8
+                    anchors.horizontalCenter: parent.right
+                    anchors.verticalCenter: parent.top
+                    anchors.verticalCenterOffset: parent.height / 4
+                }
             }
 
             Text {

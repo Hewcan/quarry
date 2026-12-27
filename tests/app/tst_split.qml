@@ -109,6 +109,29 @@ TestCase {
         compare(tabs().idOf(tabs().currentIndex), other);
     }
 
+    function test_eachPaneHasItsOwnToolbarAboveItsEditor() {
+        openTabs(2);
+        CommandRegistry.trigger("view.splitRight");
+        tryVerify(() => panes().shownIds.length === 2);
+        const bars = () => walker.findAll(area(), i => i.toolRow !== undefined && i.visible);
+        tryVerify(() => bars().length === 2);
+        for (const bar of bars()) {
+            const holder = bar.parent;
+            verify(holder !== null);
+            tryVerify(() => bar.width < area().width, 5000, "the bar is as wide as its pane");
+        }
+        const idle = bars().find(bar => !bar.activePane);
+        const idleX = idle.mapToItem(area(), 0, 0).x;
+        const before = panes().activeId;
+        verify(idle.runButton.enabled);
+        compare(idle.cancelButton.enabled, false);
+        // Reaching a button of the other pane makes that pane the active one.
+        idle.runButton.forceActiveFocus(Qt.TabFocusReason);
+        tryVerify(() => panes().activeId !== before);
+        tryVerify(() => area().runButton !== null && area().runButton.mapToItem(area(), 0, 0).x >= idleX);
+        tryVerify(() => area().runButton.mapToItem(null, 0, 0).y < view().mapToItem(null, 0, 0).y);
+    }
+
     function test_closingTheActiveTabLeavesItsNeighbourPane() {
         openTabs(2);
         CommandRegistry.trigger("view.splitRight");

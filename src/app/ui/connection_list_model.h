@@ -46,6 +46,7 @@ public:
         PasswordModeRole,
         RecordHistoryRole, // false = no query history for this connection
         SshSecretSavedRole, // the SSH tunnel's password or passphrase is kept in the keychain
+        AcceptsDataFilesRole, // data files can be imported into it (SQLite only)
     };
 
     // Empty path = ConnectionStore::defaultDatabasePath(). Tests inject a temporary one.

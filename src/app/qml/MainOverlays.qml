@@ -30,6 +30,8 @@ Item {
     readonly property alias connectionLoader: connectionLoader
     readonly property alias deleteLoader: deleteLoader
     readonly property alias importLoader: importLoader
+    readonly property alias dataImportLoader: dataImportLoader
+    readonly property alias dataPickerLoader: dataPickerLoader
     readonly property alias closeTabLoader: closeTabLoader
     readonly property alias savePickerLoader: savePickerLoader
     readonly property alias saveConflictLoader: saveConflictLoader
@@ -154,6 +156,34 @@ Item {
         active: false
         sourceComponent: ImportConnectionsDialog {
             connections: connectionsCtl
+        }
+    }
+
+    // "Open data file…": kept once made, like the import above.
+    Loader {
+        id: dataImportLoader
+
+        active: false
+        sourceComponent: DataImportDialog {
+            connections: connectionsCtl
+            onDatabaseAdded: id => shell.sidebar.selectId(id)
+        }
+    }
+
+    Loader {
+        id: dataPickerLoader
+
+        active: false
+        source: "DataFilePicker.qml"
+    }
+
+    Connections {
+        target: dataPickerLoader.item
+
+        function onAccepted() {
+            // qmllint disable missing-property
+            shell.openDataFiles(dataPickerLoader.item["selectedFiles"]);
+            // qmllint enable missing-property
         }
     }
 

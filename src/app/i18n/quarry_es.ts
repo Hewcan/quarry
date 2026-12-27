@@ -1145,6 +1145,18 @@
         <source>AI assistant</source>
         <translation>Asistente de IA</translation>
     </message>
+    <message>
+        <source>Data files</source>
+        <translation>Ficheros de datos</translation>
+    </message>
+    <message>
+        <source>Accepts CSV and Excel files</source>
+        <translation>Admite ficheros CSV y Excel</translation>
+    </message>
+    <message>
+        <source>Offers this database as a destination when you open CSV, TSV or XLSX files.</source>
+        <translation>Ofrece esta base de datos como destino al abrir ficheros CSV, TSV o XLSX.</translation>
+    </message>
 </context>
 <context>
     <name>ConnectionList</name>
@@ -2283,22 +2295,6 @@
         <translation>Nombre de la consulta</translation>
     </message>
     <message>
-        <source>Commit</source>
-        <translation>Confirmar</translation>
-    </message>
-    <message>
-        <source>Makes the pending statements permanent.</source>
-        <translation>Hace permanentes las sentencias pendientes.</translation>
-    </message>
-    <message>
-        <source>Roll back</source>
-        <translation>Deshacer</translation>
-    </message>
-    <message>
-        <source>Undoes the pending statements.</source>
-        <translation>Deshace las sentencias pendientes.</translation>
-    </message>
-    <message>
         <source>AI assistant opened</source>
         <translation>Asistente de IA abierto</translation>
     </message>
@@ -2329,14 +2325,6 @@
     <message>
         <source>New query</source>
         <translation>Nueva consulta</translation>
-    </message>
-    <message>
-        <source>Query toolbar</source>
-        <translation>Barra de consultas</translation>
-    </message>
-    <message>
-        <source>Not available: this connection&apos;s engine cannot show a query plan.</source>
-        <translation>No disponible: el motor de esta conexión no puede mostrar un plan de consulta.</translation>
     </message>
     <message>
         <source>Your queries could not be saved</source>
@@ -3175,6 +3163,10 @@
     <message>
         <source>Import connections…</source>
         <translation>Importar conexiones…</translation>
+    </message>
+    <message>
+        <source>Open data file…</source>
+        <translation>Abrir fichero de datos…</translation>
     </message>
 </context>
 <context>
@@ -8726,6 +8718,338 @@
             <numerusform>%n columna sugerida</numerusform>
             <numerusform>%n columnas sugeridas</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>ApplyImportDialog</name>
+    <message>
+        <source>New tables will be written to the production database “%1”.</source>
+        <translation>Se escribirán tablas nuevas en la base de datos de producción «%1».</translation>
+    </message>
+    <message>
+        <source>Type the connection name to confirm.</source>
+        <translation>Escribe el nombre de la conexión para confirmar.</translation>
+    </message>
+    <message>
+        <source>Import into production?</source>
+        <translation>¿Importar en producción?</translation>
+    </message>
+    <message>
+        <source>Connection: %1</source>
+        <translation>Conexión: %1</translation>
+    </message>
+    <message>
+        <source>Type the connection name “%1” to confirm</source>
+        <translation>Escribe el nombre de la conexión «%1» para confirmar</translation>
+    </message>
+    <message>
+        <source>Import stays disabled until the name matches exactly, capitals included.</source>
+        <translation>Importar sigue desactivado hasta que el nombre coincida exactamente, mayúsculas incluidas.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Import into production</source>
+        <translation>Importar en producción</translation>
+    </message>
+    <message>
+        <source>Type the connection name to enable Import into production</source>
+        <translation>Escribe el nombre de la conexión para activar Importar en producción</translation>
+    </message>
+</context>
+<context>
+    <name>DataFilePicker</name>
+    <message>
+        <source>Open data file</source>
+        <translation>Abrir fichero de datos</translation>
+    </message>
+    <message>
+        <source>Data files (*.csv *.tsv *.xlsx)</source>
+        <translation>Ficheros de datos (*.csv *.tsv *.xlsx)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Todos los ficheros (*)</translation>
+    </message>
+</context>
+<context>
+    <name>DataImportDatabasePicker</name>
+    <message>
+        <source>Save the new database</source>
+        <translation>Guardar la base de datos nueva</translation>
+    </message>
+    <message>
+        <source>SQLite databases (*.db *.sqlite *.sqlite3 *.db3)</source>
+        <translation>Bases de datos SQLite (*.db *.sqlite *.sqlite3 *.db3)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Todos los ficheros (*)</translation>
+    </message>
+</context>
+<context>
+    <name>DataImportDialog</name>
+    <message>
+        <source>An import is still running.</source>
+        <translation>Todavía hay una importación en curso.</translation>
+    </message>
+    <message>
+        <source>Importing…</source>
+        <translation>Importando…</translation>
+    </message>
+    <message>
+        <source>Open data files</source>
+        <translation>Abrir ficheros de datos</translation>
+    </message>
+    <message>
+        <source>Choose the tables to import and the SQLite database that receives them. The files are only read.</source>
+        <translation>Elige las tablas que importar y la base de datos SQLite que las recibe. Los ficheros solo se leen.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n table(s) found</source>
+        <translation>
+            <numerusform>%n tabla encontrada</numerusform>
+            <numerusform>%n tablas encontradas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Imported: %1</source>
+        <translation>Importado: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 (%n row(s))</source>
+        <translation>
+            <numerusform>%1 (%n fila)</numerusform>
+            <numerusform>%1 (%n filas)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Import cancelled. Nothing was changed.</source>
+        <translation>Importación cancelada. No se ha cambiado nada.</translation>
+    </message>
+    <message>
+        <source>Reading the files…</source>
+        <translation>Leyendo los ficheros…</translation>
+    </message>
+    <message numerus="yes">
+        <source>Importing… %n row(s)</source>
+        <translation>
+            <numerusform>Importando… %n fila</numerusform>
+            <numerusform>Importando… %n filas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Could not read %1</source>
+        <translation>No se pudo leer %1</translation>
+    </message>
+    <message>
+        <source>Tables found</source>
+        <translation>Tablas encontradas</translation>
+    </message>
+    <message>
+        <source>Import %1</source>
+        <translation>Importar %1</translation>
+    </message>
+    <message>
+        <source>Table name for %1</source>
+        <translation>Nombre de tabla para %1</translation>
+    </message>
+    <message>
+        <source>Columns: %1</source>
+        <translation>Columnas: %1</translation>
+    </message>
+    <message>
+        <source>Preview: %1</source>
+        <translation>Vista previa: %1</translation>
+    </message>
+    <message>
+        <source>Destination</source>
+        <translation>Destino</translation>
+    </message>
+    <message>
+        <source>New SQLite database</source>
+        <translation>Base de datos SQLite nueva</translation>
+    </message>
+    <message>
+        <source>New database file</source>
+        <translation>Fichero de la base de datos nueva</translation>
+    </message>
+    <message>
+        <source>Choose file…</source>
+        <translation>Elegir fichero…</translation>
+    </message>
+    <message>
+        <source>The import failed</source>
+        <translation>La importación ha fallado</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <source>Cancel import</source>
+        <translation>Cancelar importación</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Importar</translation>
+    </message>
+    <message>
+        <source>Tick at least one table with a name and choose a destination</source>
+        <translation>Marca al menos una tabla con nombre y elige un destino</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ui::DataImportController</name>
+    <message>
+        <source>Only files on this computer can be opened.</source>
+        <translation>Solo se pueden abrir ficheros de este equipo.</translation>
+    </message>
+    <message>
+        <source>Choose where to save the new database.</source>
+        <translation>Elige dónde guardar la base de datos nueva.</translation>
+    </message>
+    <message>
+        <source>That connection does not accept data files.</source>
+        <translation>Esa conexión no admite ficheros de datos.</translation>
+    </message>
+    <message>
+        <source>That file already exists. Choose another name.</source>
+        <translation>Ese fichero ya existe. Elige otro nombre.</translation>
+    </message>
+    <message>
+        <source>The tables were imported into %1, but the connection could not be saved.</source>
+        <translation>Las tablas se importaron en %1, pero no se pudo guardar la conexión.</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ui::DataImportTablesModel</name>
+    <message>
+        <source>whole number</source>
+        <translation>número entero</translation>
+    </message>
+    <message>
+        <source>decimal number</source>
+        <translation>número decimal</translation>
+    </message>
+    <message>
+        <source>text</source>
+        <translation>texto</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %n more column(s)</source>
+        <translation>
+            <numerusform>%1 y %n columna más</numerusform>
+            <numerusform>%1 y %n columnas más</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1, sheet %2</source>
+        <translation>%1, hoja %2</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::DataFileImport</name>
+    <message>
+        <source>The file has no data.</source>
+        <translation>El fichero no tiene datos.</translation>
+    </message>
+    <message>
+        <source>There is not enough memory for this file.</source>
+        <translation>No hay memoria suficiente para este fichero.</translation>
+    </message>
+    <message>
+        <source>The database is in use by another process. Try again in a moment.</source>
+        <translation>Otro proceso está usando la base de datos. Vuelve a intentarlo en un momento.</translation>
+    </message>
+    <message>
+        <source>The database file is damaged or is not a SQLite database.</source>
+        <translation>El fichero de la base de datos está dañado o no es una base de datos SQLite.</translation>
+    </message>
+    <message>
+        <source>The database file cannot be written.</source>
+        <translation>No se puede escribir en el fichero de la base de datos.</translation>
+    </message>
+    <message>
+        <source>The disk is full.</source>
+        <translation>El disco está lleno.</translation>
+    </message>
+    <message>
+        <source>The data could not be written to the database.</source>
+        <translation>No se pudieron escribir los datos en la base de datos.</translation>
+    </message>
+    <message>
+        <source>The operation was cancelled.</source>
+        <translation>Se ha cancelado la operación.</translation>
+    </message>
+    <message>
+        <source>The import is not configured: pick a database and a table.</source>
+        <translation>La importación no está configurada: elige una base de datos y una tabla.</translation>
+    </message>
+    <message>
+        <source>The database file already exists.</source>
+        <translation>El fichero de la base de datos ya existe.</translation>
+    </message>
+    <message>
+        <source>The database file does not exist.</source>
+        <translation>El fichero de la base de datos no existe.</translation>
+    </message>
+    <message>
+        <source>A table can have at most %1 columns; this one has %2.</source>
+        <translation>Una tabla puede tener como máximo %1 columnas; esta tiene %2.</translation>
+    </message>
+    <message>
+        <source>The file cannot be opened.</source>
+        <translation>No se puede abrir el fichero.</translation>
+    </message>
+    <message>
+        <source>Only CSV, TSV and XLSX files can be imported.</source>
+        <translation>Solo se pueden importar ficheros CSV, TSV y XLSX.</translation>
+    </message>
+    <message>
+        <source>Line %1 has more values than the header has columns.</source>
+        <translation>La línea %1 tiene más valores que columnas la cabecera.</translation>
+    </message>
+    <message>
+        <source>The file is damaged or is not a valid XLSX workbook.</source>
+        <translation>El fichero está dañado o no es un libro XLSX válido.</translation>
+    </message>
+    <message>
+        <source>The workbook has too much text to be imported.</source>
+        <translation>El libro tiene demasiado texto para importarlo.</translation>
+    </message>
+    <message>
+        <source>The sheet &quot;%1&quot; does not exist.</source>
+        <translation>La hoja «%1» no existe.</translation>
+    </message>
+</context>
+<context>
+    <name>QueryToolbar</name>
+    <message>
+        <source>Query toolbar</source>
+        <translation>Barra de consultas</translation>
+    </message>
+    <message>
+        <source>Commit</source>
+        <translation>Confirmar</translation>
+    </message>
+    <message>
+        <source>Makes the pending statements permanent.</source>
+        <translation>Hace permanentes las sentencias pendientes.</translation>
+    </message>
+    <message>
+        <source>Roll back</source>
+        <translation>Deshacer</translation>
+    </message>
+    <message>
+        <source>Undoes the pending statements.</source>
+        <translation>Deshace las sentencias pendientes.</translation>
+    </message>
+    <message>
+        <source>Not available: this connection&apos;s engine cannot show a query plan.</source>
+        <translation>No disponible: el motor de esta conexión no puede mostrar un plan de consulta.</translation>
     </message>
 </context>
 </TS>
