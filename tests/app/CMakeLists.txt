@@ -94,6 +94,10 @@ quarry_add_test(tst_example_assets SOURCES tst_example_assets.cpp LIBS quarry_ui
 target_compile_definitions(tst_example_assets PRIVATE QUARRY_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 quarry_add_test(tst_qml_literals SOURCES tst_qml_literals.cpp LIBS Qt6::Core)
 target_compile_definitions(tst_qml_literals PRIVATE QUARRY_QML_DIR="${PROJECT_SOURCE_DIR}/src/app/qml")
+quarry_add_test(tst_shift_wheel_scroll SOURCES tst_shift_wheel_scroll.cpp
+    LIBS quarry_ui quarry_uiplugin Qt6::Quick)
+target_compile_definitions(tst_shift_wheel_scroll PRIVATE
+    QUARRY_APP_QML_DIR="${PROJECT_SOURCE_DIR}/src/app/qml")
 quarry_add_test(tst_about_info SOURCES tst_about_info.cpp LIBS quarry_ui)
 quarry_add_test(tst_update_checker SOURCES tst_update_checker.cpp LIBS quarry_ui)
 quarry_add_test(tst_menu_titles SOURCES tst_menu_titles.cpp LIBS Qt6::Core)
@@ -118,5 +122,5 @@ add_dependencies(tst_controls quarry_provider_sqlite fake_php fake_claude fake_p
 set_tests_properties(tst_controls PROPERTIES TIMEOUT 720)
 if(WIN32)
     # Qt's offscreen platform finds no fonts on Windows, which collapses all text metrics to zero.
-    set_property(TEST tst_controls APPEND PROPERTY ENVIRONMENT_MODIFICATION "QT_QPA_FONTDIR=set:$ENV{WINDIR}/Fonts")
+    set_property(TEST tst_controls tst_shift_wheel_scroll APPEND PROPERTY ENVIRONMENT_MODIFICATION "QT_QPA_FONTDIR=set:$ENV{WINDIR}/Fonts")
 endif()
