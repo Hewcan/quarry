@@ -333,7 +333,7 @@ Cancel button ── directo ──────────▶ IConnection::requ
 - **Sesión** = una `IConnection` abierta + su `QThread` + `SessionWorker` (QObject movido al hilo). El `IConnection` solo se usa desde ese hilo, salvo `requestCancel()`.
 - Cada conexión abierta en la interfaz tiene **una sesión de metadatos** (árbol de esquemas) y **una sesión por pestaña de editor**, que se crea al ejecutar por primera vez. Así una consulta larga no congela el árbol. En SQLite las sesiones abren el mismo archivo y cada pestaña tiene su propio `sqlite3*`.
 - Los batches viajan por `Qt::QueuedConnection` como `std::shared_ptr<const ResultBatch>` (Q_DECLARE_METATYPE). El hilo de UI no copia datos.
-- **Carga bajo demanda:** el primer batch es de 500 filas (configurable). `ResultTableModel::canFetchMore()/fetchMore()` pide el siguiente cuando la vista se acerca al final. *Fetch all* pide batches seguidos y la UI los agrupa en `beginInsertRows` cada ≤ 50 ms, para no saturar el event loop.
+- **Carga bajo demanda:** el primer batch es de 500 filas (configurable). `ResultTableModel::loadMore()` pide el siguiente cuando la vista se acerca al final. *Fetch all* pide batches seguidos y la UI los agrupa en `beginInsertRows` cada ≤ 50 ms, para no saturar el event loop.
 - **Límite de memoria:** si el resultado supera un umbral configurable (por defecto 2 M filas o 1 GB), se para el fetch y se avisa al usuario con la opción de seguir o de exportar en streaming.
 - **Timeouts:** conexión 15 s (configurable). Las consultas no tienen timeout por defecto; se cancelan manualmente.
 - Ninguna llamada de red ni de disco pesada en el hilo de UI. `ProviderRegistry` lee los metadatos de los plugins en el arranque sin cargarlos (§8), y `QPluginLoader::load()` se ejecuta en el hilo de sesión la primera vez que se usa el motor.
@@ -384,7 +384,7 @@ Q_DECLARE_METATYPE(std::vector<quarry::SchemaNode>)
 4. `SessionWorker::execute(Statement)` → `IConnection::execute()`, y después `fetch(500)`.
 5. Señales hacia la UI: `started` (el estado pasa a "Running…" y se activa Cancel), `columnsReady(columns)`, `batchReady(batch)`, `finished(stats {elapsed, rows, affected, notices})` o `failed(Error)`.
 6. `ResultTableModel` crea las columnas con `columnsReady` y añade filas con `batchReady`. La vista virtualizada solo crea delegates para las celdas visibles.
-7. Si la vista se acerca al final, `fetchMore()` → `SessionWorker::fetchNext(500)`.
+7. Si la vista se acerca al final, `loadMore()` → `SessionWorker::fetchNext(500)`.
 8. **Cancelar** (Esc en el editor o Ctrl/Cmd+.): `requestCancel()` se llama directamente desde el hilo de UI y además se marca el token. El provider devuelve `ErrorKind::Cancelled` y la UI muestra "Query cancelled", sin tratarlo como error.
 9. Al cerrar la pestaña, se destruye el stream y después la sesión (`QThread::quit()` + `wait()` con timeout; si se pasa, `requestCancel()`).
 10. La sentencia, la duración y el resultado (éxito o error) se guardan en el historial (`quarry.db`, Hito de historial).
@@ -457,9 +457,9 @@ public:
 }
 ```
 
-- `ResultTableModel` (app) guarda los `shared_ptr<const ResultBatch>` tal como llegan (sin copiar) y un índice acumulado de filas por batch; `data(DisplayRole)` busca el batch por bisección y llama a `CellFormatter::display`. `canFetchMore()` es true mientras el último `finished` no traiga `atEnd`; `fetchMore()` pide `Session::fetchMore(500)`. *Fetch all* encadena `fetchMore` y agrupa las inserciones cada ≤ 50 ms.
+- `ResultTableModel` (app) guarda los `shared_ptr<const ResultBatch>` tal como llegan (sin copiar) y un índice acumulado de filas por batch; `data(DisplayRole)` busca el batch por bisección y llama a `CellFormatter::display`. `moreAvailable()` es true mientras el último `finished` no traiga `atEnd`; `loadMore()` pide `Session::fetchMore(500)`. *Fetch all* encadena `fetchMore` y agrupa las inserciones cada ≤ 50 ms.
 - `QueryController` conecta `batchReady` y entrega los batches al modelo de la pestaña; un plan nuevo o un cambio de conexión vacía el modelo.
-- Implementación (H1.7): `TableView` no llama a `fetchMore`, así que el grid pide la página siguiente (`loadMore()`) cuando `bottomRow` está a ≤ 100 filas del final; las peticiones se encolan con un contador de generación para descartar las de un resultado anterior. Fetch all pide 5 000 filas por petición. El fetch de un plan se registra en `ops` con id 0, así su `finished`/`failed`/`cancelled` nunca avanza ni falla el plan. Un `columnsReady` con columnas sustituye el grid (regla del último resultado); una sentencia sin columnas lo deja como está, marcado "not all loaded" si quedaban filas.
+- Implementación (H1.7): el modelo no implementa `canFetchMore`/`fetchMore`, porque `TableView` también los llama si cambia de tamaño antes de colocar las filas y se leía una segunda página sin desplazarse; es el grid quien pide la página siguiente (`loadMore()`) cuando `bottomRow` está a ≤ 100 filas del final; las peticiones se encolan con un contador de generación para descartar las de un resultado anterior. Fetch all pide 5 000 filas por petición. El fetch de un plan se registra en `ops` con id 0, así su `finished`/`failed`/`cancelled` nunca avanza ni falla el plan. Un `columnsReady` con columnas sustituye el grid (regla del último resultado); una sentencia sin columnas lo deja como está, marcado "not all loaded" si quedaban filas.
 - `ColumnBuffer::shrinkToFit()` se llama en el hilo de sesión cuando un batch está completo, antes de `batchReady` (presupuesto de RAM de H1.7).
 
 ### 6.3 Contrato del provider PostgreSQL (H1.8)

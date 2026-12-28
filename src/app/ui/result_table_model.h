@@ -91,8 +91,6 @@ public:
     QVariant headerData(int section, Qt::Orientation orientation,
                         int role = Qt::DisplayRole) const override;
     QHash<int, QByteArray> roleNames() const override;
-    bool canFetchMore(const QModelIndex &parent) const override;
-    void fetchMore(const QModelIndex &parent) override;
 
     // Controller side.
     // The first `count` columns of the next begin() hold the hidden row key of an editable table
@@ -130,8 +128,9 @@ public:
     std::vector<std::shared_ptr<const ResultBatch>> exportBatches() const;
     qsizetype exportRows() const { return m_rows + m_pendingRows; }
 
-    // View side. loadMore() is for the view when it nears the end (QML TableView does not call
-    // fetchMore itself).
+    // View side. loadMore() is for the view when it nears the end. canFetchMore()/fetchMore() are
+    // left out on purpose: TableView also calls them when it is resized before its rows are laid
+    // out, and that read a second page nobody had scrolled to.
     Q_INVOKABLE void loadMore();
     Q_INVOKABLE void fetchAll();
     Q_INVOKABLE void cancelFetchAll();
@@ -179,7 +178,7 @@ signals:
     void staleChanged();
     // The first rows arrived: widths from sampleChars() can be computed.
     void sampleChanged();
-    // Ask the session for `rows` more rows. Queued: never emitted from inside fetchMore().
+    // Ask the session for `rows` more rows. Queued: never emitted from inside loadMore().
     void fetchRequested(qsizetype rows);
 
 private:

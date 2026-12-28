@@ -55,7 +55,7 @@ QString textAt(const ResultTableModel &m, int row, int column)
 
 } // namespace
 
-// ResultTableModel (H1.7): batches kept as they arrive, grouped inserts, fetchMore / Fetch all,
+// ResultTableModel (H1.7): batches kept as they arrive, grouped inserts, loadMore / Fetch all,
 // the NULL role, and the TSV of a selection.
 class TstResultTableModel : public QObject
 {
@@ -240,25 +240,25 @@ private slots:
         QCOMPARE(m.columnName(0), QStringLiteral("name"));
     }
 
-    void fetchMoreIsQueuedAndOnlyWhenThereIsMore()
+    void loadMoreIsQueuedAndOnlyWhenThereIsMore()
     {
         ResultTableModel m;
         QAbstractItemModelTester tester(&m, QAbstractItemModelTester::FailureReportingMode::Fatal);
         QSignalSpy requested(&m, &ResultTableModel::fetchRequested);
-        QVERIFY(!m.canFetchMore({})); // nothing yet
+        m.loadMore();
+        QVERIFY(!m.fetching()); // nothing yet
         m.begin(fixtureColumns());
         m.append(fixtureBatch(0, 500));
-        QVERIFY(!m.canFetchMore({})); // the statement has not ended
+        m.loadMore();
+        QVERIFY(!m.fetching()); // the statement has not ended
         m.finishStream(false);
         QVERIFY(m.moreAvailable());
-        QVERIFY(m.canFetchMore({}));
-        QVERIFY(!m.canFetchMore(m.index(0, 0))); // a table has no children
+        QVERIFY(!m.canFetchMore({})); // a TableView cannot load a page by itself
 
-        m.fetchMore({});
+        m.loadMore();
         QCOMPARE(requested.count(), 0); // never synchronous
         QVERIFY(m.fetching());
-        QVERIFY(!m.canFetchMore({})); // one request at a time
-        m.fetchMore({});
+        m.loadMore(); // one request at a time
         QTRY_COMPARE(requested.count(), 1);
         QCOMPARE(requested.at(0).at(0).toLongLong(), ResultTableModel::kPageRows);
 
@@ -267,7 +267,8 @@ private slots:
         m.finishStream(true);
         QCOMPARE(m.rowCount(), 620); // the end flushes at once
         QVERIFY(!m.moreAvailable());
-        QVERIFY(!m.canFetchMore({}));
+        m.loadMore();
+        QVERIFY(!m.fetching());
         QVERIFY(!m.truncated());
 
         // The controller could not start the fetch: the model asks again later.
@@ -278,7 +279,8 @@ private slots:
         QTRY_COMPARE(requested.count(), 2);
         m.fetchDeclined();
         QVERIFY(!m.fetching());
-        QVERIFY(m.canFetchMore({}));
+        m.loadMore();
+        QTRY_COMPARE(requested.count(), 3);
     }
 
     void aNewStatementDropsAQueuedRequest()
@@ -288,7 +290,7 @@ private slots:
         m.begin(fixtureColumns());
         m.append(fixtureBatch(0, 500));
         m.finishStream(false);
-        m.fetchMore({});
+        m.loadMore();
         m.begin(fixtureColumns()); // before the queued request is delivered
         QTest::qWait(50);
         QCOMPARE(requested.count(), 0);
@@ -375,7 +377,7 @@ private slots:
         QTest::qWait(50);
         QCOMPARE(requested.count(), 1);
         QVERIFY(m.moreAvailable());
-        QVERIFY(m.canFetchMore({}));
+        QVERIFY(!m.fetching());
         QTRY_COMPARE(m.rowCount(), 1000);
     }
 
@@ -404,7 +406,7 @@ private slots:
         m.streamLost(); // the fetch failed
         QVERIFY(m.truncated());
         QVERIFY(!m.fetchingAll());
-        QVERIFY(!m.canFetchMore({}));
+        QVERIFY(!m.moreAvailable());
     }
 
     void clearAndBeginResetTheModel()
