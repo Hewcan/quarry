@@ -5,6 +5,7 @@
 #
 # It unpacks the AppImage (no FUSE needed) and, with a bare environment (no LD_LIBRARY_PATH, no Qt
 # on the PATH):
+#   - glib must not be bundled (the system libsecret needs the system's);
 #   - every ELF file must resolve all its libraries from inside the bundle or from the system;
 #   - the app starts (quarry --smoke) and sees its providers.
 # The offscreen platform plugin of the Qt kit is copied in for the test only; it is not packaged.
@@ -18,6 +19,11 @@ trap 'rm -rf "$work"' EXIT
 cd "$work"
 "$appimage" --appimage-extract > /dev/null
 root="$work/squashfs-root"
+
+echo "== glib comes from the system"
+glib=$(find "$root" -name 'libglib-2.0.so*')
+[ -z "$glib" ] || { echo "bundled glib breaks the system libsecret (keychain): $glib"; exit 1; }
+echo "  not bundled"
 
 echo "== libraries"
 bad=0

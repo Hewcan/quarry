@@ -85,6 +85,9 @@ done
 # The native style links the Fusion one, which is gone: both go.
 rm -rf "$appdir/usr/qml/QtQuick/Controls/Native" "$appdir/usr/qml/QtQuick/NativeStyle"
 rm -f "$appdir/usr/lib/libQt6QuickControls2Native"*.so*
+# glib must be the system's: the keychain loads the system libsecret, whose libgobject fails against
+# an older bundled glib. Removed here so that it is gone whether linuxdeploy or its Qt plugin copied it.
+rm -f "$appdir/usr/lib/libglib-2.0.so"*
 
 appimage="$out/Quarry-$version-x86_64.AppImage"
 rm -f "$appimage"
