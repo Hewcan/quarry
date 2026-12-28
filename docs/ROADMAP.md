@@ -29,7 +29,7 @@ Estados: `pendiente` · `en curso` · `hecho` · `bloqueado`
 | H27 | Importación de datos CSV | en curso (core y tests hechos; falta el asistente en la app y medir 1 M de filas y PostgreSQL) |
 | H28 | Más formatos de exportación (XML, HTML, XLSX) | hecho en `main` (PR #63, tarjeta QUA-80; sin sección propia en este documento) |
 | H29 | Diagrama ER (solo lectura) | implementado, pendiente de visto bueno (tarjeta QUA-81; ver su sección) |
-| H30 | Más objetos en el árbol (secuencias, funciones, procedimientos) | propuesto |
+| H30 | Más objetos en el árbol (secuencias, funciones, procedimientos) | implementado, pendiente de visto bueno (tarjeta QUA-82; ver su sección) |
 | H31 | Editor de entidad (CREATE/ALTER con vista previa) | propuesto |
 | H32 | Gestor de sesiones (listar y terminar) | propuesto |
 | H33 | Nuevos motores (DuckDB, ClickHouse) | propuesto |
@@ -609,6 +609,14 @@ Origen: análisis de funciones frente a DBeaver CE (2026-12-13). Orden por valor
 ### H30 — Más objetos en el árbol
 - Carpetas Sequences, Functions y Procedures (y Triggers a nivel de base) con su DDL en solo lectura. Los providers ya leen triggers por tabla (QUA-23).
 - Criterios: conformidad por motor, carga bajo demanda y presupuesto de 10 000 objetos del árbol.
+- **Decisiones (2026-12-28, decididas por el agente en modo autónomo; pendientes de revisión):**
+  - Una carpeta por tipo, detrás de Indexes, y cada una se pide al motor al desplegarla (contrato y tabla por motor en ARCHITECTURE §6.12, UX en "Árbol de objetos v2"). La carpeta sale solo si el motor declara la capacidad: SQLite gana Triggers y el ODBC genérico, ninguna.
+  - El DDL se abre en la pestaña "Structure" ya existente, con solo la sección DDL, en lugar de un tipo de pestaña nuevo. Enter lo abre, porque estos objetos no tienen filas.
+  - El buscador los incluye en "Filter by everything"; no hay una opción propia.
+- **Fuera:** agregados de PostgreSQL, triggers DDL de SQL Server, crear, editar, ejecutar o borrar estos objetos.
+- **Tests:** `objectFolders` en la conformidad (listas, ruta, DDL y objeto inexistente), `tst_schema_tree_model` (carga bajo demanda, búsqueda, 10 000 funciones), `tst_editor_tabs_model`, `tst_structure_controller` y, en QML, `tst_schema_tree`, `tst_mainwindow` y `tst_structure` (Enter sobre un trigger abre su DDL).
+- **Presupuesto:** desplegar 10 000 funciones en el modelo tarda 50 ms con un hueco máximo del event loop de 14 ms (motor de pruebas, build de depuración, Linux); límites: 300 ms y 50 ms.
+- **Pendiente:** la conformidad con PostgreSQL, MySQL, MariaDB y SQL Server reales, los tests QML y `clang-format`/`clang-tidy` no se pudieron ejecutar en el entorno del agente: los tiene que validar la CI completa.
 
 ### H31 — Editor de entidad
 - Crear y alterar tablas (columnas, claves, índices, FKs) desde un formulario; el SQL se genera con `DdlBuilder`, se muestra en una vista previa idéntica a lo que se ejecuta (como H2) y se aplica con confirmación; reforzada en producción.
