@@ -399,8 +399,8 @@ FocusScope {
         return Math.max(1, Math.floor(table.height / rowHeight) - 1);
     }
 
-    // Loads the next page when the view gets close to the end (a TableView does not call
-    // fetchMore itself).
+    // Loads the next page when the view gets close to the end (the model does not offer
+    // fetchMore to the TableView: see ResultTableModel::loadMore).
     function loadAhead() {
         // A page smaller than the look-ahead (a data tab set to 50 rows) must not load the next one at once.
         const ahead = Math.min(loadAheadRows, Math.floor(results.pageRows() / 4));

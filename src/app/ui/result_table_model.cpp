@@ -486,24 +486,14 @@ void ResultTableModel::fetchDeclined()
 
 // ---- fetching ----------------------------------------------------------------------------------
 
-bool ResultTableModel::canFetchMore(const QModelIndex &parent) const
+void ResultTableModel::loadMore()
 {
-    return !parent.isValid() && m_more && !m_fetching;
-}
-
-void ResultTableModel::fetchMore(const QModelIndex &parent)
-{
-    if (canFetchMore(parent))
+    if (m_more && !m_fetching)
         requestFetch(m_pageRows);
 }
 
-void ResultTableModel::loadMore()
-{
-    fetchMore({});
-}
-
 // Only flags change here; the signal to the controller is queued, as in SchemaTreeModel, because a
-// view may call fetchMore() from inside one of its own signals.
+// view may call loadMore() from inside one of its own signals.
 void ResultTableModel::requestFetch(qsizetype rows)
 {
     m_fetching = true;
