@@ -122,5 +122,5 @@ add_dependencies(tst_controls quarry_provider_sqlite fake_php fake_claude fake_p
 set_tests_properties(tst_controls PROPERTIES TIMEOUT 720)
 if(WIN32)
     # Qt's offscreen platform finds no fonts on Windows, which collapses all text metrics to zero.
-    set_property(TEST tst_controls APPEND PROPERTY ENVIRONMENT_MODIFICATION "QT_QPA_FONTDIR=set:$ENV{WINDIR}/Fonts")
+    set_property(TEST tst_controls tst_shift_wheel_scroll APPEND PROPERTY ENVIRONMENT_MODIFICATION "QT_QPA_FONTDIR=set:$ENV{WINDIR}/Fonts")
 endif()

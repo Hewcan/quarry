@@ -97,10 +97,18 @@ private slots:
         wheel({ 0, 120 * 200 }, Qt::ShiftModifier);
         QCOMPARE(real("contentX"), 0.0);
 
-        // macOS sends Shift + wheel with the axes already swapped, and a touchpad moves sideways
-        // without Shift: the same direction in both, not turned around.
+        // macOS sends Shift + wheel with the axes already swapped, and some mice have a sideways
+        // wheel: the same direction in both, not turned around. While the handler is active it
+        // takes sideways wheels too, so wait for it to let go: the Flickable has to get these.
+        const QObject *handler = nullptr;
+        const QObjectList objects = table->findChildren<QObject *>();
+        for (const QObject *object : objects) {
+            if (object->inherits("QQuickWheelHandler"))
+                handler = object;
+        }
+        QVERIFY(handler != nullptr);
+        QTRY_VERIFY(!handler->property("active").toBool());
         for (const auto modifiers : { Qt::ShiftModifier, Qt::NoModifier }) {
-            QTest::qWait(200); // the handler of the last wheel lets go
             wheel({ -120, 0 }, modifiers);
             QTRY_VERIFY(real("contentX") > 0);
             QTRY_VERIFY(!table->property("moving").toBool());
@@ -108,6 +116,32 @@ private slots:
             QTRY_COMPARE(real("contentX"), 0.0);
             QTRY_VERIFY(!table->property("moving").toBool());
         }
+
+        // A touchpad sends pixels, in phases, from its own device (QTest::wheelEvent cannot). The
+        // angle goes with them: Qt Quick drops the updates without one after the first.
+        const QPointingDevice touchpad(QStringLiteral("touchpad"), 88,
+                                       QInputDevice::DeviceType::TouchPad,
+                                       QPointingDevice::PointerType::Finger,
+                                       QInputDevice::Capability::PixelScroll, 2, 0);
+        quint64 timestamp = 1000; // the Flickable drops events that do not move on in time
+        const auto swipe = [&](QPoint pixels, Qt::ScrollPhase phase) {
+            QWheelEvent event(at, view.mapToGlobal(at), pixels, pixels * 2, Qt::NoButton,
+                              Qt::NoModifier, phase, false, Qt::MouseEventSynthesizedBySystem,
+                              &touchpad);
+            event.setTimestamp(timestamp += 16);
+            QCoreApplication::sendEvent(&view, &event);
+        };
+        swipe({}, Qt::ScrollBegin);
+        for (int i = 0; i < 5; ++i)
+            swipe({ -20, 0 }, Qt::ScrollUpdate);
+        QVERIFY(real("contentX") > 0);
+        QCOMPARE(header->x(), headerStart - real("contentX"));
+        for (int i = 0; i < 20; ++i)
+            swipe({ 20, 0 }, Qt::ScrollUpdate);
+        swipe({}, Qt::ScrollEnd);
+        QTRY_COMPARE(real("contentX"), 0.0);
+        QCOMPARE(real("contentY"), 0.0);
+        QTRY_VERIFY(!table->property("moving").toBool());
 
         // Without Shift the wheel still scrolls down.
         if (!overEmptyRows) {
