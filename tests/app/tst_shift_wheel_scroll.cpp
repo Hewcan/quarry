@@ -27,6 +27,7 @@ private slots:
         QTest::newRow("record view, below the fields") << true << 40 << 1 << true;
     }
 
+    // NOLINTBEGIN(clang-analyzer-cplusplus.NewDelete): false positive inside QTRY_COMPARE
     void scrollsSideways()
     {
         QFETCH(const bool, transposed);
@@ -119,10 +120,9 @@ private slots:
 
         // A touchpad sends pixels, in phases, from its own device (QTest::wheelEvent cannot). The
         // angle goes with them: Qt Quick drops the updates without one after the first.
-        const QPointingDevice touchpad(QStringLiteral("touchpad"), 88,
-                                       QInputDevice::DeviceType::TouchPad,
-                                       QPointingDevice::PointerType::Finger,
-                                       QInputDevice::Capability::PixelScroll, 2, 0);
+        const QPointingDevice touchpad(
+            QStringLiteral("touchpad"), 88, QInputDevice::DeviceType::TouchPad,
+            QPointingDevice::PointerType::Finger, QInputDevice::Capability::PixelScroll, 2, 0);
         quint64 timestamp = 1000; // the Flickable drops events that do not move on in time
         const auto swipe = [&](QPoint pixels, Qt::ScrollPhase phase) {
             QWheelEvent event(at, view.mapToGlobal(at), pixels, pixels * 2, Qt::NoButton,
@@ -150,6 +150,7 @@ private slots:
             QCOMPARE(real("contentX"), 0.0);
         }
     }
+    // NOLINTEND(clang-analyzer-cplusplus.NewDelete)
 };
 
 QTEST_MAIN(TstShiftWheelScroll)
