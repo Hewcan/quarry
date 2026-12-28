@@ -10,7 +10,8 @@ ProviderInfo MssqlProvider::info() const
     return { QStringLiteral("mssql"), QStringLiteral("SQL Server"), QVersionNumber(0, 1, 0),
              Capability::Schemas | Capability::MultipleDatabases | Capability::Transactions
                  | Capability::Cancel | Capability::MultipleResultSets | Capability::Ssh
-                 | Capability::Users | Capability::SwitchDatabase };
+                 | Capability::Users | Capability::SwitchDatabase | Capability::Routines
+                 | Capability::Sequences | Capability::Triggers };
 }
 
 std::vector<ConnectionField> MssqlProvider::connectionFields() const

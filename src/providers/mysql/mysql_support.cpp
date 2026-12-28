@@ -181,6 +181,7 @@ ErrorKind kindForErrno(unsigned code)
     case 1054: // ER_BAD_FIELD_ERROR
     case 1146: // ER_NO_SUCH_TABLE
     case 1305: // ER_SP_DOES_NOT_EXIST
+    case 1360: // ER_TRG_DOES_NOT_EXIST
         return ErrorKind::NotFound;
     case 1317: // ER_QUERY_INTERRUPTED
         return ErrorKind::Cancelled;

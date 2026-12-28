@@ -665,6 +665,98 @@ void ProviderConformanceTest::schemaIndexesFolder()
         QCOMPARE(node.path.kind, ObjectKind::Index);
 }
 
+// H30: {Folder, <parent of the relations> + ["Sequences" | "Functions" | "Procedures" |
+// "Triggers"]} lists the objects of that kind, and describe() gives the DDL of each one.
+void ProviderConformanceTest::objectFolders()
+{
+    auto connection = openConnection();
+    QVERIFY(connection);
+    const std::vector<ExtraObject> objects = fixture().extraObjects();
+    for (const ExtraObject &object : objects) {
+        const Drained created = drain(*connection, object.createSql);
+        QVERIFY2(created.ok, qPrintable(created.errorText()));
+    }
+
+    const Capabilities caps = fixture().provider().info().caps;
+    const ObjectPath books = fixture().booksPath();
+    const QStringList parent = books.parts.mid(0, books.parts.size() - 1);
+    const struct
+    {
+        QString key;
+        ObjectKind kind;
+        Capability capability;
+    } folders[] = {
+        { QStringLiteral("Sequences"), ObjectKind::Sequence, Capability::Sequences },
+        { QStringLiteral("Functions"), ObjectKind::Function, Capability::Routines },
+        { QStringLiteral("Procedures"), ObjectKind::Procedure, Capability::Routines },
+        { QStringLiteral("Triggers"), ObjectKind::Trigger, Capability::Triggers },
+    };
+
+    // They are never among the relations: the completion and the diagram read those.
+    auto relations = connection->children(
+        ObjectPath { parent, parent.size() > 1 ? ObjectKind::Schema : ObjectKind::Database }, {});
+    QVERIFY2(relations, qPrintable(relations ? QString() : relations.error().message));
+
+    for (const auto &folder : folders) {
+        for (const SchemaNode &node : relations.value()) {
+            QVERIFY(node.path.kind != folder.kind);
+            QVERIFY(node.path.kind != ObjectKind::Folder || node.path.parts.last() != folder.key);
+        }
+        auto listed = connection->children(
+            ObjectPath { parent + QStringList { folder.key }, ObjectKind::Folder }, {});
+        QVERIFY2(listed, qPrintable(listed ? QString() : listed.error().message));
+        QStringList names;
+        for (const SchemaNode &node : listed.value()) {
+            QCOMPARE(node.path.kind, folder.kind);
+            QVERIFY(!node.hasChildren);
+            names << node.name;
+        }
+        QStringList expected;
+        for (const ExtraObject &object : objects) {
+            if (object.kind != folder.kind)
+                continue;
+            expected << object.name;
+            QStringList parts = parent;
+            if (object.kind == ObjectKind::Trigger)
+                parts << object.detail;
+            parts << object.name;
+            const auto isObject = [&](const SchemaNode &n) { return n.name == object.name; };
+            const auto it = std::find_if(listed.value().begin(), listed.value().end(), isObject);
+            QVERIFY2(it != listed.value().end(),
+                     qPrintable(object.name + QStringLiteral(" not in ")
+                                + names.join(QLatin1String(", "))));
+            QCOMPARE(it->path.parts, parts);
+            QCOMPARE(it->detail, object.detail);
+
+            auto details = connection->describe(it->path, {});
+            QVERIFY2(details, qPrintable(details ? QString() : details.error().message));
+            QVERIFY2(details.value().definition.contains(object.definitionPart),
+                     qPrintable(details.value().definition));
+            QVERIFY(details.value().columns.empty());
+        }
+        names.sort();
+        expected.sort();
+        QCOMPARE(names, expected);
+        if (!caps.testFlag(folder.capability))
+            continue;
+
+        QStringList missingParts = parent;
+        if (folder.kind == ObjectKind::Trigger)
+            missingParts << books.parts.last();
+        auto missing = connection->describe(
+            ObjectPath { missingParts + QStringList { QStringLiteral("no_such_object") },
+                         folder.kind },
+            {});
+        QVERIFY(!missing);
+        const Error error = std::move(missing).error();
+        QVERIFY2(error.kind == ErrorKind::NotFound,
+                 qPrintable(folder.key + QLatin1Char(' ') + error.message + QLatin1Char(' ')
+                            + error.detail));
+    }
+    // The connection is still fine after the errors.
+    QVERIFY(drain(*connection, QStringLiteral("SELECT 1")).ok);
+}
+
 void ProviderConformanceTest::describeTable()
 {
     auto connection = openConnection();

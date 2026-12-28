@@ -129,6 +129,38 @@ public:
                  ObjectKind::View };
     }
     ValueType fractionalLiteralType() const override { return ValueType::Decimal; }
+    std::vector<ExtraObject> extraObjects() override
+    {
+        return {
+            { ObjectKind::Sequence, QStringLiteral("Seq books"),
+              QStringLiteral("CREATE SEQUENCE \"Seq books\" AS integer INCREMENT BY 3 MINVALUE 1 "
+                             "MAXVALUE 100 START WITH 7 CYCLE"),
+              QStringLiteral("integer"),
+              QStringLiteral("CREATE SEQUENCE public.\"Seq books\"\n    AS integer\n"
+                             "    INCREMENT BY 3\n    MINVALUE 1\n    MAXVALUE 100\n"
+                             "    START WITH 7\n    CACHE 1\n    CYCLE;") },
+            // Two overloads: each one is its own object, with its own definition.
+            { ObjectKind::Function, QStringLiteral("add_tax(p integer)"),
+              QStringLiteral("CREATE FUNCTION add_tax(p integer) RETURNS integer LANGUAGE sql "
+                             "AS 'SELECT p + 1'"),
+              QStringLiteral("integer"), QStringLiteral("SELECT p + 1") },
+            { ObjectKind::Function, QStringLiteral("add_tax(p text)"),
+              QStringLiteral("CREATE FUNCTION add_tax(p text) RETURNS text LANGUAGE sql "
+                             "AS 'SELECT p || 2'"),
+              QStringLiteral("text"), QStringLiteral("SELECT p || 2") },
+            { ObjectKind::Function, QStringLiteral("trg_fn()"),
+              QStringLiteral("CREATE FUNCTION trg_fn() RETURNS trigger LANGUAGE plpgsql "
+                             "AS 'BEGIN RETURN NEW; END'"),
+              QStringLiteral("trigger"), QStringLiteral("BEGIN RETURN NEW; END") },
+            { ObjectKind::Procedure, QStringLiteral("do_nothing()"),
+              QStringLiteral("CREATE PROCEDURE do_nothing() LANGUAGE sql AS 'SELECT 1'"), QString(),
+              QStringLiteral("CREATE OR REPLACE PROCEDURE public.do_nothing()") },
+            { ObjectKind::Trigger, QStringLiteral("trg_books"),
+              QStringLiteral("CREATE TRIGGER trg_books BEFORE INSERT ON books FOR EACH ROW "
+                             "EXECUTE FUNCTION trg_fn()"),
+              QStringLiteral("books"), QStringLiteral("CREATE TRIGGER trg_books BEFORE INSERT") },
+        };
+    }
     std::vector<SplitCase> extraSplitCases() const override
     {
         return {
@@ -309,7 +341,9 @@ void TstPostgresProvider::pluginMetadata()
     QVERIFY(info.caps.testFlag(Capability::Schemas));
     QVERIFY(!info.caps.testFlag(Capability::MultipleDatabases));
     QVERIFY(info.caps.testFlag(Capability::Dump));
-    QVERIFY(!info.caps.testFlag(Capability::Routines));
+    QVERIFY(info.caps.testFlag(Capability::Routines));
+    QVERIFY(info.caps.testFlag(Capability::Sequences));
+    QVERIFY(info.caps.testFlag(Capability::Triggers));
     QVERIFY(m_provider->dialect().typeNames().contains(QStringLiteral("jsonb")));
     const auto fields = m_provider->connectionFields();
     QCOMPARE(fields.size(), size_t(7));

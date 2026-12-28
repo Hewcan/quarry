@@ -1,4 +1,5 @@
 #include "mysql_connection.h"
+#include "mysql_dialect.h"
 #include "mysql_errors.h"
 #include "mysql_support.h"
 #include "mysql_text.h"
@@ -11,6 +12,10 @@ const QString kColumns = QStringLiteral("Columns");
 const QString kIndexes = QStringLiteral("Indexes");
 const QString kForeignKeys = QStringLiteral("Foreign keys");
 const QString kUsers = QStringLiteral("Users");
+const QString kSequences = QStringLiteral("Sequences");
+const QString kFunctions = QStringLiteral("Functions");
+const QString kProcedures = QStringLiteral("Procedures");
+const QString kTriggers = QStringLiteral("Triggers");
 
 SchemaNode node(QStringList parts, ObjectKind kind, const QString &name, bool hasChildren,
                 const QString &detail = {})
@@ -35,10 +40,10 @@ const QString kDatabasesSql = QStringLiteral(
     "WHERE LOWER(SCHEMA_NAME) NOT IN ('mysql', 'sys', 'information_schema', 'performance_schema') "
     "ORDER BY SCHEMA_NAME");
 
-// SYSTEM VIEW is information_schema itself; MariaDB reports sequences as SEQUENCE.
+// SYSTEM VIEW is information_schema itself; MariaDB's sequences have their own folder.
 const QString kRelationsSql
     = QStringLiteral("SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES "
-                     "WHERE TABLE_SCHEMA = ? AND TABLE_TYPE <> 'SYSTEM VIEW' "
+                     "WHERE TABLE_SCHEMA = ? AND TABLE_TYPE NOT IN ('SYSTEM VIEW', 'SEQUENCE') "
                      "ORDER BY CASE WHEN TABLE_TYPE = 'VIEW' THEN 1 ELSE 0 END, TABLE_NAME");
 
 // Every query below takes ? = database name and ? = relation name.
@@ -89,6 +94,21 @@ const QString kForeignKeysSql = QStringLiteral(
     "WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND REFERENCED_TABLE_NAME IS NOT NULL "
     "ORDER BY CONSTRAINT_NAME, ORDINAL_POSITION");
 
+// The folders of H30; ? = database name. They give the name and the detail (a trigger: its table).
+// Only MariaDB has sequences: MySQL answers with no rows.
+const QString kSequenceListSql
+    = QStringLiteral("SELECT TABLE_NAME, NULL FROM information_schema.TABLES "
+                     "WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = 'SEQUENCE' ORDER BY TABLE_NAME");
+const QString kFunctionListSql = QStringLiteral(
+    "SELECT ROUTINE_NAME, DTD_IDENTIFIER FROM information_schema.ROUTINES "
+    "WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE = 'FUNCTION' ORDER BY ROUTINE_NAME");
+const QString kProcedureListSql = QStringLiteral(
+    "SELECT ROUTINE_NAME, NULL FROM information_schema.ROUTINES "
+    "WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE = 'PROCEDURE' ORDER BY ROUTINE_NAME");
+const QString kTriggerListSql
+    = QStringLiteral("SELECT TRIGGER_NAME, EVENT_OBJECT_TABLE FROM information_schema.TRIGGERS "
+                     "WHERE TRIGGER_SCHEMA = ? ORDER BY TRIGGER_NAME");
+
 } // namespace
 
 Result<std::vector<SchemaNode>> MysqlConnection::children(const ObjectPath &parent,
@@ -126,6 +146,8 @@ Result<std::vector<SchemaNode>> MysqlConnection::children(const ObjectPath &pare
             return userItems();
         if (parts.size() == 2 && parts.at(1) == kIndexes)
             return databaseIndexItems(parts.at(0));
+        if (parts.size() == 2)
+            return objectItems(parts);
         break;
     default:
         break;
@@ -201,6 +223,69 @@ Result<std::vector<SchemaNode>> MysqlConnection::databaseIndexItems(const QStrin
     return out;
 }
 
+Result<std::vector<SchemaNode>> MysqlConnection::objectItems(const QStringList &parts)
+{
+    const QString &key = parts.at(1);
+    ObjectKind kind = ObjectKind::Sequence;
+    QString sql = kSequenceListSql;
+    if (key == kFunctions) {
+        kind = ObjectKind::Function;
+        sql = kFunctionListSql;
+    } else if (key == kProcedures) {
+        kind = ObjectKind::Procedure;
+        sql = kProcedureListSql;
+    } else if (key == kTriggers) {
+        kind = ObjectKind::Trigger;
+        sql = kTriggerListSql;
+    } else if (key != kSequences) {
+        return std::vector<SchemaNode> {};
+    }
+    auto rows = queryRows(sql, { parts.at(0) });
+    if (!rows)
+        return fail(std::move(rows).error());
+    std::vector<SchemaNode> out;
+    out.reserve(rows.value().size());
+    for (const QVariantList &row : rows.value()) {
+        const QString name = row.at(0).toString();
+        const QString detail = row.at(1).toString();
+        QStringList path { parts.at(0) };
+        if (kind == ObjectKind::Trigger)
+            path << detail;
+        out.push_back(node(path << name, kind, name, false, detail));
+    }
+    return out;
+}
+
+Result<TableDetails> MysqlConnection::describeDefinition(const ObjectPath &object)
+{
+    const QString name = object.parts.value(object.parts.size() - 1);
+    QString what = QStringLiteral("SEQUENCE");
+    qsizetype column = 1; // name, definition
+    if (object.kind != ObjectKind::Sequence) {
+        column = 2; // name, sql_mode, definition
+        what = object.kind == ObjectKind::Function ? QStringLiteral("FUNCTION")
+            : object.kind == ObjectKind::Procedure ? QStringLiteral("PROCEDURE")
+                                                   : QStringLiteral("TRIGGER");
+    }
+    const MysqlDialect dialect;
+    auto rows = queryRows(QStringLiteral("SHOW CREATE ") + what + QLatin1Char(' ')
+                          + dialect.quoteIdentifier(object.parts.value(0)) + QLatin1Char('.')
+                          + dialect.quoteIdentifier(name));
+    if (!rows)
+        return fail(std::move(rows).error());
+    if (rows.value().empty())
+        return fail(Error {
+            ErrorKind::NotFound, Text::tr("\"%1\" does not exist.").arg(name), {}, {}, {} });
+    TableDetails details;
+    details.definition = rows.value().front().value(column).toString();
+    if (details.definition.isEmpty()) { // NULL: the user may run it but not read it
+        const QString message
+            = Text::tr("The server does not give the definition of \"%1\".").arg(name);
+        return fail(Error { ErrorKind::Permission, message, {}, {}, {} });
+    }
+    return details;
+}
+
 Result<std::vector<SchemaNode>> MysqlConnection::databaseItems()
 {
     auto rows = queryRows(kDatabasesSql);
@@ -224,13 +309,8 @@ Result<std::vector<SchemaNode>> MysqlConnection::relationItems(const QStringList
     out.reserve(rows.value().size());
     for (const QVariantList &row : rows.value()) {
         const QString name = row.at(0).toString();
-        const QString type = row.at(1).toString();
-        if (type == QLatin1String("SEQUENCE")) {
-            out.push_back(node({ parts.at(0), name }, ObjectKind::Sequence, name, false));
-            continue;
-        }
-        const ObjectKind kind
-            = type == QLatin1String("VIEW") ? ObjectKind::View : ObjectKind::Table;
+        const ObjectKind kind = row.at(1).toString() == QLatin1String("VIEW") ? ObjectKind::View
+                                                                              : ObjectKind::Table;
         out.push_back(node({ parts.at(0), name }, kind, name, true));
     }
     return out;
@@ -284,6 +364,15 @@ Result<TableDetails> MysqlConnection::describe(const ObjectPath &table,
         return fail(notOpenError());
     if (token.isCancelled())
         return fail(cancelledError());
+    switch (table.kind) {
+    case ObjectKind::Sequence:
+    case ObjectKind::Function:
+    case ObjectKind::Procedure:
+    case ObjectKind::Trigger:
+        return describeDefinition(table);
+    default:
+        break;
+    }
     auto described = describeTable(table);
     if (!described)
         return described;

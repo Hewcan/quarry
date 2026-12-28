@@ -12,6 +12,10 @@ const QString kColumns = QStringLiteral("Columns");
 const QString kIndexes = QStringLiteral("Indexes");
 const QString kForeignKeys = QStringLiteral("Foreign keys");
 const QString kUsers = QStringLiteral("Users");
+const QString kSequences = QStringLiteral("Sequences");
+const QString kFunctions = QStringLiteral("Functions");
+const QString kProcedures = QStringLiteral("Procedures");
+const QString kTriggers = QStringLiteral("Triggers");
 
 SchemaNode node(QStringList parts, ObjectKind kind, const QString &name, bool hasChildren,
                 const QString &detail = {})
@@ -155,6 +159,60 @@ const QString kForeignKeysSql = QStringLiteral(
     "AND rc.column_id = fkc.referenced_column_id "
     "WHERE s.name = ? AND o.name = ? ORDER BY fk.name, fkc.constraint_column_id");
 
+// The folders of H30; ? = schema name. They give the name and the detail (a trigger: its table).
+const QString kSequenceListSql
+    = QStringLiteral("SELECT q.name, ty.name FROM %1.sys.sequences q "
+                     "JOIN %1.sys.schemas s ON s.schema_id = q.schema_id "
+                     "JOIN %1.sys.types ty ON ty.user_type_id = q.user_type_id "
+                     "WHERE s.name = ? ORDER BY q.name");
+
+// The types of sys.objects of each kind, for the %2 of the queries below.
+const QString kFunctionTypes = QStringLiteral("'FN', 'IF', 'TF', 'FS', 'FT'");
+const QString kProcedureTypes = QStringLiteral("'P', 'PC'");
+const QString kTriggerTypes = QStringLiteral("'TR', 'TA'");
+
+const QString kRoutineListSql
+    = QStringLiteral("SELECT o.name, NULL FROM %1.sys.objects o "
+                     "JOIN %1.sys.schemas s ON s.schema_id = o.schema_id "
+                     "WHERE s.name = ? AND o.type IN (%2) AND o.is_ms_shipped = 0 ORDER BY o.name");
+
+const QString kTriggerListSql
+    = QStringLiteral("SELECT t.name, o.name FROM %1.sys.triggers t "
+                     "JOIN %1.sys.objects o ON o.object_id = t.parent_id "
+                     "JOIN %1.sys.schemas s ON s.schema_id = o.schema_id "
+                     "WHERE s.name = ? AND t.is_ms_shipped = 0 ORDER BY t.name");
+
+// Rebuilt from the catalog: the server keeps no text for a sequence. An alias type shows as its
+// base type. ? = schema name and ? = sequence name.
+const QString kSequenceSql = QStringLiteral(
+    "SELECT N'CREATE SEQUENCE ' + QUOTENAME(s.name) + N'.' + QUOTENAME(q.name) "
+    "+ NCHAR(10) + N'    AS ' + ty.name + CASE WHEN ty.name IN ('decimal', 'numeric') "
+    "THEN N'(' + CAST(q.precision AS nvarchar(10)) + N', 0)' ELSE N'' END "
+    "+ NCHAR(10) + N'    START WITH ' + CAST(q.start_value AS nvarchar(50)) "
+    "+ NCHAR(10) + N'    INCREMENT BY ' + CAST(q.increment AS nvarchar(50)) "
+    "+ NCHAR(10) + N'    MINVALUE ' + CAST(q.minimum_value AS nvarchar(50)) "
+    "+ NCHAR(10) + N'    MAXVALUE ' + CAST(q.maximum_value AS nvarchar(50)) "
+    "+ NCHAR(10) + CASE WHEN q.is_cycling = 1 THEN N'    CYCLE' ELSE N'    NO CYCLE' END "
+    "+ NCHAR(10) + CASE WHEN q.is_cached = 0 THEN N'    NO CACHE' "
+    "ELSE N'    CACHE' + COALESCE(N' ' + CAST(q.cache_size AS nvarchar(50)), N'') END + N';' "
+    "FROM %1.sys.sequences q "
+    "JOIN %1.sys.schemas s ON s.schema_id = q.schema_id "
+    "JOIN %1.sys.types ty ON ty.user_type_id = q.system_type_id "
+    "WHERE s.name = ? AND q.name = ?");
+
+// NULL when it is encrypted, a CLR object or not visible to the login. ? = schema name and
+// ? = object name.
+const QString kModuleSql
+    = QStringLiteral("SELECT m.definition FROM %1.sys.objects o "
+                     "JOIN %1.sys.schemas s ON s.schema_id = o.schema_id "
+                     "LEFT JOIN %1.sys.sql_modules m ON m.object_id = o.object_id "
+                     "WHERE s.name = ? AND o.name = ? AND o.type IN (%2)");
+
+QString withTypes(QString sql, const QString &types)
+{
+    return sql.replace(QLatin1String("%2"), types);
+}
+
 } // namespace
 
 Result<std::vector<SchemaNode>> MssqlConnection::children(const ObjectPath &parent,
@@ -196,6 +254,8 @@ Result<std::vector<SchemaNode>> MssqlConnection::children(const ObjectPath &pare
             return userItems();
         if (parts.size() == 3 && parts.at(2) == kIndexes)
             return schemaIndexItems(parts);
+        if (parts.size() == 3)
+            return objectItems(parts);
         break;
     default:
         break;
@@ -259,6 +319,66 @@ Result<std::vector<SchemaNode>> MssqlConnection::schemaIndexItems(const QStringL
     }
     flush();
     return out;
+}
+
+Result<std::vector<SchemaNode>> MssqlConnection::objectItems(const QStringList &parts)
+{
+    const QString &key = parts.at(2);
+    ObjectKind kind = ObjectKind::Sequence;
+    QString sql = kSequenceListSql;
+    if (key == kFunctions) {
+        kind = ObjectKind::Function;
+        sql = withTypes(kRoutineListSql, kFunctionTypes);
+    } else if (key == kProcedures) {
+        kind = ObjectKind::Procedure;
+        sql = withTypes(kRoutineListSql, kProcedureTypes);
+    } else if (key == kTriggers) {
+        kind = ObjectKind::Trigger;
+        sql = kTriggerListSql;
+    } else if (key != kSequences) {
+        return std::vector<SchemaNode> {};
+    }
+    auto rows = queryRows(inDatabase(sql, parts.at(0)), { parts.at(1) });
+    if (!rows)
+        return fail(std::move(rows).error());
+    std::vector<SchemaNode> out;
+    out.reserve(rows.value().size());
+    for (const QVariantList &row : rows.value()) {
+        const QString name = row.value(0).toString();
+        const QString detail = row.value(1).toString();
+        QStringList path = parts.mid(0, 2);
+        if (kind == ObjectKind::Trigger)
+            path << detail;
+        out.push_back(node(path << name, kind, name, false, detail));
+    }
+    return out;
+}
+
+Result<TableDetails> MssqlConnection::describeDefinition(const ObjectPath &object)
+{
+    // The name of a trigger is unique in its schema, so its table is not needed.
+    const QString name = object.parts.value(object.parts.size() - 1);
+    QString sql = kSequenceSql;
+    if (object.kind == ObjectKind::Function)
+        sql = withTypes(kModuleSql, kFunctionTypes);
+    else if (object.kind == ObjectKind::Procedure)
+        sql = withTypes(kModuleSql, kProcedureTypes);
+    else if (object.kind == ObjectKind::Trigger)
+        sql = withTypes(kModuleSql, kTriggerTypes);
+    auto rows = queryRows(inDatabase(sql, object.parts.value(0)), { object.parts.value(1), name });
+    if (!rows)
+        return fail(std::move(rows).error());
+    if (rows.value().empty())
+        return fail(Error {
+            ErrorKind::NotFound, Text::tr("\"%1\" does not exist.").arg(name), {}, {}, {} });
+    TableDetails details;
+    details.definition = rows.value().front().value(0).toString();
+    if (details.definition.isEmpty()) {
+        const QString message
+            = Text::tr("The server does not give the definition of \"%1\".").arg(name);
+        return fail(Error { ErrorKind::Permission, message, {}, {}, {} });
+    }
+    return details;
 }
 
 Result<std::vector<SchemaNode>> MssqlConnection::databaseItems()
@@ -355,6 +475,15 @@ Result<TableDetails> MssqlConnection::describe(const ObjectPath &table,
         return fail(odbc::notOpenError());
     if (token.isCancelled())
         return fail(odbc::cancelledError());
+    switch (table.kind) {
+    case ObjectKind::Sequence:
+    case ObjectKind::Function:
+    case ObjectKind::Procedure:
+    case ObjectKind::Trigger:
+        return describeDefinition(table);
+    default:
+        break;
+    }
     auto described = describeTable(table);
     if (!described)
         return described;

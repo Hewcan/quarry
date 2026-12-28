@@ -9,7 +9,7 @@ ProviderInfo SqliteProvider::info() const
 {
     return { QStringLiteral("sqlite"), QStringLiteral("SQLite"), QVersionNumber(0, 1, 0),
              Capability::MultipleDatabases | Capability::Transactions | Capability::Cancel
-                 | Capability::Explain | Capability::Dump };
+                 | Capability::Explain | Capability::Dump | Capability::Triggers };
 }
 
 std::vector<ConnectionField> SqliteProvider::connectionFields() const

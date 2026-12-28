@@ -160,6 +160,29 @@ public:
         return { { m_database, QStringLiteral("v_titles") }, ObjectKind::View };
     }
     ValueType fractionalLiteralType() const override { return ValueType::Decimal; }
+    std::vector<ExtraObject> extraObjects() override
+    {
+        std::vector<ExtraObject> out {
+            { ObjectKind::Function, QStringLiteral("add_tax"),
+              QStringLiteral("CREATE FUNCTION add_tax(p DOUBLE) RETURNS DOUBLE DETERMINISTIC "
+                             "RETURN p + 1"),
+              QStringLiteral("double"), QStringLiteral("RETURN p + 1") },
+            { ObjectKind::Procedure, QStringLiteral("odd`name"),
+              QStringLiteral("CREATE PROCEDURE `odd``name`() BEGIN SELECT 1; SELECT 2; END"),
+              QString(), QStringLiteral("BEGIN SELECT 1; SELECT 2; END") },
+            { ObjectKind::Trigger, QStringLiteral("trg_books"),
+              QStringLiteral("CREATE TRIGGER trg_books BEFORE INSERT ON books FOR EACH ROW "
+                             "SET NEW.price = 1"),
+              QStringLiteral("books"), QStringLiteral("SET NEW.price = 1") },
+        };
+        auto connection = m_provider.createConnection(config(), secrets());
+        auto info = connection->open({});
+        if (info && info.value().product == QLatin1String("MariaDB")) // MySQL has no sequences
+            out.push_back({ ObjectKind::Sequence, QStringLiteral("seq_books"),
+                            QStringLiteral("CREATE SEQUENCE seq_books START WITH 7 INCREMENT BY 3"),
+                            QString(), QStringLiteral("increment by 3") });
+        return out;
+    }
     std::vector<SplitCase> extraSplitCases() const override
     {
         return {
@@ -376,7 +399,9 @@ void TstMysqlProvider::pluginMetadata()
     QVERIFY(info.caps.testFlag(Capability::Transactions));
     QVERIFY(!info.caps.testFlag(Capability::Schemas));
     QVERIFY(!info.caps.testFlag(Capability::Dump));
-    QVERIFY(!info.caps.testFlag(Capability::Routines));
+    QVERIFY(info.caps.testFlag(Capability::Routines));
+    QVERIFY(info.caps.testFlag(Capability::Sequences));
+    QVERIFY(info.caps.testFlag(Capability::Triggers));
     QVERIFY(m_provider->dialect().typeNames().contains(QStringLiteral("varchar")));
     const auto fields = m_provider->connectionFields();
     QCOMPARE(fields.size(), size_t(7));
