@@ -388,6 +388,37 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(stored().size(), 1, kLoadMs);
     }
 
+    // Sequences, routines and triggers (H30) have a structure tab, which keeps its kind after a
+    // restart, and no data tab.
+    void objectsWithOnlyADdlHaveAStructureTab()
+    {
+        auto c = startController();
+        const QString conn = addConnection(*c, QStringLiteral("one"));
+        QVERIFY(!conn.isEmpty());
+        const QStringList kinds { QStringLiteral("sequence"), QStringLiteral("function"),
+                                  QStringLiteral("procedure"), QStringLiteral("trigger") };
+        const QStringList parts { QStringLiteral("main"), QStringLiteral("audit") };
+        {
+            auto m = startModel(*c);
+            for (int i = 0; i < kinds.size(); ++i) {
+                QCOMPARE(m->openData(conn, parts, kinds.at(i)), -1);
+                // The same name with another kind is another tab.
+                QCOMPARE(m->openStructure(conn, parts, kinds.at(i)), i);
+                QCOMPARE(m->objectKindOf(i), kinds.at(i));
+            }
+            m->flush();
+            QTRY_COMPARE_WITH_TIMEOUT(stored().size(), 4, kLoadMs);
+        }
+        auto m = startModel(*c);
+        QTRY_VERIFY_WITH_TIMEOUT(m->loaded(), kLoadMs);
+        QCOMPARE(m->count(), 4);
+        for (int i = 0; i < kinds.size(); ++i) {
+            QVERIFY(m->isStructure(i));
+            QCOMPARE(m->objectKindOf(i), kinds.at(i));
+            QCOMPARE(m->objectPartsOf(i), parts);
+        }
+    }
+
     // Data and structure tabs come back after a restart with the same current tab; the rows of a
     // data tab are asked for only when it is the current one.
     void objectTabsSurviveARestart()

@@ -187,6 +187,8 @@ private:
         return out;
     }
 
+    void expandTenThousand(SchemaTreeModel *m, const QModelIndex &folder);
+
     // Opens everything the FakeTree has, so a search has all of it to look at.
     QModelIndex loadAllFake(SchemaTreeModel *m, const QString &id)
     {
@@ -226,6 +228,9 @@ private slots:
     void sqliteListsTablesViewsAndIndexesUnderTheConnection();
     void aServerWithSeveralDatabasesHasDatabasesAndUsers();
     void aDatabaseGroupsItsRelationsIntoFolders();
+    void sequencesRoutinesAndTriggersLoadOnDemand();
+    void searchFindsRoutinesNotYetLoaded();
+    void tenThousandFunctionsDoNotBlockTheEventLoop();
     void aDatabaseOfSchemasKeepsItsSchemas();
     void failingUsersShowTheErrorInThatFolderOnly();
     void revealCrossesTheFolders();
@@ -470,8 +475,8 @@ void TstSchemaTreeModel::expandConnectionShowsLoadingThenRows()
     QTRY_COMPARE_WITH_TIMEOUT(m->data(root, SchemaTreeModel::LoadStateRole).toInt(),
                               int(SchemaTreeModel::Loaded), 10000);
     // SQLite's single database "main" is not a row: Tables, Views and Indexes hang from the
-    // connection (and no Databases or Users folder).
-    QCOMPARE(m->rowCount(root), 3);
+    // connection (and no Databases or Users folder), and Triggers, the only other kind it has.
+    QCOMPARE(m->rowCount(root), 4);
     const QModelIndex tables = m->index(0, 0, root);
     QCOMPARE(text(m, tables, SchemaTreeModel::NameRole), QStringLiteral("Tables"));
     QCOMPARE(text(m, tables, SchemaTreeModel::KindRole), QStringLiteral("tablesFolder"));
@@ -481,6 +486,8 @@ void TstSchemaTreeModel::expandConnectionShowsLoadingThenRows()
     QCOMPARE(text(m, m->index(2, 0, root), SchemaTreeModel::NameRole), QStringLiteral("Indexes"));
     QCOMPARE(text(m, m->index(2, 0, root), SchemaTreeModel::KindRole),
              QStringLiteral("indexesFolder"));
+    QCOMPARE(text(m, m->index(3, 0, root), SchemaTreeModel::KindRole),
+             QStringLiteral("triggersFolder"));
     for (int r = 0; r < m->rowCount(root); ++r)
         QVERIFY(text(m, m->index(r, 0, root), SchemaTreeModel::KindRole)
                 != QStringLiteral("database"));
@@ -499,10 +506,10 @@ void TstSchemaTreeModel::walksDatabaseFolderTableColumns()
     QTRY_COMPARE(m->rowCount(), 1);
     const QModelIndex root = m->index(0, 0);
     expand(m, root);
-    QCOMPARE(m->rowCount(root), 3);
+    QCOMPARE(m->rowCount(root), 4);
     const QModelIndex tables = child(m, root, QStringLiteral("Tables"));
     QCOMPARE(text(m, tables, SchemaTreeModel::KindRole), QStringLiteral("tablesFolder"));
-    QCOMPARE(m->data(tables, SchemaTreeModel::SetSizeRole).toInt(), 3);
+    QCOMPARE(m->data(tables, SchemaTreeModel::SetSizeRole).toInt(), 4);
     QVERIFY(text(m, tables, SchemaTreeModel::DetailRole).isEmpty()); // not counted until loaded
     expand(m, tables);
     QCOMPARE(m->rowCount(tables), 3);
@@ -621,7 +628,7 @@ void TstSchemaTreeModel::disconnectResetsTheSubtree()
 
     // And it connects again.
     expand(m, root);
-    QCOMPARE(m->rowCount(root), 3);
+    QCOMPARE(m->rowCount(root), 4);
     QVERIFY(m->data(root, SchemaTreeModel::ConnectedRole).toBool());
 }
 
@@ -640,14 +647,14 @@ void TstSchemaTreeModel::connectionsAddRemoveRenameWhileExpanded()
     addConnection(c, QStringLiteral("Alpine"), m_dir.filePath(QStringLiteral("data-1.db")), idA);
     QTRY_COMPARE(text(m, m->index(0, 0), SchemaTreeModel::NameRole), QStringLiteral("Alpine"));
     QVERIFY(m->isConnected(idA));
-    QCOMPARE(m->rowCount(m->index(0, 0)), 3);
+    QCOMPARE(m->rowCount(m->index(0, 0)), 4);
 
     // Rename that moves the row (Alpha -> Zulu): the open session and its subtree follow it.
     addConnection(c, QStringLiteral("Zulu"), m_dir.filePath(QStringLiteral("data-1.db")), idA);
     QTRY_COMPARE(text(m, m->index(1, 0), SchemaTreeModel::NameRole), QStringLiteral("Zulu"));
     QTest::qWait(50); // the parked node would be closed here if it had not been reclaimed
     QVERIFY(m->isConnected(idA));
-    QCOMPARE(m->rowCount(m->index(1, 0)), 3);
+    QCOMPARE(m->rowCount(m->index(1, 0)), 4);
     QCOMPARE(m->data(m->index(1, 0), SchemaTreeModel::PositionRole).toInt(), 2);
     QCOMPARE(m->data(m->index(0, 0), SchemaTreeModel::PositionRole).toInt(), 1);
 
@@ -687,7 +694,7 @@ void TstSchemaTreeModel::staleReplyAfterDisconnectIsIgnored()
     QVERIFY(!m->isConnected(id));
     // A fresh connection is not confused by the old session's answers.
     expand(m, root);
-    QCOMPARE(m->rowCount(root), 3);
+    QCOMPARE(m->rowCount(root), 4);
 }
 
 void TstSchemaTreeModel::removedConnectionWithRequestInFlight()
@@ -715,8 +722,24 @@ void TstSchemaTreeModel::tenThousandTablesDoNotBlockTheEventLoop()
     QTRY_COMPARE(m->rowCount(), 1);
     const QModelIndex root = m->index(0, 0);
     expand(m, root);
-    const QModelIndex tables = child(m, root, QStringLiteral("Tables"));
+    expandTenThousand(m, child(m, root, QStringLiteral("Tables")));
+}
 
+void TstSchemaTreeModel::tenThousandFunctionsDoNotBlockTheEventLoop()
+{
+    ConnectionController c;
+    SchemaTreeModel *m = c.tree();
+    startFake(c);
+    const QString id = addFakeTree(c, QStringLiteral("Big"), QStringLiteral("many"));
+    const QModelIndex alpha = walk(m, m->indexOfConnection(id),
+                                   { QStringLiteral("Databases"), QStringLiteral("alpha") });
+    expand(m, alpha);
+    expandTenThousand(m, child(m, alpha, QStringLiteral("Functions")));
+}
+
+// Loads a folder of 10 000 objects and checks the budget of PERFORMANCE.md on the event loop.
+void TstSchemaTreeModel::expandTenThousand(SchemaTreeModel *m, const QModelIndex &folder)
+{
     qint64 maxGap = 0;
     QElapsedTimer sinceTick;
     QTimer ticker;
@@ -733,14 +756,14 @@ void TstSchemaTreeModel::tenThousandTablesDoNotBlockTheEventLoop()
     maxGap = 0;
     QElapsedTimer clock;
     clock.start();
-    m->fetchMore(tables);
-    QTRY_COMPARE_WITH_TIMEOUT(m->data(tables, SchemaTreeModel::LoadStateRole).toInt(),
+    m->fetchMore(folder);
+    QTRY_COMPARE_WITH_TIMEOUT(m->data(folder, SchemaTreeModel::LoadStateRole).toInt(),
                               int(SchemaTreeModel::Loaded), 30000);
     const qint64 elapsed = clock.elapsed();
     ticker.stop();
-    qInfo() << "expanding 10000 tables:" << elapsed << "ms, max event-loop gap" << maxGap << "ms";
-    QCOMPARE(m->rowCount(tables), 10'000);
-    QCOMPARE(m->data(m->index(9'999, 0, tables), SchemaTreeModel::SetSizeRole).toInt(), 10'000);
+    qInfo() << "expanding 10000 objects:" << elapsed << "ms, max event-loop gap" << maxGap << "ms";
+    QCOMPARE(m->rowCount(folder), 10'000);
+    QCOMPARE(m->data(m->index(9'999, 0, folder), SchemaTreeModel::SetSizeRole).toInt(), 10'000);
     QVERIFY2(maxGap <= 50, qPrintable(QString::number(maxGap)));
 }
 
@@ -872,7 +895,7 @@ void TstSchemaTreeModel::sqliteListsTablesViewsAndIndexesUnderTheConnection()
     expand(m, root);
     QCOMPARE(names(m, root),
              (QStringList { QStringLiteral("Tables"), QStringLiteral("Views"),
-                            QStringLiteral("Indexes") }));
+                            QStringLiteral("Indexes"), QStringLiteral("Triggers") }));
     const QModelIndex indexes = m->index(2, 0, root);
     // Indexes are only asked for when the folder opens.
     QCOMPARE(m->data(indexes, SchemaTreeModel::LoadStateRole).toInt(), int(SchemaTreeModel::Idle));
@@ -952,11 +975,13 @@ void TstSchemaTreeModel::aDatabaseGroupsItsRelationsIntoFolders()
     expand(m, alpha);
     QCOMPARE(names(m, alpha),
              (QStringList { QStringLiteral("Tables"), QStringLiteral("Views"),
-                            QStringLiteral("Indexes"), QStringLiteral("Other") }));
+                            QStringLiteral("Indexes"), QStringLiteral("Sequences"),
+                            QStringLiteral("Functions"), QStringLiteral("Procedures"),
+                            QStringLiteral("Triggers"), QStringLiteral("Other") }));
     const QModelIndex tables = m->index(0, 0, alpha);
     const QModelIndex views = m->index(1, 0, alpha);
     const QModelIndex indexes = m->index(2, 0, alpha);
-    const QModelIndex other = m->index(3, 0, alpha);
+    const QModelIndex other = m->index(7, 0, alpha);
     // Tables, Views and Other are grouped in memory: counted and loaded at once.
     QCOMPARE(text(m, tables, SchemaTreeModel::DetailRole), QStringLiteral("2"));
     QCOMPARE(names(m, tables),
@@ -974,6 +999,7 @@ void TstSchemaTreeModel::aDatabaseGroupsItsRelationsIntoFolders()
              (QStringList { QStringLiteral("alpha"), QStringLiteral("orders") }));
     QVERIFY(!m->objectOf(tables).value(QStringLiteral("openable")).toBool());
     QVERIFY(!m->objectOf(m->index(0, 0, other)).value(QStringLiteral("openable")).toBool());
+    QVERIFY(!m->objectOf(m->index(0, 0, other)).value(QStringLiteral("hasDdl")).toBool());
     QCOMPARE(m->data(m->index(1, 0, tables), SchemaTreeModel::PositionRole).toInt(), 2);
     QCOMPARE(m->data(m->index(1, 0, tables), SchemaTreeModel::SetSizeRole).toInt(), 2);
 
@@ -992,10 +1018,93 @@ void TstSchemaTreeModel::aDatabaseGroupsItsRelationsIntoFolders()
     expand(m, beta);
     QCOMPARE(names(m, beta),
              (QStringList { QStringLiteral("Tables"), QStringLiteral("Views"),
-                            QStringLiteral("Indexes") }));
+                            QStringLiteral("Indexes"), QStringLiteral("Sequences"),
+                            QStringLiteral("Functions"), QStringLiteral("Procedures"),
+                            QStringLiteral("Triggers") }));
     QCOMPARE(text(m, m->index(0, 0, beta), SchemaTreeModel::DetailRole), QStringLiteral("0"));
     QCOMPARE(text(m, m->index(0, 0, m->index(0, 0, beta)), SchemaTreeModel::KindRole),
              QStringLiteral("empty"));
+}
+
+void TstSchemaTreeModel::sequencesRoutinesAndTriggersLoadOnDemand()
+{
+    ConnectionController c;
+    SchemaTreeModel *m = c.tree();
+    startFake(c);
+    const QString id = addFakeTree(c, QStringLiteral("Fake"));
+    const QModelIndex alpha = walk(m, m->indexOfConnection(id),
+                                   { QStringLiteral("Databases"), QStringLiteral("alpha") });
+    expand(m, alpha);
+    const struct
+    {
+        int row;
+        QString folderKind;
+        QString kind;
+        QString name;
+        QString detail;
+        QStringList parts;
+    } cases[] = {
+        { 3, QStringLiteral("sequencesFolder"), QStringLiteral("sequence"),
+          QStringLiteral("invoice_seq"), QStringLiteral("bigint"),
+          { QStringLiteral("alpha"), QStringLiteral("invoice_seq") } },
+        { 4, QStringLiteral("functionsFolder"), QStringLiteral("function"),
+          QStringLiteral("add_tax(integer)"), QStringLiteral("integer"),
+          { QStringLiteral("alpha"), QStringLiteral("add_tax(integer)") } },
+        { 5, QStringLiteral("proceduresFolder"), QStringLiteral("procedure"),
+          QStringLiteral("refresh_stats()"), QString(),
+          { QStringLiteral("alpha"), QStringLiteral("refresh_stats()") } },
+        { 6, QStringLiteral("triggersFolder"), QStringLiteral("trigger"),
+          QStringLiteral("customers_audit"), QStringLiteral("customers"),
+          { QStringLiteral("alpha"), QStringLiteral("customers"),
+            QStringLiteral("customers_audit") } },
+    };
+    for (const auto &k : cases) {
+        const QModelIndex folder = m->index(k.row, 0, alpha);
+        QCOMPARE(text(m, folder, SchemaTreeModel::KindRole), k.folderKind);
+        // Opening the database asked for none of them.
+        QCOMPARE(m->data(folder, SchemaTreeModel::LoadStateRole).toInt(),
+                 int(SchemaTreeModel::Idle));
+        QVERIFY(text(m, folder, SchemaTreeModel::DetailRole).isEmpty());
+        QVERIFY(!m->objectOf(folder).value(QStringLiteral("hasDdl")).toBool());
+        expand(m, folder);
+        QCOMPARE(names(m, folder), QStringList { k.name });
+        QCOMPARE(text(m, folder, SchemaTreeModel::DetailRole), QStringLiteral("1"));
+        const QModelIndex leaf = m->index(0, 0, folder);
+        QCOMPARE(text(m, leaf, SchemaTreeModel::KindRole), k.kind);
+        QCOMPARE(text(m, leaf, SchemaTreeModel::DetailRole), k.detail);
+        QVERIFY(!m->hasChildren(leaf));
+        const QVariantMap object = m->objectOf(leaf);
+        QVERIFY(!object.value(QStringLiteral("openable")).toBool()); // it has no rows
+        QVERIFY(object.value(QStringLiteral("hasDdl")).toBool());
+        QCOMPARE(object.value(QStringLiteral("connectionId")).toString(), id);
+        QCOMPARE(object.value(QStringLiteral("kind")).toString(), k.kind);
+        QCOMPARE(object.value(QStringLiteral("name")).toString(), k.name);
+        QCOMPARE(object.value(QStringLiteral("parts")).toStringList(), k.parts);
+    }
+    // A folder without any says so.
+    const QModelIndex beta = walk(m, m->indexOfConnection(id),
+                                  { QStringLiteral("Databases"), QStringLiteral("beta") });
+    expand(m, beta);
+    const QModelIndex none = m->index(4, 0, beta);
+    expand(m, none);
+    QCOMPARE(text(m, m->index(0, 0, none), SchemaTreeModel::KindRole), QStringLiteral("empty"));
+}
+
+void TstSchemaTreeModel::searchFindsRoutinesNotYetLoaded()
+{
+    ConnectionController c;
+    SchemaTreeModel *m = c.tree();
+    startFake(c);
+    const QString id = addFakeTree(c, QStringLiteral("Fake"));
+    expand(m, m->indexOfConnection(id));
+    m->setFilter(QStringLiteral("add_tax"), SchemaTreeModel::Everything);
+    QTRY_COMPARE_WITH_TIMEOUT(m->filterCount(), 1, 10000);
+    QTRY_VERIFY_WITH_TIMEOUT(!m->filterIncomplete(), 10000);
+    // The other scopes are about their own kind.
+    m->setFilter(QStringLiteral("add_tax"), SchemaTreeModel::Tables);
+    QCOMPARE(m->filterCount(), 0);
+    m->setFilter(QStringLiteral("add_tax"), SchemaTreeModel::Migrations);
+    QCOMPARE(m->filterCount(), 0);
 }
 
 void TstSchemaTreeModel::aDatabaseOfSchemasKeepsItsSchemas()
@@ -1015,7 +1124,9 @@ void TstSchemaTreeModel::aDatabaseOfSchemasKeepsItsSchemas()
     expand(m, schema);
     QCOMPARE(names(m, schema),
              (QStringList { QStringLiteral("Tables"), QStringLiteral("Views"),
-                            QStringLiteral("Indexes") }));
+                            QStringLiteral("Indexes"), QStringLiteral("Sequences"),
+                            QStringLiteral("Functions"), QStringLiteral("Procedures"),
+                            QStringLiteral("Triggers") }));
     const QModelIndex accounts = m->index(0, 0, m->index(0, 0, schema));
     QCOMPARE(m->objectOf(accounts).value(QStringLiteral("parts")).toStringList(),
              (QStringList { QStringLiteral("gamma"), QStringLiteral("public"),
@@ -1558,7 +1669,7 @@ void TstSchemaTreeModel::migrationsAreSiblingsOfTablesOnlyWhenConfigured()
     expand(m, tables);
     QCOMPARE(names(m, tables), (QStringList { QStringLiteral("t0"), QStringLiteral("t1") }));
     const QStringList plain { QStringLiteral("Tables"), QStringLiteral("Views"),
-                              QStringLiteral("Indexes") };
+                              QStringLiteral("Indexes"), QStringLiteral("Triggers") };
     QCOMPARE(names(m, root), plain);
 
     // Configured now: Migrations is the next folder after Tables, at the same depth; the count of
@@ -1566,7 +1677,8 @@ void TstSchemaTreeModel::migrationsAreSiblingsOfTablesOnlyWhenConfigured()
     m->setMigrations(id, QString(), notRead());
     QCOMPARE(names(m, root),
              (QStringList { QStringLiteral("Tables"), QStringLiteral("Migrations"),
-                            QStringLiteral("Views"), QStringLiteral("Indexes") }));
+                            QStringLiteral("Views"), QStringLiteral("Indexes"),
+                            QStringLiteral("Triggers") }));
     QCOMPARE(names(m, tables), (QStringList { QStringLiteral("t0"), QStringLiteral("t1") }));
     QCOMPARE(text(m, tables, SchemaTreeModel::DetailRole), QStringLiteral("2"));
     const QModelIndex migrations = m->index(1, 0, root);
@@ -1579,7 +1691,7 @@ void TstSchemaTreeModel::migrationsAreSiblingsOfTablesOnlyWhenConfigured()
     QCOMPARE(m->connectionIdOf(migrations), id);
     QVERIFY(!m->objectOf(migrations).value(QStringLiteral("openable")).toBool());
     QCOMPARE(m->data(m->index(2, 0, root), SchemaTreeModel::PositionRole).toInt(), 3);
-    QCOMPARE(m->data(m->index(0, 0, root), SchemaTreeModel::SetSizeRole).toInt(), 4);
+    QCOMPARE(m->data(m->index(0, 0, root), SchemaTreeModel::SetSizeRole).toInt(), 5);
     // The tables are where they were: their paths did not change.
     QCOMPARE(m->objectOf(m->index(0, 0, tables)).value(QStringLiteral("parts")).toStringList(),
              (QStringList { QStringLiteral("main"), QStringLiteral("t0") }));
@@ -1594,7 +1706,7 @@ void TstSchemaTreeModel::migrationsAreSiblingsOfTablesOnlyWhenConfigured()
     m->setMigrations(id, QString(), {});
     QCOMPARE(names(m, root), plain);
     QCOMPARE(m->data(m->index(1, 0, root), SchemaTreeModel::PositionRole).toInt(), 2);
-    QCOMPARE(m->data(m->index(1, 0, root), SchemaTreeModel::SetSizeRole).toInt(), 3);
+    QCOMPARE(m->data(m->index(1, 0, root), SchemaTreeModel::SetSizeRole).toInt(), 4);
 }
 
 void TstSchemaTreeModel::migrationsSetBeforeConnectingAreThereWhenTheTreeLoads()
@@ -1610,7 +1722,8 @@ void TstSchemaTreeModel::migrationsSetBeforeConnectingAreThereWhenTheTreeLoads()
     expand(m, root);
     QCOMPARE(names(m, root),
              (QStringList { QStringLiteral("Tables"), QStringLiteral("Migrations"),
-                            QStringLiteral("Views"), QStringLiteral("Indexes") }));
+                            QStringLiteral("Views"), QStringLiteral("Indexes"),
+                            QStringLiteral("Triggers") }));
     // An empty Tables folder says so, and Migrations is not in it.
     const QModelIndex tables = child(m, root, QStringLiteral("Tables"));
     expand(m, tables);

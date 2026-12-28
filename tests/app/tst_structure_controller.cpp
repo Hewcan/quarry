@@ -220,6 +220,38 @@ private slots:
         QVERIFY(ddl.contains(QLatin1String("CREATE UNIQUE INDEX")));
     }
 
+    // A trigger (H30) has only its DDL, as the provider gives it: not the one Quarry rebuilds.
+    void aTriggerHasOnlyItsDdl()
+    {
+        Env e = start();
+        query(e, shop());
+        const QString sql
+            = QStringLiteral("CREATE TRIGGER orders_log AFTER UPDATE OF note ON orders "
+                             "BEGIN SELECT 1; END");
+        query(e, sql);
+        const QString id = e.tabs->idOf(e.tabs->openStructure(
+            e.connection,
+            { QStringLiteral("main"), QStringLiteral("orders"), QStringLiteral("orders_log") },
+            QStringLiteral("trigger")));
+        e.structure->load(id);
+        waitState(e, id, QStringLiteral("ready"));
+        const QVariantMap info = e.structure->infoOf(id);
+        QVERIFY(info.value(QStringLiteral("ddlOnly")).toBool());
+        QVERIFY(!info.value(QStringLiteral("isSequence")).toBool());
+        QVERIFY(!info.value(QStringLiteral("empty")).toBool()); // no columns is not a problem here
+        const QString ddl = info.value(QStringLiteral("ddl")).toString();
+        QVERIFY2(ddl.startsWith(sql), qPrintable(ddl));
+
+        // One that is gone fails with a message.
+        const QString gone = e.tabs->idOf(e.tabs->openStructure(
+            e.connection,
+            { QStringLiteral("main"), QStringLiteral("orders"), QStringLiteral("vanished") },
+            QStringLiteral("trigger")));
+        e.structure->load(gone);
+        waitState(e, gone, QStringLiteral("failed"));
+        QVERIFY(!e.structure->infoOf(gone).value(QStringLiteral("message")).toString().isEmpty());
+    }
+
     // The properties page of a data tab: table type, position, length, auto increment and keys.
     void thePropertiesHaveTheTableTypeAndTheColumnDetails()
     {

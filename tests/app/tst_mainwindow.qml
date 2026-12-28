@@ -1180,13 +1180,13 @@ TestCase {
         const tree = shell.sidebar.tree;
         shell.focusRegion(0);
         keyClick(Qt.Key_Right);
-        tryVerify(() => tree.rows === 4 && tree.roleAt(1, SchemaTreeModel.NameRole) === "Tables", 10000);
+        tryVerify(() => tree.rows === 5 && tree.roleAt(1, SchemaTreeModel.NameRole) === "Tables", 10000);
         keyClick(Qt.Key_Down);
         keyClick(Qt.Key_Right); // expand Tables
-        tryVerify(() => tree.rows === 8);
+        tryVerify(() => tree.rows === 9);
         keyClick(Qt.Key_Right); // customers
         keyClick(Qt.Key_Right); // expand it: Columns, Indexes, Foreign keys
-        tryVerify(() => tree.rows === 11);
+        tryVerify(() => tree.rows === 12);
         // Not the columns: at 200 % the deepest rows are a few pixels wide, and whether a glyph fits
         // depends on the font of the machine. The rows of every other level are checked.
         return spy.signalArguments[0][0];

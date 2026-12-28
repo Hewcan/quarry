@@ -443,6 +443,14 @@ QVariant SchemaTreeModel::data(const QModelIndex &index, int role) const
                     return QStringLiteral("viewsFolder");
                 case Flavor::Indexes:
                     return QStringLiteral("indexesFolder");
+                case Flavor::Sequences:
+                    return QStringLiteral("sequencesFolder");
+                case Flavor::Functions:
+                    return QStringLiteral("functionsFolder");
+                case Flavor::Procedures:
+                    return QStringLiteral("proceduresFolder");
+                case Flavor::Triggers:
+                    return QStringLiteral("triggersFolder");
                 case Flavor::Other:
                     return QStringLiteral("otherFolder");
                 case Flavor::Migrations:
@@ -555,15 +563,21 @@ QString SchemaTreeModel::connectionIdOf(const QModelIndex &index) const
 
 QVariantMap SchemaTreeModel::objectOf(const QModelIndex &index) const
 {
-    QVariantMap out { { QStringLiteral("openable"), false } };
+    QVariantMap out { { QStringLiteral("openable"), false }, { QStringLiteral("hasDdl"), false } };
     if (!index.isValid() || index.model() != this)
         return out;
     const Node *n = node(index);
-    if (n->type != Node::Type::Object
-        || (n->kind != ObjectKind::Table && n->kind != ObjectKind::View
-            && n->kind != ObjectKind::MaterializedView))
+    if (n->type != Node::Type::Object)
         return out;
-    out.insert(QStringLiteral("openable"), true);
+    const bool openable = n->kind == ObjectKind::Table || n->kind == ObjectKind::View
+        || n->kind == ObjectKind::MaterializedView;
+    // Under Other the provider declares no DDL for them.
+    const bool hasDdl = n->parent != nullptr && n->parent->flavor >= Flavor::Sequences
+        && n->parent->flavor <= Flavor::Triggers;
+    if (!openable && !hasDdl)
+        return out;
+    out.insert(QStringLiteral("openable"), openable);
+    out.insert(QStringLiteral("hasDdl"), hasDdl);
     out.insert(QStringLiteral("connectionId"), connectionIdOf(index));
     out.insert(QStringLiteral("parts"), n->path.parts);
     out.insert(QStringLiteral("kind"), QString::fromLatin1(kindName(n->kind)));
@@ -764,8 +778,8 @@ SchemaTreeModel::Node *SchemaTreeModel::findForReveal(Node *n, const QStringList
         if (isRelation(child->kind) && child->path.parts == target)
             return child.get();
         // Databases and schemas are on the way only when they start the path; the folders of
-        // databases, tables and views hold what is looked for, so they are all tried. Users,
-        // Indexes and Other never do: they are not opened for this.
+        // databases, tables and views hold what is looked for, so they are all tried. The other
+        // folders never do: they are not opened for this.
         const bool container
             = (child->kind == ObjectKind::Folder
                && (child->flavor == Flavor::Databases || child->flavor == Flavor::Tables

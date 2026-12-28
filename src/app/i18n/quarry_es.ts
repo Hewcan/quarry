@@ -814,6 +814,10 @@
         <translation>Mostrar estructura</translation>
     </message>
     <message>
+        <source>Show DDL</source>
+        <translation>Mostrar DDL</translation>
+    </message>
+    <message>
         <source>Dump…</source>
         <translation>Volcar…</translation>
     </message>
@@ -1299,6 +1303,10 @@
 </context>
 <context>
     <name>ConnectionTreeRow</name>
+    <message>
+        <source>on %1</source>
+        <translation>en %1</translation>
+    </message>
     <message>
         <source>applied, batch %1</source>
         <translation>aplicada, lote %1</translation>
@@ -5312,6 +5320,34 @@
 <context>
     <name>StructureTab</name>
     <message>
+        <source>DDL of %1</source>
+        <translation>DDL de %1</translation>
+    </message>
+    <message>
+        <source>DDL of %1 loaded</source>
+        <translation>DDL de %1 cargado</translation>
+    </message>
+    <message>
+        <source>Up, Down, PageUp and PageDown scroll.</source>
+        <translation>Arriba, Abajo, Re Pág y Av Pág desplazan.</translation>
+    </message>
+    <message>
+        <source>This DDL has the options of the sequence. It does not include its current value, its owner or its permissions.</source>
+        <translation>Este DDL tiene las opciones de la secuencia. No incluye su valor actual, su propietario ni sus permisos.</translation>
+    </message>
+    <message>
+        <source>DDL of %1, read only</source>
+        <translation>DDL de %1, solo lectura</translation>
+    </message>
+    <message>
+        <source>Reading the DDL.</source>
+        <translation>Leyendo el DDL.</translation>
+    </message>
+    <message>
+        <source>The DDL could not be read</source>
+        <translation>No se pudo leer el DDL</translation>
+    </message>
+    <message>
         <source>Structure of %1 loaded</source>
         <translation>Estructura de %1 cargada</translation>
     </message>
@@ -7589,6 +7625,22 @@
         <translation>Índices</translation>
     </message>
     <message>
+        <source>Sequences</source>
+        <translation>Secuencias</translation>
+    </message>
+    <message>
+        <source>Functions</source>
+        <translation>Funciones</translation>
+    </message>
+    <message>
+        <source>Procedures</source>
+        <translation>Procedimientos</translation>
+    </message>
+    <message>
+        <source>Triggers</source>
+        <translation>Disparadores</translation>
+    </message>
+    <message>
         <source>Other</source>
         <translation>Otros</translation>
     </message>
@@ -8380,12 +8432,20 @@
         <source>ER diagram of %1 opened</source>
         <translation>Diagrama ER de %1 abierto</translation>
     </message>
+    <message>
+        <source>%1 opened, DDL</source>
+        <translation>%1 abierto, DDL</translation>
+    </message>
 </context>
 <context>
     <name>EditorArea</name>
     <message>
         <source>ER diagram</source>
         <translation>diagrama ER</translation>
+    </message>
+    <message>
+        <source>DDL</source>
+        <translation>DDL</translation>
     </message>
 </context>
 <context>

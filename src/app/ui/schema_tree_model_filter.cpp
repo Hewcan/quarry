@@ -289,6 +289,12 @@ bool SchemaTreeModel::filterWalk(Node *n, FilterCtx &ctx, bool forced)
                 case Flavor::Users:
                     relevant = all || ctx.scope == Users;
                     break;
+                case Flavor::Sequences:
+                case Flavor::Functions:
+                case Flavor::Procedures:
+                case Flavor::Triggers:
+                    relevant = all;
+                    break;
                 default:
                     break;
                 }

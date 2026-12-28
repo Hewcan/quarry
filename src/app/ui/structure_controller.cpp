@@ -46,6 +46,13 @@ QString tableTypeName(ObjectKind kind)
     }
 }
 
+// Objects with a definition and nothing else (H30).
+bool isDdlOnly(ObjectKind kind)
+{
+    return kind == ObjectKind::Sequence || kind == ObjectKind::Function
+        || kind == ObjectKind::Procedure || kind == ObjectKind::Trigger;
+}
+
 // shortcut: only for providers that leave ColumnDef::autoIncrement unset (all but SQLite and
 // PostgreSQL); inferred from the type and the default. Fill the field in those providers.
 bool isAutoIncrement(const ColumnDef &c, bool soleIntegerKeyOfSqlite)
@@ -176,6 +183,8 @@ QString StructureController::providerIdOf(const QString &connectionId) const
 
 QString StructureController::ddlOf(const Entry &e) const
 {
+    if (e.details && isDdlOnly(e.object.kind))
+        return e.details->definition;
     const ISqlDialect *dialect = dialectOf(e.connectionId);
     if (dialect == nullptr || !e.details)
         return {};
@@ -473,6 +482,8 @@ QVariantMap StructureController::infoOf(const QString &tabId) const
                       { QStringLiteral("message"), QString() },
                       { QStringLiteral("detail"), QString() },
                       { QStringLiteral("isView"), false },
+                      { QStringLiteral("ddlOnly"), false },
+                      { QStringLiteral("isSequence"), false },
                       { QStringLiteral("empty"), false },
                       { QStringLiteral("name"), QString() },
                       { QStringLiteral("columns"), QVariantList() },
@@ -493,8 +504,11 @@ QVariantMap StructureController::infoOf(const QString &tabId) const
         return out;
     const Entry &e = it->second;
     out[QStringLiteral("name")] = displayName(e.object);
-    out[QStringLiteral("tableType")] = tableTypeName(e.object.kind);
-    out[QStringLiteral("isView")] = e.object.kind != ObjectKind::Table;
+    const bool ddlOnly = isDdlOnly(e.object.kind);
+    out[QStringLiteral("tableType")] = ddlOnly ? QString() : tableTypeName(e.object.kind);
+    out[QStringLiteral("isView")] = e.object.kind != ObjectKind::Table && !ddlOnly;
+    out[QStringLiteral("ddlOnly")] = ddlOnly;
+    out[QStringLiteral("isSequence")] = e.object.kind == ObjectKind::Sequence;
     switch (e.state) {
     case State::Idle:
         return out;
@@ -514,7 +528,7 @@ QVariantMap StructureController::infoOf(const QString &tabId) const
         return out;
     const TableDetails &d = *e.details;
     const QStringList primary = d.primaryKey.value_or(QStringList());
-    out[QStringLiteral("empty")] = d.columns.empty();
+    out[QStringLiteral("empty")] = d.columns.empty() && !ddlOnly;
 
     const bool sqlite = providerIdOf(e.connectionId) == QLatin1String("sqlite");
     QVariantList columns;

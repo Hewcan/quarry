@@ -125,8 +125,9 @@ public:
     Q_INVOKABLE int dataRowOf(const QString &connectionId, const QStringList &parts,
                               const QString &kind) const;
     // Opens (or shows, when it is open already) the structure tab of a table, view or materialized
-    // view. `kind` as in openData(). Returns its row, -1 when the arguments make no sense. It reads
-    // nothing by itself: StructureController does when the tab is shown.
+    // view. `kind` as in openData(), or "sequence", "function", "procedure" or "trigger" for a tab
+    // with only its DDL. Returns its row, -1 when the arguments make no sense. It reads nothing by
+    // itself: StructureController does when the tab is shown.
     Q_INVOKABLE int openStructure(const QString &connectionId, const QStringList &parts,
                                   const QString &kind);
     Q_INVOKABLE bool isStructure(int row) const;
@@ -139,7 +140,7 @@ public:
     Q_INVOKABLE bool isDiagram(int row) const;
     // The scope of an ER diagram tab ({} for any other).
     std::optional<quarry::ObjectPath> diagramOf(int row) const;
-    // The parts and the kind name ("table", "view", "materializedView") of the object of a data or
+    // The parts and the kind name (as in openData() and openStructure()) of the object of a data or
     // structure tab, for QML ({} / "" for any other tab).
     Q_INVOKABLE QStringList objectPartsOf(int row) const;
     Q_INVOKABLE QString objectKindOf(int row) const;
