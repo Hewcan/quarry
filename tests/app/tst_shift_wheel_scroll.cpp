@@ -143,6 +143,28 @@ private slots:
         QCOMPARE(real("contentY"), 0.0);
         QTRY_VERIFY(!table->property("moving").toBool());
 
+        // With Shift, a swipe down on a touchpad goes right too.
+        const auto shiftSwipe = [&](QPoint pixels, Qt::ScrollPhase phase) {
+            QWheelEvent event(at, view.mapToGlobal(at), pixels, pixels * 2, Qt::NoButton,
+                              Qt::ShiftModifier, phase, false, Qt::MouseEventSynthesizedBySystem,
+                              &touchpad);
+            event.setTimestamp(timestamp += 16);
+            QCoreApplication::sendEvent(&view, &event);
+        };
+        shiftSwipe({}, Qt::ScrollBegin);
+        for (int i = 0; i < 5; ++i)
+            shiftSwipe({ 0, -20 }, Qt::ScrollUpdate);
+        shiftSwipe({}, Qt::ScrollEnd);
+        QVERIFY(real("contentX") > 0);
+        QCOMPARE(real("contentY"), 0.0);
+        QCOMPARE(header->x(), headerStart - real("contentX"));
+        shiftSwipe({}, Qt::ScrollBegin);
+        for (int i = 0; i < 20; ++i)
+            shiftSwipe({ 0, 20 }, Qt::ScrollUpdate);
+        shiftSwipe({}, Qt::ScrollEnd);
+        QTRY_COMPARE(real("contentX"), 0.0);
+        QTRY_VERIFY(!table->property("moving").toBool());
+
         // Without Shift the wheel still scrolls down.
         if (!overEmptyRows) {
             wheel({ 0, -120 }, Qt::NoModifier);
