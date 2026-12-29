@@ -51,9 +51,9 @@ QString literalFor(const QVariant &v, const ISqlDialect &dialect)
 }
 
 // A native `?` or `$n` marker outside strings and comments.
-bool hasNativeMarkers(QStringView text)
+bool hasNativeMarkers(QStringView text, bool mysql)
 {
-    SqlLexer lexer(text);
+    SqlLexer lexer(text, false, mysql);
     for (SqlLexer::Token t = lexer.next(); t.kind != SqlLexer::Kind::End; t = lexer.next()) {
         if (t.kind != SqlLexer::Kind::Other || t.text.size() != 1)
             continue;
@@ -85,7 +85,7 @@ bool parseBraced(QStringView text, qsizetype at, SqlVariableRef &out)
 
 } // namespace
 
-QList<SqlVariableRef> SqlVariables::find(QStringView text)
+QList<SqlVariableRef> SqlVariables::find(QStringView text, bool mysql)
 {
     struct Tok
     {
@@ -94,7 +94,7 @@ QList<SqlVariableRef> SqlVariables::find(QStringView text)
         SqlLexer::Kind kind;
     };
     std::vector<Tok> toks;
-    SqlLexer lexer(text);
+    SqlLexer lexer(text, false, mysql);
     for (SqlLexer::Token t = lexer.next(); t.kind != SqlLexer::Kind::End; t = lexer.next()) {
         const qsizetype b = t.text.data() - text.data();
         toks.push_back({ b, b + t.text.size(), t.kind });
@@ -139,10 +139,10 @@ QList<SqlVariableRef> SqlVariables::find(QStringView text)
     return out;
 }
 
-QStringList SqlVariables::names(QStringView statement)
+QStringList SqlVariables::names(QStringView statement, bool mysql)
 {
     QStringList out;
-    for (const SqlVariableRef &r : find(statement)) {
+    for (const SqlVariableRef &r : find(statement, mysql)) {
         if (!out.contains(r.name))
             out.append(r.name);
     }
@@ -150,10 +150,10 @@ QStringList SqlVariables::names(QStringView statement)
 }
 
 ResolvedSql SqlVariables::resolve(QStringView statement, const QHash<QString, QVariant> &values,
-                                  const ISqlDialect &dialect, bool useParameters)
+                                  const ISqlDialect &dialect, bool useParameters, bool mysql)
 {
     ResolvedSql out;
-    const QList<SqlVariableRef> refs = find(statement);
+    const QList<SqlVariableRef> refs = find(statement, mysql);
     for (const SqlVariableRef &r : refs) {
         if (!values.contains(r.name) && !out.missing.contains(r.name))
             out.missing.append(r.name);
@@ -163,7 +163,7 @@ ResolvedSql SqlVariables::resolve(QStringView statement, const QHash<QString, QV
         return out;
     }
     // Mixing with native markers would misnumber/misalign the parameters: write literals instead.
-    if (useParameters && hasNativeMarkers(statement))
+    if (useParameters && hasNativeMarkers(statement, mysql))
         useParameters = false;
     qsizetype pos = 0;
     for (const SqlVariableRef &r : refs) {

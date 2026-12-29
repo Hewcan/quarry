@@ -63,6 +63,18 @@ private slots:
         QCOMPARE(SqlVariables::names(sql), expected);
     }
 
+    void mysqlStringsAndComments()
+    {
+        const QString sql = u"SELECT 'it\\'s :a', \"say \\\"${b}\\\"\", :c # :d"_s;
+        QCOMPARE(SqlVariables::names(sql, true), QStringList { u"c"_s });
+        // Elsewhere the backslash is a plain character: the string ends right after it.
+        QCOMPARE(SqlVariables::names(u"SELECT 'C:\\', :c"_s), QStringList { u"c"_s });
+        FakeDialect d;
+        const auto r = SqlVariables::resolve(u"SELECT 'it\\'s ? :a', :c"_s, { { u"c"_s, 1 } }, d,
+                                             true, true);
+        QCOMPARE(r.sql, u"SELECT 'it\\'s ? :a', $1"_s);
+    }
+
     void findPositions()
     {
         const QString sql = u"a = :x AND b = ${y}"_s;

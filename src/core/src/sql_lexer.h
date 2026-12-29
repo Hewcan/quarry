@@ -20,9 +20,11 @@ public:
 
     // keepComments: comments come back as Kind::Comment tokens instead of being skipped (the
     // formatter must not lose them). Everyone else leaves it off.
-    explicit SqlLexer(QStringView text, bool keepComments = false)
+    // mysql: a backslash escapes inside '...' and "...", and `#` starts a line comment.
+    explicit SqlLexer(QStringView text, bool keepComments = false, bool mysql = false)
         : m_text(text)
         , m_keepComments(keepComments)
+        , m_mysql(mysql)
     { }
 
     Token next();
@@ -35,6 +37,7 @@ private:
     QStringView m_text;
     qsizetype m_pos = 0;
     bool m_keepComments = false;
+    bool m_mysql = false;
 };
 
 } // namespace quarry

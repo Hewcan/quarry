@@ -138,13 +138,13 @@ TestCase {
     }
 
     function closeOverlays() {
-        for (const d of [shell.confirmRunDialog, shell.closeTabDialog, shell.connectionDialog, shell.deleteDialog, shell.paletteDialog]) {
+        for (const d of [shell.confirmRunDialog, shell.variablesDialog, shell.closeTabDialog, shell.connectionDialog, shell.deleteDialog, shell.paletteDialog]) {
             if (d && d.visible) {
                 tryVerify(() => d.opened || !d.visible);
                 d.close();
             }
         }
-        tryVerify(() => ![shell.confirmRunDialog, shell.closeTabDialog, shell.connectionDialog, shell.deleteDialog, shell.paletteDialog].some(d => d && d.visible), 5000);
+        tryVerify(() => ![shell.confirmRunDialog, shell.variablesDialog, shell.closeTabDialog, shell.connectionDialog, shell.deleteDialog, shell.paletteDialog].some(d => d && d.visible), 5000);
     }
 
     function initTestCase() {
@@ -403,6 +403,84 @@ TestCase {
         verify(current().statusText.startsWith("2 rows affected · "), current().statusText);
         tryVerify(() => editor().edit.activeFocus, 5000, "the focus is in the editor");
         compare(current().messages.count, 1);
+    }
+
+    // ---- variables (H26) ---------------------------------------------------------------------
+
+    function test_keyboardOnlyVariablesFlow() {
+        addSqlite(newFile());
+        openQuery("SELECT :first AS a, ${second} AS b");
+        keyClick(Qt.Key_Return, Qt.ControlModifier);
+        tryVerify(() => shell.variablesDialog?.opened);
+        const dialog = shell.variablesDialog;
+        verify(dialog.fieldAt(0).activeFocus, "the focus starts on the first value");
+        compare(a11yProbe.inspect(dialog.fieldAt(0)).name, "Value of first");
+        compare(a11yProbe.inspect(dialog.fieldAt(1)).name, "Value of second");
+        compare(walker.problems(overlay()), []);
+        // Esc runs nothing.
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => !dialog.visible);
+        tryVerify(() => editor().edit.activeFocus, 5000, "the focus returns to the editor");
+        compare(current().state, "idle");
+        verify(texts().some(t => t.startsWith("Cancelled")));
+
+        keyClick(Qt.Key_Return, Qt.ControlModifier);
+        tryVerify(() => dialog.opened);
+        typeText("12");
+        keyClick(Qt.Key_Tab);
+        verify(dialog.fieldAt(1).activeFocus);
+        typeText("abc");
+        keyClick(Qt.Key_Tab);
+        verify(dialog.cancelButton.activeFocus);
+        keyClick(Qt.Key_Tab);
+        verify(dialog.runButton.activeFocus);
+        keyClick(Qt.Key_Space);
+        tryCompare(current(), "state", "done");
+        tryVerify(() => editor().edit.activeFocus, 5000, "the focus is in the editor");
+
+        // The next run offers the same values, and Enter accepts them.
+        said.length = 0;
+        keyClick(Qt.Key_Return, Qt.ControlModifier);
+        tryVerify(() => dialog.opened);
+        compare(dialog.fieldAt(0).text, "12");
+        compare(dialog.fieldAt(1).text, "abc");
+        keyClick(Qt.Key_Return);
+        tryVerify(() => !dialog.visible);
+        tryVerify(() => texts().some(t => t.startsWith("Done: 1 row")));
+    }
+
+    // The confirmation comes after the values and takes the focus; Esc there returns to the editor.
+    function test_variablesThenConfirmation() {
+        addSqlite(newFile());
+        openQuery("CREATE TABLE t(a); UPDATE t SET a = :value");
+        keyClick(Qt.Key_Return, Qt.ControlModifier | Qt.ShiftModifier);
+        tryVerify(() => shell.variablesDialog?.opened);
+        keyClick(Qt.Key_Return);
+        tryVerify(() => shell.confirmRunDialog?.opened);
+        tryVerify(() => !shell.variablesDialog.visible);
+        tryVerify(() => shell.confirmRunDialog.cancelButton.activeFocus);
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => !shell.confirmRunDialog.visible);
+        tryVerify(() => editor().edit.activeFocus, 5000, "the focus returns to the editor");
+        compare(current().state, "idle");
+    }
+
+    function test_manyVariablesScrollWithTheFocus() {
+        addSqlite(newFile());
+        openQuery("SELECT " + Array.from({
+            length: 20
+        }, (_, i) => ":v" + i).join(", "));
+        keyClick(Qt.Key_Return, Qt.ControlModifier);
+        tryVerify(() => shell.variablesDialog?.opened);
+        const dialog = shell.variablesDialog;
+        for (let i = 0; i < 19; ++i)
+            keyClick(Qt.Key_Tab);
+        const last = dialog.fieldAt(19);
+        verify(last.activeFocus);
+        const y = last.mapToItem(dialog.contentItem, 0, 0).y;
+        verify(y >= 0 && y + last.height <= dialog.cancelButton.mapToItem(dialog.contentItem, 0, 0).y, "the focused field is in view");
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => !dialog.visible);
     }
 
     function test_productionDropAsksToo() {

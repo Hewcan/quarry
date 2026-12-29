@@ -36,6 +36,7 @@ Item {
     readonly property alias savePickerLoader: savePickerLoader
     readonly property alias saveConflictLoader: saveConflictLoader
     readonly property alias confirmRunLoader: confirmRunLoader
+    readonly property alias variablesLoader: variablesLoader
     readonly property alias confirmAnalyzeLoader: confirmAnalyzeLoader
     readonly property alias migrationSettingsLoader: migrationSettingsLoader
     readonly property alias migrationConfirmLoader: migrationConfirmLoader
@@ -238,6 +239,15 @@ Item {
         }
     }
 
+    Loader {
+        id: variablesLoader
+
+        active: false
+        sourceComponent: VariablesDialog {
+            onSubmitted: (tabId, values) => queryCtl.provideVariables(tabId, values)
+            onDeclined: tabId => queryCtl.declineVariables(tabId)
+        }
+    }
 
     Loader {
         id: confirmAnalyzeLoader

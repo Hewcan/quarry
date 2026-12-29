@@ -88,7 +88,7 @@ SqlLexer::Token SqlLexer::next()
 
         if (c.isSpace()) {
             ++m_pos;
-        } else if (c == u'-' && c1 == u'-') {
+        } else if ((c == u'-' && c1 == u'-') || (m_mysql && c == u'#')) {
             while (m_pos < n && m_text[m_pos] != u'\n' && m_text[m_pos] != u'\r') {
                 ++m_pos;
             }
@@ -101,10 +101,10 @@ SqlLexer::Token SqlLexer::next()
                 return { Kind::Comment, m_text.mid(start, m_pos - start) };
             }
         } else if (c == u'\'') {
-            m_pos = skipQuoted(start, u'\'', false);
+            m_pos = skipQuoted(start, u'\'', m_mysql);
             return { Kind::Other, m_text.mid(start, m_pos - start) };
         } else if (c == u'"' || c == u'`') {
-            m_pos = skipQuoted(start, c, false);
+            m_pos = skipQuoted(start, c, m_mysql && c == u'"');
             return { Kind::Other, m_text.mid(start, m_pos - start) };
         } else if (c == u'[') {
             m_pos = skipQuoted(start, u']', false);

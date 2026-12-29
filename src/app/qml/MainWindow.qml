@@ -28,6 +28,7 @@ Item {
     readonly property Item aiButton: mainLayout.aiButton
     readonly property var closeTabDialog: overlays.closeTabLoader.item
     readonly property var confirmRunDialog: overlays.confirmRunLoader.item
+    readonly property var variablesDialog: overlays.variablesLoader.item
     readonly property var confirmAnalyzeDialog: overlays.confirmAnalyzeLoader.item
     readonly property var queryPasswordDialog: overlays.queryPasswordLoader.item
     readonly property var sshSecretDialog: overlays.sshSecretLoader.item
@@ -596,6 +597,11 @@ Item {
         overlays.confirmRunLoader.item.openFor(request);
     }
 
+    function askVariables(request) {
+        overlays.variablesLoader.active = true;
+        overlays.variablesLoader.item.openFor(request);
+    }
+
     function askQueryPassword(id, name, retry) {
         overlays.queryPasswordLoader.active = true;
         overlays.queryPasswordLoader.item.openFor(id, name, retry);
@@ -944,6 +950,7 @@ Item {
         onAnnouncement: (text, assertive) => mainLayout.editorArea.announce(text, assertive)
         onDataPageRowsChanged: LayoutStore.setValue("dataPageRows", dataPageRows)
         onConfirmationRequested: request => shell.confirmRun(request)
+        onVariablesRequested: request => shell.askVariables(request)
         onAnalyzeConfirmationRequested: request => shell.askAnalyze(request)
         onPlanRequested: tabId => shell.showPlan(tabId)
         onPasswordRequested: (id, name, retry) => shell.askQueryPassword(id, name, retry)
