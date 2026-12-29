@@ -19,7 +19,7 @@ QDialog {
     property bool production: false
     // false = "Don't save query history for this connection" (the privacy opt-out).
     property bool recordHistory: true
-    // CSV and Excel files can be imported into this connection (SQLite only).
+    // The Excel/CSV card: a SQLite connection that CSV and Excel files are imported into.
     property bool acceptsDataFiles: false
     property int passwordMode: 1 // 1 = keychain, 2 = ask every time
     property string password: ""
@@ -42,7 +42,8 @@ QDialog {
     // 0 = select the database engine (new connections only), 1 = the required settings,
     // 2 = the optional ones. The modal keeps one size across all of them.
     property int phase: 0
-    // Which card was picked: MySQL and MariaDB are two cards for the same "mysql" provider.
+    // Which card was picked: MySQL and MariaDB are two cards for the same "mysql" provider, and
+    // SQLite and Excel/CSV ("datafiles") for "sqlite".
     property string engineCard: ""
     property string engineFilter: ""
 
@@ -70,6 +71,13 @@ QDialog {
                     "mark": e.name.substring(0, 2)
                 });
             }
+            if (e.id === "sqlite")
+                out.push({
+                    "key": "datafiles",
+                    "id": "sqlite",
+                    "name": qsTr("Excel/CSV"),
+                    "mark": "XL"
+                });
         }
         return out;
     }
@@ -86,13 +94,14 @@ QDialog {
     readonly property bool editing: editingId !== ""
     readonly property bool dirty: localDirty || connections.form.dirty || formBody.migrationForm.dirty || formBody.aiForm.dirty
     readonly property bool nameValid: profileName.trim() !== ""
-    readonly property bool valid: nameValid && providerId !== "" && connections.form.valid
+    // Only the name is asked for: Quarry chooses where the database of the sheets goes.
+    readonly property bool newDataFiles: !editing && acceptsDataFiles
+    readonly property bool valid: nameValid && providerId !== "" && (newDataFiles || connections.form.valid)
     readonly property bool sshInvalid: connections.form.sshEnabled && (connections.form.sshHostError !== "" || connections.form.sshPortError !== "" || connections.form.sshUserError !== "" || connections.form.sshKeyPathError !== "")
     readonly property string invalidReason: providerId === "" ? qsTr("No database engine is available.") : !nameValid ? qsTr("Enter a name to save.") : sshInvalid ? qsTr("Fill in the SSH tunnel settings to save.") : qsTr("Fill in the required fields to save.")
     readonly property alias flick: formBody.flick
     readonly property alias nameField: formBody.nameInput
     readonly property alias noHistoryBox: formBody.noHistoryBox
-    readonly property alias dataFilesBox: formBody.dataFilesBox
     readonly property alias testButton: testButton
     readonly property alias saveButton: saveButton
     readonly property alias cancelButton: cancelButton
@@ -126,7 +135,7 @@ QDialog {
         editingId = id;
         // A new connection starts with no engine: the first phase asks for it.
         providerId = id === "" ? "" : (d.providerId ?? "");
-        engineCard = providerId;
+        engineCard = d.acceptsDataFiles === true ? "datafiles" : providerId;
         engineFilter = "";
         phase = id === "" ? 0 : 1;
         formBody.flick.contentY = 0;
@@ -224,8 +233,10 @@ QDialog {
     // A card of the first phase: picks the engine and moves on to its settings.
     function pickEngine(card) {
         engineCard = card.key;
-        if (providerId !== card.id) {
+        const dataFiles = card.key === "datafiles";
+        if (providerId !== card.id || acceptsDataFiles !== dataFiles) {
             providerId = card.id;
+            acceptsDataFiles = dataFiles;
             connections.selectEngine(providerId);
             password = "";
             passwordTouched = false;
@@ -567,7 +578,7 @@ QDialog {
             QButton {
                 id: testButton
 
-                visible: root.phase === 1
+                visible: root.phase === 1 && !root.newDataFiles
                 text: qsTr("Test connection")
                 enabled: root.providerId !== "" && root.connections.testState !== "testing"
                 onClicked: root.runTest()

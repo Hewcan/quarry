@@ -538,6 +538,36 @@ TestCase {
         dlg.close();
     }
 
+    // The Excel/CSV card is SQLite underneath and only asks for a name.
+    function test_excelCsvConnectionNeedsOnlyAName() {
+        let dlg = openNew("sqlite");
+        dlg.goTo(0);
+        dlg.pickEngine(dlg.catalog.find(c => c.key === "datafiles"));
+        compare(dlg.providerId, "sqlite");
+        compare(dlg.phaseTitle, "Excel/CSV");
+        verify(!dlg.testButton.visible);
+        verify(!dlg.canFinish);
+        dlg.profileName = "Budget 2026";
+        verify(dlg.canFinish);
+        const spy = createTemporaryObject(spyComp, testCase, {
+            target: shell.connections,
+            signalName: "connectionSaved"
+        });
+        dlg.trySave();
+        tryCompare(spy, "count", 1);
+        const id = spy.signalArguments[0][0];
+        tryVerify(() => !dlg.visible);
+        waitForTreeRoots();
+        dlg.openFor(id, false);
+        tryVerify(() => dlg.opened);
+        compare(dlg.engineCard, "datafiles");
+        tryVerify(() => dlg.valid);
+        dlg.close();
+        tryVerify(() => !dlg.visible);
+        shell.connections.remove(id);
+        tryVerify(() => model().indexOf(id) < 0);
+    }
+
     function test_enginePickerFiltersSplitsMysqlAndMariadbAndClears() {
         const dlg = openPicker();
         const names = dlg.shownCatalog.map(c => c.name);

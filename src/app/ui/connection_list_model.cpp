@@ -205,9 +205,10 @@ QVariant ConnectionListModel::data(const QModelIndex &index, int role) const
     case ProviderIdRole:
         return p.providerId;
     case ProviderNameRole:
-        return providerName(p.providerId);
+        return p.acceptsDataFiles ? tr("Excel/CSV") : providerName(p.providerId);
     case SummaryRole:
-        return summaryOf(p);
+        // The managed file's name says nothing to the user.
+        return p.acceptsDataFiles ? tr("Excel/CSV") : summaryOf(p);
     case ColorIndexRole:
         return p.colorIndex;
     case ColorNameRole:

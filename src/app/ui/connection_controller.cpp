@@ -313,7 +313,10 @@ bool ConnectionController::save(const QVariantMap &draft)
     if (m_pending)
         return false;
     ConnectionProfile profile = profileFrom(draft);
-    const bool formOk = m_form.isValid();
+    // A new Excel/CSV connection only asks for its name.
+    const bool managedFile = profile.acceptsDataFiles && profile.id.isNull()
+        && !profile.values.contains(QStringLiteral("file"));
+    const bool formOk = managedFile || m_form.isValid();
     if (profile.name.isEmpty() || !formOk || profile.providerId.isEmpty())
         return false;
 
@@ -321,6 +324,8 @@ bool ConnectionController::save(const QVariantMap &draft)
     pending.kind = Kind::Save;
     if (profile.id.isNull()) {
         profile.id = QUuid::createUuid(); // known now: the password is written under it first
+        if (managedFile)
+            profile.values.insert(QStringLiteral("file"), dataFilePath(profile.id));
     } else if (const auto old = m_model.profile(profile.id)) {
         pending.previousMode = old->passwordMode;
         pending.hadHistory = old->recordHistory;
@@ -703,6 +708,15 @@ void ConnectionController::setError(const QString &message, const QString &detai
     m_errorMessage = message;
     m_errorDetail = detail;
     emit errorChanged();
+}
+
+QString ConnectionController::dataFilePath(const QUuid &id) const
+{
+    // Next to quarry.db, a folder that already exists.
+    const QFileInfo store(m_databasePath.isEmpty() ? ConnectionStore::defaultDatabasePath()
+                                                   : m_databasePath);
+    return QDir::toNativeSeparators(
+        store.absoluteDir().filePath(QStringLiteral("sheets-%1.db").arg(toId(id))));
 }
 
 QString ConnectionController::toLocalPath(const QUrl &url) const

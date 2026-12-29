@@ -70,8 +70,11 @@ TestCase {
         tryCompare(d.list, "count", 1);
         compare(walker.problems(d.contentItem), []);
         d.destinationCombo.currentIndex = 0; // an earlier test may have left a connection to offer
-        verify(!d.importButton.enabled, "no destination yet");
-        d.pathField.text = testTempDir + "/new-" + fileCounter + ".db";
+        compare(d.nameField.text, "people-" + fileCounter);
+        verify(d.importButton.enabled, "a new connection is ready without choosing anything");
+        d.nameField.text = " ";
+        verify(!d.importButton.enabled);
+        d.nameField.text = "People";
         verify(d.importButton.enabled);
         d.importer.tables.setIncluded(0, false);
         verify(!d.importButton.enabled);
@@ -83,7 +86,7 @@ TestCase {
         openWith([csvUrl()]);
         const d = dialog();
         const before = shell.connections.model.count;
-        d.pathField.text = testTempDir + "/imported-" + fileCounter + ".db";
+        d.destinationCombo.currentIndex = 0;
         d.importButton.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Space);
         tryVerify(() => d.done, 10000);

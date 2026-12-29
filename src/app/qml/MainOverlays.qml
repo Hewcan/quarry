@@ -166,7 +166,7 @@ Item {
         active: false
         sourceComponent: DataImportDialog {
             connections: connectionsCtl
-            onDatabaseAdded: id => shell.sidebar.selectId(id)
+            onConnectionAdded: id => shell.sidebar.selectId(id)
         }
     }
 

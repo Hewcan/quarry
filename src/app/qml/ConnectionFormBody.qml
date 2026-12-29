@@ -19,7 +19,6 @@ Flickable {
     readonly property alias migrationForm: migrationForm
     readonly property alias nameInput: nameInput
     readonly property alias noHistoryBox: noHistoryBox
-    readonly property alias dataFilesBox: dataFilesBox
     readonly property alias sshBox: sshBox
     readonly property alias sshHostInput: sshHostInput
     readonly property alias sshSecretInput: sshSecretInput
@@ -106,8 +105,21 @@ Flickable {
             }
         }
 
+        Text {
+            Layout.fillWidth: true
+            visible: dialog.newDataFiles
+            text: qsTr("The connection starts empty and Quarry keeps its data. Import CSV, TSV or XLSX files with Connection > Open data file…, or drop them on the window: each sheet becomes a table. The files are only read.")
+            font.pointSize: Theme.fontSize
+            color: Theme.fgMuted
+            wrapMode: Text.WordWrap
+
+            Accessible.role: Accessible.StaticText
+            Accessible.name: text
+        }
+
         GridLayout {
             Layout.fillWidth: true
+            visible: !dialog.newDataFiles
             columns: 2
             columnSpacing: Theme.spacing * 2
             rowSpacing: Theme.spacing * 2
@@ -187,7 +199,7 @@ Flickable {
         // After Password so the secret is not buried below the rarely used fields.
         GridLayout {
             Layout.fillWidth: true
-            visible: dialog.connections.form.hasAdvanced
+            visible: dialog.connections.form.hasAdvanced && !dialog.newDataFiles
             columns: 2
             columnSpacing: Theme.spacing * 2
             rowSpacing: Theme.spacing * 2
@@ -475,38 +487,6 @@ Flickable {
             Text {
                 Layout.fillWidth: true
                 text: qsTr("Shows a PRODUCTION label next to this connection and asks you to type its name before deleting it.")
-                font.pointSize: Theme.fontSize
-                color: Theme.fgMuted
-                wrapMode: Text.WordWrap
-            }
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            visible: dialog.providerId === "sqlite"
-            spacing: Theme.spacing
-
-            Heading {
-                Layout.fillWidth: true
-                level: 3
-                text: qsTr("Data files")
-            }
-
-            QCheckBox {
-                id: dataFilesBox
-
-                Layout.fillWidth: true
-                text: qsTr("Accepts CSV and Excel files")
-                checked: dialog.acceptsDataFiles
-                onToggled: {
-                    dialog.acceptsDataFiles = checked;
-                    dialog.edited();
-                }
-            }
-
-            Text {
-                Layout.fillWidth: true
-                text: qsTr("Offers this database as a destination when you open CSV, TSV or XLSX files.")
                 font.pointSize: Theme.fontSize
                 color: Theme.fgMuted
                 wrapMode: Text.WordWrap

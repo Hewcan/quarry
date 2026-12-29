@@ -53,7 +53,9 @@ struct DataImportTable
 struct DataImportOptions
 {
     QString databasePath;
-    bool createDatabase = false; // true: the file must not exist yet. false: it must exist.
+    // true: the file must not exist yet. false: an existing database, or created if missing (an
+    // Excel/CSV connection has no file until something is written to it).
+    bool createDatabase = false;
     std::vector<DataImportTable> tables;
 };
 

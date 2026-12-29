@@ -1097,7 +1097,9 @@ Aprobado el 2026-12-23. Contrato en `quarry/dbeaver_import.h`.
 
 Aprobado el 2026-12-24. Contrato en `quarry/data_file_import.h`.
 
-- El archivo solo se lee. Los datos se copian a una base SQLite nueva (en el fichero que elige el usuario) o a una conexión SQLite marcada con `ConnectionProfile::acceptsDataFiles`.
+- El archivo solo se lee. Los datos se copian a una **conexión Excel/CSV** (2026-12-29): una conexión del provider `sqlite` con `ConnectionProfile::acceptsDataFiles`, nueva o ya guardada.
+- Una conexión Excel/CSV se crea solo con un nombre y puede estar vacía. Quarry elige su fichero, `sheets-<id>.db`, junto a `quarry.db` (`ConnectionController::dataFilePath`); si aún no existe, lo crea la primera conexión o importación. Borrar la conexión no borra el fichero, como en SQLite.
+- Las conexiones SQLite que tenían la casilla "Accepts CSV and Excel files" (retirada) se muestran como Excel/CSV, con su fichero de siempre.
 - Una tabla por CSV/TSV o por hoja de XLSX; la primera fila es la cabecera. CSV: separador detectado (`,`, `;` o tabulador), UTF-8/UTF-16 y, si no es válido, Latin-1. XLSX: valor guardado de las fórmulas, fechas como texto ISO; sin `.xls` ni ZIP64.
 - Tipos `INTEGER`, `REAL` o `TEXT`, decididos leyendo todas las filas; los ceros iniciales se conservan como texto; vacío = NULL.
 - `DataFileImporter` escribe con la API de SQLite en un hilo propio y una sola transacción. Nunca modifica tablas existentes (nombre ocupado: sufijo `_2`); si falla o se cancela no queda nada, ni la base que hubiera creado.

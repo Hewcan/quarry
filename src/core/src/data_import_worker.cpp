@@ -155,7 +155,12 @@ Result<DataImportResult> DataFileImportWorker::import()
             ErrorKind::Internal,
             DataFileText::tr("The import is not configured: pick a database and a table.")) };
 
-    if (m_options.createDatabase) {
+    // SQLite's special names (":memory:", "file:" URIs) are not files to create or to open here.
+    if (path.startsWith(u':') || path.startsWith(QLatin1String("file:")))
+        return Unexpected { dataFileError(
+            ErrorKind::NotFound, DataFileText::tr("The database file does not exist."), path) };
+    const bool create = m_options.createDatabase || !QFileInfo::exists(path);
+    if (create) {
         // Exclusive creation: only a file made here may be deleted on failure.
         QFile file(path);
         if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
@@ -166,9 +171,6 @@ Result<DataImportResult> DataFileImportWorker::import()
                        : DataFileText::tr("The database file cannot be written."),
                 file.errorString()) };
         }
-    } else if (!QFileInfo(path).isFile()) {
-        return Unexpected { dataFileError(
-            ErrorKind::NotFound, DataFileText::tr("The database file does not exist."), path) };
     }
 
     // Removes what this import created, after the connection is closed.
@@ -182,7 +184,7 @@ Result<DataImportResult> DataFileImportWorker::import()
                 QFile::remove(path + QLatin1String("-journal"));
             }
         }
-    } cleanup { m_options.createDatabase ? path : QString() };
+    } cleanup { create ? path : QString() };
 
     sqlite3 *raw = nullptr;
     const int rc = sqlite3_open_v2(path.toUtf8().constData(), &raw, SQLITE_OPEN_READWRITE, nullptr);
