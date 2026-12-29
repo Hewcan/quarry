@@ -527,6 +527,9 @@ QVariantMap StructureController::infoOf(const QString &tabId) const
     if (!e.details)
         return out;
     const TableDetails &d = *e.details;
+    const ISqlDialect *dialect = dialectOf(e.connectionId);
+    out[QStringLiteral("editable")] = e.object.kind == ObjectKind::Table && dialect != nullptr
+        && dialect->tableDdl().supported;
     const QStringList primary = d.primaryKey.value_or(QStringList());
     out[QStringLiteral("empty")] = d.columns.empty() && !ddlOnly;
 

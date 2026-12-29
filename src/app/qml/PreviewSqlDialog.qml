@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Templates as T
 import Quarry.Controls
 
 // Preview SQL (H2): every statement exactly as the builder made it, with its numbered parameter
@@ -26,13 +25,6 @@ QDialog {
         open();
     }
 
-    function describe(item) {
-        let text = qsTr("Statement %1, %2: %3").arg(item.number).arg(item.row).arg(item.sql);
-        for (const p of item.parameters)
-            text += ". " + qsTr("Parameter %1 = %2").arg(p.number).arg(p.text);
-        return text;
-    }
-
     title: qsTr("Preview SQL")
     width: Math.min(implicitWidth, parent.width - Theme.controlHeight)
 
@@ -50,78 +42,12 @@ QDialog {
             wrapMode: Text.WordWrap
         }
 
-        ListView {
+        StatementList {
             id: statementList
 
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(contentHeight, Theme.controlHeight * 14)
-            clip: true
             model: root.statements
-            spacing: Theme.spacing * 3
-            activeFocusOnTab: true
-            boundsBehavior: Flickable.StopAtBounds
-
-            T.ScrollBar.vertical: QScrollBar {
-                id: listBar
-            }
-
-            Accessible.role: Accessible.List
-            Accessible.name: qsTr("Statements to run")
-            Accessible.focusable: true
-
-            delegate: ColumnLayout {
-                id: entry
-
-                required property var modelData
-
-                width: Math.max(0, statementList.width - listBar.width)
-                spacing: Theme.spacing
-
-                Accessible.role: Accessible.ListItem
-                Accessible.name: root.describe(entry.modelData)
-
-                Text {
-                    Layout.fillWidth: true
-                    text: qsTr("Statement %1, %2").arg(entry.modelData.number).arg(entry.modelData.row)
-                    font.pointSize: Theme.fontSize
-                    font.bold: true
-                    color: Theme.fgDefault
-                    Accessible.ignored: true
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    text: entry.modelData.sql
-                    textFormat: Text.PlainText
-                    font.family: Theme.monoFontFamily
-                    font.pointSize: Theme.fontSize
-                    color: Theme.fgDefault
-                    wrapMode: Text.WrapAnywhere
-                    Accessible.ignored: true
-                }
-
-                Repeater {
-                    model: entry.modelData.parameters
-
-                    Text {
-                        required property var modelData
-
-                        Layout.fillWidth: true
-                        text: qsTr("Parameter %1 = %2").arg(modelData.number).arg(modelData.text)
-                        textFormat: Text.PlainText
-                        font.family: Theme.monoFontFamily
-                        font.pointSize: Theme.fontSize
-                        color: Theme.fgMuted
-                        wrapMode: Text.WrapAnywhere
-                        Accessible.ignored: true
-                    }
-                }
-            }
-
-            FocusRing {
-                shown: statementList.activeFocus
-                inset: true
-            }
         }
 
         RowLayout {

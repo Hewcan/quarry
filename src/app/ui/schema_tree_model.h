@@ -202,6 +202,17 @@ public:
     // Also drops the search: the node may be hidden by it (filterCleared() tells the box).
     Q_INVOKABLE void reveal(const QString &connectionId, const QStringList &parts);
 
+    // ---- the table editor (H31) ----
+    // The connection is open and its engine lets the form create and alter tables.
+    Q_INVOKABLE bool canEditTables(const QString &connectionId) const;
+    // The database or schema a new table goes to when it is asked for from a node: {valid,
+    // connectionId, parts}. Not valid above the schemas of an engine that has them.
+    Q_INVOKABLE QVariantMap tableScopeOf(const QModelIndex &index) const;
+    // The tables of `scope` changed: loads again the lists of tables and indexes that were loaded,
+    // or only what hangs from `table` (its full path) when the list itself is the same.
+    void refreshTables(const QString &connectionId, const QStringList &scope,
+                       const QStringList &table);
+
     // ---- search ----
     // Filters by `text` (case and accent insensitive, empty = no filter), at once.
     Q_INVOKABLE void setFilter(const QString &text, int scope);

@@ -603,6 +603,216 @@
     </message>
 </context>
 <context>
+    <name>ApplyImportDialog</name>
+    <message>
+        <source>New tables will be written to the production database “%1”.</source>
+        <translation>Se escribirán tablas nuevas en la base de datos de producción «%1».</translation>
+    </message>
+    <message>
+        <source>Type the connection name to confirm.</source>
+        <translation>Escribe el nombre de la conexión para confirmar.</translation>
+    </message>
+    <message>
+        <source>Import into production?</source>
+        <translation>¿Importar en producción?</translation>
+    </message>
+    <message>
+        <source>Connection: %1</source>
+        <translation>Conexión: %1</translation>
+    </message>
+    <message>
+        <source>Type the connection name “%1” to confirm</source>
+        <translation>Escribe el nombre de la conexión «%1» para confirmar</translation>
+    </message>
+    <message>
+        <source>Import stays disabled until the name matches exactly, capitals included.</source>
+        <translation>Importar sigue desactivado hasta que el nombre coincida exactamente, mayúsculas incluidas.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Import into production</source>
+        <translation>Importar en producción</translation>
+    </message>
+    <message>
+        <source>Type the connection name to enable Import into production</source>
+        <translation>Escribe el nombre de la conexión para activar Importar en producción</translation>
+    </message>
+</context>
+<context>
+    <name>CellMenu</name>
+    <message>
+        <source>Only in a table opened from the tree.</source>
+        <translation>Solo en una tabla abierta desde el árbol.</translation>
+    </message>
+    <message>
+        <source>Unavailable while changes are being saved.</source>
+        <translation>No disponible mientras se guardan los cambios.</translation>
+    </message>
+    <message>
+        <source>Cell options</source>
+        <translation>Opciones de la celda</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <source>Advanced copy</source>
+        <translation>Copiado avanzado</translation>
+    </message>
+    <message>
+        <source>With headers</source>
+        <translation>Con cabeceras</translation>
+    </message>
+    <message>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
+    <message>
+        <source>Markdown</source>
+        <translation>Markdown</translation>
+    </message>
+    <message>
+        <source>JSON</source>
+        <translation>JSON</translation>
+    </message>
+    <message>
+        <source>SQL INSERT</source>
+        <translation>SQL INSERT</translation>
+    </message>
+    <message>
+        <source>SQL IN list</source>
+        <translation>Lista SQL IN</translation>
+    </message>
+    <message>
+        <source>Select cells of one column.</source>
+        <translation>Selecciona celdas de una sola columna.</translation>
+    </message>
+    <message>
+        <source>Column name</source>
+        <translation>Nombre de la columna</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Pegar</translation>
+    </message>
+    <message>
+        <source>Advanced paste</source>
+        <translation>Pegado avanzado</translation>
+    </message>
+    <message>
+        <source>Empty values as NULL</source>
+        <translation>Valores vacíos como NULL</translation>
+    </message>
+    <message>
+        <source>Fill the selection with the clipboard</source>
+        <translation>Rellenar la selección con el portapapeles</translation>
+    </message>
+    <message>
+        <source>Filter</source>
+        <translation>Filtrar</translation>
+    </message>
+    <message>
+        <source>= NULL</source>
+        <translation>= NULL</translation>
+    </message>
+    <message>
+        <source>= this value</source>
+        <translation>= este valor</translation>
+    </message>
+    <message>
+        <source>&lt;&gt; NULL</source>
+        <translation>&lt;&gt; NULL</translation>
+    </message>
+    <message>
+        <source>&lt;&gt; this value</source>
+        <translation>&lt;&gt; este valor</translation>
+    </message>
+    <message>
+        <source>Contains this value</source>
+        <translation>Contiene este valor</translation>
+    </message>
+    <message>
+        <source>NULL has no text to match.</source>
+        <translation>NULL no tiene texto que buscar.</translation>
+    </message>
+    <message>
+        <source>Clear column</source>
+        <translation>Limpiar columna</translation>
+    </message>
+    <message>
+        <source>This column has no filter.</source>
+        <translation>Esta columna no tiene filtro.</translation>
+    </message>
+    <message>
+        <source>Order</source>
+        <translation>Ordenar</translation>
+    </message>
+    <message>
+        <source>Sort ascending (ASC)</source>
+        <translation>Orden ascendente (ASC)</translation>
+    </message>
+    <message>
+        <source>Sort descending (DESC)</source>
+        <translation>Orden descendente (DESC)</translation>
+    </message>
+    <message>
+        <source>Navigate</source>
+        <translation>Navegar</translation>
+    </message>
+    <message>
+        <source>Go to related row</source>
+        <translation>Ir a la fila relacionada</translation>
+    </message>
+    <message>
+        <source>The current column is not a foreign key.</source>
+        <translation>La columna actual no es una clave foránea.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Atrás</translation>
+    </message>
+    <message>
+        <source>There is no previous view.</source>
+        <translation>No hay una vista anterior.</translation>
+    </message>
+    <message>
+        <source>Forward</source>
+        <translation>Adelante</translation>
+    </message>
+    <message>
+        <source>There is no next view.</source>
+        <translation>No hay una vista siguiente.</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Editar</translation>
+    </message>
+    <message>
+        <source>Edit cell</source>
+        <translation>Modificar celda</translation>
+    </message>
+    <message>
+        <source>Set to NULL</source>
+        <translation>Definir como NULL</translation>
+    </message>
+    <message>
+        <source>Set to DEFAULT</source>
+        <translation>Definir por defecto</translation>
+    </message>
+    <message>
+        <source>Duplicate row</source>
+        <translation>Duplicar fila</translation>
+    </message>
+    <message>
+        <source>Delete rows</source>
+        <translation>Eliminar filas</translation>
+    </message>
+</context>
+<context>
     <name>CloseTabDialog</name>
     <message>
         <source>Close query</source>
@@ -816,6 +1026,14 @@
     <message>
         <source>Show DDL</source>
         <translation>Mostrar DDL</translation>
+    </message>
+    <message>
+        <source>Edit table…</source>
+        <translation>Editar tabla…</translation>
+    </message>
+    <message>
+        <source>New table…</source>
+        <translation>Tabla nueva…</translation>
     </message>
     <message>
         <source>Dump…</source>
@@ -1463,6 +1681,129 @@
     <message>
         <source>Technical details</source>
         <translation>Detalles técnicos</translation>
+    </message>
+</context>
+<context>
+    <name>DataFilePicker</name>
+    <message>
+        <source>Open data file</source>
+        <translation>Abrir fichero de datos</translation>
+    </message>
+    <message>
+        <source>Data files (*.csv *.tsv *.xlsx)</source>
+        <translation>Ficheros de datos (*.csv *.tsv *.xlsx)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Todos los ficheros (*)</translation>
+    </message>
+</context>
+<context>
+    <name>DataImportDialog</name>
+    <message>
+        <source>An import is still running.</source>
+        <translation>Todavía hay una importación en curso.</translation>
+    </message>
+    <message>
+        <source>Importing…</source>
+        <translation>Importando…</translation>
+    </message>
+    <message>
+        <source>Open data files</source>
+        <translation>Abrir ficheros de datos</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n table(s) found</source>
+        <translation>
+            <numerusform>%n tabla encontrada</numerusform>
+            <numerusform>%n tablas encontradas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Imported: %1</source>
+        <translation>Importado: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 (%n row(s))</source>
+        <translation>
+            <numerusform>%1 (%n fila)</numerusform>
+            <numerusform>%1 (%n filas)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Import cancelled. Nothing was changed.</source>
+        <translation>Importación cancelada. No se ha cambiado nada.</translation>
+    </message>
+    <message>
+        <source>Reading the files…</source>
+        <translation>Leyendo los ficheros…</translation>
+    </message>
+    <message numerus="yes">
+        <source>Importing… %n row(s)</source>
+        <translation>
+            <numerusform>Importando… %n fila</numerusform>
+            <numerusform>Importando… %n filas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Could not read %1</source>
+        <translation>No se pudo leer %1</translation>
+    </message>
+    <message>
+        <source>Tables found</source>
+        <translation>Tablas encontradas</translation>
+    </message>
+    <message>
+        <source>Import %1</source>
+        <translation>Importar %1</translation>
+    </message>
+    <message>
+        <source>Table name for %1</source>
+        <translation>Nombre de tabla para %1</translation>
+    </message>
+    <message>
+        <source>Columns: %1</source>
+        <translation>Columnas: %1</translation>
+    </message>
+    <message>
+        <source>Preview: %1</source>
+        <translation>Vista previa: %1</translation>
+    </message>
+    <message>
+        <source>Destination</source>
+        <translation>Destino</translation>
+    </message>
+    <message>
+        <source>The import failed</source>
+        <translation>La importación ha fallado</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <source>Cancel import</source>
+        <translation>Cancelar importación</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Importar</translation>
+    </message>
+    <message>
+        <source>Choose the tables to import and the Excel/CSV connection that receives them. The files are only read.</source>
+        <translation>Elige las tablas que importar y la conexión Excel/CSV que las recibe. Los ficheros solo se leen.</translation>
+    </message>
+    <message>
+        <source>New Excel/CSV connection</source>
+        <translation>Conexión Excel/CSV nueva</translation>
+    </message>
+    <message>
+        <source>Name of the new connection</source>
+        <translation>Nombre de la conexión nueva</translation>
+    </message>
+    <message>
+        <source>Tick at least one table with a name and name the new connection</source>
+        <translation>Marca al menos una tabla con nombre y pon nombre a la conexión nueva</translation>
     </message>
 </context>
 <context>
@@ -2336,7 +2677,7 @@
     </message>
     <message>
         <source>Resize AI assistant</source>
-        <translation>Cambiar el tamaño del asistente de IA</translation>
+        <translation type="vanished">Cambiar el tamaño del asistente de IA</translation>
     </message>
     <message>
         <source>Write SQL here. %1 runs the current statement.</source>
@@ -2353,6 +2694,261 @@
     <message>
         <source>No query open</source>
         <translation>Ninguna consulta abierta</translation>
+    </message>
+    <message>
+        <source>ER diagram</source>
+        <translation>diagrama ER</translation>
+    </message>
+    <message>
+        <source>DDL</source>
+        <translation>DDL</translation>
+    </message>
+</context>
+<context>
+    <name>EditorFindBar</name>
+    <message>
+        <source>Hide replace</source>
+        <translation>Ocultar reemplazo</translation>
+    </message>
+    <message>
+        <source>Show replace</source>
+        <translation>Mostrar reemplazo</translation>
+    </message>
+    <message>
+        <source>Invalid regular expression: %1</source>
+        <translation>Expresión regular no válida: %1</translation>
+    </message>
+    <message>
+        <source>No matches</source>
+        <translation>Sin coincidencias</translation>
+    </message>
+    <message numerus="yes">
+        <source>Match %1 of %n</source>
+        <translation>
+            <numerusform>Coincidencia %1 de %n</numerusform>
+            <numerusform>Coincidencia %1 de %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Type to search</source>
+        <translation>Escribe para buscar</translation>
+    </message>
+    <message>
+        <source>Replaced. %1</source>
+        <translation>Reemplazado. %1</translation>
+    </message>
+    <message>
+        <source>Replaced. No more matches</source>
+        <translation>Reemplazado. No hay más coincidencias</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replaced %n occurrence(s)</source>
+        <translation>
+            <numerusform>%n ocurrencia reemplazada</numerusform>
+            <numerusform>%n ocurrencias reemplazadas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Buscar</translation>
+    </message>
+    <message>
+        <source>Previous match</source>
+        <translation>Coincidencia anterior</translation>
+    </message>
+    <message>
+        <source>Next match</source>
+        <translation>Coincidencia siguiente</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>Distinguir mayúsculas</translation>
+    </message>
+    <message>
+        <source>Whole word</source>
+        <translation>Palabra completa</translation>
+    </message>
+    <message>
+        <source>Regex</source>
+        <translation>Regex</translation>
+    </message>
+    <message>
+        <source>Regular expression</source>
+        <translation>Expresión regular</translation>
+    </message>
+    <message>
+        <source>Close find</source>
+        <translation>Cerrar la búsqueda</translation>
+    </message>
+    <message>
+        <source>Replace with</source>
+        <translation>Reemplazar por</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Reemplazar</translation>
+    </message>
+    <message>
+        <source>Replace all</source>
+        <translation>Reemplazar todo</translation>
+    </message>
+</context>
+<context>
+    <name>ErDiagramFilePicker</name>
+    <message>
+        <source>Choose where to save the diagram</source>
+        <translation>Elige dónde guardar el diagrama</translation>
+    </message>
+</context>
+<context>
+    <name>ErDiagramTab</name>
+    <message numerus="yes">
+        <source>Diagram of %1 loaded: %n table(s), %2 relation(s)</source>
+        <translation>
+            <numerusform>Diagrama de %1 cargado: %n tabla, %2 relación(es)</numerusform>
+            <numerusform>Diagrama de %1 cargado: %n tablas, %2 relación(es)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Diagram of %1</source>
+        <translation>Diagrama de %1</translation>
+    </message>
+    <message>
+        <source>Diagram</source>
+        <translation>Diagrama</translation>
+    </message>
+    <message>
+        <source>Diagram actions</source>
+        <translation>Acciones del diagrama</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>Alejar</translation>
+    </message>
+    <message>
+        <source>Makes the diagram smaller. Same as the minus key in the diagram.</source>
+        <translation>Reduce el diagrama. Igual que la tecla menos en el diagrama.</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>Acercar</translation>
+    </message>
+    <message>
+        <source>Makes the diagram larger. Same as the plus key in the diagram.</source>
+        <translation>Amplía el diagrama. Igual que la tecla más en el diagrama.</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Ajustar</translation>
+    </message>
+    <message>
+        <source>Shows the whole diagram. Same as the 0 key in the diagram.</source>
+        <translation>Muestra todo el diagrama. Igual que la tecla 0 en el diagrama.</translation>
+    </message>
+    <message>
+        <source>Export SVG</source>
+        <translation>Exportar SVG</translation>
+    </message>
+    <message>
+        <source>Export PNG</source>
+        <translation>Exportar PNG</translation>
+    </message>
+    <message>
+        <source>This schema has no tables to draw.</source>
+        <translation>Este esquema no tiene tablas que dibujar.</translation>
+    </message>
+    <message>
+        <source>Reading the tables… %1</source>
+        <translation>Leyendo las tablas… %1</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Reintentar</translation>
+    </message>
+    <message>
+        <source>Diagram canvas</source>
+        <translation>Lienzo del diagrama</translation>
+    </message>
+    <message numerus="yes">
+        <source>A drawing of %n table(s) and their relations. Use the list next to it to read them. Arrow keys move, plus and minus zoom, 0 fits.</source>
+        <translation>
+            <numerusform>Un dibujo de %n tabla y sus relaciones. Usa la lista de al lado para leerlas. Las flechas desplazan, más y menos hacen zoom, 0 ajusta.</numerusform>
+            <numerusform>Un dibujo de %n tablas y sus relaciones. Usa la lista de al lado para leerlas. Las flechas desplazan, más y menos hacen zoom, 0 ajusta.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>PK</source>
+        <translation>PK</translation>
+    </message>
+    <message>
+        <source>FK</source>
+        <translation>FK</translation>
+    </message>
+    <message>
+        <source>+%1 more</source>
+        <translation>+%1 más</translation>
+    </message>
+    <message>
+        <source>Tables (%1)</source>
+        <translation>Tablas (%1)</translation>
+    </message>
+    <message>
+        <source>Tables</source>
+        <translation>Tablas</translation>
+    </message>
+    <message>
+        <source>Up and Down choose a table; it is marked in the diagram.</source>
+        <translation>Arriba y Abajo eligen una tabla; se marca en el diagrama.</translation>
+    </message>
+    <message>
+        <source>Relations (%1)</source>
+        <translation>Relaciones (%1)</translation>
+    </message>
+    <message>
+        <source>Relations</source>
+        <translation>Relaciones</translation>
+    </message>
+    <message>
+        <source>Each foreign key as a sentence. Enter marks the table that holds it.</source>
+        <translation>Cada clave foránea como una frase. Intro marca la tabla que la contiene.</translation>
+    </message>
+    <message>
+        <source>outside this diagram</source>
+        <translation>fuera de este diagrama</translation>
+    </message>
+    <message>
+        <source>Diagram saved to %1</source>
+        <translation>Diagrama guardado en %1</translation>
+    </message>
+    <message>
+        <source>The file could not be written: %1</source>
+        <translation type="vanished">No se pudo escribir el archivo: %1</translation>
+    </message>
+    <message>
+        <source>SVG image (*.svg)</source>
+        <translation>Imagen SVG (*.svg)</translation>
+    </message>
+    <message>
+        <source>PNG image (*.png)</source>
+        <translation>Imagen PNG (*.png)</translation>
+    </message>
+    <message>
+        <source>The diagram is too large to export as a PNG. Export it as SVG instead.</source>
+        <translation>El diagrama es demasiado grande para exportarlo como PNG. Expórtalo como SVG.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n table(s) left out</source>
+        <translation>
+            <numerusform>%n tabla omitida</numerusform>
+            <numerusform>%n tablas omitidas</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n table(s) could not be read and are left out: %1</source>
+        <translation>
+            <numerusform>%n tabla no se pudo leer y se ha omitido: %1</numerusform>
+            <numerusform>%n tablas no se pudieron leer y se han omitido: %1</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -2616,6 +3212,20 @@
     </message>
 </context>
 <context>
+    <name>FilterAssist</name>
+    <message>
+        <source>Column suggestions</source>
+        <translation>Sugerencias de columnas</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n column suggestion(s)</source>
+        <translation>
+            <numerusform>%n columna sugerida</numerusform>
+            <numerusform>%n columnas sugeridas</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>FolderPicker</name>
     <message>
         <source>Choose the project folder</source>
@@ -2805,6 +3415,116 @@
     </message>
 </context>
 <context>
+    <name>ImportConnectionsDialog</name>
+    <message>
+        <source>Import connections</source>
+        <translation>Importar conexiones</translation>
+    </message>
+    <message>
+        <source>Choose the DBeaver connections to copy. Saved passwords go to the system keychain.</source>
+        <translation>Elige las conexiones de DBeaver que quieres copiar. Las contraseñas guardadas van al llavero del sistema.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n connection(s) found</source>
+        <translation>
+            <numerusform>%n conexión encontrada</numerusform>
+            <numerusform>%n conexiones encontradas</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n connection(s) imported.</source>
+        <translation>
+            <numerusform>%n conexión importada.</numerusform>
+            <numerusform>%n conexiones importadas.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The keychain did not take some passwords: %n connection(s) will ask for them.</source>
+        <translation>
+            <numerusform>El llavero no ha aceptado algunas contraseñas: %n conexión las pedirá.</numerusform>
+            <numerusform>El llavero no ha aceptado algunas contraseñas: %n conexiones las pedirán.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>File: %1</source>
+        <translation>Fichero: %1</translation>
+    </message>
+    <message>
+        <source>Choose file…</source>
+        <translation>Elegir fichero…</translation>
+    </message>
+    <message>
+        <source>Working…</source>
+        <translation>Trabajando…</translation>
+    </message>
+    <message>
+        <source>The saved passwords could not be read (DBeaver master password?). Quarry will ask for them when connecting.</source>
+        <translation>No se han podido leer las contraseñas guardadas (¿contraseña maestra de DBeaver?). Quarry las pedirá al conectar.</translation>
+    </message>
+    <message>
+        <source>Connections found</source>
+        <translation>Conexiones encontradas</translation>
+    </message>
+    <message>
+        <source>already saved</source>
+        <translation>ya guardada</translation>
+    </message>
+    <message>
+        <source>not supported</source>
+        <translation>no soportada</translation>
+    </message>
+    <message>
+        <source>production</source>
+        <translation>producción</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Importar</translation>
+    </message>
+    <message>
+        <source>Tick at least one connection</source>
+        <translation>Marca al menos una conexión</translation>
+    </message>
+</context>
+<context>
+    <name>ImportFilePicker</name>
+    <message>
+        <source>Choose the connections file</source>
+        <translation>Elige el fichero de conexiones</translation>
+    </message>
+    <message>
+        <source>Connection files (data-sources*.json)</source>
+        <translation>Ficheros de conexiones (data-sources*.json)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Todos los ficheros (*)</translation>
+    </message>
+</context>
+<context>
+    <name>LayoutErrorBanner</name>
+    <message>
+        <source>Layout file error: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layout file error. The previous layout is kept. %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The layout file has an error and was not applied; the previous layout is kept. %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation type="unfinished">Descartar</translation>
+    </message>
+</context>
+<context>
     <name>LibraryPanel</name>
     <message>
         <source>History</source>
@@ -2839,7 +3559,7 @@
     <name>Main</name>
     <message>
         <source>Quarry</source>
-        <translation>Quarry</translation>
+        <translation type="vanished">Quarry</translation>
     </message>
 </context>
 <context>
@@ -2865,7 +3585,7 @@
         <translation>Reconectar</translation>
     </message>
     <message>
-        <source>Reconnect the tab's connection</source>
+        <source>Reconnect the tab&apos;s connection</source>
         <translation>Reconectar la conexión de la pestaña</translation>
     </message>
     <message>
@@ -3157,6 +3877,22 @@
         <translation>Mostrar estructura</translation>
     </message>
     <message>
+        <source>New table…</source>
+        <translation>Tabla nueva…</translation>
+    </message>
+    <message>
+        <source>Select a database, schema or table of an open SQLite or PostgreSQL connection.</source>
+        <translation>Selecciona una base de datos, un esquema o una tabla de una conexión abierta de SQLite o PostgreSQL.</translation>
+    </message>
+    <message>
+        <source>Edit table…</source>
+        <translation>Editar tabla…</translation>
+    </message>
+    <message>
+        <source>Select a table of an open SQLite or PostgreSQL connection.</source>
+        <translation>Selecciona una tabla de una conexión abierta de SQLite o PostgreSQL.</translation>
+    </message>
+    <message>
         <source>Mods</source>
         <translation>Mods</translation>
     </message>
@@ -3171,6 +3907,10 @@
     <message>
         <source>Open data file…</source>
         <translation>Abrir fichero de datos…</translation>
+    </message>
+    <message>
+        <source>Show ER diagram</source>
+        <translation>Mostrar diagrama ER</translation>
     </message>
 </context>
 <context>
@@ -3361,6 +4101,14 @@
         <translation>%1 abierta, datos de la tabla</translation>
     </message>
     <message>
+        <source>Table %1 created</source>
+        <translation>Tabla %1 creada</translation>
+    </message>
+    <message>
+        <source>Table %1 changed</source>
+        <translation>Tabla %1 modificada</translation>
+    </message>
+    <message>
         <source>There are no changes to preview.</source>
         <translation>No hay cambios para previsualizar.</translation>
     </message>
@@ -3419,6 +4167,14 @@
     <message>
         <source>Metadata refreshed</source>
         <translation>Metadatos actualizados</translation>
+    </message>
+    <message>
+        <source>ER diagram of %1 opened</source>
+        <translation>Diagrama ER de %1 abierto</translation>
+    </message>
+    <message>
+        <source>%1 opened, DDL</source>
+        <translation>%1 abierto, DDL</translation>
     </message>
 </context>
 <context>
@@ -3825,6 +4581,25 @@
     </message>
 </context>
 <context>
+    <name>ModHost</name>
+    <message>
+        <source>The mod&apos;s main file was not found.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The mod&apos;s main file is outside its folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The mod&apos;s main file is too large.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The mod&apos;s main file could not be read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ModLogView</name>
     <message>
         <source>Mod log</source>
@@ -3837,6 +4612,41 @@
     <message>
         <source>No log lines yet. What a mod writes with quarry.log or console.log appears here, and so do its errors.</source>
         <translation>Aún no hay líneas de registro. Lo que un mod escribe con quarry.log o console.log aparece aquí, igual que sus errores.</translation>
+    </message>
+</context>
+<context>
+    <name>ModManifest</name>
+    <message>
+        <source>The mod manifest is not a valid JSON object.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The mod id is missing or invalid (use lowercase letters, digits, &apos;.&apos;, &apos;_&apos; and &apos;-&apos;, up to 64 characters).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The mod&apos;s apiVersion must be a whole number of 1 or more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This mod needs mod API version %1, but this Quarry offers version %2. Update Quarry or use an older version of the mod.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This mod was written for mod API version %1, which this Quarry no longer supports (it offers version %2). Look for a newer version of the mod.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The mod&apos;s main file must be a relative path inside its folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The mod&apos;s permissions must be a list.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The mod asks for an unknown permission: %1</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -4205,11 +5015,11 @@
     </message>
     <message>
         <source>Statement %1, %2: %3</source>
-        <translation>Sentencia %1, %2: %3</translation>
+        <translation type="vanished">Sentencia %1, %2: %3</translation>
     </message>
     <message>
         <source>Parameter %1 = %2</source>
-        <translation>Parámetro %1 = %2</translation>
+        <translation type="vanished">Parámetro %1 = %2</translation>
     </message>
     <message>
         <source>Preview SQL</source>
@@ -4217,11 +5027,11 @@
     </message>
     <message>
         <source>Statements to run</source>
-        <translation>Sentencias que se ejecutarán</translation>
+        <translation type="vanished">Sentencias que se ejecutarán</translation>
     </message>
     <message>
         <source>Statement %1, %2</source>
-        <translation>Sentencia %1, %2</translation>
+        <translation type="vanished">Sentencia %1, %2</translation>
     </message>
     <message>
         <source>Close</source>
@@ -4265,89 +5075,6 @@
     <message>
         <source>Close %1</source>
         <translation>Cerrar %1</translation>
-    </message>
-</context>
-<context>
-    <name>QuarryGridActions</name>
-    <message>
-        <source>%1 set to DEFAULT, row %2</source>
-        <translation>%1 definido por defecto, fila %2</translation>
-    </message>
-    <message>
-        <source>The clipboard has no text.</source>
-        <translation>El portapapeles no tiene texto.</translation>
-    </message>
-    <message>
-        <source>Pasted %1 cells, %2 left out</source>
-        <translation>Pegadas %1 celdas, %2 omitidas</translation>
-    </message>
-    <message>
-        <source>Pasted %1 cells</source>
-        <translation>Pegadas %1 celdas</translation>
-    </message>
-    <message>
-        <source>Too many cells to copy (%1). Select fewer than %2 or use export.</source>
-        <translation>Demasiadas celdas para copiar (%1). Selecciona menos de %2 o usa la exportación.</translation>
-    </message>
-    <message>
-        <source>Copied %1 cells</source>
-        <translation>Se copiaron %1 celdas</translation>
-    </message>
-    <message>
-        <source>Column %1, width %2 characters</source>
-        <translation>Columna %1, ancho de %2 caracteres</translation>
-    </message>
-    <message>
-        <source>Editing %1, row %2</source>
-        <translation>Editando %1, fila %2</translation>
-    </message>
-    <message>
-        <source>New row added, row %1 of %2. Unset cells use DEFAULT.</source>
-        <translation>Fila nueva añadida, fila %1 de %2. Las celdas sin valor usan DEFAULT.</translation>
-    </message>
-    <message>
-        <source>This row cannot be duplicated.</source>
-        <translation>Esta fila no se puede duplicar.</translation>
-    </message>
-    <message>
-        <source>Row duplicated, new row %1 of %2.</source>
-        <translation>Fila duplicada, fila nueva %1 de %2.</translation>
-    </message>
-    <message>
-        <source>Table view</source>
-        <translation>Vista de tabla</translation>
-    </message>
-    <message>
-        <source>Record table, 1 row</source>
-        <translation>Vista de registro en tabla, 1 fila</translation>
-    </message>
-    <message>
-        <source>Record table, %1 rows</source>
-        <translation>Vista de registro en tabla, %1 filas</translation>
-    </message>
-    <message>
-        <source>Too many rows to delete at once. Select fewer than %1.</source>
-        <translation>Demasiadas filas para eliminar de una vez. Selecciona menos de %1.</translation>
-    </message>
-    <message>
-        <source>The selected rows are already marked as deleted.</source>
-        <translation>Las filas seleccionadas ya están marcadas como eliminadas.</translation>
-    </message>
-    <message>
-        <source>1 row marked as deleted. Save to apply.</source>
-        <translation>1 fila marcada como eliminada. Guarda para aplicarlo.</translation>
-    </message>
-    <message>
-        <source>%1 rows marked as deleted. Save to apply.</source>
-        <translation>%1 filas marcadas como eliminadas. Guarda para aplicarlo.</translation>
-    </message>
-    <message>
-        <source>%1 set to NULL, row %2</source>
-        <translation>%1 puesto a NULL, fila %2</translation>
-    </message>
-    <message>
-        <source>Nothing to undo or redo</source>
-        <translation>Nada que deshacer ni rehacer</translation>
     </message>
 </context>
 <context>
@@ -4436,6 +5163,93 @@
         <source>This table has no rows.</source>
         <translation>Esta tabla no tiene filas.</translation>
     </message>
+    <message>
+        <source>Editing %1, row %2</source>
+        <translation type="unfinished">Editando %1, fila %2</translation>
+    </message>
+</context>
+<context>
+    <name>QuarryGridActions</name>
+    <message>
+        <source>%1 set to DEFAULT, row %2</source>
+        <translation>%1 definido por defecto, fila %2</translation>
+    </message>
+    <message>
+        <source>The clipboard has no text.</source>
+        <translation>El portapapeles no tiene texto.</translation>
+    </message>
+    <message>
+        <source>Pasted %1 cells, %2 left out</source>
+        <translation>Pegadas %1 celdas, %2 omitidas</translation>
+    </message>
+    <message>
+        <source>Pasted %1 cells</source>
+        <translation>Pegadas %1 celdas</translation>
+    </message>
+    <message>
+        <source>Too many cells to copy (%1). Select fewer than %2 or use export.</source>
+        <translation>Demasiadas celdas para copiar (%1). Selecciona menos de %2 o usa la exportación.</translation>
+    </message>
+    <message>
+        <source>Copied %1 cells</source>
+        <translation>Se copiaron %1 celdas</translation>
+    </message>
+    <message>
+        <source>Column %1, width %2 characters</source>
+        <translation>Columna %1, ancho de %2 caracteres</translation>
+    </message>
+    <message>
+        <source>Editing %1, row %2</source>
+        <translation>Editando %1, fila %2</translation>
+    </message>
+    <message>
+        <source>New row added, row %1 of %2. Unset cells use DEFAULT.</source>
+        <translation>Fila nueva añadida, fila %1 de %2. Las celdas sin valor usan DEFAULT.</translation>
+    </message>
+    <message>
+        <source>This row cannot be duplicated.</source>
+        <translation>Esta fila no se puede duplicar.</translation>
+    </message>
+    <message>
+        <source>Row duplicated, new row %1 of %2.</source>
+        <translation>Fila duplicada, fila nueva %1 de %2.</translation>
+    </message>
+    <message>
+        <source>Table view</source>
+        <translation>Vista de tabla</translation>
+    </message>
+    <message>
+        <source>Record table, 1 row</source>
+        <translation>Vista de registro en tabla, 1 fila</translation>
+    </message>
+    <message>
+        <source>Record table, %1 rows</source>
+        <translation>Vista de registro en tabla, %1 filas</translation>
+    </message>
+    <message>
+        <source>Too many rows to delete at once. Select fewer than %1.</source>
+        <translation>Demasiadas filas para eliminar de una vez. Selecciona menos de %1.</translation>
+    </message>
+    <message>
+        <source>The selected rows are already marked as deleted.</source>
+        <translation>Las filas seleccionadas ya están marcadas como eliminadas.</translation>
+    </message>
+    <message>
+        <source>1 row marked as deleted. Save to apply.</source>
+        <translation>1 fila marcada como eliminada. Guarda para aplicarlo.</translation>
+    </message>
+    <message>
+        <source>%1 rows marked as deleted. Save to apply.</source>
+        <translation>%1 filas marcadas como eliminadas. Guarda para aplicarlo.</translation>
+    </message>
+    <message>
+        <source>%1 set to NULL, row %2</source>
+        <translation>%1 puesto a NULL, fila %2</translation>
+    </message>
+    <message>
+        <source>Nothing to undo or redo</source>
+        <translation>Nada que deshacer ni rehacer</translation>
+    </message>
 </context>
 <context>
     <name>QuarryGridFooter</name>
@@ -4477,6 +5291,33 @@
     <message>
         <source>sorted ascending</source>
         <translation>orden ascendente</translation>
+    </message>
+</context>
+<context>
+    <name>QueryToolbar</name>
+    <message>
+        <source>Query toolbar</source>
+        <translation>Barra de consultas</translation>
+    </message>
+    <message>
+        <source>Commit</source>
+        <translation>Confirmar</translation>
+    </message>
+    <message>
+        <source>Makes the pending statements permanent.</source>
+        <translation>Hace permanentes las sentencias pendientes.</translation>
+    </message>
+    <message>
+        <source>Roll back</source>
+        <translation>Deshacer</translation>
+    </message>
+    <message>
+        <source>Undoes the pending statements.</source>
+        <translation>Deshace las sentencias pendientes.</translation>
+    </message>
+    <message>
+        <source>Not available: this connection&apos;s engine cannot show a query plan.</source>
+        <translation>No disponible: el motor de esta conexión no puede mostrar un plan de consulta.</translation>
     </message>
 </context>
 <context>
@@ -4739,6 +5580,25 @@
     <message>
         <source>Line %1, column %2</source>
         <translation>Línea %1, columna %2</translation>
+    </message>
+</context>
+<context>
+    <name>SaveConflictDialog</name>
+    <message>
+        <source>“%1” was changed by another program since it was opened. Overwrite it with the text of this tab?</source>
+        <translation>Otro programa ha cambiado «%1» desde que se abrió. ¿Sobrescribirlo con el texto de esta pestaña?</translation>
+    </message>
+    <message>
+        <source>The file has changed</source>
+        <translation>El fichero ha cambiado</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Overwrite</source>
+        <translation>Sobrescribir</translation>
     </message>
 </context>
 <context>
@@ -5182,95 +6042,6 @@
     </message>
 </context>
 <context>
-    <name>EditorFindBar</name>
-    <message>
-        <source>Hide replace</source>
-        <translation>Ocultar reemplazo</translation>
-    </message>
-    <message>
-        <source>Show replace</source>
-        <translation>Mostrar reemplazo</translation>
-    </message>
-    <message>
-        <source>Invalid regular expression: %1</source>
-        <translation>Expresión regular no válida: %1</translation>
-    </message>
-    <message>
-        <source>No matches</source>
-        <translation>Sin coincidencias</translation>
-    </message>
-    <message numerus="yes">
-        <source>Match %1 of %n</source>
-        <translation>
-            <numerusform>Coincidencia %1 de %n</numerusform>
-            <numerusform>Coincidencia %1 de %n</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Type to search</source>
-        <translation>Escribe para buscar</translation>
-    </message>
-    <message>
-        <source>Replaced. %1</source>
-        <translation>Reemplazado. %1</translation>
-    </message>
-    <message>
-        <source>Replaced. No more matches</source>
-        <translation>Reemplazado. No hay más coincidencias</translation>
-    </message>
-    <message numerus="yes">
-        <source>Replaced %n occurrence(s)</source>
-        <translation>
-            <numerusform>%n ocurrencia reemplazada</numerusform>
-            <numerusform>%n ocurrencias reemplazadas</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Find</source>
-        <translation>Buscar</translation>
-    </message>
-    <message>
-        <source>Previous match</source>
-        <translation>Coincidencia anterior</translation>
-    </message>
-    <message>
-        <source>Next match</source>
-        <translation>Coincidencia siguiente</translation>
-    </message>
-    <message>
-        <source>Match case</source>
-        <translation>Distinguir mayúsculas</translation>
-    </message>
-    <message>
-        <source>Whole word</source>
-        <translation>Palabra completa</translation>
-    </message>
-    <message>
-        <source>Regex</source>
-        <translation>Regex</translation>
-    </message>
-    <message>
-        <source>Regular expression</source>
-        <translation>Expresión regular</translation>
-    </message>
-    <message>
-        <source>Close find</source>
-        <translation>Cerrar la búsqueda</translation>
-    </message>
-    <message>
-        <source>Replace with</source>
-        <translation>Reemplazar por</translation>
-    </message>
-    <message>
-        <source>Replace</source>
-        <translation>Reemplazar</translation>
-    </message>
-    <message>
-        <source>Replace all</source>
-        <translation>Reemplazar todo</translation>
-    </message>
-</context>
-<context>
     <name>SqlEditor</name>
     <message>
         <source>The SQL is already formatted</source>
@@ -5311,6 +6082,63 @@
     <message>
         <source>No connection. Choose a connection in the tab header.</source>
         <translation>Sin conexión. Elige una conexión en la cabecera de la pestaña.</translation>
+    </message>
+</context>
+<context>
+    <name>SqlFilePicker</name>
+    <message>
+        <source>Open SQL file</source>
+        <translation>Abrir fichero SQL</translation>
+    </message>
+    <message>
+        <source>SQL files (*.sql)</source>
+        <translation>Ficheros SQL (*.sql)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Todos los ficheros (*)</translation>
+    </message>
+</context>
+<context>
+    <name>SqlSavePicker</name>
+    <message>
+        <source>Save query</source>
+        <translation>Guardar consulta</translation>
+    </message>
+    <message>
+        <source>SQL files (*.sql)</source>
+        <translation>Ficheros SQL (*.sql)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Todos los ficheros (*)</translation>
+    </message>
+</context>
+<context>
+    <name>StatementList</name>
+    <message>
+        <source>Statement %1, %2: %3</source>
+        <translation>Sentencia %1, %2: %3</translation>
+    </message>
+    <message>
+        <source>Statement %1: %2</source>
+        <translation>Sentencia %1: %2</translation>
+    </message>
+    <message>
+        <source>Parameter %1 = %2</source>
+        <translation>Parámetro %1 = %2</translation>
+    </message>
+    <message>
+        <source>Statements to run</source>
+        <translation>Sentencias que se ejecutarán</translation>
+    </message>
+    <message>
+        <source>Statement %1, %2</source>
+        <translation>Sentencia %1, %2</translation>
+    </message>
+    <message>
+        <source>Statement %1</source>
+        <translation>Sentencia %1</translation>
     </message>
 </context>
 <context>
@@ -5366,6 +6194,14 @@
     <message>
         <source>Opens the rows of this table</source>
         <translation>Abre las filas de esta tabla</translation>
+    </message>
+    <message>
+        <source>Edit table…</source>
+        <translation>Editar tabla…</translation>
+    </message>
+    <message>
+        <source>Changes the columns, indexes and foreign keys of this table</source>
+        <translation>Cambia las columnas, los índices y las claves foráneas de esta tabla</translation>
     </message>
     <message>
         <source>Columns, indexes, foreign keys and DDL. Up, Down, PageUp and PageDown scroll.</source>
@@ -5526,6 +6362,299 @@
     <message>
         <source>Try again</source>
         <translation>Reintentar</translation>
+    </message>
+</context>
+<context>
+    <name>TableEditorDialog</name>
+    <message>
+        <source>Review the SQL</source>
+        <translation>Revisa el SQL</translation>
+    </message>
+    <message>
+        <source>Applying the changes…</source>
+        <translation>Aplicando los cambios…</translation>
+    </message>
+    <message>
+        <source>New table in %1</source>
+        <translation>Tabla nueva en %1</translation>
+    </message>
+    <message>
+        <source>Edit table %1</source>
+        <translation>Editar la tabla %1</translation>
+    </message>
+    <message>
+        <source>Fill in the form, then review the SQL before it runs.</source>
+        <translation>Rellena el formulario y revisa el SQL antes de que se ejecute.</translation>
+    </message>
+    <message>
+        <source>Discard unsaved changes?</source>
+        <translation>¿Descartar los cambios sin guardar?</translation>
+    </message>
+    <message>
+        <source>What you filled in for this table will be lost. The database has not been changed.</source>
+        <translation>Se perderá lo que has rellenado para esta tabla. La base de datos no ha cambiado.</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Descartar</translation>
+    </message>
+    <message>
+        <source>Keep editing</source>
+        <translation>Seguir editando</translation>
+    </message>
+    <message>
+        <source>Reading the table…</source>
+        <translation>Leyendo la tabla…</translation>
+    </message>
+    <message>
+        <source>The changes were not applied</source>
+        <translation>Los cambios no se han aplicado</translation>
+    </message>
+    <message>
+        <source>The table cannot be edited</source>
+        <translation>La tabla no se puede editar</translation>
+    </message>
+    <message>
+        <source>The form needs a change</source>
+        <translation>Hay que corregir el formulario</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n statement(s) will run on “%1”, exactly as shown, in one transaction: all of them or none.</source>
+        <translation>
+            <numerusform>%n sentencia se ejecutará en «%1», tal como se muestra, en una sola transacción: todo o nada.</numerusform>
+            <numerusform>%n sentencias se ejecutarán en «%1», tal como se muestran, en una sola transacción: todas o ninguna.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>These columns are deleted with all their data: %1</source>
+        <translation>Estas columnas se borran con todos sus datos: %1</translation>
+    </message>
+    <message>
+        <source>Type the connection name “%1” to confirm</source>
+        <translation>Escribe el nombre de la conexión «%1» para confirmar</translation>
+    </message>
+    <message>
+        <source>This is a production database. Type the name of the connection, capitals included, to apply the changes.</source>
+        <translation>Es una base de datos de producción. Escribe el nombre de la conexión, con sus mayúsculas, para aplicar los cambios.</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Detener</translation>
+    </message>
+    <message>
+        <source>Stops the change and undoes what it did</source>
+        <translation>Detiene el cambio y deshace lo que había hecho</translation>
+    </message>
+    <message>
+        <source>Back to the form</source>
+        <translation>Volver al formulario</translation>
+    </message>
+    <message>
+        <source>Review SQL</source>
+        <translation>Revisar SQL</translation>
+    </message>
+    <message>
+        <source>Applying…</source>
+        <translation>Aplicando…</translation>
+    </message>
+    <message>
+        <source>Apply to production</source>
+        <translation>Aplicar en producción</translation>
+    </message>
+    <message>
+        <source>Create table</source>
+        <translation>Crear tabla</translation>
+    </message>
+    <message>
+        <source>Apply changes</source>
+        <translation>Aplicar cambios</translation>
+    </message>
+    <message>
+        <source>Type the connection name to enable it</source>
+        <translation>Escribe el nombre de la conexión para activarlo</translation>
+    </message>
+</context>
+<context>
+    <name>TableEditorForm</name>
+    <message>
+        <source>This engine cannot change the type, NOT NULL or the default value of a column that already exists.</source>
+        <translation>Este motor no puede cambiar el tipo, NOT NULL ni el valor por defecto de una columna que ya existe.</translation>
+    </message>
+    <message>
+        <source>It cannot add or remove primary keys, foreign keys or UNIQUE constraints either: create a new table and copy the rows to it.</source>
+        <translation>Tampoco puede añadir ni quitar claves primarias, claves foráneas ni restricciones UNIQUE: crea una tabla nueva y copia en ella las filas.</translation>
+    </message>
+    <message>
+        <source>The rows are converted to the new type by the engine. When it does not know how, write ALTER TABLE … USING in a query.</source>
+        <translation>El motor convierte las filas al tipo nuevo. Si no sabe hacerlo, escribe ALTER TABLE … USING en una consulta.</translation>
+    </message>
+    <message>
+        <source>Table name</source>
+        <translation>Nombre de la tabla</translation>
+    </message>
+    <message>
+        <source>Columns</source>
+        <translation>Columnas</translation>
+    </message>
+    <message>
+        <source>Name, type and default value, as the engine writes them. Common types: %1.</source>
+        <translation>Nombre, tipo y valor por defecto, tal como los escribe el motor. Tipos habituales: %1.</translation>
+    </message>
+    <message>
+        <source>column %1</source>
+        <translation>columna %1</translation>
+    </message>
+    <message>
+        <source>Name of column %1</source>
+        <translation>Nombre de la columna %1</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nombre</translation>
+    </message>
+    <message>
+        <source>Type of %1</source>
+        <translation>Tipo de %1</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Tipo</translation>
+    </message>
+    <message>
+        <source>Default value of %1</source>
+        <translation>Valor por defecto de %1</translation>
+    </message>
+    <message>
+        <source>An SQL expression: text goes between single quotes</source>
+        <translation>Una expresión SQL: el texto va entre comillas simples</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Por defecto</translation>
+    </message>
+    <message>
+        <source>%1 is NOT NULL</source>
+        <translation>%1 es NOT NULL</translation>
+    </message>
+    <message>
+        <source>Key</source>
+        <translation>Clave</translation>
+    </message>
+    <message>
+        <source>%1 is part of the primary key</source>
+        <translation>%1 forma parte de la clave primaria</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>Quitar %1</translation>
+    </message>
+    <message>
+        <source>%1 removed</source>
+        <translation>Se ha quitado: %1</translation>
+    </message>
+    <message>
+        <source>Add column</source>
+        <translation>Añadir columna</translation>
+    </message>
+    <message>
+        <source>Indexes</source>
+        <translation>Índices</translation>
+    </message>
+    <message>
+        <source>Separate the columns with commas. An index that already exists can be removed, not changed.</source>
+        <translation>Separa las columnas con comas. Un índice que ya existe se puede quitar, no cambiar.</translation>
+    </message>
+    <message>
+        <source>Separate the columns with commas.</source>
+        <translation>Separa las columnas con comas.</translation>
+    </message>
+    <message>
+        <source>index %1</source>
+        <translation>índice %1</translation>
+    </message>
+    <message>
+        <source>new index</source>
+        <translation>índice nuevo</translation>
+    </message>
+    <message>
+        <source>Name of the index</source>
+        <translation>Nombre del índice</translation>
+    </message>
+    <message>
+        <source>Columns of the %1</source>
+        <translation>Columnas: %1</translation>
+    </message>
+    <message>
+        <source>Unique</source>
+        <translation>Único</translation>
+    </message>
+    <message>
+        <source>The %1 is unique</source>
+        <translation>Único: %1</translation>
+    </message>
+    <message>
+        <source>Add index</source>
+        <translation>Añadir índice</translation>
+    </message>
+    <message>
+        <source>Foreign keys</source>
+        <translation>Claves foráneas</translation>
+    </message>
+    <message>
+        <source>The columns here, the table they point to and its columns (empty = its primary key).</source>
+        <translation>Las columnas de aquí, la tabla a la que apuntan y sus columnas (vacío = su clave primaria).</translation>
+    </message>
+    <message>
+        <source>foreign key of %1</source>
+        <translation>clave foránea de %1</translation>
+    </message>
+    <message>
+        <source>new foreign key</source>
+        <translation>clave foránea nueva</translation>
+    </message>
+    <message>
+        <source>Columns of the foreign key</source>
+        <translation>Columnas de la clave foránea</translation>
+    </message>
+    <message>
+        <source>Table the %1 points to</source>
+        <translation>Tabla a la que apunta la %1</translation>
+    </message>
+    <message>
+        <source>(this table)</source>
+        <translation>(esta tabla)</translation>
+    </message>
+    <message>
+        <source>Choose a table</source>
+        <translation>Elige una tabla</translation>
+    </message>
+    <message>
+        <source>Columns the %1 points to</source>
+        <translation>Columnas a las que apunta la %1</translation>
+    </message>
+    <message>
+        <source>Empty means its primary key</source>
+        <translation>Vacío significa su clave primaria</translation>
+    </message>
+    <message>
+        <source>Primary key</source>
+        <translation>Clave primaria</translation>
+    </message>
+    <message>
+        <source>Add foreign key</source>
+        <translation>Añadir clave foránea</translation>
+    </message>
+    <message>
+        <source>This engine cannot add foreign keys to a table that already exists</source>
+        <translation>Este motor no puede añadir claves foráneas a una tabla que ya existe</translation>
     </message>
 </context>
 <context>
@@ -5944,6 +7073,172 @@
     </message>
 </context>
 <context>
+    <name>VariablesDialog</name>
+    <message>
+        <source>Numbers, true, false and NULL are sent as such, and anything else as text. Put a value in single quotes to send it as text: &apos;42&apos;. An empty field is an empty text.</source>
+        <translation>Los números, true, false y NULL se envían como tales, y lo demás como texto. Pon un valor entre comillas simples para enviarlo como texto: &apos;42&apos;. Un campo vacío es un texto vacío.</translation>
+    </message>
+    <message>
+        <source>Values of the variables</source>
+        <translation>Valores de las variables</translation>
+    </message>
+    <message>
+        <source>Value of %1</source>
+        <translation>Valor de %1</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Run</source>
+        <translation>Ejecutar</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ChangeSqlBuilder</name>
+    <message>
+        <source>Change %1: this engine cannot set a cell to DEFAULT.</source>
+        <translation type="vanished">Cambio %1: este motor no puede poner una celda por defecto.</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::CsvImportWorker</name>
+    <message>
+        <source>The file cannot be opened.</source>
+        <translation type="vanished">No se puede abrir el archivo.</translation>
+    </message>
+    <message>
+        <source>The row has fewer fields than the mapping needs.</source>
+        <translation type="vanished">La fila tiene menos campos de los que necesita el mapeo.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is not a boolean (column %2).</source>
+        <translation type="vanished">«%1» no es un booleano (columna %2).</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is not an integer (column %2).</source>
+        <translation type="vanished">«%1» no es un entero (columna %2).</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is not a number (column %2).</source>
+        <translation type="vanished">«%1» no es un número (columna %2).</translation>
+    </message>
+    <message>
+        <source>The value is not valid base64 (column %1).</source>
+        <translation type="vanished">El valor no es base64 válido (columna %1).</translation>
+    </message>
+    <message>
+        <source>The row has %1 fields, expected %2.</source>
+        <translation type="vanished">La fila tiene %1 campos y se esperaban %2.</translation>
+    </message>
+    <message>
+        <source>The import stopped at line %1: %2</source>
+        <translation type="vanished">La importación se detuvo en la línea %1: %2</translation>
+    </message>
+    <message>
+        <source>%1 rows did not fit; the limit is %2.</source>
+        <translation type="vanished">%1 filas no encajaron; el límite es %2.</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::CsvImporter</name>
+    <message>
+        <source>The file cannot be opened.</source>
+        <translation type="vanished">No se puede abrir el archivo.</translation>
+    </message>
+    <message>
+        <source>The import is not configured: pick a table and map at least one column.</source>
+        <translation type="vanished">La importación no está configurada: elige una tabla y mapea al menos una columna.</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::CsvReader</name>
+    <message>
+        <source>The file is not valid in the selected encoding.</source>
+        <translation type="vanished">El archivo no es válido en la codificación elegida.</translation>
+    </message>
+    <message>
+        <source>A quoted value is not closed (line %1).</source>
+        <translation type="vanished">Un valor entre comillas no está cerrado (línea %1).</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::DataFileImport</name>
+    <message>
+        <source>The file has no data.</source>
+        <translation type="vanished">El fichero no tiene datos.</translation>
+    </message>
+    <message>
+        <source>There is not enough memory for this file.</source>
+        <translation type="vanished">No hay memoria suficiente para este fichero.</translation>
+    </message>
+    <message>
+        <source>The database is in use by another process. Try again in a moment.</source>
+        <translation type="vanished">Otro proceso está usando la base de datos. Vuelve a intentarlo en un momento.</translation>
+    </message>
+    <message>
+        <source>The database file is damaged or is not a SQLite database.</source>
+        <translation type="vanished">El fichero de la base de datos está dañado o no es una base de datos SQLite.</translation>
+    </message>
+    <message>
+        <source>The database file cannot be written.</source>
+        <translation type="vanished">No se puede escribir en el fichero de la base de datos.</translation>
+    </message>
+    <message>
+        <source>The disk is full.</source>
+        <translation type="vanished">El disco está lleno.</translation>
+    </message>
+    <message>
+        <source>The data could not be written to the database.</source>
+        <translation type="vanished">No se pudieron escribir los datos en la base de datos.</translation>
+    </message>
+    <message>
+        <source>The operation was cancelled.</source>
+        <translation type="vanished">Se ha cancelado la operación.</translation>
+    </message>
+    <message>
+        <source>The import is not configured: pick a database and a table.</source>
+        <translation type="vanished">La importación no está configurada: elige una base de datos y una tabla.</translation>
+    </message>
+    <message>
+        <source>The database file already exists.</source>
+        <translation type="vanished">El fichero de la base de datos ya existe.</translation>
+    </message>
+    <message>
+        <source>The database file does not exist.</source>
+        <translation type="vanished">El fichero de la base de datos no existe.</translation>
+    </message>
+    <message>
+        <source>A table can have at most %1 columns; this one has %2.</source>
+        <translation type="vanished">Una tabla puede tener como máximo %1 columnas; esta tiene %2.</translation>
+    </message>
+    <message>
+        <source>The file cannot be opened.</source>
+        <translation type="vanished">No se puede abrir el fichero.</translation>
+    </message>
+    <message>
+        <source>Only CSV, TSV and XLSX files can be imported.</source>
+        <translation type="vanished">Solo se pueden importar ficheros CSV, TSV y XLSX.</translation>
+    </message>
+    <message>
+        <source>Line %1 has more values than the header has columns.</source>
+        <translation type="vanished">La línea %1 tiene más valores que columnas la cabecera.</translation>
+    </message>
+    <message>
+        <source>The file is damaged or is not a valid XLSX workbook.</source>
+        <translation type="vanished">El fichero está dañado o no es un libro XLSX válido.</translation>
+    </message>
+    <message>
+        <source>The workbook has too much text to be imported.</source>
+        <translation type="vanished">El libro tiene demasiado texto para importarlo.</translation>
+    </message>
+    <message>
+        <source>The sheet &quot;%1&quot; does not exist.</source>
+        <translation type="vanished">La hoja «%1» no existe.</translation>
+    </message>
+</context>
+<context>
     <name>quarry::MigrationRunner</name>
     <message>
         <source>PHP was not found. Set its path in the connection&apos;s migrations settings.</source>
@@ -6004,6 +7299,60 @@
     <message>
         <source>artisan uses port %1 on host &apos;%2&apos; but this connection uses port %3.</source>
         <translation>artisan usa el puerto %1 en el host &apos;%2&apos;, pero esta conexión usa el puerto %3.</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::mods::ModHost</name>
+    <message>
+        <source>Another mod already uses this id.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This mod is not installed.</source>
+        <translation type="unfinished">Este mod no está instalado.</translation>
+    </message>
+    <message>
+        <source>The mod&apos;s permissions were not accepted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The mod ran for too long and was stopped.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The mod failed: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This mod is not active.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The mod has no such command.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The mod has no such action.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ui</name>
+    <message>
+        <source>Unsupported layout version. This Quarry reads version 1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>[theme] zoom must be a number from 0.8 to 2.0.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>[shortcuts] &quot;%1&quot; must be text such as &quot;Ctrl+K&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>[shortcuts] &quot;%1&quot;: &quot;%2&quot; is not a valid key combination.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -6365,6 +7714,51 @@
     </message>
 </context>
 <context>
+    <name>quarry::ui::DataImportController</name>
+    <message>
+        <source>Only files on this computer can be opened.</source>
+        <translation>Solo se pueden abrir ficheros de este equipo.</translation>
+    </message>
+    <message>
+        <source>The tables were imported into %1, but the connection could not be saved.</source>
+        <translation>Las tablas se importaron en %1, pero no se pudo guardar la conexión.</translation>
+    </message>
+    <message>
+        <source>Enter a name for the new connection.</source>
+        <translation>Escribe un nombre para la conexión nueva.</translation>
+    </message>
+    <message>
+        <source>That is not an Excel/CSV connection.</source>
+        <translation>Esa no es una conexión Excel/CSV.</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ui::DataImportTablesModel</name>
+    <message>
+        <source>whole number</source>
+        <translation>número entero</translation>
+    </message>
+    <message>
+        <source>decimal number</source>
+        <translation>número decimal</translation>
+    </message>
+    <message>
+        <source>text</source>
+        <translation>texto</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %n more column(s)</source>
+        <translation>
+            <numerusform>%1 y %n columna más</numerusform>
+            <numerusform>%1 y %n columnas más</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1, sheet %2</source>
+        <translation>%1, hoja %2</translation>
+    </message>
+</context>
+<context>
     <name>quarry::ui::DumpController</name>
     <message>
         <source>Unknown tool.</source>
@@ -6545,6 +7939,109 @@
         <source>%1, lines %2–%3</source>
         <translation>%1, líneas %2–%3</translation>
     </message>
+    <message>
+        <source>A diagram tab shows the tables of a schema; it runs no SQL.</source>
+        <translation>Una pestaña de diagrama muestra las tablas de un esquema; no ejecuta SQL.</translation>
+    </message>
+    <message>
+        <source>Diagram: %1</source>
+        <translation>Diagrama: %1</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ui::ErDiagram</name>
+    <message numerus="yes">
+        <source>%n column(s)</source>
+        <translation>
+            <numerusform>%n columna</numerusform>
+            <numerusform>%n columnas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>primary key %1</source>
+        <translation>clave primaria %1</translation>
+    </message>
+    <message>
+        <source>references %1</source>
+        <translation>referencia a %1</translation>
+    </message>
+    <message>
+        <source>referenced by %1</source>
+        <translation>referenciada por %1</translation>
+    </message>
+    <message>
+        <source>%1 (%2) references %3 (%4)</source>
+        <translation>%1 (%2) referencia a %3 (%4)</translation>
+    </message>
+    <message>
+        <source>primary key</source>
+        <translation>clave primaria</translation>
+    </message>
+    <message>
+        <source>foreign key</source>
+        <translation>clave foránea</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ui::ErDiagramController</name>
+    <message>
+        <source>This tab is not an ER diagram.</source>
+        <translation>Esta pestaña no es un diagrama ER.</translation>
+    </message>
+    <message>
+        <source>The connection is not available.</source>
+        <translation>La conexión no está disponible.</translation>
+    </message>
+    <message>
+        <source>The connection asks for its password. Open it in the tree first, then try again.</source>
+        <translation>La conexión pide su contraseña. Ábrela primero en el árbol y vuelve a intentarlo.</translation>
+    </message>
+    <message>
+        <source>The connection is not open, so the diagram cannot be read.</source>
+        <translation>La conexión no está abierta, así que no se puede leer el diagrama.</translation>
+    </message>
+    <message>
+        <source>The connection took too long to open, so the diagram cannot be read.</source>
+        <translation>La conexión tardó demasiado en abrirse, así que no se puede leer el diagrama.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Diagram ready: %n table(s), %1 relation(s).</source>
+        <translation>
+            <numerusform>Diagrama listo: %n tabla, %1 relación(es).</numerusform>
+            <numerusform>Diagrama listo: %n tablas, %1 relación(es).</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The connection was closed before the diagram was read.</source>
+        <translation>La conexión se cerró antes de leer el diagrama.</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
+    </message>
+    <message>
+        <source>Choose a file to export to.</source>
+        <translation>Elige un archivo al que exportar.</translation>
+    </message>
+    <message>
+        <source>The diagram is not loaded yet.</source>
+        <translation>El diagrama aún no se ha cargado.</translation>
+    </message>
+    <message>
+        <source>The file could not be written: %1</source>
+        <translation>No se pudo escribir el archivo: %1</translation>
+    </message>
+    <message>
+        <source>The diagram is too large to export as a PNG. Export it as SVG instead.</source>
+        <translation>El diagrama es demasiado grande para exportarlo como PNG. Expórtalo como SVG.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n table(s) could not be read and are left out.</source>
+        <translation>
+            <numerusform>%n tabla no se pudo leer y se ha omitido.</numerusform>
+            <numerusform>%n tablas no se pudieron leer y se han omitido.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>quarry::ui::ExportController</name>
@@ -6660,6 +8157,10 @@
         <source>Export cancelled</source>
         <translation>Exportación cancelada</translation>
     </message>
+    <message>
+        <source>A diagram tab has its own export (SVG or PNG): there is no result to export.</source>
+        <translation>Una pestaña de diagrama tiene su propia exportación (SVG o PNG): no hay resultado que exportar.</translation>
+    </message>
 </context>
 <context>
     <name>quarry::ui::HistoryModel</name>
@@ -6706,6 +8207,17 @@
     <message>
         <source>Failed</source>
         <translation>Fallida</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ui::LayoutConfig</name>
+    <message>
+        <source>Could not read the layout file: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shortcut for &quot;%1&quot; ignored: there is no such command.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -6996,7 +8508,7 @@
         <translation>Predeterminado</translation>
     </message>
     <message>
-        <source>The mod's theme is no longer available. Back to the default theme.</source>
+        <source>The mod&apos;s theme is no longer available. Back to the default theme.</source>
         <translation>El tema del mod ya no está disponible. Se vuelve al tema predeterminado.</translation>
     </message>
     <message>
@@ -7044,6 +8556,77 @@
     <message>
         <source>Info</source>
         <translation>Información</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ui::Parser</name>
+    <message>
+        <source>Unexpected text after the value.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A name was expected here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Multi-line strings are not supported.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The string is not closed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unknown escape sequence in the string.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Inline tables are not supported; use a [table] section.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A value was expected here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is not a valid value. Text must be in quotes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The array is not closed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A comma or ] was expected in the array.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The key &quot;%1&quot; is defined twice.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is already a value, not a table.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Arrays of tables are not supported.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The table name must end with ].</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The table [%1] is defined twice.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dotted keys are not supported; use a [table] section.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;=&quot; was expected after the name &quot;%1&quot;.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -7308,6 +8891,10 @@
         <translation>Aviso</translation>
     </message>
     <message>
+        <source>%1 · %2 ms</source>
+        <translation type="unfinished">%1 · %2 ms</translation>
+    </message>
+    <message>
         <source>Done: %1 in %2 ms</source>
         <translation>Hecho: %1 en %2 ms</translation>
     </message>
@@ -7529,6 +9116,29 @@
     <message>
         <source>Query failed</source>
         <translation>La consulta falló</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ui::Reader</name>
+    <message>
+        <source>&quot;%1&quot; must be a [table].</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unknown key &quot;%1&quot; in [%2]. Known keys: %3.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>[%1] %2 must be true or false.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>[%1] %2 must be a whole number from %3 to %4.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>[%1] %2 must be one of: %3.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -7988,6 +9598,117 @@
     </message>
 </context>
 <context>
+    <name>quarry::ui::TableEditorController</name>
+    <message>
+        <source>The connection was closed.</source>
+        <translation>La conexión se ha cerrado.</translation>
+    </message>
+    <message>
+        <source>The connection is not open. Open it in the tree, then try again.</source>
+        <translation>La conexión no está abierta. Ábrela en el árbol y vuelve a intentarlo.</translation>
+    </message>
+    <message>
+        <source>Tables cannot be edited in this engine.</source>
+        <translation>En este motor no se pueden editar tablas.</translation>
+    </message>
+    <message>
+        <source>Give the table a name.</source>
+        <translation>Ponle un nombre a la tabla.</translation>
+    </message>
+    <message>
+        <source>Column %1 has no name.</source>
+        <translation>La columna %1 no tiene nombre.</translation>
+    </message>
+    <message>
+        <source>There are two columns called “%1”.</source>
+        <translation>Hay dos columnas llamadas «%1».</translation>
+    </message>
+    <message>
+        <source>Column “%1” has no type.</source>
+        <translation>La columna «%1» no tiene tipo.</translation>
+    </message>
+    <message>
+        <source>Column “%1” is NOT NULL: give it a default value for the rows the table already has.</source>
+        <translation>La columna «%1» es NOT NULL: dale un valor por defecto para las filas que la tabla ya tiene.</translation>
+    </message>
+    <message>
+        <source>A table needs at least one column.</source>
+        <translation>Una tabla necesita al menos una columna.</translation>
+    </message>
+    <message>
+        <source>Column “%1” is part of the primary key, so it cannot be deleted in this engine.</source>
+        <translation>La columna «%1» forma parte de la clave primaria, así que en este motor no se puede borrar.</translation>
+    </message>
+    <message>
+        <source>Column “%1” is used by the index “%2”. Remove the index first.</source>
+        <translation>La columna «%1» la usa el índice «%2». Quita antes el índice.</translation>
+    </message>
+    <message>
+        <source>An index has no name.</source>
+        <translation>Hay un índice sin nombre.</translation>
+    </message>
+    <message>
+        <source>The index “%1” has no columns.</source>
+        <translation>El índice «%1» no tiene columnas.</translation>
+    </message>
+    <message>
+        <source>The index “%1” uses “%2”, which is not a column of the table.</source>
+        <translation>El índice «%1» usa «%2», que no es una columna de la tabla.</translation>
+    </message>
+    <message>
+        <source>Column “%1” is used by a foreign key. Remove the foreign key first.</source>
+        <translation>Una clave foránea usa la columna «%1». Quita antes la clave foránea.</translation>
+    </message>
+    <message>
+        <source>Column “%1” is used by a foreign key, so it cannot be deleted in this engine.</source>
+        <translation>Una clave foránea usa la columna «%1», así que en este motor no se puede borrar.</translation>
+    </message>
+    <message>
+        <source>A foreign key has no columns.</source>
+        <translation>Hay una clave foránea sin columnas.</translation>
+    </message>
+    <message>
+        <source>A foreign key uses “%1”, which is not a column of the table.</source>
+        <translation>Una clave foránea usa «%1», que no es una columna de la tabla.</translation>
+    </message>
+    <message>
+        <source>Choose the table the foreign key of “%1” points to.</source>
+        <translation>Elige la tabla a la que apunta la clave foránea de «%1».</translation>
+    </message>
+    <message>
+        <source>The foreign key of “%1” needs as many columns on both sides.</source>
+        <translation>La clave foránea de «%1» necesita el mismo número de columnas en los dos lados.</translation>
+    </message>
+    <message>
+        <source>These changes cannot be made in one step. If two columns swap their names, rename one of them to something else first.</source>
+        <translation>Estos cambios no se pueden hacer de una vez. Si dos columnas se intercambian el nombre, cambia antes una de ellas a otro distinto.</translation>
+    </message>
+    <message>
+        <source>There are no changes to apply.</source>
+        <translation>No hay cambios que aplicar.</translation>
+    </message>
+    <message>
+        <source>Type the name of the connection to change a production database.</source>
+        <translation>Escribe el nombre de la conexión para cambiar una base de datos de producción.</translation>
+    </message>
+    <message>
+        <source>The connection was lost, so the change may or may not have been saved. Check the table before trying again.</source>
+        <translation>Se ha perdido la conexión, así que el cambio puede haberse guardado o no. Comprueba la tabla antes de volver a intentarlo.</translation>
+    </message>
+    <message>
+        <source>Statement %1 failed. Everything was rolled back: nothing was changed.</source>
+        <translation>La sentencia %1 ha fallado. Se ha deshecho todo: no ha cambiado nada.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed.</source>
+        <translation>No ha cambiado nada.</translation>
+    </message>
+    <message>
+        <source>The change was stopped.</source>
+        <translation>El cambio se ha detenido.</translation>
+    </message>
+</context>
+<context>
     <name>quarry::ui::ThemeManager</name>
     <message>
         <source>The theme sets no colors Quarry knows.</source>
@@ -8089,1031 +9810,6 @@
     <message>
         <source>Nullability</source>
         <translation>Admite nulos</translation>
-    </message>
-</context>
-<context>
-    <name>quarry::CsvImportWorker</name>
-    <message>
-        <source>The file cannot be opened.</source>
-        <translation>No se puede abrir el archivo.</translation>
-    </message>
-    <message>
-        <source>The row has fewer fields than the mapping needs.</source>
-        <translation>La fila tiene menos campos de los que necesita el mapeo.</translation>
-    </message>
-    <message>
-        <source>&quot;%1&quot; is not a boolean (column %2).</source>
-        <translation>«%1» no es un booleano (columna %2).</translation>
-    </message>
-    <message>
-        <source>&quot;%1&quot; is not an integer (column %2).</source>
-        <translation>«%1» no es un entero (columna %2).</translation>
-    </message>
-    <message>
-        <source>&quot;%1&quot; is not a number (column %2).</source>
-        <translation>«%1» no es un número (columna %2).</translation>
-    </message>
-    <message>
-        <source>The value is not valid base64 (column %1).</source>
-        <translation>El valor no es base64 válido (columna %1).</translation>
-    </message>
-    <message>
-        <source>The row has %1 fields, expected %2.</source>
-        <translation>La fila tiene %1 campos y se esperaban %2.</translation>
-    </message>
-    <message>
-        <source>The import stopped at line %1: %2</source>
-        <translation>La importación se detuvo en la línea %1: %2</translation>
-    </message>
-    <message>
-        <source>%1 rows did not fit; the limit is %2.</source>
-        <translation>%1 filas no encajaron; el límite es %2.</translation>
-    </message>
-</context>
-<context>
-    <name>quarry::CsvImporter</name>
-    <message>
-        <source>The file cannot be opened.</source>
-        <translation>No se puede abrir el archivo.</translation>
-    </message>
-    <message>
-        <source>The import is not configured: pick a table and map at least one column.</source>
-        <translation>La importación no está configurada: elige una tabla y mapea al menos una columna.</translation>
-    </message>
-</context>
-<context>
-    <name>quarry::CsvReader</name>
-    <message>
-        <source>The file is not valid in the selected encoding.</source>
-        <translation>El archivo no es válido en la codificación elegida.</translation>
-    </message>
-    <message>
-        <source>A quoted value is not closed (line %1).</source>
-        <translation>Un valor entre comillas no está cerrado (línea %1).</translation>
-    </message>
-</context>
-<context>
-    <name>ErDiagramTab</name>
-    <message numerus="yes">
-        <source>Diagram of %1 loaded: %n table(s), %2 relation(s)</source>
-        <translation>
-            <numerusform>Diagrama de %1 cargado: %n tabla, %2 relación(es)</numerusform>
-            <numerusform>Diagrama de %1 cargado: %n tablas, %2 relación(es)</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Diagram of %1</source>
-        <translation>Diagrama de %1</translation>
-    </message>
-    <message>
-        <source>Diagram</source>
-        <translation>Diagrama</translation>
-    </message>
-    <message>
-        <source>Diagram actions</source>
-        <translation>Acciones del diagrama</translation>
-    </message>
-    <message>
-        <source>Zoom out</source>
-        <translation>Alejar</translation>
-    </message>
-    <message>
-        <source>Makes the diagram smaller. Same as the minus key in the diagram.</source>
-        <translation>Reduce el diagrama. Igual que la tecla menos en el diagrama.</translation>
-    </message>
-    <message>
-        <source>Zoom in</source>
-        <translation>Acercar</translation>
-    </message>
-    <message>
-        <source>Makes the diagram larger. Same as the plus key in the diagram.</source>
-        <translation>Amplía el diagrama. Igual que la tecla más en el diagrama.</translation>
-    </message>
-    <message>
-        <source>Fit</source>
-        <translation>Ajustar</translation>
-    </message>
-    <message>
-        <source>Shows the whole diagram. Same as the 0 key in the diagram.</source>
-        <translation>Muestra todo el diagrama. Igual que la tecla 0 en el diagrama.</translation>
-    </message>
-    <message>
-        <source>Export SVG</source>
-        <translation>Exportar SVG</translation>
-    </message>
-    <message>
-        <source>Export PNG</source>
-        <translation>Exportar PNG</translation>
-    </message>
-    <message>
-        <source>This schema has no tables to draw.</source>
-        <translation>Este esquema no tiene tablas que dibujar.</translation>
-    </message>
-    <message>
-        <source>Reading the tables… %1</source>
-        <translation>Leyendo las tablas… %1</translation>
-    </message>
-    <message>
-        <source>Try again</source>
-        <translation>Reintentar</translation>
-    </message>
-    <message>
-        <source>Diagram canvas</source>
-        <translation>Lienzo del diagrama</translation>
-    </message>
-    <message numerus="yes">
-        <source>A drawing of %n table(s) and their relations. Use the list next to it to read them. Arrow keys move, plus and minus zoom, 0 fits.</source>
-        <translation>
-            <numerusform>Un dibujo de %n tabla y sus relaciones. Usa la lista de al lado para leerlas. Las flechas desplazan, más y menos hacen zoom, 0 ajusta.</numerusform>
-            <numerusform>Un dibujo de %n tablas y sus relaciones. Usa la lista de al lado para leerlas. Las flechas desplazan, más y menos hacen zoom, 0 ajusta.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>PK</source>
-        <translation>PK</translation>
-    </message>
-    <message>
-        <source>FK</source>
-        <translation>FK</translation>
-    </message>
-    <message>
-        <source>+%1 more</source>
-        <translation>+%1 más</translation>
-    </message>
-    <message>
-        <source>Tables (%1)</source>
-        <translation>Tablas (%1)</translation>
-    </message>
-    <message>
-        <source>Tables</source>
-        <translation>Tablas</translation>
-    </message>
-    <message>
-        <source>Up and Down choose a table; it is marked in the diagram.</source>
-        <translation>Arriba y Abajo eligen una tabla; se marca en el diagrama.</translation>
-    </message>
-    <message>
-        <source>Relations (%1)</source>
-        <translation>Relaciones (%1)</translation>
-    </message>
-    <message>
-        <source>Relations</source>
-        <translation>Relaciones</translation>
-    </message>
-    <message>
-        <source>Each foreign key as a sentence. Enter marks the table that holds it.</source>
-        <translation>Cada clave foránea como una frase. Intro marca la tabla que la contiene.</translation>
-    </message>
-    <message>
-        <source>outside this diagram</source>
-        <translation>fuera de este diagrama</translation>
-    </message>
-    <message>
-        <source>Diagram saved to %1</source>
-        <translation>Diagrama guardado en %1</translation>
-    </message>
-    <message>
-        <source>The file could not be written: %1</source>
-        <translation>No se pudo escribir el archivo: %1</translation>
-    </message>
-    <message>
-        <source>SVG image (*.svg)</source>
-        <translation>Imagen SVG (*.svg)</translation>
-    </message>
-    <message>
-        <source>PNG image (*.png)</source>
-        <translation>Imagen PNG (*.png)</translation>
-    </message>
-    <message>
-        <source>The diagram is too large to export as a PNG. Export it as SVG instead.</source>
-        <translation>El diagrama es demasiado grande para exportarlo como PNG. Expórtalo como SVG.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n table(s) left out</source>
-        <translation>
-            <numerusform>%n tabla omitida</numerusform>
-            <numerusform>%n tablas omitidas</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n table(s) could not be read and are left out: %1</source>
-        <translation>
-            <numerusform>%n tabla no se pudo leer y se ha omitido: %1</numerusform>
-            <numerusform>%n tablas no se pudieron leer y se han omitido: %1</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>ErDiagramFilePicker</name>
-    <message>
-        <source>Choose where to save the diagram</source>
-        <translation>Elige dónde guardar el diagrama</translation>
-    </message>
-</context>
-<context>
-    <name>quarry::ui::ErDiagram</name>
-    <message numerus="yes">
-        <source>%n column(s)</source>
-        <translation>
-            <numerusform>%n columna</numerusform>
-            <numerusform>%n columnas</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>primary key %1</source>
-        <translation>clave primaria %1</translation>
-    </message>
-    <message>
-        <source>references %1</source>
-        <translation>referencia a %1</translation>
-    </message>
-    <message>
-        <source>referenced by %1</source>
-        <translation>referenciada por %1</translation>
-    </message>
-    <message>
-        <source>%1 (%2) references %3 (%4)</source>
-        <translation>%1 (%2) referencia a %3 (%4)</translation>
-    </message>
-    <message>
-        <source>primary key</source>
-        <translation>clave primaria</translation>
-    </message>
-    <message>
-        <source>foreign key</source>
-        <translation>clave foránea</translation>
-    </message>
-</context>
-<context>
-    <name>quarry::ui::ErDiagramController</name>
-    <message>
-        <source>This tab is not an ER diagram.</source>
-        <translation>Esta pestaña no es un diagrama ER.</translation>
-    </message>
-    <message>
-        <source>The connection is not available.</source>
-        <translation>La conexión no está disponible.</translation>
-    </message>
-    <message>
-        <source>The connection asks for its password. Open it in the tree first, then try again.</source>
-        <translation>La conexión pide su contraseña. Ábrela primero en el árbol y vuelve a intentarlo.</translation>
-    </message>
-    <message>
-        <source>The connection is not open, so the diagram cannot be read.</source>
-        <translation>La conexión no está abierta, así que no se puede leer el diagrama.</translation>
-    </message>
-    <message>
-        <source>The connection took too long to open, so the diagram cannot be read.</source>
-        <translation>La conexión tardó demasiado en abrirse, así que no se puede leer el diagrama.</translation>
-    </message>
-    <message numerus="yes">
-        <source>Diagram ready: %n table(s), %1 relation(s).</source>
-        <translation>
-            <numerusform>Diagrama listo: %n tabla, %1 relación(es).</numerusform>
-            <numerusform>Diagrama listo: %n tablas, %1 relación(es).</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>The connection was closed before the diagram was read.</source>
-        <translation>La conexión se cerró antes de leer el diagrama.</translation>
-    </message>
-    <message>
-        <source>%1 of %2</source>
-        <translation>%1 de %2</translation>
-    </message>
-    <message>
-        <source>Choose a file to export to.</source>
-        <translation>Elige un archivo al que exportar.</translation>
-    </message>
-    <message>
-        <source>The diagram is not loaded yet.</source>
-        <translation>El diagrama aún no se ha cargado.</translation>
-    </message>
-    <message>
-        <source>The file could not be written: %1</source>
-        <translation>No se pudo escribir el archivo: %1</translation>
-    </message>
-    <message>
-        <source>The diagram is too large to export as a PNG. Export it as SVG instead.</source>
-        <translation>El diagrama es demasiado grande para exportarlo como PNG. Expórtalo como SVG.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n table(s) could not be read and are left out.</source>
-        <translation>
-            <numerusform>%n tabla no se pudo leer y se ha omitido.</numerusform>
-            <numerusform>%n tablas no se pudieron leer y se han omitido.</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>MainCommands</name>
-    <message>
-        <source>Show ER diagram</source>
-        <translation>Mostrar diagrama ER</translation>
-    </message>
-</context>
-<context>
-    <name>quarry::ui::EditorTabsModel</name>
-    <message>
-        <source>A diagram tab shows the tables of a schema; it runs no SQL.</source>
-        <translation>Una pestaña de diagrama muestra las tablas de un esquema; no ejecuta SQL.</translation>
-    </message>
-    <message>
-        <source>Diagram: %1</source>
-        <translation>Diagrama: %1</translation>
-    </message>
-</context>
-<context>
-    <name>quarry::ui::ExportController</name>
-    <message>
-        <source>A diagram tab has its own export (SVG or PNG): there is no result to export.</source>
-        <translation>Una pestaña de diagrama tiene su propia exportación (SVG o PNG): no hay resultado que exportar.</translation>
-    </message>
-</context>
-<context>
-    <name>MainWindow</name>
-    <message>
-        <source>ER diagram of %1 opened</source>
-        <translation>Diagrama ER de %1 abierto</translation>
-    </message>
-    <message>
-        <source>%1 opened, DDL</source>
-        <translation>%1 abierto, DDL</translation>
-    </message>
-</context>
-<context>
-    <name>EditorArea</name>
-    <message>
-        <source>ER diagram</source>
-        <translation>diagrama ER</translation>
-    </message>
-    <message>
-        <source>DDL</source>
-        <translation>DDL</translation>
-    </message>
-</context>
-<context>
-    <name>SqlFilePicker</name>
-    <message>
-        <source>Open SQL file</source>
-        <translation>Abrir fichero SQL</translation>
-    </message>
-    <message>
-        <source>SQL files (*.sql)</source>
-        <translation>Ficheros SQL (*.sql)</translation>
-    </message>
-    <message>
-        <source>All files (*)</source>
-        <translation>Todos los ficheros (*)</translation>
-    </message>
-</context>
-<context>
-    <name>ImportConnectionsDialog</name>
-    <message>
-        <source>Import connections</source>
-        <translation>Importar conexiones</translation>
-    </message>
-    <message>
-        <source>Choose the DBeaver connections to copy. Saved passwords go to the system keychain.</source>
-        <translation>Elige las conexiones de DBeaver que quieres copiar. Las contraseñas guardadas van al llavero del sistema.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n connection(s) found</source>
-        <translation>
-            <numerusform>%n conexión encontrada</numerusform>
-            <numerusform>%n conexiones encontradas</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n connection(s) imported.</source>
-        <translation>
-            <numerusform>%n conexión importada.</numerusform>
-            <numerusform>%n conexiones importadas.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>The keychain did not take some passwords: %n connection(s) will ask for them.</source>
-        <translation>
-            <numerusform>El llavero no ha aceptado algunas contraseñas: %n conexión las pedirá.</numerusform>
-            <numerusform>El llavero no ha aceptado algunas contraseñas: %n conexiones las pedirán.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>File: %1</source>
-        <translation>Fichero: %1</translation>
-    </message>
-    <message>
-        <source>Choose file…</source>
-        <translation>Elegir fichero…</translation>
-    </message>
-    <message>
-        <source>Working…</source>
-        <translation>Trabajando…</translation>
-    </message>
-    <message>
-        <source>The saved passwords could not be read (DBeaver master password?). Quarry will ask for them when connecting.</source>
-        <translation>No se han podido leer las contraseñas guardadas (¿contraseña maestra de DBeaver?). Quarry las pedirá al conectar.</translation>
-    </message>
-    <message>
-        <source>Connections found</source>
-        <translation>Conexiones encontradas</translation>
-    </message>
-    <message>
-        <source>already saved</source>
-        <translation>ya guardada</translation>
-    </message>
-    <message>
-        <source>not supported</source>
-        <translation>no soportada</translation>
-    </message>
-    <message>
-        <source>production</source>
-        <translation>producción</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Cerrar</translation>
-    </message>
-    <message>
-        <source>Import</source>
-        <translation>Importar</translation>
-    </message>
-    <message>
-        <source>Tick at least one connection</source>
-        <translation>Marca al menos una conexión</translation>
-    </message>
-</context>
-<context>
-    <name>ImportFilePicker</name>
-    <message>
-        <source>Choose the connections file</source>
-        <translation>Elige el fichero de conexiones</translation>
-    </message>
-    <message>
-        <source>Connection files (data-sources*.json)</source>
-        <translation>Ficheros de conexiones (data-sources*.json)</translation>
-    </message>
-    <message>
-        <source>All files (*)</source>
-        <translation>Todos los ficheros (*)</translation>
-    </message>
-</context>
-<context>
-    <name>SaveConflictDialog</name>
-    <message>
-        <source>“%1” was changed by another program since it was opened. Overwrite it with the text of this tab?</source>
-        <translation>Otro programa ha cambiado «%1» desde que se abrió. ¿Sobrescribirlo con el texto de esta pestaña?</translation>
-    </message>
-    <message>
-        <source>The file has changed</source>
-        <translation>El fichero ha cambiado</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
-    </message>
-    <message>
-        <source>Overwrite</source>
-        <translation>Sobrescribir</translation>
-    </message>
-</context>
-<context>
-    <name>SqlSavePicker</name>
-    <message>
-        <source>Save query</source>
-        <translation>Guardar consulta</translation>
-    </message>
-    <message>
-        <source>SQL files (*.sql)</source>
-        <translation>Ficheros SQL (*.sql)</translation>
-    </message>
-    <message>
-        <source>All files (*)</source>
-        <translation>Todos los ficheros (*)</translation>
-    </message>
-</context>
-<context>
-    <name>CellMenu</name>
-    <message>
-        <source>Only in a table opened from the tree.</source>
-        <translation>Solo en una tabla abierta desde el árbol.</translation>
-    </message>
-    <message>
-        <source>Unavailable while changes are being saved.</source>
-        <translation>No disponible mientras se guardan los cambios.</translation>
-    </message>
-    <message>
-        <source>Cell options</source>
-        <translation>Opciones de la celda</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>Copiar</translation>
-    </message>
-    <message>
-        <source>Advanced copy</source>
-        <translation>Copiado avanzado</translation>
-    </message>
-    <message>
-        <source>With headers</source>
-        <translation>Con cabeceras</translation>
-    </message>
-    <message>
-        <source>CSV</source>
-        <translation>CSV</translation>
-    </message>
-    <message>
-        <source>Markdown</source>
-        <translation>Markdown</translation>
-    </message>
-    <message>
-        <source>JSON</source>
-        <translation>JSON</translation>
-    </message>
-    <message>
-        <source>SQL INSERT</source>
-        <translation>SQL INSERT</translation>
-    </message>
-    <message>
-        <source>SQL IN list</source>
-        <translation>Lista SQL IN</translation>
-    </message>
-    <message>
-        <source>Select cells of one column.</source>
-        <translation>Selecciona celdas de una sola columna.</translation>
-    </message>
-    <message>
-        <source>Column name</source>
-        <translation>Nombre de la columna</translation>
-    </message>
-    <message>
-        <source>Paste</source>
-        <translation>Pegar</translation>
-    </message>
-    <message>
-        <source>Advanced paste</source>
-        <translation>Pegado avanzado</translation>
-    </message>
-    <message>
-        <source>Empty values as NULL</source>
-        <translation>Valores vacíos como NULL</translation>
-    </message>
-    <message>
-        <source>Fill the selection with the clipboard</source>
-        <translation>Rellenar la selección con el portapapeles</translation>
-    </message>
-    <message>
-        <source>Filter</source>
-        <translation>Filtrar</translation>
-    </message>
-    <message>
-        <source>= NULL</source>
-        <translation>= NULL</translation>
-    </message>
-    <message>
-        <source>= this value</source>
-        <translation>= este valor</translation>
-    </message>
-    <message>
-        <source>&lt;&gt; NULL</source>
-        <translation>&lt;&gt; NULL</translation>
-    </message>
-    <message>
-        <source>&lt;&gt; this value</source>
-        <translation>&lt;&gt; este valor</translation>
-    </message>
-    <message>
-        <source>Contains this value</source>
-        <translation>Contiene este valor</translation>
-    </message>
-    <message>
-        <source>NULL has no text to match.</source>
-        <translation>NULL no tiene texto que buscar.</translation>
-    </message>
-    <message>
-        <source>Clear column</source>
-        <translation>Limpiar columna</translation>
-    </message>
-    <message>
-        <source>This column has no filter.</source>
-        <translation>Esta columna no tiene filtro.</translation>
-    </message>
-    <message>
-        <source>Order</source>
-        <translation>Ordenar</translation>
-    </message>
-    <message>
-        <source>Sort ascending (ASC)</source>
-        <translation>Orden ascendente (ASC)</translation>
-    </message>
-    <message>
-        <source>Sort descending (DESC)</source>
-        <translation>Orden descendente (DESC)</translation>
-    </message>
-    <message>
-        <source>Navigate</source>
-        <translation>Navegar</translation>
-    </message>
-    <message>
-        <source>Go to related row</source>
-        <translation>Ir a la fila relacionada</translation>
-    </message>
-    <message>
-        <source>The current column is not a foreign key.</source>
-        <translation>La columna actual no es una clave foránea.</translation>
-    </message>
-    <message>
-        <source>Back</source>
-        <translation>Atrás</translation>
-    </message>
-    <message>
-        <source>There is no previous view.</source>
-        <translation>No hay una vista anterior.</translation>
-    </message>
-    <message>
-        <source>Forward</source>
-        <translation>Adelante</translation>
-    </message>
-    <message>
-        <source>There is no next view.</source>
-        <translation>No hay una vista siguiente.</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>Editar</translation>
-    </message>
-    <message>
-        <source>Edit cell</source>
-        <translation>Modificar celda</translation>
-    </message>
-    <message>
-        <source>Set to NULL</source>
-        <translation>Definir como NULL</translation>
-    </message>
-    <message>
-        <source>Set to DEFAULT</source>
-        <translation>Definir por defecto</translation>
-    </message>
-    <message>
-        <source>Duplicate row</source>
-        <translation>Duplicar fila</translation>
-    </message>
-    <message>
-        <source>Delete rows</source>
-        <translation>Eliminar filas</translation>
-    </message>
-</context>
-<context>
-    <name>quarry::ChangeSqlBuilder</name>
-    <message>
-        <source>Change %1: this engine cannot set a cell to DEFAULT.</source>
-        <translation>Cambio %1: este motor no puede poner una celda por defecto.</translation>
-    </message>
-</context>
-<context>
-    <name>FilterAssist</name>
-    <message>
-        <source>Column suggestions</source>
-        <translation>Sugerencias de columnas</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n column suggestion(s)</source>
-        <translation>
-            <numerusform>%n columna sugerida</numerusform>
-            <numerusform>%n columnas sugeridas</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>ApplyImportDialog</name>
-    <message>
-        <source>New tables will be written to the production database “%1”.</source>
-        <translation>Se escribirán tablas nuevas en la base de datos de producción «%1».</translation>
-    </message>
-    <message>
-        <source>Type the connection name to confirm.</source>
-        <translation>Escribe el nombre de la conexión para confirmar.</translation>
-    </message>
-    <message>
-        <source>Import into production?</source>
-        <translation>¿Importar en producción?</translation>
-    </message>
-    <message>
-        <source>Connection: %1</source>
-        <translation>Conexión: %1</translation>
-    </message>
-    <message>
-        <source>Type the connection name “%1” to confirm</source>
-        <translation>Escribe el nombre de la conexión «%1» para confirmar</translation>
-    </message>
-    <message>
-        <source>Import stays disabled until the name matches exactly, capitals included.</source>
-        <translation>Importar sigue desactivado hasta que el nombre coincida exactamente, mayúsculas incluidas.</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
-    </message>
-    <message>
-        <source>Import into production</source>
-        <translation>Importar en producción</translation>
-    </message>
-    <message>
-        <source>Type the connection name to enable Import into production</source>
-        <translation>Escribe el nombre de la conexión para activar Importar en producción</translation>
-    </message>
-</context>
-<context>
-    <name>DataFilePicker</name>
-    <message>
-        <source>Open data file</source>
-        <translation>Abrir fichero de datos</translation>
-    </message>
-    <message>
-        <source>Data files (*.csv *.tsv *.xlsx)</source>
-        <translation>Ficheros de datos (*.csv *.tsv *.xlsx)</translation>
-    </message>
-    <message>
-        <source>All files (*)</source>
-        <translation>Todos los ficheros (*)</translation>
-    </message>
-</context>
-<context>
-    <name>DataImportDialog</name>
-    <message>
-        <source>An import is still running.</source>
-        <translation>Todavía hay una importación en curso.</translation>
-    </message>
-    <message>
-        <source>Importing…</source>
-        <translation>Importando…</translation>
-    </message>
-    <message>
-        <source>Open data files</source>
-        <translation>Abrir ficheros de datos</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n table(s) found</source>
-        <translation>
-            <numerusform>%n tabla encontrada</numerusform>
-            <numerusform>%n tablas encontradas</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Imported: %1</source>
-        <translation>Importado: %1</translation>
-    </message>
-    <message numerus="yes">
-        <source>%1 (%n row(s))</source>
-        <translation>
-            <numerusform>%1 (%n fila)</numerusform>
-            <numerusform>%1 (%n filas)</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Import cancelled. Nothing was changed.</source>
-        <translation>Importación cancelada. No se ha cambiado nada.</translation>
-    </message>
-    <message>
-        <source>Reading the files…</source>
-        <translation>Leyendo los ficheros…</translation>
-    </message>
-    <message numerus="yes">
-        <source>Importing… %n row(s)</source>
-        <translation>
-            <numerusform>Importando… %n fila</numerusform>
-            <numerusform>Importando… %n filas</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Could not read %1</source>
-        <translation>No se pudo leer %1</translation>
-    </message>
-    <message>
-        <source>Tables found</source>
-        <translation>Tablas encontradas</translation>
-    </message>
-    <message>
-        <source>Import %1</source>
-        <translation>Importar %1</translation>
-    </message>
-    <message>
-        <source>Table name for %1</source>
-        <translation>Nombre de tabla para %1</translation>
-    </message>
-    <message>
-        <source>Columns: %1</source>
-        <translation>Columnas: %1</translation>
-    </message>
-    <message>
-        <source>Preview: %1</source>
-        <translation>Vista previa: %1</translation>
-    </message>
-    <message>
-        <source>Destination</source>
-        <translation>Destino</translation>
-    </message>
-    <message>
-        <source>The import failed</source>
-        <translation>La importación ha fallado</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Cerrar</translation>
-    </message>
-    <message>
-        <source>Cancel import</source>
-        <translation>Cancelar importación</translation>
-    </message>
-    <message>
-        <source>Import</source>
-        <translation>Importar</translation>
-    </message>
-    <message>
-        <source>Choose the tables to import and the Excel/CSV connection that receives them. The files are only read.</source>
-        <translation>Elige las tablas que importar y la conexión Excel/CSV que las recibe. Los ficheros solo se leen.</translation>
-    </message>
-    <message>
-        <source>New Excel/CSV connection</source>
-        <translation>Conexión Excel/CSV nueva</translation>
-    </message>
-    <message>
-        <source>Name of the new connection</source>
-        <translation>Nombre de la conexión nueva</translation>
-    </message>
-    <message>
-        <source>Tick at least one table with a name and name the new connection</source>
-        <translation>Marca al menos una tabla con nombre y pon nombre a la conexión nueva</translation>
-    </message>
-</context>
-<context>
-    <name>quarry::ui::DataImportController</name>
-    <message>
-        <source>Only files on this computer can be opened.</source>
-        <translation>Solo se pueden abrir ficheros de este equipo.</translation>
-    </message>
-    <message>
-        <source>The tables were imported into %1, but the connection could not be saved.</source>
-        <translation>Las tablas se importaron en %1, pero no se pudo guardar la conexión.</translation>
-    </message>
-    <message>
-        <source>Enter a name for the new connection.</source>
-        <translation>Escribe un nombre para la conexión nueva.</translation>
-    </message>
-    <message>
-        <source>That is not an Excel/CSV connection.</source>
-        <translation>Esa no es una conexión Excel/CSV.</translation>
-    </message>
-</context>
-<context>
-    <name>quarry::ui::DataImportTablesModel</name>
-    <message>
-        <source>whole number</source>
-        <translation>número entero</translation>
-    </message>
-    <message>
-        <source>decimal number</source>
-        <translation>número decimal</translation>
-    </message>
-    <message>
-        <source>text</source>
-        <translation>texto</translation>
-    </message>
-    <message numerus="yes">
-        <source>%1 and %n more column(s)</source>
-        <translation>
-            <numerusform>%1 y %n columna más</numerusform>
-            <numerusform>%1 y %n columnas más</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>%1, sheet %2</source>
-        <translation>%1, hoja %2</translation>
-    </message>
-</context>
-<context>
-    <name>quarry::DataFileImport</name>
-    <message>
-        <source>The file has no data.</source>
-        <translation>El fichero no tiene datos.</translation>
-    </message>
-    <message>
-        <source>There is not enough memory for this file.</source>
-        <translation>No hay memoria suficiente para este fichero.</translation>
-    </message>
-    <message>
-        <source>The database is in use by another process. Try again in a moment.</source>
-        <translation>Otro proceso está usando la base de datos. Vuelve a intentarlo en un momento.</translation>
-    </message>
-    <message>
-        <source>The database file is damaged or is not a SQLite database.</source>
-        <translation>El fichero de la base de datos está dañado o no es una base de datos SQLite.</translation>
-    </message>
-    <message>
-        <source>The database file cannot be written.</source>
-        <translation>No se puede escribir en el fichero de la base de datos.</translation>
-    </message>
-    <message>
-        <source>The disk is full.</source>
-        <translation>El disco está lleno.</translation>
-    </message>
-    <message>
-        <source>The data could not be written to the database.</source>
-        <translation>No se pudieron escribir los datos en la base de datos.</translation>
-    </message>
-    <message>
-        <source>The operation was cancelled.</source>
-        <translation>Se ha cancelado la operación.</translation>
-    </message>
-    <message>
-        <source>The import is not configured: pick a database and a table.</source>
-        <translation>La importación no está configurada: elige una base de datos y una tabla.</translation>
-    </message>
-    <message>
-        <source>The database file already exists.</source>
-        <translation>El fichero de la base de datos ya existe.</translation>
-    </message>
-    <message>
-        <source>The database file does not exist.</source>
-        <translation>El fichero de la base de datos no existe.</translation>
-    </message>
-    <message>
-        <source>A table can have at most %1 columns; this one has %2.</source>
-        <translation>Una tabla puede tener como máximo %1 columnas; esta tiene %2.</translation>
-    </message>
-    <message>
-        <source>The file cannot be opened.</source>
-        <translation>No se puede abrir el fichero.</translation>
-    </message>
-    <message>
-        <source>Only CSV, TSV and XLSX files can be imported.</source>
-        <translation>Solo se pueden importar ficheros CSV, TSV y XLSX.</translation>
-    </message>
-    <message>
-        <source>Line %1 has more values than the header has columns.</source>
-        <translation>La línea %1 tiene más valores que columnas la cabecera.</translation>
-    </message>
-    <message>
-        <source>The file is damaged or is not a valid XLSX workbook.</source>
-        <translation>El fichero está dañado o no es un libro XLSX válido.</translation>
-    </message>
-    <message>
-        <source>The workbook has too much text to be imported.</source>
-        <translation>El libro tiene demasiado texto para importarlo.</translation>
-    </message>
-    <message>
-        <source>The sheet &quot;%1&quot; does not exist.</source>
-        <translation>La hoja «%1» no existe.</translation>
-    </message>
-</context>
-<context>
-    <name>QueryToolbar</name>
-    <message>
-        <source>Query toolbar</source>
-        <translation>Barra de consultas</translation>
-    </message>
-    <message>
-        <source>Commit</source>
-        <translation>Confirmar</translation>
-    </message>
-    <message>
-        <source>Makes the pending statements permanent.</source>
-        <translation>Hace permanentes las sentencias pendientes.</translation>
-    </message>
-    <message>
-        <source>Roll back</source>
-        <translation>Deshacer</translation>
-    </message>
-    <message>
-        <source>Undoes the pending statements.</source>
-        <translation>Deshace las sentencias pendientes.</translation>
-    </message>
-    <message>
-        <source>Not available: this connection&apos;s engine cannot show a query plan.</source>
-        <translation>No disponible: el motor de esta conexión no puede mostrar un plan de consulta.</translation>
-    </message>
-</context>
-<context>
-    <name>VariablesDialog</name>
-    <message>
-        <source>Numbers, true, false and NULL are sent as such, and anything else as text. Put a value in single quotes to send it as text: &apos;42&apos;. An empty field is an empty text.</source>
-        <translation>Los números, true, false y NULL se envían como tales, y lo demás como texto. Pon un valor entre comillas simples para enviarlo como texto: &apos;42&apos;. Un campo vacío es un texto vacío.</translation>
-    </message>
-    <message>
-        <source>Values of the variables</source>
-        <translation>Valores de las variables</translation>
-    </message>
-    <message>
-        <source>Value of %1</source>
-        <translation>Valor de %1</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
-    </message>
-    <message>
-        <source>Run</source>
-        <translation>Ejecutar</translation>
     </message>
 </context>
 </TS>

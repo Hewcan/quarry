@@ -646,4 +646,89 @@ void SchemaTreeModel::retry(const QModelIndex &index)
     defer(n);
 }
 
+// ---- the table editor --------------------------------------------------------------------------
+
+bool SchemaTreeModel::canEditTables(const QString &connectionId) const
+{
+    const Node *root = rootById(QUuid::fromString(connectionId));
+    const auto profile
+        = root != nullptr && root->conn->connected ? m_list->profile(root->conn->id) : std::nullopt;
+    const IDatabaseProvider *provider
+        = profile ? m_registry->loadedProvider(profile->providerId) : nullptr;
+    return provider != nullptr && provider->dialect().tableDdl().supported;
+}
+
+QVariantMap SchemaTreeModel::tableScopeOf(const QModelIndex &index) const
+{
+    QVariantMap out { { QStringLiteral("valid"), false } };
+    if (!index.isValid() || index.model() != this || !canEditTables(connectionIdOf(index)))
+        return out;
+    const Node *root = rootOf(node(index));
+    const ObjectKind kind = capabilitiesOf(root).testFlag(Capability::Schemas)
+        ? ObjectKind::Schema
+        : ObjectKind::Database;
+    QStringList parts = root->conn->flatParts;
+    for (const Node *n = node(index); n != root && parts.isEmpty(); n = n->parent)
+        if (n->type == Node::Type::Object && n->kind == kind)
+            parts = n->path.parts;
+    if (parts.isEmpty())
+        return out;
+    out.insert(QStringLiteral("valid"), true);
+    out.insert(QStringLiteral("connectionId"), connectionIdOf(index));
+    out.insert(QStringLiteral("parts"), parts);
+    return out;
+}
+
+void SchemaTreeModel::refreshTables(const QString &connectionId, const QStringList &scope,
+                                    const QStringList &table)
+{
+    Node *root = rootById(QUuid::fromString(connectionId));
+    if (root == nullptr || !root->conn->connected || scope.isEmpty())
+        return;
+    emit metadataInvalidated(connectionId);
+
+    const auto loaded = [](const Node *n) { return n->state == Loaded || n->state == Failed; };
+    std::vector<Node *> stale;
+    const auto collect = [&](const auto &self, Node *n) -> void {
+        const bool flat = n == root && root->conn->flatParts == scope;
+        if (!flat && (n == root || n->path.parts != scope || n->kind == ObjectKind::Folder)) {
+            for (const auto &child : n->children)
+                if (child->type == Node::Type::Object)
+                    self(self, child.get());
+            return;
+        }
+        if (table.isEmpty() && !flat) { // the app fills Tables from the answer of the scope
+            if (loaded(n))
+                stale.push_back(n);
+            return;
+        }
+        for (const auto &folder : n->children) {
+            if (folder->flavor == Flavor::Indexes
+                || (folder->flavor == Flavor::Tables && flat && table.isEmpty())) {
+                if (loaded(folder.get()))
+                    stale.push_back(folder.get());
+            } else if (folder->flavor == Flavor::Tables) {
+                for (const auto &child : folder->children)
+                    if (child->path.parts == table && loaded(child.get()))
+                        stale.push_back(child.get());
+            }
+        }
+    };
+    collect(collect, root);
+
+    for (Node *n : stale) {
+        // What hangs from it goes away: nothing in flight may still point there.
+        const auto below = [n](const Node *d) {
+            for (d = d->parent; d != nullptr; d = d->parent)
+                if (d == n)
+                    return true;
+            return false;
+        };
+        m_requests.removeIf([&](const auto &request) { return below(request.value()); });
+        std::erase_if(root->conn->deferred, below);
+        n->silent = true;
+        defer(n);
+    }
+}
+
 } // namespace quarry::ui

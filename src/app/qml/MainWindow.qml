@@ -41,6 +41,7 @@ Item {
     readonly property var discardDialog: overlays.discardLoader.item
     readonly property var exportDialog: overlays.exportLoader.item
     readonly property alias exporter: exportCtl
+    readonly property var tableEditorDialog: overlays.tableEditorLoader.item
     readonly property var dumpDialog: overlays.dumpLoader.item
     readonly property alias dumper: dumpCtl
     readonly property var filePicker: overlays.pickerLoader.item
@@ -236,6 +237,76 @@ Item {
         mainLayout.editorArea.errorMessage = "";
         mainLayout.editorArea.announce((object.hasDdl === true ? qsTr("%1 opened, DDL") : qsTr("%1 opened, table structure")).arg(object.name));
         Qt.callLater(() => mainLayout.editorRegion.focusDefault());
+    }
+
+    // ---- the table editor (H31) ----
+
+    // The table "Edit table…" changes, null when there is none or its engine has no editor.
+    readonly property var editableTable: {
+        void connectionsCtl.tree.connectedIds;
+        const target = structureTarget;
+        return target && target.openable === true && target.kind === "table" && connectionsCtl.tree.canEditTables(target.connectionId) ? target : null;
+    }
+    // Where "New table…" puts it: the database or schema of the current tree node, else the one of
+    // the table of the current tab. {connectionId, parts}, or null.
+    readonly property var newTableScope: {
+        const scope = mainLayout.sidebar.currentTableScope;
+        if (scope.valid === true)
+            return scope;
+        return editableTable ? {
+            "connectionId": editableTable.connectionId,
+            "parts": editableTable.parts.slice(0, -1)
+        } : null;
+    }
+
+    function openNewTable(scope) {
+        if (!scope)
+            return;
+        overlays.tableEditorLoader.active = true;
+        overlays.tableEditorLoader.item.openFor(scope.connectionId, scope.parts, "");
+    }
+
+    function openTableEditor(object) {
+        if (!object)
+            return;
+        overlays.tableEditorLoader.active = true;
+        overlays.tableEditorLoader.item.openFor(object.connectionId, object.parts.slice(0, -1), object.parts[object.parts.length - 1]);
+    }
+
+    // The table editor changed the database (the tree has already been told): the tabs of the table
+    // read it again, and a new or renamed table is shown.
+    function tableSaved(connectionId, parts, before) {
+        const name = parts[parts.length - 1];
+        const created = before.length === 0;
+        const same = (a, b) => a.length === b.length && a.every((part, i) => part === b[i]);
+        const renamed = !created && !same(parts, before);
+        const tabs = [];
+        for (let i = 0; i < tabsModel.count; ++i)
+            if (tabsModel.connectionIdOf(i) === connectionId && (tabsModel.isData(i) || tabsModel.isStructure(i)) && same(tabsModel.objectPartsOf(i), before))
+                tabs.push(tabsModel.idOf(i));
+        const structureTabs = tabs.filter(id => tabsModel.isStructure(rowOfTab(id)));
+        if (renamed && structureTabs.length > 0) {
+            openStructure({
+                "connectionId": connectionId,
+                "parts": parts,
+                "kind": "table",
+                "name": name,
+                "openable": true
+            });
+            // A structure tab holds nothing of the user: the one of the old name just goes.
+            for (const id of structureTabs)
+                tabsModel.closeTab(rowOfTab(id));
+        } else if (!renamed) {
+            for (const id of tabs) {
+                structureCtl.reload(id);
+                // Pending changes are the user's: that grid is read again when they say so.
+                if (!structureTabs.includes(id) && queryCtl.hasSession(id) && queryCtl.pendingChanges(id) === 0)
+                    queryCtl.reload(id);
+            }
+        }
+        if (created || (renamed && structureTabs.length === 0))
+            revealObject(connectionId, parts);
+        mainLayout.editorArea.announce((created ? qsTr("Table %1 created") : qsTr("Table %1 changed")).arg(name));
     }
 
     // ---- ER diagram tabs (H29) ----

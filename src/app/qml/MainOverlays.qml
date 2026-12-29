@@ -55,6 +55,18 @@ Item {
     readonly property alias sqlPickerLoader: sqlPickerLoader
     readonly property alias modConsoleLoader: modConsoleLoader
     readonly property alias modPermissionLoader: modPermissionLoader
+    readonly property alias tableEditorLoader: tableEditorLoader
+
+    // "New table…" and "Edit table…" (H31).
+    Loader {
+        id: tableEditorLoader
+
+        active: false
+        sourceComponent: TableEditorDialog {
+            connections: connectionsCtl
+            onTableSaved: (connectionId, parts, before) => shell.tableSaved(connectionId, parts, before)
+        }
+    }
 
     // The mods console and the question it asks before a mod runs: built when first used.
     Loader {
