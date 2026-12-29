@@ -139,10 +139,10 @@ public:
             } else if (p.last() == QLatin1String("Procedures")) {
                 add(ObjectKind::Procedure, QStringLiteral("refresh_stats()"), {});
             } else if (p.last() == QLatin1String("Triggers")) {
-                out.push_back(node({ p.first(), QStringLiteral("customers"),
-                                     QStringLiteral("customers_audit") },
-                                   ObjectKind::Trigger, QStringLiteral("customers_audit"), false,
-                                   QStringLiteral("customers")));
+                out.push_back(node(
+                    { p.first(), QStringLiteral("customers"), QStringLiteral("customers_audit") },
+                    ObjectKind::Trigger, QStringLiteral("customers_audit"), false,
+                    QStringLiteral("customers")));
             }
             return out;
         }

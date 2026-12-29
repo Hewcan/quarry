@@ -309,8 +309,8 @@ Result<std::vector<SchemaNode>> MysqlConnection::relationItems(const QStringList
     out.reserve(rows.value().size());
     for (const QVariantList &row : rows.value()) {
         const QString name = row.at(0).toString();
-        const ObjectKind kind = row.at(1).toString() == QLatin1String("VIEW") ? ObjectKind::View
-                                                                              : ObjectKind::Table;
+        const ObjectKind kind
+            = row.at(1).toString() == QLatin1String("VIEW") ? ObjectKind::View : ObjectKind::Table;
         out.push_back(node({ parts.at(0), name }, kind, name, true));
     }
     return out;

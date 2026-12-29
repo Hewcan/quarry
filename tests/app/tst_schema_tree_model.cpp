@@ -1016,11 +1016,11 @@ void TstSchemaTreeModel::aDatabaseGroupsItsRelationsIntoFolders()
     // A database with nothing in it still has its folders, each saying "(empty)".
     const QModelIndex beta = walk(m, root, { QStringLiteral("Databases"), QStringLiteral("beta") });
     expand(m, beta);
-    QCOMPARE(names(m, beta),
-             (QStringList { QStringLiteral("Tables"), QStringLiteral("Views"),
-                            QStringLiteral("Indexes"), QStringLiteral("Sequences"),
-                            QStringLiteral("Functions"), QStringLiteral("Procedures"),
-                            QStringLiteral("Triggers") }));
+    QCOMPARE(
+        names(m, beta),
+        (QStringList { QStringLiteral("Tables"), QStringLiteral("Views"), QStringLiteral("Indexes"),
+                       QStringLiteral("Sequences"), QStringLiteral("Functions"),
+                       QStringLiteral("Procedures"), QStringLiteral("Triggers") }));
     QCOMPARE(text(m, m->index(0, 0, beta), SchemaTreeModel::DetailRole), QStringLiteral("0"));
     QCOMPARE(text(m, m->index(0, 0, m->index(0, 0, beta)), SchemaTreeModel::KindRole),
              QStringLiteral("empty"));
@@ -1044,17 +1044,29 @@ void TstSchemaTreeModel::sequencesRoutinesAndTriggersLoadOnDemand()
         QString detail;
         QStringList parts;
     } cases[] = {
-        { 3, QStringLiteral("sequencesFolder"), QStringLiteral("sequence"),
-          QStringLiteral("invoice_seq"), QStringLiteral("bigint"),
+        { 3,
+          QStringLiteral("sequencesFolder"),
+          QStringLiteral("sequence"),
+          QStringLiteral("invoice_seq"),
+          QStringLiteral("bigint"),
           { QStringLiteral("alpha"), QStringLiteral("invoice_seq") } },
-        { 4, QStringLiteral("functionsFolder"), QStringLiteral("function"),
-          QStringLiteral("add_tax(integer)"), QStringLiteral("integer"),
+        { 4,
+          QStringLiteral("functionsFolder"),
+          QStringLiteral("function"),
+          QStringLiteral("add_tax(integer)"),
+          QStringLiteral("integer"),
           { QStringLiteral("alpha"), QStringLiteral("add_tax(integer)") } },
-        { 5, QStringLiteral("proceduresFolder"), QStringLiteral("procedure"),
-          QStringLiteral("refresh_stats()"), QString(),
+        { 5,
+          QStringLiteral("proceduresFolder"),
+          QStringLiteral("procedure"),
+          QStringLiteral("refresh_stats()"),
+          QString(),
           { QStringLiteral("alpha"), QStringLiteral("refresh_stats()") } },
-        { 6, QStringLiteral("triggersFolder"), QStringLiteral("trigger"),
-          QStringLiteral("customers_audit"), QStringLiteral("customers"),
+        { 6,
+          QStringLiteral("triggersFolder"),
+          QStringLiteral("trigger"),
+          QStringLiteral("customers_audit"),
+          QStringLiteral("customers"),
           { QStringLiteral("alpha"), QStringLiteral("customers"),
             QStringLiteral("customers_audit") } },
     };
@@ -1122,11 +1134,11 @@ void TstSchemaTreeModel::aDatabaseOfSchemasKeepsItsSchemas()
     const QModelIndex schema = m->index(0, 0, gamma);
     QCOMPARE(text(m, schema, SchemaTreeModel::KindRole), QStringLiteral("schema"));
     expand(m, schema);
-    QCOMPARE(names(m, schema),
-             (QStringList { QStringLiteral("Tables"), QStringLiteral("Views"),
-                            QStringLiteral("Indexes"), QStringLiteral("Sequences"),
-                            QStringLiteral("Functions"), QStringLiteral("Procedures"),
-                            QStringLiteral("Triggers") }));
+    QCOMPARE(
+        names(m, schema),
+        (QStringList { QStringLiteral("Tables"), QStringLiteral("Views"), QStringLiteral("Indexes"),
+                       QStringLiteral("Sequences"), QStringLiteral("Functions"),
+                       QStringLiteral("Procedures"), QStringLiteral("Triggers") }));
     const QModelIndex accounts = m->index(0, 0, m->index(0, 0, schema));
     QCOMPARE(m->objectOf(accounts).value(QStringLiteral("parts")).toStringList(),
              (QStringList { QStringLiteral("gamma"), QStringLiteral("public"),

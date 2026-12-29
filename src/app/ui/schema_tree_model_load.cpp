@@ -552,11 +552,11 @@ SchemaTreeModel::relationFolders(Node *root, const QStringList &baseParts,
     out.push_back(std::move(indexesFolder));
     // Like Indexes: the provider lists them when the folder is expanded.
     const Capabilities caps = capabilitiesOf(root);
-    const auto addFolder = [&](Capability needed, Flavor flavor, const QString &name,
-                               const QString &key) {
-        if (caps.testFlag(needed))
-            out.push_back(makeFolder(flavor, name, baseParts + QStringList { key }));
-    };
+    const auto addFolder
+        = [&](Capability needed, Flavor flavor, const QString &name, const QString &key) {
+              if (caps.testFlag(needed))
+                  out.push_back(makeFolder(flavor, name, baseParts + QStringList { key }));
+          };
     addFolder(Capability::Sequences, Flavor::Sequences, tr("Sequences"),
               QStringLiteral("Sequences"));
     addFolder(Capability::Routines, Flavor::Functions, tr("Functions"),
