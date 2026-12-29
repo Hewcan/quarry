@@ -99,6 +99,9 @@ const QString kForeignKeysSql = QStringLiteral(
 const QString kSequenceListSql
     = QStringLiteral("SELECT TABLE_NAME, NULL FROM information_schema.TABLES "
                      "WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = 'SEQUENCE' ORDER BY TABLE_NAME");
+const QString kSequenceExistsSql
+    = QStringLiteral("SELECT 1 FROM information_schema.TABLES "
+                     "WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND TABLE_TYPE = 'SEQUENCE'");
 const QString kFunctionListSql = QStringLiteral(
     "SELECT ROUTINE_NAME, DTD_IDENTIFIER FROM information_schema.ROUTINES "
     "WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE = 'FUNCTION' ORDER BY ROUTINE_NAME");
@@ -267,6 +270,19 @@ Result<TableDetails> MysqlConnection::describeDefinition(const ObjectPath &objec
             : object.kind == ObjectKind::Procedure ? QStringLiteral("PROCEDURE")
                                                    : QStringLiteral("TRIGGER");
     }
+    const auto notFound = [&name] {
+        return Error {
+            ErrorKind::NotFound, Text::tr("\"%1\" does not exist.").arg(name), {}, {}, {}
+        };
+    };
+    // MySQL has no sequences and answers SHOW CREATE SEQUENCE with a syntax error.
+    if (object.kind == ObjectKind::Sequence) {
+        auto found = queryRows(kSequenceExistsSql, { object.parts.value(0), name });
+        if (!found)
+            return fail(std::move(found).error());
+        if (found.value().empty())
+            return fail(notFound());
+    }
     const MysqlDialect dialect;
     auto rows = queryRows(QStringLiteral("SHOW CREATE ") + what + QLatin1Char(' ')
                           + dialect.quoteIdentifier(object.parts.value(0)) + QLatin1Char('.')
@@ -274,8 +290,7 @@ Result<TableDetails> MysqlConnection::describeDefinition(const ObjectPath &objec
     if (!rows)
         return fail(std::move(rows).error());
     if (rows.value().empty())
-        return fail(Error {
-            ErrorKind::NotFound, Text::tr("\"%1\" does not exist.").arg(name), {}, {}, {} });
+        return fail(notFound());
     TableDetails details;
     details.definition = rows.value().front().value(column).toString();
     if (details.definition.isEmpty()) { // NULL: the user may run it but not read it
