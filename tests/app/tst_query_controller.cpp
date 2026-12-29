@@ -1125,11 +1125,11 @@ private slots:
         QTest::addColumn<QString>("sql");
         QTest::addColumn<QString>("value");
         QTest::addColumn<QString>("marked");
-        const auto row = [](const char *name, const char *sql, const char *value,
-                            const char *marked) {
-            QTest::newRow(name) << QString::fromUtf8(sql) << QString::fromUtf8(value)
-                                << QString::fromUtf8(marked);
-        };
+        const auto row
+            = [](const char *name, const char *sql, const char *value, const char *marked) {
+                  QTest::newRow(name) << QString::fromUtf8(sql) << QString::fromUtf8(value)
+                                      << QString::fromUtf8(marked);
+              };
         // Parameters are shorter than their variables; the literals of a DDL, longer.
         row("parameters", "SELECT 1;\nSELECT :first, ${second} frm wrong", "1", "wrong");
         row("literals", "SELECT 1;\nCREATE VIEW v AS SELECT :a, ${b} AS b WHERE nope wrong",

@@ -63,7 +63,7 @@ bool isMssql(const QString &providerId)
 // What the user typed for a variable (see provideVariables()).
 QVariant variableValue(const QString &text)
 {
-    const QString t = text.trimmed();
+    QString t = text.trimmed();
     if (t.size() >= 2 && t.startsWith(QLatin1Char('\'')) && t.endsWith(QLatin1Char('\'')))
         return t.mid(1, t.size() - 2).replace(QLatin1String("''"), QLatin1String("'"));
     if (t.compare(QLatin1String("null"), Qt::CaseInsensitive) == 0)
@@ -166,8 +166,8 @@ void QueryController::onRunRequested(const QVariantMap &request)
                                        { QStringLiteral("value"), t.variables.value(name) } });
     t.pending.reset();
     t.unresolved = std::move(plan);
-    emit variablesRequested({ { QStringLiteral("tabId"), tabId },
-                              { QStringLiteral("variables"), variables } });
+    emit variablesRequested(
+        { { QStringLiteral("tabId"), tabId }, { QStringLiteral("variables"), variables } });
 }
 
 void QueryController::provideVariables(const QString &tabId, const QVariantMap &values)
