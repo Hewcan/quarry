@@ -645,6 +645,19 @@ Comparación de esquemas y de datos, dashboards, tareas programadas, Git, proyec
   - Medir 1 M de filas en Release (tiempo y RAM, `tools/bench`, presupuesto de PERFORMANCE.md) y la ida y vuelta en PostgreSQL (sin servidor en el entorno del agente; el código usa solo `ISqlDialect` y parámetros).
   - Limitaciones conocidas: el CSV de H5 escribe NULL y cadena vacía (y blob vacío) igual, así que el vacío vuelve como NULL (`emptyAsNull`); sin Windows-1252 (Latin-1 sí); solo modo insertar.
 
+## Arranque en Linux (QUA-35, 2026-12-28)
+
+Release, `--bench-startup`, datos de usuario aislados, VM KVM de 4 núcleos en reposo (sin pantalla: Xvfb y `offscreen`). Mediana de 21 pasadas.
+
+| Medida | `1c45b4b` (2026-11-29) | `23772c4` (2026-12-28) |
+|---|---|---|
+| En caliente, Xvfb | 184 ms (dos tandas) | 215 y 225 ms |
+| En caliente, `offscreen` | 99 y 101 ms | 136 y 139 ms |
+
+- En frío aproximado (7 pasadas, Xvfb, `posix_fadvise` sobre binario, Qt y fuentes, sin reiniciar): **451 ms** (presupuesto ≤ 1 s).
+- El crecimiento (~40 ms) está casi todo en `loadFromModule` (carga del QML). No se ha desglosado por componente.
+- No sustituye a la medida en la máquina de referencia (Windows), que sigue pendiente.
+
 ## Pausas
 - **macOS en pausa en la CI (2026-11-24, pedido por el usuario).** El nivel completo solo construye Windows y Linux (con servidores y Flatpak); macOS arm64, macOS x64, el `.dmg` universal y su prueba en Intel se activan a demanda (`workflow_dispatch` con la casilla `macos`, o `[macos-ci]`). Motivo: centrar los esfuerzos en Windows y Linux; el `.dmg` superó los 60 MB con QUA-23 (la CI de la PR #5 falló solo ahí). **Hay que volver a decidir** si se sube el presupuesto, se recorta el bundle o se retoma macOS, y reactivarlo por defecto (`scripts/ci-plan.sh`, `inputs.macos`). Detalle en `SETUP.md` (CI).
 
