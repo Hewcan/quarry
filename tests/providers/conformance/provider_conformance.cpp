@@ -1375,4 +1375,102 @@ void ProviderConformanceTest::manualTransactionIsolatesUntilCommit()
              QStringLiteral("pending"));
 }
 
+// ISqlDialect::serverSessions() and terminateSession() (H32), from a third connection: who is own,
+// who blocks whom, and that only the session that was asked for ends.
+void ProviderConformanceTest::serverSessions()
+{
+    const ISqlDialect &dialect = fixture().provider().dialect();
+    QVERIFY(dialect.terminateSession(QStringLiteral("1 OR 1=1"), {}).isEmpty());
+    const QStringList queries = dialect.serverSessions();
+    if (queries.isEmpty()) {
+        QVERIFY(dialect.terminateSession(QStringLiteral("1"), {}).isEmpty());
+        return;
+    }
+    // Columns of the contract.
+    constexpr int kSeconds = 6;
+    constexpr int kSql = 7;
+    constexpr int kBlockedBy = 8;
+    constexpr int kOwn = 9;
+    constexpr int kStart = 10;
+
+    // Like the app: the first statement this server accepts. Id -> cells.
+    const auto list = [&](IConnection &connection) {
+        QMap<QString, QStringList> sessions;
+        for (const QString &sql : queries) {
+            const auto d = drain(connection, sql);
+            if (!d.ok)
+                continue;
+            if (d.columns.size() != 11) {
+                recordFailure(QStringLiteral("not 11 columns: ") + sql, __LINE__);
+                return sessions;
+            }
+            for (const ResultBatch &batch : d.batches) {
+                for (qsizetype row = 0; row < batch.rowCount; ++row) {
+                    QStringList cells;
+                    for (const ColumnBuffer &column : batch.columns)
+                        cells.append(CellFormatter::copy(column, row));
+                    sessions.insert(cells.at(0), cells);
+                }
+            }
+            return sessions;
+        }
+        recordFailure(QStringLiteral("no statement of serverSessions() works"), __LINE__);
+        return sessions;
+    };
+    const auto ownId = [&](IConnection &connection) {
+        QStringList own;
+        for (const QStringList &cells : list(connection))
+            if (cells.at(kOwn) == QLatin1String("1"))
+                own.append(cells.at(0));
+        return own.join(QLatin1Char('+')); // exactly one
+    };
+
+    auto holder = openConnection();
+    QVERIFY(holder);
+    QVERIFY(seedBooks(*holder));
+    auto waiter = openConnection(false);
+    QVERIFY(waiter);
+    auto watcher = openConnection(false);
+    QVERIFY(watcher);
+    const QString holderId = ownId(*holder);
+    const QString waiterId = ownId(*waiter);
+    const QString watcherId = ownId(*watcher);
+    const auto idle = list(*watcher);
+    QVERIFY(idle.contains(holderId) && idle.contains(waiterId) && idle.contains(watcherId));
+    QCOMPARE(QSet<QString>({ holderId, waiterId, watcherId }).size(), 3);
+    QCOMPARE(idle.value(waiterId).at(kBlockedBy), QString());
+
+    // `waiter` waits for the row `holder` has not committed.
+    QVERIFY(holder->begin());
+    QVERIFY(drain(*holder, QStringLiteral("UPDATE books SET title = 'x' WHERE id = 1")).ok);
+    auto blocked = std::async(std::launch::async, [&] {
+        return drain(*waiter, QStringLiteral("UPDATE books SET title = 'y' WHERE id = 1")).ok;
+    });
+    // Before ~future, which waits for the thread: a failed check must not leave it blocked.
+    const auto release = qScopeGuard([&] { (void)holder->rollback(); });
+    QTRY_COMPARE_WITH_TIMEOUT(list(*watcher).value(waiterId).value(kBlockedBy), holderId, 15000);
+    const QStringList row = list(*watcher).value(waiterId);
+    QVERIFY2(row.value(kSql).contains(QLatin1String("title = 'y'")), qPrintable(row.value(kSql)));
+    bool isNumber = false;
+    QVERIFY(row.value(kSeconds).toLongLong(&isNumber) >= 0 && isNumber);
+
+    // An id that was reused (another start) and the own session are left alone.
+    if (!row.value(kStart).isEmpty()) {
+        QVERIFY(drain(*watcher, dialect.terminateSession(waiterId, QStringLiteral("x'y"))).ok);
+        const QString ownStart = idle.value(watcherId).at(kStart);
+        QVERIFY(drain(*watcher, dialect.terminateSession(watcherId, ownStart)).ok);
+        QVERIFY(list(*watcher).contains(waiterId));
+    }
+
+    const auto ended = drain(*watcher, dialect.terminateSession(waiterId, row.value(kStart)));
+    QVERIFY2(ended.ok, qPrintable(ended.errorText()));
+    QTRY_VERIFY_WITH_TIMEOUT(!list(*watcher).contains(waiterId), 15000);
+    QCOMPARE(blocked.wait_for(std::chrono::seconds(15)), std::future_status::ready);
+    QVERIFY(!blocked.get());
+    QVERIFY(list(*watcher).contains(holderId));
+    QVERIFY(holder->rollback());
+    QCOMPARE(scalar(*watcher, QStringLiteral("SELECT title FROM books WHERE id = 1")),
+             QStringLiteral("a"));
+}
+
 } // namespace quarry::conformance

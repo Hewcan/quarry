@@ -427,4 +427,52 @@ QStringList MssqlDialect::typeNames() const
     };
 }
 
+QStringList MssqlDialect::serverSessions() const
+{
+    // last_request_end_time is 1900-01-01 before the first request ends: DATEDIFF would overflow.
+    const auto list = [](const QString &sqlText, const QString &textJoins) {
+        return QStringLiteral(
+                   "SELECT CAST(s.session_id AS varchar(10)), s.login_name, "
+                   "DB_NAME(s.database_id), s.host_name, s.program_name, "
+                   "COALESCE(r.status, s.status), DATEDIFF(SECOND, COALESCE(r.start_time, "
+                   "NULLIF(s.last_request_end_time, '19000101'), s.login_time), GETDATE()), ")
+            + sqlText
+            + QStringLiteral(
+                   ", CASE WHEN COALESCE(r.blocking_session_id, 0) = 0 THEN '' "
+                   "WHEN r.blocking_session_id < 0 THEN '?' "
+                   "ELSE CAST(r.blocking_session_id AS varchar(10)) END, "
+                   "CASE WHEN s.session_id = @@SPID THEN 1 ELSE 0 END, "
+                   "CONVERT(varchar(23), s.login_time, 126) FROM sys.dm_exec_sessions s "
+                   "OUTER APPLY (SELECT TOP (1) q.status, q.start_time, q.blocking_session_id, "
+                   "q.sql_handle FROM sys.dm_exec_requests q WHERE q.session_id = s.session_id "
+                   "ORDER BY q.blocking_session_id DESC) r ")
+            + textJoins + QStringLiteral("WHERE s.is_user_process = 1 ORDER BY s.session_id");
+    };
+    return {
+        list(QStringLiteral("CAST(t.text AS nvarchar(4000))"),
+             QStringLiteral("OUTER APPLY (SELECT TOP (1) c.most_recent_sql_handle "
+                            "FROM sys.dm_exec_connections c WHERE c.session_id = s.session_id "
+                            "ORDER BY c.connect_time) k "
+                            "OUTER APPLY sys.dm_exec_sql_text("
+                            "COALESCE(r.sql_handle, k.most_recent_sql_handle)) t ")),
+        list(QStringLiteral("CAST(NULL AS nvarchar(1))"), {}),
+    };
+}
+
+QString MssqlDialect::terminateSession(const QString &id, const QString &start) const
+{
+    bool ok = false;
+    const int session = id.toInt(&ok);
+    if (!ok || session <= 0)
+        return {};
+    // KILL only takes a literal, and a session id is reused as soon as its session ends.
+    const QString number = QString::number(session);
+    return QStringLiteral("IF EXISTS (SELECT 1 FROM sys.dm_exec_sessions WHERE session_id = ")
+        + number
+        + QStringLiteral(" AND session_id <> @@SPID AND is_user_process = 1 "
+                         "AND CONVERT(varchar(23), login_time, 126) = ")
+        + quoteLiteral(start) + QStringLiteral(") KILL ") + number
+        + QStringLiteral(" ELSE SELECT 0 AS ended");
+}
+
 } // namespace quarry::mssql

@@ -151,6 +151,7 @@ private slots:
     void cancelDuringApplyRollsBack();
     void manualTransactionRollbackUndoesChanges();
     void manualTransactionIsolatesUntilCommit();
+    void serverSessions();
 
 private:
     // First cell of the first row as text ("NULL" for NULL); fails the test on error.

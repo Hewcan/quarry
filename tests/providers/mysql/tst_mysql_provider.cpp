@@ -403,6 +403,12 @@ void TstMysqlProvider::pluginMetadata()
     QVERIFY(info.caps.testFlag(Capability::Sequences));
     QVERIFY(info.caps.testFlag(Capability::Triggers));
     QVERIFY(m_provider->dialect().typeNames().contains(QStringLiteral("varchar")));
+    // KILL takes no parameters: only a number reaches it.
+    const ISqlDialect &dialect = m_provider->dialect();
+    QCOMPARE(dialect.serverSessions().size(), 3);
+    for (const char *id : { "", "0", "-1", "7; DROP TABLE t", "QUERY 7" })
+        QVERIFY(dialect.terminateSession(QString::fromLatin1(id), {}).isEmpty());
+    QCOMPARE(dialect.terminateSession(QStringLiteral("7"), {}), QStringLiteral("KILL 7"));
     const auto fields = m_provider->connectionFields();
     QCOMPARE(fields.size(), size_t(7));
     QCOMPARE(fields[0].key, QStringLiteral("host"));

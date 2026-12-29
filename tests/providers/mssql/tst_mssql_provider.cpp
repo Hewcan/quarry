@@ -362,6 +362,15 @@ void TstMssqlProvider::pluginMetadata()
     QVERIFY(info.caps.testFlag(Capability::Sequences));
     QVERIFY(info.caps.testFlag(Capability::Triggers));
     QVERIFY(m_provider->dialect().typeNames().contains(QStringLiteral("varchar")));
+    // KILL takes no parameters: only a number reaches it, and the start is a quoted literal.
+    const ISqlDialect &dialect = m_provider->dialect();
+    QCOMPARE(dialect.serverSessions().size(), 2);
+    for (const char *id : { "", "0", "-1", "52; DROP TABLE t", "52 WITH STATUSONLY" })
+        QVERIFY(dialect.terminateSession(QString::fromLatin1(id), {}).isEmpty());
+    const QString kill = dialect.terminateSession(QStringLiteral("52"), QStringLiteral("a'b"));
+    QVERIFY(kill.contains(QStringLiteral(") KILL 52 ELSE ")));
+    QVERIFY(kill.contains(QStringLiteral("session_id <> @@SPID")));
+    QVERIFY(kill.contains(QStringLiteral("'a''b'")));
     const auto fields = m_provider->connectionFields();
     QCOMPARE(fields.size(), size_t(9));
     QCOMPARE(fields[0].key, QStringLiteral("server"));

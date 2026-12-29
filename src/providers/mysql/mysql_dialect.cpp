@@ -604,4 +604,50 @@ QStringList MysqlDialect::typeNames() const
              QStringLiteral("json") };
 }
 
+QStringList MysqlDialect::serverSessions() const
+{
+    // `blockers` is a derived table (id, blockers) of the row locks, read once for the whole list.
+    // Metadata and table locks are not in it: their state says "Waiting for ... lock".
+    const auto list = [](const QString &blockers) {
+        return QStringLiteral("SELECT p.ID, p.USER, p.DB, p.HOST, '', "
+                              "CONCAT_WS(': ', p.COMMAND, NULLIF(p.STATE, '')), p.TIME, "
+                              "LEFT(p.INFO, 4000), COALESCE(")
+            + (blockers.isEmpty() ? QString() : QStringLiteral("l.blockers, "))
+            + QStringLiteral("CASE WHEN p.STATE LIKE 'Waiting for%lock%' THEN '?' ELSE '' END), "
+                             "CASE WHEN p.ID = CONNECTION_ID() THEN 1 ELSE 0 END, '' "
+                             "FROM information_schema.PROCESSLIST p ")
+            + (blockers.isEmpty() ? QString()
+                                  : QStringLiteral("LEFT JOIN (") + blockers
+                       + QStringLiteral(") l ON l.id = p.ID "))
+            // Replication and background threads are not client sessions.
+            + QStringLiteral("WHERE p.COMMAND <> 'Daemon' "
+                             "AND p.USER NOT IN ('system user', 'event_scheduler') ORDER BY p.ID");
+    };
+    return {
+        list(QStringLiteral(
+            "SELECT r.PROCESSLIST_ID AS id, "
+            "GROUP_CONCAT(DISTINCT b.PROCESSLIST_ID SEPARATOR ', ') AS blockers "
+            "FROM performance_schema.data_lock_waits w "
+            "JOIN performance_schema.threads r ON r.THREAD_ID = w.REQUESTING_THREAD_ID "
+            "JOIN performance_schema.threads b ON b.THREAD_ID = w.BLOCKING_THREAD_ID "
+            "GROUP BY r.PROCESSLIST_ID")),
+        list(QStringLiteral(
+            "SELECT r.trx_mysql_thread_id AS id, "
+            "GROUP_CONCAT(DISTINCT b.trx_mysql_thread_id SEPARATOR ', ') AS blockers "
+            "FROM information_schema.INNODB_LOCK_WAITS w "
+            "JOIN information_schema.INNODB_TRX r ON r.trx_id = w.requesting_trx_id "
+            "JOIN information_schema.INNODB_TRX b ON b.trx_id = w.blocking_trx_id "
+            "GROUP BY r.trx_mysql_thread_id")),
+        list({}),
+    };
+}
+
+QString MysqlDialect::terminateSession(const QString &id, const QString &start) const
+{
+    Q_UNUSED(start)
+    bool ok = false;
+    const quint64 thread = id.toULongLong(&ok);
+    return ok && thread > 0 ? QStringLiteral("KILL %1").arg(thread) : QString();
+}
+
 } // namespace quarry::mysql

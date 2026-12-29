@@ -514,4 +514,32 @@ QStringList PostgresDialect::typeNames() const
     };
 }
 
+QStringList PostgresDialect::serverSessions() const
+{
+    // pg_blocking_pids() takes the lock manager's locks: only asked for the sessions that wait.
+    return { QStringLiteral(
+        "SELECT a.pid::text, a.usename::text, a.datname::text, "
+        "CASE WHEN a.client_port = -1 THEN 'local' ELSE host(a.client_addr) END, "
+        "a.application_name, a.state, "
+        "extract(epoch FROM clock_timestamp() - CASE WHEN a.state = 'active' THEN a.query_start "
+        "ELSE a.state_change END)::bigint, a.query, "
+        "CASE WHEN a.wait_event_type = 'Lock' THEN "
+        "coalesce(nullif(array_to_string(pg_blocking_pids(a.pid), ', '), ''), '?') ELSE '' END, "
+        "CASE WHEN a.pid = pg_backend_pid() THEN 1 ELSE 0 END, a.backend_start::text "
+        "FROM pg_stat_activity a WHERE a.backend_type = 'client backend' ORDER BY a.pid") };
+}
+
+QString PostgresDialect::terminateSession(const QString &id, const QString &start) const
+{
+    bool ok = false;
+    const int pid = id.toInt(&ok);
+    if (!ok || pid <= 0)
+        return {};
+    return QStringLiteral("SELECT pg_terminate_backend(a.pid) FROM pg_stat_activity a "
+                          "WHERE a.pid = ")
+        + QString::number(pid)
+        + QStringLiteral(" AND a.pid <> pg_backend_pid() AND a.backend_start::text = ")
+        + quoteLiteral(start);
+}
+
 } // namespace quarry::postgres
