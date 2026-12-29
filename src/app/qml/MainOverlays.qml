@@ -45,6 +45,7 @@ Item {
     readonly property alias applyConfirmLoader: applyConfirmLoader
     readonly property alias exportLoader: exportLoader
     readonly property alias dumpLoader: dumpLoader
+    readonly property alias sessionsLoader: sessionsLoader
     readonly property alias discardLoader: discardLoader
     readonly property alias historyOptOutLoader: historyOptOutLoader
     readonly property alias queryPasswordLoader: queryPasswordLoader
@@ -350,6 +351,15 @@ Item {
         active: false
         sourceComponent: DumpDialog {
             controller: dumpCtl
+        }
+    }
+
+    Loader {
+        id: sessionsLoader
+
+        active: false
+        sourceComponent: SessionsDialog {
+            controller: shell.serverSessions
         }
     }
 

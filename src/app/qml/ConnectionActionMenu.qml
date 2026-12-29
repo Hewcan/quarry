@@ -19,6 +19,7 @@ QMenu {
     property string action: ""
     property string database: ""
     property bool dumpAvailable: false
+    property bool sessionsAvailable: false
     // What SchemaTreeModel.objectOf() says of the node the menu opened on.
     property var object: ({
             "openable": false
@@ -54,6 +55,8 @@ QMenu {
                     list.dumpRequested(id, db);
                 else if (what === "restore")
                     list.restoreRequested(id, db);
+                else if (what === "sessions")
+                    list.sessionsRequested(id);
                 else
                     list.deleteRequested(id);
             });
@@ -100,9 +103,9 @@ QMenu {
         onTriggered: actionMenu.action = "structure"
     }
 
-    // The database tools (H14). Flat entries: this menu has no submenus anywhere else.
+    // The database tools (H14, H32). Flat entries: this menu has no submenus anywhere else.
     QMenuSeparator {
-        visible: actionMenu.dumpAvailable
+        visible: actionMenu.dumpAvailable || actionMenu.sessionsAvailable
         height: visible ? implicitHeight : 0
     }
 
@@ -118,6 +121,13 @@ QMenu {
         visible: actionMenu.dumpAvailable
         height: visible ? implicitHeight : 0
         onTriggered: actionMenu.action = "restore"
+    }
+
+    QMenuItem {
+        text: qsTr("Server sessions…")
+        visible: actionMenu.sessionsAvailable
+        height: visible ? implicitHeight : 0
+        onTriggered: actionMenu.action = "sessions"
     }
 
     QMenuSeparator {}

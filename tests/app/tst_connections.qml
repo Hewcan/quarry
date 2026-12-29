@@ -277,14 +277,15 @@ TestCase {
         // "Show structure" is only for a table or view: a connection has none.
         // The database tools (H14) go between flat separators, for the engines that have them:
         // SQLite does. "Delete" is always last, after an always-visible separator.
-        compare(menu.count, 11);
-        compare([0, 1, 2, 3, 4, 5, 7, 8, 10].map(i => menu.itemAt(i).text), ["Edit", "Duplicate", "Reconnect", "Disconnect", "Migrations…", "Show structure", "Dump…", "Restore…", "Delete"]);
+        // "Server sessions…" (H32) is not for SQLite: it has none.
+        compare(menu.count, 12);
+        compare([0, 1, 2, 3, 4, 5, 7, 8, 9, 11].map(i => menu.itemAt(i).text), ["Edit", "Duplicate", "Reconnect", "Disconnect", "Migrations…", "Show structure", "Dump…", "Restore…", "Server sessions…", "Delete"]);
         compare(menu.itemAt(4).visible, true);
         compare(menu.itemAt(5).visible, false);
-        compare([6, 7, 8, 9].map(i => menu.itemAt(i).visible), [true, true, true, true]);
+        compare([6, 7, 8, 9, 10].map(i => menu.itemAt(i).visible), [true, true, true, false, true]);
         compare(menu.itemAt(5).shortcutText, CommandRegistry.displayShortcut("Ctrl+Shift+U"));
-        compare(menu.itemAt(10).shortcutText, CommandRegistry.displayShortcut("Delete"));
-        compare(menu.itemAt(10).Accessible.description, CommandRegistry.displayShortcut("Delete"));
+        compare(menu.itemAt(11).shortcutText, CommandRegistry.displayShortcut("Delete"));
+        compare(menu.itemAt(11).Accessible.description, CommandRegistry.displayShortcut("Delete"));
         compare(menu.itemAt(3).enabled, false, "nothing to disconnect yet");
         keyClick(Qt.Key_Escape);
         tryVerify(() => !menu.visible);
