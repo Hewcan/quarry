@@ -367,6 +367,7 @@ Statement ExportController::statementOf(const QString &tabId) const
     }
     Statement statement;
     statement.sql = m_queries->resultSqlOf(tabId).trimmed();
+    statement.parameters = m_queries->resultParametersOf(tabId);
     return statement;
 }
 

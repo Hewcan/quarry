@@ -9033,4 +9033,27 @@
         <translation>No disponible: el motor de esta conexión no puede mostrar un plan de consulta.</translation>
     </message>
 </context>
+<context>
+    <name>VariablesDialog</name>
+    <message>
+        <source>Numbers, true, false and NULL are sent as such, and anything else as text. Put a value in single quotes to send it as text: &apos;42&apos;. An empty field is an empty text.</source>
+        <translation>Los números, true, false y NULL se envían como tales, y lo demás como texto. Pon un valor entre comillas simples para enviarlo como texto: &apos;42&apos;. Un campo vacío es un texto vacío.</translation>
+    </message>
+    <message>
+        <source>Values of the variables</source>
+        <translation>Valores de las variables</translation>
+    </message>
+    <message>
+        <source>Value of %1</source>
+        <translation>Valor de %1</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Run</source>
+        <translation>Ejecutar</translation>
+    </message>
+</context>
 </TS>

@@ -339,6 +339,23 @@ private slots:
         QCOMPARE(e.exporter->rows(), loaded);
     }
 
+    // H26: the statement runs again with the values its variables had.
+    void streamsAQueryWithVariables()
+    {
+        Env e = start();
+        const int row = e.tabs->openTab(e.connection);
+        const QString id = e.tabs->idOf(row);
+        e.tabs->setText(row, QStringLiteral("SELECT :x AS x"));
+        e.tabs->run(row, true, 0);
+        e.queries->provideVariables(id, { { QStringLiteral("x"), QStringLiteral("hello") } });
+        QTRY_COMPARE_WITH_TIMEOUT(e.queries->stateOf(id)->state(), QStringLiteral("done"), kSlowMs);
+        const QString file = outFile(QStringLiteral("variables.jsonl"));
+        const QString why = e.exporter->start(request(id, file, QStringLiteral("query"), 3));
+        QVERIFY2(why.isEmpty(), qPrintable(why));
+        waitState(*e.exporter, QStringLiteral("done"));
+        QCOMPARE(readAll(file).trimmed(), QByteArray("{\"x\":\"hello\"}"));
+    }
+
     // A table of `rows` rows, then a SELECT of all of it: the grid keeps the first page and the
     // export has far more to write than it can finish before the test cancels it.
     static QString bigSql(int rows)

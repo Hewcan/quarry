@@ -122,7 +122,8 @@ void QueryController::recordStatement(const Tab &t, bool success, qint64 duratio
     // The select behind a data tab is not something the user wrote.
     if (m_history == nullptr || !t.plan || t.plan->data || t.next >= t.plan->ranges.size())
         return;
-    const QString sql = t.plan->ranges.at(t.next).sql.trimmed();
+    const Range &r = t.plan->ranges.at(t.next);
+    const QString sql = (r.original.isEmpty() ? r.sql : r.original).trimmed();
     const QUuid connection = QUuid::fromString(t.plan->connectionId);
     if (sql.isEmpty() || connection.isNull())
         return;
@@ -237,6 +238,15 @@ QString QueryController::resultSqlOf(const QString &tabId) const
     // The selected result tab, when there are any.
     const ResultSet *set = it->second->state->currentSet();
     return set ? set->sql : it->second->resultSql;
+}
+
+QVariantList QueryController::resultParametersOf(const QString &tabId) const
+{
+    const auto it = m_tabStates.find(tabId);
+    if (it == m_tabStates.end())
+        return {};
+    const ResultSet *set = it->second->state->currentSet();
+    return set ? set->parameters : it->second->resultParameters;
 }
 
 QVariantMap QueryController::currentSqlInfoOf(const QString &tabId) const
@@ -428,6 +438,7 @@ void QueryController::dropPlan(Tab &t)
     dropPreflight(t);
     t.plan.reset();
     t.pending.reset();
+    t.unresolved.reset();
     t.stage = Stage::None;
     t.cancelRequested = false;
     t.ops.clear();

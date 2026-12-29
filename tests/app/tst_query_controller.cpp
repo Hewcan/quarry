@@ -178,6 +178,12 @@ private:
         QTRY_COMPARE_WITH_TIMEOUT(s->state(), state, kSlowMs);
     }
 
+    // The variables of the `call`-th variablesRequested(): [{name, value}].
+    static QVariantList variablesOf(const QSignalSpy &asked, int call)
+    {
+        return asked.value(call).value(0).toMap().value(QStringLiteral("variables")).toList();
+    }
+
 private slots:
     // The fake engine answers "lose" with a lost connection.
     void aLostSessionIsDroppedSoTheNextRunOpensAnother()
@@ -984,6 +990,172 @@ private slots:
         list(*history);
         QCOMPARE(history->count(), 1);
         QCOMPARE(field(*history, 0, HistoryModel::SqlRole), QStringLiteral("SELECT 2"));
+    }
+
+    // H26: the values are asked for once, before anything runs, and remembered by the tab.
+    void variablesAreAskedForAndRun()
+    {
+        Env e = start();
+        auto history = attachHistory(e);
+        const int row = openTab(e);
+        const QString tab = e.tabs->idOf(row);
+        QueryState *s = stateOf(e, row);
+        QSignalSpy asked(e.queries.get(), &QueryController::variablesRequested);
+        const QString insert = QStringLiteral("INSERT INTO t VALUES (:id, ${name}, ':id') -- :no");
+        const QString select
+            = QStringLiteral("SELECT name, raw, typeof(id) FROM t WHERE id = :id AND name = :name");
+        run(e, row,
+            QStringLiteral("CREATE TABLE t(id, name, raw); ") + insert + QStringLiteral("\n; ")
+                + select);
+        QCOMPARE(asked.count(), 1);
+        QCOMPARE(s->state(), QStringLiteral("idle")); // nothing runs yet
+        QCOMPARE(variablesOf(asked, 0),
+                 (QVariantList { QVariantMap { { QStringLiteral("name"), QStringLiteral("id") },
+                                               { QStringLiteral("value"), QString() } },
+                                 QVariantMap { { QStringLiteral("name"), QStringLiteral("name") },
+                                               { QStringLiteral("value"), QString() } } }));
+
+        e.queries->provideVariables(tab,
+                                    { { QStringLiteral("id"), QStringLiteral("7") },
+                                      { QStringLiteral("name"), QStringLiteral("O'Hara; --") } });
+        waitFor(s, QStringLiteral("done"));
+        QCOMPARE(s->rows(), 1);
+        const auto cell = [&](int column) {
+            return s->results()->data(s->results()->index(0, column)).toString();
+        };
+        QCOMPARE(cell(0), QStringLiteral("O'Hara; --"));
+        QCOMPARE(cell(1), QStringLiteral(":id")); // inside a string: not a variable
+        QCOMPARE(cell(2), QStringLiteral("integer"));
+
+        list(*history);
+        QCOMPARE(history->count(), 3);
+        QCOMPARE(field(*history, 0, HistoryModel::SqlRole), select);
+        QVERIFY(field(*history, 1, HistoryModel::SqlRole).startsWith(insert));
+
+        // The tab offers what was typed; another tab does not.
+        run(e, row, select);
+        QCOMPARE(variablesOf(asked, 1).value(1).toMap().value(QStringLiteral("value")).toString(),
+                 QStringLiteral("O'Hara; --"));
+        run(e, openTab(e), select);
+        QCOMPARE(variablesOf(asked, 2).value(1).toMap().value(QStringLiteral("value")).toString(),
+                 QString());
+    }
+
+    void decliningTheVariablesRunsNothing()
+    {
+        Env e = start();
+        const int row = openTab(e);
+        const QString tab = e.tabs->idOf(row);
+        QSignalSpy said(e.queries.get(), &QueryController::announcement);
+        run(e, row, QStringLiteral("CREATE TABLE t(a); SELECT :x"));
+        e.queries->declineVariables(tab);
+        QCOMPARE(said.last().at(0).toString(), QStringLiteral("Cancelled. Nothing was run."));
+        e.queries->provideVariables(tab, { { QStringLiteral("x"), QStringLiteral("1") } });
+        QCOMPARE(stateOf(e, row)->state(), QStringLiteral("idle"));
+        QCOMPARE(e.queries->sessionCount(), 0);
+        // Without variables nothing is asked.
+        QSignalSpy asked(e.queries.get(), &QueryController::variablesRequested);
+        run(e, row, QStringLiteral("CREATE TABLE t(a); SELECT ':x' -- :y"));
+        waitFor(stateOf(e, row), QStringLiteral("done"));
+        QCOMPARE(asked.count(), 0);
+    }
+
+    void variableValuesKeepTheirType_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<QString>("expected"); // typeof|quote of SQLite
+        const auto row = [](const char *name, const char *text, const char *expected) {
+            QTest::newRow(name) << QString::fromUtf8(text) << QString::fromUtf8(expected);
+        };
+        row("integer", "42", "integer|42");
+        row("negative", "-5", "integer|-5");
+        row("decimal", "0.5", "real|0.5");
+        row("null", "null", "null|NULL");
+        row("true", "TRUE", "integer|1");
+        row("text", "a b", "text|'a b'");
+        row("empty", "", "text|''");
+        row("leading zeros", "007", "text|'007'");
+        row("quoted", "'42'", "text|'42'");
+        row("quote inside quotes", "'it''s'", "text|'it''s'");
+        row("too long", "12345678901234567890", "text|'12345678901234567890'");
+    }
+
+    // The same with driver parameters (SELECT) and with literals (DDL, which takes none).
+    void variableValuesKeepTheirType()
+    {
+        QFETCH(QString, text);
+        QFETCH(QString, expected);
+        Env e = start();
+        const int row = openTab(e);
+        QueryState *s = stateOf(e, row);
+        run(e, row,
+            QStringLiteral("CREATE VIEW v AS SELECT :x AS x; "
+                           "SELECT typeof(x) || '|' || quote(x) FROM (SELECT :x AS x) "
+                           "UNION ALL SELECT typeof(x) || '|' || quote(x) FROM v"));
+        e.queries->provideVariables(e.tabs->idOf(row), { { QStringLiteral("x"), text } });
+        waitFor(s, QStringLiteral("done"));
+        QCOMPARE(s->rows(), 2);
+        for (int i = 0; i < 2; ++i)
+            QCOMPARE(s->results()->data(s->results()->index(i, 0)).toString(), expected);
+    }
+
+    void safetyChecksTheResolvedStatement()
+    {
+        Env e = start();
+        const int row = openTab(e);
+        const QString tab = e.tabs->idOf(row);
+        QSignalSpy confirm(e.queries.get(), &QueryController::confirmationRequested);
+        run(e, row, QStringLiteral("CREATE TABLE t(a); UPDATE t SET a = :x"));
+        QCOMPARE(confirm.count(), 0); // the values come first
+        // A WHERE in the value is a value, not a clause.
+        e.queries->provideVariables(tab,
+                                    { { QStringLiteral("x"), QStringLiteral("1 WHERE 1=1") } });
+        QCOMPARE(confirm.count(), 1);
+        const QVariantList items
+            = confirm.at(0).at(0).toMap().value(QStringLiteral("items")).toList();
+        QCOMPARE(items.value(0).toMap().value(QStringLiteral("sql")).toString(),
+                 QStringLiteral("UPDATE t SET a = ?"));
+        QCOMPARE(e.queries->sessionCount(), 0);
+        e.queries->confirm(tab);
+        waitFor(stateOf(e, row), QStringLiteral("done"));
+    }
+
+    void errorPositionWithVariables_data()
+    {
+        QTest::addColumn<QString>("sql");
+        QTest::addColumn<QString>("value");
+        QTest::addColumn<QString>("marked");
+        const auto row
+            = [](const char *name, const char *sql, const char *value, const char *marked) {
+                  QTest::newRow(name) << QString::fromUtf8(sql) << QString::fromUtf8(value)
+                                      << QString::fromUtf8(marked);
+              };
+        // Parameters are shorter than their variables; the literals of a DDL, longer.
+        row("parameters", "SELECT 1;\nSELECT :first, ${second} frm wrong", "1", "wrong");
+        row("literals", "SELECT 1;\nCREATE VIEW v AS SELECT :a, ${b} AS b WHERE nope wrong",
+            "a long text value", "wrong");
+        row("on the variable", "SELECT 1;\nDROP TABLE :name", "12", ":name");
+        row("before the variable", "SELECT 1;\nSELECT * wrong t WHERE a = :a", "1", "wrong");
+    }
+
+    void errorPositionWithVariables()
+    {
+        QFETCH(QString, sql);
+        QFETCH(QString, value);
+        QFETCH(QString, marked);
+        Env e = start();
+        const int row = openTab(e);
+        QueryState *s = stateOf(e, row);
+        QSignalSpy asked(e.queries.get(), &QueryController::variablesRequested);
+        run(e, row, sql);
+        QVariantMap values;
+        const QVariantList variables = variablesOf(asked, 0);
+        for (const QVariant &v : variables)
+            values.insert(v.toMap().value(QStringLiteral("name")).toString(), value);
+        e.queries->provideVariables(e.tabs->idOf(row), values);
+        waitFor(s, QStringLiteral("failed"));
+        QCOMPARE(sql.mid(s->errorOffset(), s->errorLength()), marked);
+        QCOMPARE(s->errorLine(), 2);
     }
 
     // Without a HistoryModel nothing breaks.

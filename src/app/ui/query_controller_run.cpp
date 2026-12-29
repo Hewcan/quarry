@@ -7,10 +7,12 @@
 #include "query_controller_text.h"
 
 #include <quarry/sql_safety.h>
+#include <quarry/sql_variables.h>
 
 #include <QClipboard>
 #include <QGuiApplication>
 #include <QMetaObject>
+#include <QRegularExpression>
 #include <QTimer>
 
 #include <algorithm>
@@ -45,6 +47,61 @@ QString riskText(SqlRisk risk)
     return {};
 }
 
+// A double keeps this many decimal digits exactly; a longer number is sent as text.
+constexpr qsizetype kExactDigits = 15;
+
+bool isMysql(const QString &providerId)
+{
+    return providerId == QLatin1String("mysql");
+}
+
+bool isMssql(const QString &providerId)
+{
+    return providerId == QLatin1String("mssql");
+}
+
+// What the user typed for a variable (see provideVariables()).
+QVariant variableValue(const QString &text)
+{
+    QString t = text.trimmed();
+    if (t.size() >= 2 && t.startsWith(QLatin1Char('\'')) && t.endsWith(QLatin1Char('\'')))
+        return t.mid(1, t.size() - 2).replace(QLatin1String("''"), QLatin1String("'"));
+    if (t.compare(QLatin1String("null"), Qt::CaseInsensitive) == 0)
+        return {};
+    const bool yes = t.compare(QLatin1String("true"), Qt::CaseInsensitive) == 0;
+    if (yes || t.compare(QLatin1String("false"), Qt::CaseInsensitive) == 0)
+        return yes;
+    // No leading zeros: 007 is a code, not a number.
+    static const QRegularExpression number(QStringLiteral("^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"));
+    if (number.match(t).hasMatch()) {
+        bool ok = false;
+        if (const qlonglong integer = t.toLongLong(&ok); ok)
+            return integer;
+        if (t.contains(QLatin1Char('.')) && t.size() <= kExactDigits)
+            return t.toDouble();
+        return t;
+    }
+    return text;
+}
+
+// Whether `sql` can take its variables as driver parameters. Only the statements every engine
+// accepts them in: PostgreSQL has none in DDL, SET and the like, SQLite none in a view.
+bool takesParameters(const QString &sql, const QString &providerId)
+{
+    static const QRegularExpression first(
+        QStringLiteral("^(?:\\s|\\(|--[^\\n]*\\n|#[^\\n]*\\n|/\\*.*?\\*/)*+([a-z]+)"),
+        QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption);
+    static const QStringList commands { QStringLiteral("SELECT"),  QStringLiteral("INSERT"),
+                                        QStringLiteral("UPDATE"),  QStringLiteral("DELETE"),
+                                        QStringLiteral("WITH"),    QStringLiteral("VALUES"),
+                                        QStringLiteral("REPLACE"), QStringLiteral("MERGE") };
+    const QString command = first.match(sql).captured(1).toUpper();
+    // EXEC takes no expression, so not the (-5) of a negative literal either.
+    return commands.contains(command)
+        || (isMssql(providerId)
+            && (command == QLatin1String("EXEC") || command == QLatin1String("EXECUTE")));
+}
+
 } // namespace
 
 // ---- running -----------------------------------------------------------------------------------
@@ -75,6 +132,7 @@ void QueryController::onRunRequested(const QVariantMap &request)
         range.begin = r.value(QStringLiteral("begin")).toInt();
         const qsizetype end = r.value(QStringLiteral("end")).toInt();
         range.sql = plan.text.mid(range.begin, end - range.begin);
+        range.original = range.sql;
         range.startLine = r.value(QStringLiteral("startLine")).toInt();
         range.number = all ? i + 1 : index + 1;
         plan.ranges.push_back(std::move(range));
@@ -91,7 +149,92 @@ void QueryController::onRunRequested(const QVariantMap &request)
     }
     plan.production = profile->production;
     plan.connectionName = profile->name;
+    plan.providerId = profile->providerId;
 
+    t.unresolved.reset();
+    QStringList names;
+    for (const Range &r : std::as_const(plan.ranges))
+        names += SqlVariables::names(r.sql, isMysql(plan.providerId));
+    names.removeDuplicates();
+    if (names.isEmpty()) {
+        checkAndStart(t, std::move(plan));
+        return;
+    }
+    QVariantList variables;
+    for (const QString &name : std::as_const(names))
+        variables.append(QVariantMap { { QStringLiteral("name"), name },
+                                       { QStringLiteral("value"), t.variables.value(name) } });
+    t.pending.reset();
+    t.unresolved = std::move(plan);
+    emit variablesRequested(
+        { { QStringLiteral("tabId"), tabId }, { QStringLiteral("variables"), variables } });
+}
+
+void QueryController::provideVariables(const QString &tabId, const QVariantMap &values)
+{
+    Tab *t = find(tabId);
+    if (t == nullptr || !t->unresolved)
+        return;
+    for (auto it = values.cbegin(); it != values.cend(); ++it)
+        t->variables.insert(it.key(), it.value().toString());
+    Plan plan = std::move(*t->unresolved);
+    t->unresolved.reset();
+    ConnectionController *conns = connections();
+    IDatabaseProvider *provider = conns != nullptr ? conns->providerNow(plan.providerId) : nullptr;
+    if (provider == nullptr) {
+        announce(tabId, tr("The database engine could not be loaded."), true);
+        return;
+    }
+    resolveVariables(plan, t->variables, provider->dialect());
+    checkAndStart(*t, std::move(plan));
+}
+
+void QueryController::declineVariables(const QString &tabId)
+{
+    Tab *t = find(tabId);
+    if (t == nullptr || !t->unresolved)
+        return;
+    t->unresolved.reset();
+    announce(tabId, tr("Cancelled. Nothing was run."), false);
+}
+
+void QueryController::resolveVariables(Plan &plan, const QHash<QString, QString> &texts,
+                                       const ISqlDialect &dialect)
+{
+    const bool mysql = isMysql(plan.providerId);
+    for (Range &r : plan.ranges) {
+        const QList<SqlVariableRef> refs = SqlVariables::find(r.original, mysql);
+        if (refs.isEmpty())
+            continue;
+        QHash<QString, QVariant> values;
+        bool parameters = takesParameters(r.original, plan.providerId);
+        for (const SqlVariableRef &ref : refs) {
+            QVariant value = variableValue(texts.value(ref.name));
+            if (value.typeId() == QMetaType::Bool && isMssql(plan.providerId))
+                value = value.toBool() ? 1 : 0; // T-SQL has no TRUE; a bit compares with 1 and 0
+            // The MySQL provider writes a double with 17 digits, and 0.10000000000000001 is not
+            // the 0.1 of a DECIMAL column.
+            if (value.typeId() == QMetaType::Double && mysql)
+                parameters = false;
+            values.insert(ref.name, value);
+        }
+        ResolvedSql resolved
+            = SqlVariables::resolve(r.original, values, dialect, parameters, mysql);
+        r.sql = std::move(resolved.sql);
+        r.parameters = std::move(resolved.parameters);
+        for (const SqlVariableRef &ref : refs) {
+            const qsizetype size = r.parameters.isEmpty()
+                ? SqlVariables::resolve(QStringView(r.original).mid(ref.begin, ref.end - ref.begin),
+                                        values, dialect, false, mysql)
+                      .sql.size()
+                : dialect.placeholder(static_cast<int>(r.markers.size()) + 1).size();
+            r.markers.push_back({ ref.begin, ref.end, size });
+        }
+    }
+}
+
+void QueryController::checkAndStart(Tab &t, Plan plan)
+{
     // One confirmation for the whole plan, before anything runs.
     QVariantList items;
     for (const Range &r : std::as_const(plan.ranges)) {
@@ -112,7 +255,7 @@ void QueryController::onRunRequested(const QVariantMap &request)
     const QString name = plan.connectionName;
     const bool production = plan.production;
     t.pending = std::move(plan);
-    emit confirmationRequested({ { QStringLiteral("tabId"), tabId },
+    emit confirmationRequested({ { QStringLiteral("tabId"), t.id },
                                  { QStringLiteral("connectionName"), name },
                                  { QStringLiteral("production"), production },
                                  { QStringLiteral("items"), items } });
@@ -699,13 +842,27 @@ void QueryController::failPlan(Tab &t, const Error &error)
         const QString &text = t.plan->text;
         const Range &r = t.plan->ranges.at(t.next);
         const qsizetype size = text.size();
+        // Back from the text that was sent to the user's: a value is not as long as its variable.
+        qsizetype at = std::min<qsizetype>(position, r.sql.size());
+        qsizetype grown = 0; // what the variables before `at` add to its position
+        qsizetype variable = 0; // `at` is inside a value: the length of its variable
+        for (const Marker &m : r.markers) {
+            if (at + grown < m.begin)
+                break;
+            if (at + grown < m.begin + m.size) {
+                at = m.begin - grown;
+                variable = m.end - m.begin;
+                break;
+            }
+            grown += m.end - m.begin - m.size;
+        }
+        at += grown;
         // At the very end (e.g. "unexpected end of input") the last character is underlined.
-        offset = static_cast<int>(
-            std::min(r.begin + std::min<qsizetype>(position, r.sql.size()), size - 1));
+        offset = static_cast<int>(std::min(r.begin + at, size - 1));
         qsizetype end = offset;
         while (end < size && isWordChar(text.at(end)))
             ++end;
-        length = std::max(1, static_cast<int>(end) - offset);
+        length = std::max({ 1, static_cast<int>(end) - offset, static_cast<int>(variable) });
         line = 1 + static_cast<int>(QStringView(text).left(offset).count(QLatin1Char('\n')));
         const qsizetype lastBreak
             = offset > 0 ? text.lastIndexOf(QLatin1Char('\n'), offset - 1) : -1;

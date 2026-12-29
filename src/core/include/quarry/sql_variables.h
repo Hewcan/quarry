@@ -37,9 +37,11 @@ class SqlVariables
 {
 public:
     // Every marker, in order of appearance (a name used twice appears twice).
-    static QList<SqlVariableRef> find(QStringView statement);
+    // `mysql` reads the text with MySQL's rules (`\'` inside strings, `#` comments); without it the
+    // marker in 'it\'s :x' would be taken for a variable.
+    static QList<SqlVariableRef> find(QStringView statement, bool mysql = false);
     // Distinct names in order of first appearance (what the values dialog asks for).
-    static QStringList names(QStringView statement);
+    static QStringList names(QStringView statement, bool mysql = false);
 
     // useParameters: each marker becomes dialect.placeholder(n) and its value goes to `parameters`
     // (one entry per marker, in order). Otherwise the value is written into the text through
@@ -49,7 +51,7 @@ public:
     // shortcut: booleans are TRUE/FALSE, which T-SQL lacks; use parameters there, until the
     // dialect gets a boolean literal hook.
     static ResolvedSql resolve(QStringView statement, const QHash<QString, QVariant> &values,
-                               const ISqlDialect &dialect, bool useParameters);
+                               const ISqlDialect &dialect, bool useParameters, bool mysql = false);
 };
 
 } // namespace quarry

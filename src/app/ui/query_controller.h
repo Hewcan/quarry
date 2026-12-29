@@ -11,6 +11,7 @@
 
 #include <QDateTime>
 #include <QElapsedTimer>
+#include <QHash>
 #include <QList>
 #include <QObject>
 #include <QSet>
@@ -99,9 +100,16 @@ public:
     // Answers to confirmationRequested().
     Q_INVOKABLE void confirm(const QString &tabId);
     Q_INVOKABLE void decline(const QString &tabId);
+    // Answers to variablesRequested(): {name: the text the user typed}. The texts are remembered
+    // for the next run of the tab. 5, 1.5, true and NULL are a number, a boolean and NULL; 'quoted'
+    // is that text; anything else is text as it is.
+    Q_INVOKABLE void provideVariables(const QString &tabId, const QVariantMap &values);
+    Q_INVOKABLE void declineVariables(const QString &tabId);
     // The statement behind the rows of the tab's grid, as it was sent ("" before the first result
     // and after the connection of the tab changed). Export runs it again.
     Q_INVOKABLE QString resultSqlOf(const QString &tabId) const;
+    // The values bound to its placeholders.
+    QVariantList resultParametersOf(const QString &tabId) const;
     // The SQL statement currently executing or last executed for a tab, with its bound parameters
     // formatted for display: {sql, parameters: [{number, text}]}.
     Q_INVOKABLE QVariantMap currentSqlInfoOf(const QString &tabId) const;
@@ -236,6 +244,10 @@ signals:
     // {tabId, connectionName, production, items: [{label, risk, sql}]}. Nothing runs until
     // confirm() (or decline()) is called.
     void confirmationRequested(const QVariantMap &request);
+    // The plan has `:name` or `${name}` variables (SqlVariables): {tabId, variables: [{name,
+    // value}]}, `value` being the last text given in this tab. Nothing runs, and SqlSafety looks at
+    // nothing, until provideVariables() (or declineVariables()) is called.
+    void variablesRequested(const QVariantMap &request);
     // "Ask every time" and no password remembered for this run. `retry` = the last one failed.
     void passwordRequested(const QString &connectionId, const QString &name, bool retry);
     // The Plan tab of this tab's results should be shown (a plan was asked for, or was refused).
@@ -263,11 +275,20 @@ signals:
     void viewHistoryChanged(const QString &tabId);
 
 private:
+    // A variable of a range: [begin, end) in the user's text, `size` characters in the sent one.
+    struct Marker
+    {
+        qsizetype begin = 0;
+        qsizetype end = 0;
+        qsizetype size = 0;
+    };
     struct Range
     {
         qsizetype begin = 0;
         QString sql;
-        QVariantList parameters; // data tabs: the filter values
+        QString original; // query tabs: as the user wrote it, variables included (the history)
+        QList<Marker> markers;
+        QVariantList parameters; // the filter values of a data tab, the variables of a query
         int startLine = 1;
         int number = 1; // "Statement <number> of <total>"
     };
@@ -275,6 +296,7 @@ private:
     {
         QString connectionId;
         QString connectionName;
+        QString providerId; // query tabs
         bool production = false;
         int total = 0;
         QString text; // the tab's text when it was requested: error positions refer to it
@@ -343,6 +365,8 @@ private:
         std::optional<ObjectPath> table;
         std::optional<Plan> plan; // running
         std::optional<Plan> pending; // waiting for the confirmation
+        std::optional<Plan> unresolved; // waiting for the values of its variables
+        QHash<QString, QString> variables; // the last text given to each variable
         Stage stage = Stage::None;
         int preflight = 0; // ConnectionPreflight request while stage is Preflight
         int next = 0; // range being run
@@ -411,6 +435,11 @@ private:
     bool endTransaction(const QString &tabId, bool commit);
     void onChangesApplied(const QString &tabId, int count);
     void onChangesFailed(const QString &tabId, int index, const Error &error);
+    // Writes the values into the plan's statements; `texts` is Tab::variables.
+    static void resolveVariables(Plan &plan, const QHash<QString, QString> &texts,
+                                 const ISqlDialect &dialect);
+    // Asks for the confirmation SqlSafety wants, or starts.
+    void checkAndStart(Tab &t, Plan plan);
     void start(Tab &t, Plan plan);
     void openSession(Tab &t);
     void proceed(Tab &t, const QString &password);

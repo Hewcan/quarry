@@ -257,6 +257,7 @@ qt_add_qml_module(quarry
         qml/CloseTabDialog.qml
         qml/SaveConflictDialog.qml
         qml/ConfirmRunDialog.qml
+        qml/VariablesDialog.qml
         qml/ConfirmAnalyzeDialog.qml
         qml/PlanView.qml
         qml/ResultsPanel.qml
