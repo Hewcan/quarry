@@ -542,6 +542,8 @@ SchemaTreeModel::relationFolders(Node *root, const QStringList &baseParts,
     if (!indexesFolder) // real, so the provider lists them when it is expanded
         indexesFolder = makeFolder(Flavor::Indexes, tr("Indexes"),
                                    baseParts + QStringList { QStringLiteral("Indexes") });
+    if (const auto profile = m_list->profile(root->conn->id); profile && profile->acceptsDataFiles)
+        tablesFolder->name = tr("Sheets");
     const QStringList tablesParts = tablesFolder->path.parts;
     out.push_back(std::move(tablesFolder));
     // The project's migrations: a sibling of Tables, right behind it.

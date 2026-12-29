@@ -358,9 +358,15 @@ void TstDataFileImport::checksDatabaseRules()
 
     Outcome outcome = run({ existing, true, { { source, QString(), u"t"_s } } });
     QCOMPARE(outcome.error.kind, ErrorKind::Constraint);
-    outcome = run({ path("missing.db"), false, { { source, QString(), u"t"_s } } });
+    outcome = run({ u":memory:"_s, false, { { source, QString(), u"t"_s } } });
     QCOMPARE(outcome.error.kind, ErrorKind::NotFound);
+    // An Excel/CSV connection has no file yet: it is created, and removed again on failure.
+    outcome = run({ path("missing.db"), false, { { path("no.csv"), QString(), u"t"_s } } });
+    QVERIFY(!outcome.finished);
     QVERIFY(!QFileInfo::exists(path("missing.db")));
+    outcome = run({ path("missing.db"), false, { { source, QString(), u"t"_s } } });
+    QVERIFY2(outcome.finished, qPrintable(outcome.error.message + outcome.error.detail));
+    QCOMPARE(query(path("missing.db"), u"SELECT a FROM t"_s), QStringList { u"1"_s });
     outcome = run({ existing, false, { { source, QString(), u"t"_s } } });
     QCOMPARE(outcome.error.kind, ErrorKind::Driver);
 

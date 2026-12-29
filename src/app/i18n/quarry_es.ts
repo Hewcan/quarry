@@ -920,6 +920,10 @@
         <source>Keep editing</source>
         <translation>Seguir editando</translation>
     </message>
+    <message>
+        <source>Excel/CSV</source>
+        <translation>Excel/CSV</translation>
+    </message>
 </context>
 <context>
     <name>ConnectionEnginePicker</name>
@@ -1146,16 +1150,8 @@
         <translation>Asistente de IA</translation>
     </message>
     <message>
-        <source>Data files</source>
-        <translation>Ficheros de datos</translation>
-    </message>
-    <message>
-        <source>Accepts CSV and Excel files</source>
-        <translation>Admite ficheros CSV y Excel</translation>
-    </message>
-    <message>
-        <source>Offers this database as a destination when you open CSV, TSV or XLSX files.</source>
-        <translation>Ofrece esta base de datos como destino al abrir ficheros CSV, TSV o XLSX.</translation>
+        <source>The connection starts empty and Quarry keeps its data. Import CSV, TSV or XLSX files with Connection &gt; Open data file…, or drop them on the window: each sheet becomes a table. The files are only read.</source>
+        <translation>La conexión empieza vacía y Quarry guarda sus datos. Importa ficheros CSV, TSV o XLSX con Conexión &gt; Abrir fichero de datos…, o suéltalos en la ventana: cada hoja se convierte en una tabla. Los ficheros solo se leen.</translation>
     </message>
 </context>
 <context>
@@ -6288,6 +6284,10 @@
 </context>
 <context>
     <name>quarry::ui::ConnectionListModel</name>
+    <message>
+        <source>Excel/CSV</source>
+        <translation>Excel/CSV</translation>
+    </message>
 </context>
 <context>
     <name>quarry::ui::ConnectionPreflight</name>
@@ -7652,6 +7652,10 @@
         <source>Migrations</source>
         <translation>Migraciones</translation>
     </message>
+    <message>
+        <source>Sheets</source>
+        <translation>Hojas</translation>
+    </message>
 </context>
 <context>
     <name>quarry::ui::StructureController</name>
@@ -8775,21 +8779,6 @@
     </message>
 </context>
 <context>
-    <name>DataImportDatabasePicker</name>
-    <message>
-        <source>Save the new database</source>
-        <translation>Guardar la base de datos nueva</translation>
-    </message>
-    <message>
-        <source>SQLite databases (*.db *.sqlite *.sqlite3 *.db3)</source>
-        <translation>Bases de datos SQLite (*.db *.sqlite *.sqlite3 *.db3)</translation>
-    </message>
-    <message>
-        <source>All files (*)</source>
-        <translation>Todos los ficheros (*)</translation>
-    </message>
-</context>
-<context>
     <name>DataImportDialog</name>
     <message>
         <source>An import is still running.</source>
@@ -8802,10 +8791,6 @@
     <message>
         <source>Open data files</source>
         <translation>Abrir ficheros de datos</translation>
-    </message>
-    <message>
-        <source>Choose the tables to import and the SQLite database that receives them. The files are only read.</source>
-        <translation>Elige las tablas que importar y la base de datos SQLite que las recibe. Los ficheros solo se leen.</translation>
     </message>
     <message numerus="yes">
         <source>%n table(s) found</source>
@@ -8869,18 +8854,6 @@
         <translation>Destino</translation>
     </message>
     <message>
-        <source>New SQLite database</source>
-        <translation>Base de datos SQLite nueva</translation>
-    </message>
-    <message>
-        <source>New database file</source>
-        <translation>Fichero de la base de datos nueva</translation>
-    </message>
-    <message>
-        <source>Choose file…</source>
-        <translation>Elegir fichero…</translation>
-    </message>
-    <message>
         <source>The import failed</source>
         <translation>La importación ha fallado</translation>
     </message>
@@ -8897,8 +8870,20 @@
         <translation>Importar</translation>
     </message>
     <message>
-        <source>Tick at least one table with a name and choose a destination</source>
-        <translation>Marca al menos una tabla con nombre y elige un destino</translation>
+        <source>Choose the tables to import and the Excel/CSV connection that receives them. The files are only read.</source>
+        <translation>Elige las tablas que importar y la conexión Excel/CSV que las recibe. Los ficheros solo se leen.</translation>
+    </message>
+    <message>
+        <source>New Excel/CSV connection</source>
+        <translation>Conexión Excel/CSV nueva</translation>
+    </message>
+    <message>
+        <source>Name of the new connection</source>
+        <translation>Nombre de la conexión nueva</translation>
+    </message>
+    <message>
+        <source>Tick at least one table with a name and name the new connection</source>
+        <translation>Marca al menos una tabla con nombre y pon nombre a la conexión nueva</translation>
     </message>
 </context>
 <context>
@@ -8908,20 +8893,16 @@
         <translation>Solo se pueden abrir ficheros de este equipo.</translation>
     </message>
     <message>
-        <source>Choose where to save the new database.</source>
-        <translation>Elige dónde guardar la base de datos nueva.</translation>
-    </message>
-    <message>
-        <source>That connection does not accept data files.</source>
-        <translation>Esa conexión no admite ficheros de datos.</translation>
-    </message>
-    <message>
-        <source>That file already exists. Choose another name.</source>
-        <translation>Ese fichero ya existe. Elige otro nombre.</translation>
-    </message>
-    <message>
         <source>The tables were imported into %1, but the connection could not be saved.</source>
         <translation>Las tablas se importaron en %1, pero no se pudo guardar la conexión.</translation>
+    </message>
+    <message>
+        <source>Enter a name for the new connection.</source>
+        <translation>Escribe un nombre para la conexión nueva.</translation>
+    </message>
+    <message>
+        <source>That is not an Excel/CSV connection.</source>
+        <translation>Esa no es una conexión Excel/CSV.</translation>
     </message>
 </context>
 <context>

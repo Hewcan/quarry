@@ -238,7 +238,6 @@ qt_add_qml_module(quarry
         qml/DataImportDialog.qml
         qml/ApplyImportDialog.qml
         qml/DataFilePicker.qml
-        qml/DataImportDatabasePicker.qml
         qml/ProductionBadge.qml
         qml/FilePicker.qml
         qml/SqlFilePicker.qml

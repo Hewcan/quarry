@@ -1,6 +1,8 @@
 #include "ui/connection_controller.h"
 #include "ui/connection_form_model.h"
+#include "ui/connection_list_model.h"
 #include "ui/data_import_controller.h"
+#include "ui/schema_tree_model.h"
 
 #include <QAbstractItemModelTester>
 #include <QFile>
@@ -97,16 +99,16 @@ private slots:
         tables->setTableName(0, QStringLiteral("x"));
         tables->setIncluded(0, false);
         QVERIFY(!tables->ready());
-        QVERIFY(!f.importer.importToNewDatabase(f.dir.filePath(QStringLiteral("no.db"))));
+        QVERIFY(!f.importer.importToNewConnection(QStringLiteral("no")));
     }
 
-    void newDatabaseBecomesAConnection()
+    void newConnectionReceivesTheTables()
     {
         Fixture f;
         QVERIFY(f.start());
         QVERIFY(f.load({ QUrl::fromLocalFile(f.csv) }));
         QSignalSpy done(&f.importer, &DataImportController::imported);
-        QVERIFY(f.importer.importToNewDatabase(f.dir.filePath(QStringLiteral("shop.db"))));
+        QVERIFY(f.importer.importToNewConnection(QStringLiteral(" shop ")));
         QVERIFY(done.wait(10000));
         QVERIFY(!f.importer.importing());
 
@@ -124,25 +126,38 @@ private slots:
         QCOMPARE(f.importer.destinations().size(), 1);
     }
 
-    void anExistingFileIsNeverOverwritten()
+    // A connection created from the dialog with only a name: empty, then a destination.
+    void anEmptyConnectionReceivesTheFirstImport()
     {
         Fixture f;
         QVERIFY(f.start());
-        const QString taken = f.dir.filePath(QStringLiteral("taken.db"));
-        QVERIFY(writeFile(taken, "mine"));
-        QVERIFY(f.load({ QUrl::fromLocalFile(f.csv) }));
-        QSignalSpy failed(&f.importer, &DataImportController::importFailed);
-        QVERIFY(f.importer.importToNewDatabase(taken));
-        QVERIFY(failed.wait(10000));
-        QCOMPARE(f.importer.errorMessage(),
-                 QStringLiteral("That file already exists. Choose another name."));
-        QFile file(taken);
-        QVERIFY(file.open(QIODevice::ReadOnly));
-        QCOMPARE(file.readAll(), QByteArray("mine"));
-        QCOMPARE(f.connections.model()->count(), 0);
+        const QString id = f.save(QStringLiteral("Budget"), {}, true, false);
+        QVERIFY(!id.isEmpty());
+        const auto found = f.connections.model()->profile(QUuid::fromString(id));
+        const QString file = found.value_or(quarry::ConnectionProfile {})
+                                 .values.value(QStringLiteral("file"))
+                                 .toString();
+        QCOMPARE(QFileInfo(file).absolutePath(), QFileInfo(f.dir.path()).absoluteFilePath());
+        QCOMPARE(f.connections.model()->index(0).data(ConnectionListModel::ProviderNameRole),
+                 QStringLiteral("Excel/CSV"));
+        QCOMPARE(f.connections.model()->index(0).data(ConnectionListModel::SummaryRole),
+                 QStringLiteral("Excel/CSV"));
+        // A plain SQLite connection still needs its file.
+        QVERIFY(f.save(QStringLiteral("Plain"), {}, false, false).isEmpty());
 
-        QVERIFY(!f.importer.importToNewDatabase(QStringLiteral("relative.db")));
+        QVERIFY(f.load({ QUrl::fromLocalFile(f.csv) }));
+        QVERIFY(!f.importer.importToNewConnection(QStringLiteral("  ")));
         QVERIFY(!f.importer.errorMessage().isEmpty());
+        QSignalSpy done(&f.importer, &DataImportController::imported);
+        QVERIFY(f.importer.importToConnection(id));
+        QVERIFY(done.wait(10000));
+        QVERIFY(QFileInfo(file).size() > 0);
+
+        // The table hangs from a "Sheets" folder.
+        SchemaTreeModel *tree = f.connections.tree();
+        const auto sheets = [tree] { return tree->index(0, 0, tree->index(0, 0)); };
+        QTRY_COMPARE_WITH_TIMEOUT(sheets().data(SchemaTreeModel::NameRole).toString(),
+                                  QStringLiteral("Sheets"), 10000);
     }
 
     void importsIntoAnAcceptingConnectionAndGuardsProduction()

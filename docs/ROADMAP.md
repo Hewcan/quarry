@@ -657,7 +657,8 @@ Comparación de esquemas y de datos, dashboards, tareas programadas, Git, proyec
 - Connection > "Import connections…", con contraseñas (ARCHITECTURE §17). Otros orígenes, sin fecha.
 
 ## Abrir CSV y Excel como tablas (2026-12-24, pedido por el usuario; pendiente de revisión)
-- Importación a SQLite con arrastrar y soltar y casilla por conexión (ARCHITECTURE §18, UX §3).
+- Importación a SQLite con arrastrar y soltar (ARCHITECTURE §18, UX §3).
+- [x] Conexiones Excel/CSV (2026-12-29): se crean vacías desde "Select database" y son el destino de las importaciones; sustituyen a la casilla por conexión.
 - Pendiente: probar a mano arrastrar y soltar, los diálogos de fichero y el aspecto; elegir fila de cabecera o rango en hojas maquetadas queda fuera.
 
 ## Pestañas y asistente (2026-12-23, pendiente de revisión)

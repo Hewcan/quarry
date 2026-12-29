@@ -17,8 +17,8 @@
 namespace quarry::ui {
 
 // "Open data file…": reads CSV, TSV and XLSX files off the UI thread and imports the chosen tables
-// into a new SQLite database (which becomes a saved connection) or into a saved SQLite connection
-// that accepts data files. A production connection needs its name typed.
+// into a new Excel/CSV connection or into a saved one. A production connection needs its name
+// typed.
 class DataImportController : public QObject
 {
     Q_OBJECT
@@ -27,7 +27,7 @@ class DataImportController : public QObject
     Q_PROPERTY(quarry::ui::ConnectionController *connections READ connections WRITE setConnections
                    NOTIFY connectionsChanged FINAL)
     Q_PROPERTY(quarry::ui::DataImportTablesModel *tables READ tables CONSTANT FINAL)
-    // [{id, name, production}]: the saved connections data files can be imported into.
+    // [{id, name, production}]: the saved Excel/CSV connections.
     Q_PROPERTY(QVariantList destinations READ destinations NOTIFY destinationsChanged FINAL)
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged FINAL)
     Q_PROPERTY(bool importing READ importing NOTIFY importingChanged FINAL)
@@ -56,7 +56,7 @@ public:
     // Reads the files; loaded() follows. While a cancelled import winds down, the files wait.
     Q_INVOKABLE void load(const QList<QUrl> &files);
     // False if nothing started (the reason is in errorMessage when there is one to give).
-    Q_INVOKABLE bool importToNewDatabase(const QString &path);
+    Q_INVOKABLE bool importToNewConnection(const QString &name);
     // `typedName` is what the user typed to confirm a production connection.
     Q_INVOKABLE bool importToConnection(const QString &connectionId, const QString &typedName = {});
     Q_INVOKABLE void cancel();
@@ -98,9 +98,9 @@ private:
     bool m_cancelling = false;
     // The import in flight.
     QString m_databasePath;
-    QString m_targetId; // "" = a new database
-    // Waiting for the store to save the new database's connection.
-    QUuid m_savingId;
+    QString m_targetId; // "" = a new connection
+    QUuid m_newId; // the new connection: its id and name
+    QString m_newName;
     QVariantList m_result;
     QThreadPool m_pool; // last member: it joins before the rest goes
 };

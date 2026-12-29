@@ -5,7 +5,7 @@ import QtQuick.Templates as T
 import Quarry.Controls
 
 // "Open data file…": the tables found in CSV, TSV and XLSX files, ticked and named, then imported
-// into a new SQLite database or into a connection that accepts data files.
+// into a new Excel/CSV connection or into a saved one.
 QDialog {
     id: root
 
@@ -14,11 +14,11 @@ QDialog {
     readonly property alias importer: importer
     readonly property alias list: list
     readonly property alias destinationCombo: destinationCombo
-    readonly property alias pathField: pathField
+    readonly property alias nameField: nameField
     readonly property alias importButton: importButton
     readonly property alias cancelImportButton: cancelImportButton
     readonly property alias productionDialog: productionDialog
-    // 0 = a new database, then importer.destinations.
+    // 0 = a new connection, then importer.destinations.
     readonly property int destinationIndex: Math.max(0, destinationCombo.currentIndex)
     readonly property var destination: destinationIndex > 0 ? importer.destinations[destinationIndex - 1] : null
     // What happened with the last import ("" before).
@@ -27,8 +27,8 @@ QDialog {
     // Set once the tables are in: the same files are not imported twice by accident.
     property bool done: false
 
-    // A connection saved for a database this import created.
-    signal databaseAdded(string connectionId)
+    // The import saved a new connection.
+    signal connectionAdded(string connectionId)
 
     function openFiles(urls, activeId) {
         if (importer.importing && root.visible) {
@@ -38,7 +38,8 @@ QDialog {
         outcome = "";
         done = false;
         activeConnectionId = activeId;
-        pathField.text = "";
+        // The file's name, so there is always a destination ready.
+        nameField.text = urls.length > 0 ? connections.toLocalPath(urls[0]).split(/[\\/]/).pop().replace(/\.[^.]*$/, "") : "";
         importer.load(urls);
         open();
         selectActive();
@@ -55,7 +56,7 @@ QDialog {
 
     function startImport() {
         outcome = "";
-        const started = destination === null ? importer.importToNewDatabase(pathField.text) : importer.importToConnection(destination.id, "");
+        const started = destination === null ? importer.importToNewConnection(nameField.text) : importer.importToConnection(destination.id, "");
         if (started)
             say(qsTr("Importing…"));
         else if (importer.errorMessage !== "")
@@ -63,15 +64,12 @@ QDialog {
     }
 
     title: qsTr("Open data files")
-    accessibleDescription: qsTr("Choose the tables to import and the SQLite database that receives them. The files are only read.")
+    accessibleDescription: qsTr("Choose the tables to import and the Excel/CSV connection that receives them. The files are only read.")
     width: Math.min(Theme.controlHeight * 24, parent.width - Theme.controlHeight)
     height: Math.min(Theme.controlHeight * 22, parent.height - Theme.controlHeight)
 
     onOpened: {
-        if (destinationCombo.visible)
-            destinationCombo.forceActiveFocus(Qt.TabFocusReason);
-        else
-            pathField.forceActiveFocus(Qt.TabFocusReason);
+        destinationCombo.forceActiveFocus(Qt.TabFocusReason);
     }
     onClosed: {
         productionDialog.close();
@@ -97,23 +95,12 @@ QDialog {
             root.outcome = qsTr("Imported: %1").arg(tables.map(t => qsTr("%1 (%n row(s))", "", t.rows).arg(t.name)).join(", "));
             root.say(root.outcome);
             if (created)
-                root.databaseAdded(connectionId);
+                root.connectionAdded(connectionId);
         }
         onImportFailed: root.say(errorMessage)
         onImportCancelled: {
             root.outcome = qsTr("Import cancelled. Nothing was changed.");
             root.say(root.outcome);
-        }
-    }
-
-    Loader {
-        id: picker
-
-        active: false
-        source: "DataImportDatabasePicker.qml"
-        onLoaded: {
-            item.accepted.connect(() => pathField.text = root.connections.toLocalPath(item.selectedFile));
-            item.open();
         }
     }
 
@@ -273,7 +260,6 @@ QDialog {
 
         RowLayout {
             Layout.fillWidth: true
-            visible: importer.destinations.length > 0
             spacing: Theme.spacing * 2
 
             QComboBox {
@@ -282,7 +268,7 @@ QDialog {
                 Layout.fillWidth: true
                 accessibleName: qsTr("Destination")
                 enabled: !importer.importing
-                model: [qsTr("New SQLite database")].concat(importer.destinations.map(d => d.name))
+                model: [qsTr("New Excel/CSV connection")].concat(importer.destinations.map(d => d.name))
             }
 
             ProductionBadge {
@@ -290,30 +276,14 @@ QDialog {
             }
         }
 
-        RowLayout {
+        QTextField {
+            id: nameField
+
             Layout.fillWidth: true
             visible: root.destination === null
-            spacing: Theme.spacing * 2
-
-            QTextField {
-                id: pathField
-
-                Layout.fillWidth: true
-                accessibleName: qsTr("New database file")
-                placeholderText: qsTr("New database file")
-                enabled: !importer.importing
-            }
-
-            QButton {
-                text: qsTr("Choose file…")
-                enabled: !importer.importing
-                onClicked: {
-                    if (picker.item)
-                        picker.item.open();
-                    else
-                        picker.active = true;
-                }
-            }
+            accessibleName: qsTr("Name of the new connection")
+            placeholderText: qsTr("Name of the new connection")
+            enabled: !importer.importing
         }
 
         ErrorPanel {
@@ -346,8 +316,8 @@ QDialog {
 
                 text: qsTr("Import")
                 variant: "primary"
-                enabled: importer.tables.ready && !importer.importing && !importer.loading && !root.done && (root.destination !== null || pathField.text.trim() !== "")
-                Accessible.description: enabled ? "" : qsTr("Tick at least one table with a name and choose a destination")
+                enabled: importer.tables.ready && !importer.importing && !importer.loading && !root.done && (root.destination !== null || nameField.text.trim() !== "")
+                Accessible.description: enabled ? "" : qsTr("Tick at least one table with a name and name the new connection")
                 onClicked: root.startImport()
             }
         }

@@ -5,7 +5,6 @@
 
 #include <quarry/connection_store.h>
 
-#include <QDir>
 #include <QFileInfo>
 
 #include <utility>
@@ -129,17 +128,18 @@ void DataImportController::load(const QList<QUrl> &files)
     });
 }
 
-bool DataImportController::importToNewDatabase(const QString &path)
+bool DataImportController::importToNewConnection(const QString &name)
 {
     if (m_importing || m_loading || m_connections == nullptr || !m_tables.ready())
         return false;
-    const QString trimmed = path.trimmed();
-    if (trimmed.isEmpty() || QDir::isRelativePath(trimmed)) {
-        setError(tr("Choose where to save the new database."));
+    m_newName = name.trimmed();
+    if (m_newName.isEmpty()) {
+        setError(tr("Enter a name for the new connection."));
         return false;
     }
     m_targetId.clear();
-    startImport({ QDir::toNativeSeparators(trimmed), true, m_tables.selection() });
+    m_newId = QUuid::createUuid();
+    startImport({ m_connections->dataFilePath(m_newId), true, m_tables.selection() });
     return true;
 }
 
@@ -149,7 +149,7 @@ bool DataImportController::importToConnection(const QString &connectionId, const
         return false;
     const auto profile = m_connections->model()->profile(QUuid::fromString(connectionId));
     if (!profile || profile->providerId != QLatin1String("sqlite") || !profile->acceptsDataFiles) {
-        setError(tr("That connection does not accept data files."));
+        setError(tr("That is not an Excel/CSV connection."));
         return false;
     }
     if (profile->production && typedName != profile->name) {
@@ -179,9 +179,7 @@ void DataImportController::startImport(DataImportOptions options)
     });
     connect(m_importer, &DataFileImporter::finished, this, &DataImportController::onImportFinished);
     connect(m_importer, &DataFileImporter::failed, this, [this](const Error &error) {
-        const bool taken = m_targetId.isEmpty() && error.kind == ErrorKind::Constraint;
-        setError(taken ? tr("That file already exists. Choose another name.") : error.message,
-                 error.detail);
+        setError(error.message, error.detail);
         finishImport();
         emit importFailed();
     });
@@ -209,13 +207,12 @@ void DataImportController::onImportFinished(const DataImportResult &result)
         return;
     }
 
-    // The new database becomes a connection; the import is over once the store has it.
+    // The import is over once the store has the new connection.
     ConnectionStore *store = m_connections->model()->store(); // after the model's own connections
     connect(store, &ConnectionStore::saved, this, [this, store](const ConnectionProfile &profile) {
-        if (profile.id != m_savingId)
+        if (profile.id != m_newId)
             return;
         disconnect(store, nullptr, this, nullptr);
-        m_savingId = QUuid();
         const QString id = profile.id.toString(QUuid::WithoutBraces);
         finishImport();
         m_connections->tree()->reconnect(id);
@@ -223,7 +220,6 @@ void DataImportController::onImportFinished(const DataImportResult &result)
     });
     connect(store, &ConnectionStore::failed, this, [this, store](const Error &error) {
         disconnect(store, nullptr, this, nullptr);
-        m_savingId = QUuid();
         setError(tr("The tables were imported into %1, but the connection could not be saved.")
                      .arg(m_databasePath),
                  error.message + u'\n' + error.detail);
@@ -231,12 +227,11 @@ void DataImportController::onImportFinished(const DataImportResult &result)
         emit importFailed();
     });
     ConnectionProfile profile;
-    profile.id = QUuid::createUuid();
-    profile.name = QFileInfo(m_databasePath).completeBaseName();
+    profile.id = m_newId;
+    profile.name = m_newName;
     profile.providerId = QStringLiteral("sqlite");
     profile.values = { { QStringLiteral("file"), m_databasePath } };
     profile.acceptsDataFiles = true;
-    m_savingId = profile.id;
     store->save(profile, {});
 }
 

@@ -45,10 +45,10 @@ struct CredentialBackend
 // fields of the engine being edited. Every operation is asynchronous and ends in a signal.
 //
 // Draft maps (from the dialog): id ("" = new), providerId, name, colorIndex, production,
-// recordHistory (false = no query history for this connection), acceptsDataFiles (SQLite only:
-// data files can be imported into it), passwordMode (0 none, 1 saved, 2 ask every time), password,
-// passwordTouched, sshSecret, sshSecretTouched (the SSH password or key passphrase; whether it is
-// kept follows form.sshSecretMode).
+// recordHistory (false = no query history for this connection), acceptsDataFiles (an
+// Excel/CSV connection: SQLite, in a file Quarry chooses when a new one names none), passwordMode
+// (0 none, 1 saved, 2 ask every time), password, passwordTouched, sshSecret, sshSecretTouched (the
+// SSH password or key passphrase; whether it is kept follows form.sshSecretMode).
 class ConnectionController : public QObject
 {
     Q_OBJECT
@@ -133,6 +133,8 @@ public:
     Q_INVOKABLE void openSqliteFile(const QUrl &file);
     Q_INVOKABLE void clearError();
     Q_INVOKABLE QString toLocalPath(const QUrl &url) const;
+    // Where Quarry keeps the sheets of an Excel/CSV connection.
+    QString dataFilePath(const QUuid &id) const;
 
     // The keychain and the per-run password memory, shared with QueryController (the tree has its
     // own wiring). readPassword() answers with passwordAvailable() or passwordUnavailable().
