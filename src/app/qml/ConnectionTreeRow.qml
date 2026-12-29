@@ -90,6 +90,14 @@ Item {
             return Icons.eye;
         case "indexesFolder":
             return Icons.listTree;
+        case "sequencesFolder":
+        case "sequence":
+            return Icons.arrowUpNarrowWide;
+        case "functionsFolder":
+        case "proceduresFolder":
+            return Icons.squareFunction;
+        case "triggersFolder":
+            return Icons.braces; // the one of its leaves
         case "migrationsFolder":
             return Icons.arrowRightLeft;
         case "pendingFolder":
@@ -179,6 +187,8 @@ Item {
             parts.push(kindLabel(kind), detail !== "" ? qsTr("%n item(s)", "", Number(detail)) : "");
         else if (kind === "migration")
             parts.push(kindLabel(kind), stateText, qsTr("Press Enter to open"));
+        else if (kind === "trigger")
+            parts.push(kindLabel(kind), detail !== "" ? qsTr("on %1").arg(detail) : "");
         else
             parts.push(kindLabel(kind), detail);
         if (foldedMatches > 0)
@@ -480,7 +490,8 @@ Item {
                 // qmllint enable missing-property
         }
         onDoubleTapped: point => {
-            // The same as Enter: a table or view opens its data, anything else expands or collapses.
+            // The same as Enter: a table or view opens its data, a routine, sequence or trigger its
+            // DDL, anything else expands or collapses.
             if (point.position.x >= expander.x + expander.width + content.anchors.leftMargin)
                 // qmllint disable missing-property
                 list.tree.activateRow(node.row);

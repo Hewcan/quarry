@@ -42,6 +42,10 @@ private:
     Result<Rows> queryRows(const QString &sql, const QVariantList &args = {});
     Result<QByteArray> bind(const QString &sql, const QVariantList &args);
     Result<TableDetails> describeTable(const ObjectPath &table); // no CallScope
+    // A sequence, routine or trigger: only its definition. No CallScope.
+    Result<TableDetails> describeDefinition(const ObjectPath &object);
+    // The Sequences, Functions, Procedures or Triggers folder of a database.
+    Result<std::vector<SchemaNode>> objectItems(const QStringList &parts);
     Result<std::vector<SchemaNode>> databaseItems();
     Result<std::vector<SchemaNode>> relationItems(const QStringList &parts);
     Result<std::vector<SchemaNode>> folderItems(const QStringList &parts);

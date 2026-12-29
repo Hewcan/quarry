@@ -22,6 +22,16 @@ struct SplitCase
     QStringList expected;
 };
 
+// A sequence, routine or trigger that the test creates on top of the sample schema.
+struct ExtraObject
+{
+    ObjectKind kind = ObjectKind::Sequence;
+    QString name; // as children() names it
+    QString createSql; // one statement
+    QString detail; // expected SchemaNode::detail; for a trigger, its table
+    QString definitionPart; // text that describe() must return as part of the definition
+};
+
 // Everything engine specific that the shared tests need. One fixture instance is created per
 // test, so a fixture can hand out a fresh empty database on every config() call.
 class Fixture
@@ -66,6 +76,8 @@ public:
     virtual ObjectPath viewPath() const = 0;
     // Type of the literal 2.5: SQLite and MySQL give a double, PostgreSQL an exact numeric.
     virtual ValueType fractionalLiteralType() const { return ValueType::Double; }
+    // At least one object of every kind the provider declares a capability for, in creation order.
+    virtual std::vector<ExtraObject> extraObjects() { return {}; }
     // Dialect-specific split cases, run in addition to the shared ones.
     virtual std::vector<SplitCase> extraSplitCases() const { return {}; }
 };
@@ -124,6 +136,7 @@ private slots:
     void columnsFolderPath();
     void usersFolder();
     void schemaIndexesFolder();
+    void objectFolders();
     void describeTable();
     void quotingWorksInsideStatements();
     void splitStatements();

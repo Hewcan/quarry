@@ -11,7 +11,8 @@ ProviderInfo PostgresProvider::info() const
     return { QStringLiteral("postgres"), QStringLiteral("PostgreSQL"), QVersionNumber(0, 1, 0),
              Capability::Schemas | Capability::Transactions | Capability::Cancel
                  | Capability::Explain | Capability::Ssh | Capability::Users | Capability::Dump
-                 | Capability::SwitchDatabase };
+                 | Capability::SwitchDatabase | Capability::Routines | Capability::Sequences
+                 | Capability::Triggers };
 }
 
 std::vector<ConnectionField> PostgresProvider::connectionFields() const

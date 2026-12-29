@@ -686,7 +686,7 @@ QtObject {
         category: qsTr("Data")
         title: qsTr("Show structure")
         shortcut: "Ctrl+Shift+U"
-        enabled: shell.structureTarget.openable === true
+        enabled: shell.structureTarget.openable === true || shell.structureTarget.hasDdl === true
         onTriggered: shell.openStructure(shell.structureTarget)
     }
 

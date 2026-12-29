@@ -37,13 +37,14 @@ enum class Capability : uint32_t {
     Ssh = 1U << 7,
     Users = 1U << 8, // children() of the Users folder lists the server's logins or roles
     Dump = 1U << 9, // the engine can be dumped and restored (dump.h)
-    // children() of a Database or Schema node (the parent of its relations) also returns its
-    // Function and Procedure nodes: path = parent.parts + {name}, kind Function or Procedure,
-    // no children. The UI hides them otherwise.
+    // children() lists the "Functions" and "Procedures" folders (see IConnection::children()) and
+    // describe() gives the definition of a routine. The UI hides both folders otherwise.
     Routines = 1U << 10,
     // The `database` connection value picks the database a session works in, and the app can list
     // them: the root children with MultipleDatabases, else children({Folder, ["Databases"]}).
-    SwitchDatabase = 1U << 11
+    SwitchDatabase = 1U << 11,
+    Sequences = 1U << 12, // like Routines, for the "Sequences" folder
+    Triggers = 1U << 13 // like Routines, for the "Triggers" folder of a whole database or schema
 };
 Q_DECLARE_FLAGS(Capabilities, Capability)
 Q_DECLARE_OPERATORS_FOR_FLAGS(Capabilities)
@@ -148,6 +149,9 @@ struct TableDetails
     // Incoming foreign keys: `referencedTable` is the table that points here, `columns` are its
     // columns and `referencedColumns` the columns of this table.
     std::optional<std::vector<ForeignKeyDef>> references;
+    // The DDL of a Sequence, Function, Procedure or Trigger: the only field describe() fills for
+    // them, and empty for tables and views.
+    QString definition;
 };
 
 struct ServerInfo
@@ -196,8 +200,8 @@ public:
     virtual void close() = 0;
     virtual bool isOpen() const = 0;
 
-    // On-demand introspection: only the direct children of `parent`. Two folders ask for a whole
-    // list at once (H12 phase A, ARCHITECTURE 6.12):
+    // On-demand introspection: only the direct children of `parent`. Some folders ask for a whole
+    // list at once (H12 phase A and H30, ARCHITECTURE 6.12):
     //  - {Folder, ["Users"]}: the logins or roles of the server, as ObjectKind::User nodes
     //    {"Users", name} with `detail` (e.g. "can log in", "superuser"). Only asked when the
     //    provider has Capability::Users. A failure (usually permissions) is an Error and the
@@ -207,10 +211,18 @@ public:
     //    shape the per-table "Indexes" folder already uses, `name` = the index name and `detail`
     //    = "table (col1, col2)" plus "unique" when it is. Providers that cannot list them return
     //    an empty vector.
+    //  - {Folder, <the parent of the relations> + ["Sequences" | "Functions" | "Procedures" |
+    //    "Triggers"]}: every object of that kind, as leaves <the parent of the relations> + [name].
+    //    Only asked with the matching capability, and never part of the children of the Database or
+    //    Schema node. An overloaded routine has its argument types in the name ("add(integer)"); a
+    //    trigger has its table before the name, like an index, and as `detail`.
     virtual Result<std::vector<SchemaNode>> children(const ObjectPath &parent,
                                                      const CancellationToken &)
         = 0;
-    virtual Result<TableDetails> describe(const ObjectPath &table, const CancellationToken &) = 0;
+    // A table, view or materialized view; with the matching capability also a Sequence, Function,
+    // Procedure or Trigger (only TableDetails::definition). For these, an object that is not there
+    // is NotFound and one whose definition the server does not give is Permission.
+    virtual Result<TableDetails> describe(const ObjectPath &object, const CancellationToken &) = 0;
 
     // Streaming execution. The stream keeps the connection busy until it is destroyed.
     virtual Result<std::unique_ptr<IResultStream>> execute(const Statement &,

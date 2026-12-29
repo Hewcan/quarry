@@ -332,7 +332,7 @@ ColumnLayout {
                     tintColor: tint.fill
                     tintInk: tint.ink
                     shadeUnselected: true
-                    Accessible.name: title + (tabKind === "data" ? ", " + qsTr("table data") : tabKind === "structure" ? ", " + qsTr("table structure") : tabKind === "diagram" ? ", " + qsTr("ER diagram") : tabKind === "migration" ? ", " + qsTr("migration") : "") + (connectionName !== "" ? ", " + connectionName : "") + (production ? ", " + qsTr("production") : "") + (modified ? ", " + qsTr("unsaved changes") : "")
+                    Accessible.name: title + (tabKind === "data" ? ", " + qsTr("table data") : tabKind === "structure" ? ", " + (["table", "view", "materializedView"].includes(root.tabs.objectKindOf(index)) ? qsTr("table structure") : qsTr("DDL")) : tabKind === "diagram" ? ", " + qsTr("ER diagram") : tabKind === "migration" ? ", " + qsTr("migration") : "") + (connectionName !== "" ? ", " + connectionName : "") + (production ? ", " + qsTr("production") : "") + (modified ? ", " + qsTr("unsaved changes") : "")
                     onCloseRequested: root.closeRequested(index)
                     onDoubleClicked: {
                         if (tabKind === "query")

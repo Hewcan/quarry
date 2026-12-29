@@ -16,6 +16,9 @@ import Quarry.Controls
 // "Data" button) and DDL (reconstructed by Quarry from the structure: it says so, and what it does
 // not include, in a visible note; "Copy DDL" copies it; read-only SQL editor with highlighting).
 // The page scrolls with the keys (Up, Down, PageUp, PageDown) when it has the focus.
+//
+// A sequence, function, procedure or trigger (H30) has only the DDL section, with the definition the
+// provider gives, and no "Open data".
 FocusScope {
     id: root
 
@@ -38,6 +41,8 @@ FocusScope {
             "message": "",
             "detail": "",
             "isView": false,
+            "ddlOnly": false,
+            "isSequence": false,
             "empty": false,
             "name": "",
             "columns": [],
@@ -45,6 +50,8 @@ FocusScope {
             "foreignKeys": [],
             "ddl": ""
         })
+    readonly property bool ddlOnly: info.ddlOnly === true
+    readonly property string heading: (ddlOnly ? qsTr("DDL of %1") : qsTr("Structure of %1")).arg(tabTitle)
     // What the view is showing: "loading" | "failed" | "empty" | "ready".
     readonly property string view: info.state === "ready" ? (info.empty ? "empty" : "ready") : info.state === "failed" ? "failed" : "loading"
     // What the editor region focuses (the same name the SQL editor and the data tab use).
@@ -79,7 +86,7 @@ FocusScope {
         const before = info.state;
         info = structure.infoOf(tabId);
         if (before !== info.state && info.state === "ready")
-            say(qsTr("Structure of %1 loaded").arg(info.name), false);
+            say((ddlOnly ? qsTr("DDL of %1 loaded") : qsTr("Structure of %1 loaded")).arg(info.name), false);
         else if (before !== info.state && info.state === "failed")
             say(info.message, true);
     }
@@ -225,7 +232,7 @@ FocusScope {
                         id: titleText
 
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.tabTitle !== "" ? qsTr("Structure of %1").arg(root.tabTitle) : qsTr("Structure")
+                        text: root.tabTitle !== "" ? root.heading : qsTr("Structure")
                         font.pointSize: Theme.fontSize
                         font.bold: true
                         color: band.ink
@@ -238,6 +245,7 @@ FocusScope {
                 QButton {
                     id: dataBtn
                     tintInk: band.controlInk
+                    visible: !root.ddlOnly
 
                     text: qsTr("Open data")
                     iconGlyph: Icons.table
@@ -261,8 +269,8 @@ FocusScope {
             boundsBehavior: Flickable.StopAtBounds
 
             Accessible.role: Accessible.Pane
-            Accessible.name: qsTr("Structure of %1").arg(root.tabTitle)
-            Accessible.description: qsTr("Columns, indexes, foreign keys and DDL. Up, Down, PageUp and PageDown scroll.")
+            Accessible.name: root.heading
+            Accessible.description: root.ddlOnly ? qsTr("Up, Down, PageUp and PageDown scroll.") : qsTr("Columns, indexes, foreign keys and DDL. Up, Down, PageUp and PageDown scroll.")
             Accessible.focusable: true
 
             T.ScrollBar.vertical: QScrollBar {}
@@ -299,12 +307,14 @@ FocusScope {
                     id: columnsHead
 
                     Layout.fillWidth: true
+                    visible: !root.ddlOnly
                     level: 2
                     text: qsTr("Columns")
                 }
 
                 ColumnLayout {
                     Layout.fillWidth: true
+                    visible: !root.ddlOnly
                     spacing: 0
 
                     Accessible.role: Accessible.Table
@@ -420,13 +430,14 @@ FocusScope {
                     id: indexesHead
 
                     Layout.fillWidth: true
+                    visible: !root.ddlOnly
                     level: 2
                     text: qsTr("Indexes")
                 }
 
                 Text {
                     Layout.fillWidth: true
-                    visible: root.info.indexes.length === 0
+                    visible: root.info.indexes.length === 0 && !root.ddlOnly
                     text: qsTr("This table has no indexes.")
                     font.pointSize: Theme.fontSize
                     color: Theme.fgMuted
@@ -527,13 +538,14 @@ FocusScope {
                     id: fkHead
 
                     Layout.fillWidth: true
+                    visible: !root.ddlOnly
                     level: 2
                     text: qsTr("Foreign keys")
                 }
 
                 Text {
                     Layout.fillWidth: true
-                    visible: root.info.foreignKeys.length === 0
+                    visible: root.info.foreignKeys.length === 0 && !root.ddlOnly
                     text: qsTr("This table has no foreign keys.")
                     font.pointSize: Theme.fontSize
                     color: Theme.fgMuted
@@ -641,19 +653,20 @@ FocusScope {
                 // Reconstructed, not read from the server: said where it is read.
                 RowLayout {
                     Layout.fillWidth: true
+                    visible: !root.ddlOnly || root.info.isSequence === true
                     spacing: Theme.spacing
 
                     Icon {
                         Layout.alignment: Qt.AlignTop
-                        text: Icons.triangleAlert
-                        color: Theme.warning
+                        text: root.ddlOnly ? Icons.info : Icons.triangleAlert
+                        color: root.ddlOnly ? Theme.fgMuted : Theme.warning
                     }
 
                     Text {
                         id: ddlNote
 
                         Layout.fillWidth: true
-                        text: qsTr("This DDL is rebuilt by Quarry from the structure above, not read from the server. It does not include CHECK constraints, triggers or engine options, so do not run it as an exact copy of the table.")
+                        text: root.ddlOnly ? qsTr("This DDL has the options of the sequence. It does not include its current value, its owner or its permissions.") : qsTr("This DDL is rebuilt by Quarry from the structure above, not read from the server. It does not include CHECK constraints, triggers or engine options, so do not run it as an exact copy of the table.")
                         font.pointSize: Theme.fontSize
                         color: Theme.fgDefault
                         wrapMode: Text.WordWrap
@@ -692,7 +705,7 @@ FocusScope {
                         connectionName: root.connectionName
                         production: root.production
                         accessibleName: qsTr("DDL")
-                        accessibleDescription: qsTr("Reconstructed DDL of %1, read only").arg(root.tabTitle)
+                        accessibleDescription: (root.ddlOnly ? qsTr("DDL of %1, read only") : qsTr("Reconstructed DDL of %1, read only")).arg(root.tabTitle)
                     }
                 }
             }
@@ -708,7 +721,7 @@ FocusScope {
             focusable: visible
             iconGlyph: root.view === "empty" ? Icons.table : Icons.loaderCircle
             title: root.view === "empty" ? qsTr("This table has no columns.") : qsTr("Loading…")
-            message: root.view === "empty" ? qsTr("The database returned no columns for it, so there is nothing to show.") : qsTr("Reading the structure of the table.")
+            message: root.view === "empty" ? qsTr("The database returned no columns for it, so there is nothing to show.") : root.ddlOnly ? qsTr("Reading the DDL.") : qsTr("Reading the structure of the table.")
         }
 
         // The structure could not be read.
@@ -723,7 +736,7 @@ FocusScope {
                 id: errorPanel
 
                 Layout.fillWidth: true
-                title: qsTr("The structure could not be read")
+                title: root.ddlOnly ? qsTr("The DDL could not be read") : qsTr("The structure could not be read")
                 message: root.info.message
                 detail: root.info.detail
             }

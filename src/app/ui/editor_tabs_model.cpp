@@ -44,6 +44,20 @@ std::optional<ObjectKind> kindFromName(const QString &kind)
     return std::nullopt;
 }
 
+// A structure tab also shows the objects that only have a DDL (H30).
+std::optional<ObjectKind> structureKindFromName(const QString &kind)
+{
+    if (kind == QLatin1String("sequence"))
+        return ObjectKind::Sequence;
+    if (kind == QLatin1String("function"))
+        return ObjectKind::Function;
+    if (kind == QLatin1String("procedure"))
+        return ObjectKind::Procedure;
+    if (kind == QLatin1String("trigger"))
+        return ObjectKind::Trigger;
+    return kindFromName(kind);
+}
+
 } // namespace
 
 EditorTabsModel::EditorTabsModel(QObject *parent)
@@ -281,7 +295,8 @@ void EditorTabsModel::onLoaded(const QList<EditorTab> &stored)
             }
             tab.diagram = scopeOf(t.objectParts);
         } else if (t.kind == QLatin1String("data") || t.kind == QLatin1String("structure")) {
-            const auto kind = kindFromName(t.objectKind);
+            const auto kind = t.kind == QLatin1String("data") ? kindFromName(t.objectKind)
+                                                              : structureKindFromName(t.objectKind);
             // The connection was deleted (the store cleared it) or the row is damaged: no tab.
             if (!kind || t.objectParts.isEmpty() || !t.connectionId) {
                 ensureStore();
@@ -767,7 +782,7 @@ int EditorTabsModel::openStructure(const QString &connectionId, const QStringLis
                                    const QString &kind)
 {
     const QUuid connection = QUuid::fromString(connectionId);
-    const auto objectKind = kindFromName(kind);
+    const auto objectKind = structureKindFromName(kind);
     if (!objectKind || connection.isNull() || parts.isEmpty()
         || (m_connections && m_connections->model()->indexOf(connectionId) < 0))
         return -1;
@@ -858,12 +873,8 @@ QStringList EditorTabsModel::objectPartsOf(int row) const
 
 QString EditorTabsModel::objectKindOf(int row) const
 {
-    const auto object = isData(row) ? tableOf(row) : structureOf(row);
-    if (!object)
-        return {};
-    return object->kind == ObjectKind::View            ? QStringLiteral("view")
-        : object->kind == ObjectKind::MaterializedView ? QStringLiteral("materializedView")
-                                                       : QStringLiteral("table");
+    return isData(row) || isStructure(row) ? m_tabs[static_cast<std::size_t>(row)].data.objectKind
+                                           : QString();
 }
 
 int EditorTabsModel::openMigration(const QString &connectionId, const QString &database,

@@ -133,10 +133,10 @@ TestCase {
         addSqlite(testSampleDb);
         shell.focusRegion(0);
         keyClick(Qt.Key_Right);
-        tryVerify(() => tree().rows === 4 && rowName(1) === "Tables", 10000);
+        tryVerify(() => tree().rows === 5 && rowName(1) === "Tables", 10000);
         keyClick(Qt.Key_Down); // Tables: there is no "main" level
         keyClick(Qt.Key_Right); // expand Tables
-        tryVerify(() => tree().rows === 8);
+        tryVerify(() => tree().rows === 9);
         tryVerify(() => itemAt(1)?.Accessible.name === "Tables" && itemAt(3)?.Accessible.name === "invoices" && itemAt(0)?.Accessible.description.startsWith("Connected"));
         compare(walker.problems(shell), []);
 
@@ -145,7 +145,7 @@ TestCase {
         compare(tables.Accessible.name, "Tables");
         compare(tables.Accessible.expandable, true);
         compare(tables.Accessible.expanded, true);
-        compare(tables.Accessible.description, "Folder, 4 item(s), level 2, 1 of 3");
+        compare(tables.Accessible.description, "Folder, 4 item(s), level 2, 1 of 4");
         const invoices = itemAt(3);
         compare(invoices.Accessible.name, "invoices");
         compare(invoices.Accessible.description, "Table, level 3, 2 of 4");
@@ -170,7 +170,7 @@ TestCase {
         addSqlite(testSampleDb);
         shell.focusRegion(0);
         keyClick(Qt.Key_Right);
-        tryVerify(() => tree().rows === 4 && rowName(1) === "Tables", 10000);
+        tryVerify(() => tree().rows === 5 && rowName(1) === "Tables", 10000);
         compare(rowName(2), "Views");
         compare(rowName(3), "Indexes");
         for (let r = 0; r < tree().rows; ++r) {
@@ -182,7 +182,7 @@ TestCase {
         // Opening a table still goes through the path {main, table}.
         keyClick(Qt.Key_Down);
         keyClick(Qt.Key_Right);
-        tryVerify(() => tree().rows === 8);
+        tryVerify(() => tree().rows === 9);
         keyClick(Qt.Key_Down);
         compare(currentName(), "customers");
         const object = shell.connections.tree.objectOf(tree().index(tree().cursorRow(), 0));
@@ -205,7 +205,7 @@ TestCase {
         verify(root.Accessible.description.startsWith("Not connected"));
 
         keyClick(Qt.Key_Right);
-        tryVerify(() => tree().rows === 4, 10000);
+        tryVerify(() => tree().rows === 5, 10000);
         tryVerify(() => icons(itemAt(0)).includes(Icons.plug));
         root = itemAt(0);
         // Connected: the plug and a check, still no words.
@@ -306,10 +306,10 @@ TestCase {
         addSqlite(testSampleDb);
         shell.focusRegion(0);
         keyClick(Qt.Key_Right);
-        tryVerify(() => tree().rows === 4 && rowName(1) === "Tables", 10000);
+        tryVerify(() => tree().rows === 5 && rowName(1) === "Tables", 10000);
         keyClick(Qt.Key_Down); // Tables
         keyClick(Qt.Key_Right);
-        tryVerify(() => tree().rows === 8);
+        tryVerify(() => tree().rows === 9);
 
         tryVerify(() => itemAt(1)?.Accessible.name === "Tables" && itemAt(6)?.Accessible.name === "Views" && itemAt(3)?.Accessible.name === "invoices");
         const treeInfo = a11yProbe.inspect(tree());
@@ -320,7 +320,7 @@ TestCase {
         compare(tables.name, "Tables");
         compare(tables.expandable, true);
         compare(tables.expanded, true);
-        compare(tables.description, "Folder, 4 item(s), level 2, 1 of 3");
+        compare(tables.description, "Folder, 4 item(s), level 2, 1 of 4");
         const views = a11yProbe.inspect(itemAt(6));
         compare(views.name, "Views");
         compare(views.expandable, true);
@@ -429,7 +429,7 @@ TestCase {
 
         // Right expands the connection and connects: "Loading…" is announced, then the rows.
         keyClick(Qt.Key_Right);
-        tryVerify(() => tree().rows === 4 && rowName(1) === "Tables", 10000);
+        tryVerify(() => tree().rows === 5 && rowName(1) === "Tables", 10000);
         verify(announcements(spy).includes("Loading…"));
         verify(announcements(spy).includes("Connected to sample.db"));
         tryVerify(() => CommandRegistry.find("connection.disconnect").enabled);
@@ -444,7 +444,7 @@ TestCase {
         keyClick(Qt.Key_Up);
         compare(currentName(), "Tables");
         keyClick(Qt.Key_Right); // expand Tables
-        tryVerify(() => tree().rows === 8);
+        tryVerify(() => tree().rows === 9);
         keyClick(Qt.Key_Right);
         compare(currentName(), "customers");
 
@@ -453,7 +453,7 @@ TestCase {
         compare(currentName(), "invoices");
         typeText("t");
         compare(currentName(), "items");
-        compare(tree().rows, 8);
+        compare(tree().rows, 9);
         wait(1100); // the prefix resets after about a second
         typeText("p");
         compare(currentName(), "products");
@@ -465,8 +465,8 @@ TestCase {
 
         // Home/End, Left to the parent, Left collapses, Enter toggles.
         keyClick(Qt.Key_End);
-        compare(tree().cursorRow(), 7);
-        compare(currentName(), "Indexes");
+        compare(tree().cursorRow(), 8);
+        compare(currentName(), "Triggers");
         keyClick(Qt.Key_Home);
         compare(tree().cursorRow(), 0);
         keyClick(Qt.Key_Down);
@@ -476,13 +476,13 @@ TestCase {
         compare(currentName(), "Tables");
         keyClick(Qt.Key_Left);
         compare(currentName(), "Tables");
-        tryCompare(tree(), "rows", 4); // collapsed
+        tryCompare(tree(), "rows", 5); // collapsed
         keyClick(Qt.Key_Return);
-        tryCompare(tree(), "rows", 8); // already loaded: no new request
+        tryCompare(tree(), "rows", 9); // already loaded: no new request
         keyClick(Qt.Key_Return);
-        tryCompare(tree(), "rows", 4);
+        tryCompare(tree(), "rows", 5);
         keyClick(Qt.Key_Return);
-        tryCompare(tree(), "rows", 8);
+        tryCompare(tree(), "rows", 9);
 
         // Collapsing the connection does not disconnect it.
         keyClick(Qt.Key_Home);
@@ -491,7 +491,7 @@ TestCase {
         compare(shell.connections.tree.connectedIds.length, 1);
         compare(CommandRegistry.find("connection.disconnect").enabled, true);
         keyClick(Qt.Key_Right); // expands again from the loaded subtree, without reconnecting
-        tryCompare(tree(), "rows", 8);
+        tryCompare(tree(), "rows", 9);
 
         // Shift+F10 opens the context menu on any node; Esc returns the focus.
         keyClick(Qt.Key_Down);
@@ -522,7 +522,7 @@ TestCase {
         // Expanding connects again; the command (palette, no shortcut) disconnects.
         shell.sidebar.selectId(id);
         keyClick(Qt.Key_Right);
-        tryVerify(() => tree().rows === 4 && rowName(1) === "Tables", 10000);
+        tryVerify(() => tree().rows === 5 && rowName(1) === "Tables", 10000);
         CommandRegistry.trigger("connection.disconnect");
         tryCompare(tree(), "rows", 1);
         compare(shell.connections.tree.connectedIds.length, 0);
@@ -550,10 +550,10 @@ TestCase {
         addSqlite(testBigDb);
         shell.focusRegion(0);
         keyClick(Qt.Key_Right);
-        tryVerify(() => tree().rows === 4 && rowName(1) === "Tables", 20000);
+        tryVerify(() => tree().rows === 5 && rowName(1) === "Tables", 20000);
         keyClick(Qt.Key_Down); // Tables
         // Idle floor of this harness, then the expand itself (10 004 children: the sample's four
-        // plus 10 000, then Views).
+        // plus 10 000, then Views, Indexes and Triggers).
         ticker.last = Date.now();
         ticker.maxGap = 0;
         ticker.running = true;
@@ -575,14 +575,14 @@ TestCase {
                 tryCompare(tree(), "rows", 1, 20000);
                 keyClick(Qt.Key_Home);
                 keyClick(Qt.Key_Right);
-                tryVerify(() => tree().rows === 4 && rowName(1) === "Tables", 20000);
+                tryVerify(() => tree().rows === 5 && rowName(1) === "Tables", 20000);
                 keyClick(Qt.Key_Down); // Tables
                 wait(300);
             }
             ticker.maxGap = 0;
             ticker.last = Date.now();
             keyClick(Qt.Key_Right);
-            tryVerify(() => tree().rows === 10008, 60000);
+            tryVerify(() => tree().rows === 10009, 60000);
             wait(100);
             gaps.push(ticker.maxGap);
         }
@@ -591,7 +591,7 @@ TestCase {
         console.log("TREE10K max event-loop gaps " + gaps.join(", ") + " ms, median " + median);
         verify(median <= testMaxGapMs, "event loop blocked for " + median + " ms (median of " + gaps.join(", ") + "; limit " + testMaxGapMs + ")");
         keyClick(Qt.Key_End);
-        compare(rowName(tree().cursorRow()), "Indexes");
+        compare(rowName(tree().cursorRow()), "Triggers");
         keyClick(Qt.Key_Home);
         compare(tree().cursorRow(), 0);
     }
@@ -618,12 +618,12 @@ TestCase {
         tryVerify(() => itemAt(0)?.Accessible.description.startsWith("Sin conexión, sample.db, nivel 1, 1 de 1"));
         compare(CommandRegistry.find("connection.disconnect").title, "Desconectar");
         keyClick(Qt.Key_Right);
-        tryVerify(() => tree().rows === 4 && rowName(1) === "Tables", 10000);
+        tryVerify(() => tree().rows === 5 && rowName(1) === "Tables", 10000);
         tryVerify(() => itemAt(0).Accessible.description.startsWith("Conectada"));
         tryVerify(() => find(shell.regions[3], i => i.text === "Conectada") !== undefined);
         keyClick(Qt.Key_Down);
         // The delegates catch up with the model on the next layout pass.
-        tryVerify(() => itemAt(1)?.Accessible.description === "Carpeta, nivel 2, 1 de 3");
+        tryVerify(() => itemAt(1)?.Accessible.description === "Carpeta, nivel 2, 1 de 4");
         // The state of the connection has its words in the tooltip and the description, not on the row.
         compare(rowText(itemAt(0)), ["sample.db"]);
         compare(walker.problems(shell), []);
@@ -633,7 +633,7 @@ TestCase {
         const id = addSqlite(testSampleDb);
         shell.focusRegion(0);
         keyClick(Qt.Key_Right);
-        tryVerify(() => tree().rows === 4 && rowName(1) === "Tables", 10000);
+        tryVerify(() => tree().rows === 5 && rowName(1) === "Tables", 10000);
         shell.connections.remove(id);
         tryCompare(model(), "count", 0);
         tryVerify(() => shell.sidebar.tree === null, 5000, "the tree is gone with its last connection");
@@ -647,7 +647,7 @@ TestCase {
         addSqlite(testSampleDb);
         shell.focusRegion(0);
         keyClick(Qt.Key_Right);
-        tryVerify(() => tree().rows === 4 && rowName(3) === "Indexes", 10000);
+        tryVerify(() => tree().rows === 5 && rowName(3) === "Indexes", 10000);
         compare(rowKind(1), "tablesFolder");
         compare(rowKind(2), "viewsFolder");
         compare(rowKind(3), "indexesFolder");
@@ -657,18 +657,22 @@ TestCase {
         compare(icons(itemAt(1)).filter(t => t === Icons.table).length, 1);
         compare(icons(itemAt(2)).filter(t => t === Icons.eye).length, 1);
         compare(icons(itemAt(3)).filter(t => t === Icons.listTree).length, 1);
+        compare(rowKind(4), "triggersFolder");
+        compare(rowText(itemAt(4)), ["Triggers"]);
         // The count appears once the folder is known (no extra query to count).
         compare(rowText(itemAt(1)), ["Tables"]);
         keyClick(Qt.Key_Down);
         keyClick(Qt.Key_Right);
-        tryVerify(() => tree().rows === 8);
+        tryVerify(() => tree().rows === 9);
         tryVerify(() => rowText(itemAt(1)).join("|") === "Tables|4");
-        tryVerify(() => itemAt(1).Accessible.description === "Folder, 4 item(s), level 2, 1 of 3", 5000, "description of itemAt(1)");
+        tryVerify(() => itemAt(1).Accessible.description === "Folder, 4 item(s), level 2, 1 of 4", 5000, "description of itemAt(1)");
         // Indexes load when their folder opens, and Enter opens it.
         keyClick(Qt.Key_End);
+        compare(currentName(), "Triggers");
+        keyClick(Qt.Key_Up);
         compare(currentName(), "Indexes");
         keyClick(Qt.Key_Return);
-        tryVerify(() => tree().rows === 9 && rowKind(8) === "index", 10000);
+        tryVerify(() => tree().rows === 10 && rowKind(8) === "index", 10000);
         compare(rowText(itemAt(8)).length, 2); // the name and what it indexes
         verify(icons(itemAt(8)).includes(Icons.hash));
         tryVerify(() => rowText(itemAt(7)).join("|") === "Indexes|1");
@@ -690,10 +694,10 @@ TestCase {
         addSqlite(testSampleDb);
         shell.focusRegion(0);
         keyClick(Qt.Key_Right);
-        tryVerify(() => tree().rows === 4 && rowName(1) === "Tables", 10000);
+        tryVerify(() => tree().rows === 5 && rowName(1) === "Tables", 10000);
         keyClick(Qt.Key_Down);
         keyClick(Qt.Key_Right);
-        tryVerify(() => tree().rows === 8);
+        tryVerify(() => tree().rows === 9);
     }
 
     function test_searchBoxFiltersTheTreeAndTheFocusFlowsOnTheKeyboard() {
@@ -739,7 +743,7 @@ TestCase {
         keyClick(Qt.Key_Escape);
         compare(field().text, "");
         tryVerify(() => !shell.connections.tree.filterActive);
-        tryVerify(() => tree().rows === 8, 5000);
+        tryVerify(() => tree().rows === 9, 5000);
         tryVerify(() => tree().cursorRow() >= 0 && currentName() === "invoices", 5000);
         compare(shell.sidebar.filterSummary, "");
         // In the field: Esc clears the text, and with it empty it returns the focus to the tree.
@@ -770,7 +774,7 @@ TestCase {
         mouseClick(clear);
         compare(field().text, "");
         tryVerify(() => find(shell.sidebar, i => i.title === "No matches") === undefined);
-        tryVerify(() => tree().rows === 8, 5000);
+        tryVerify(() => tree().rows === 9, 5000);
     }
 
     function test_theOptionChosenIsThePlaceholderAndIsRemembered() {
@@ -918,7 +922,7 @@ TestCase {
         const id = addLaravel(production);
         shell.focusRegion(0);
         keyClick(Qt.Key_Right);
-        tryVerify(() => tree().rows === 5 && rowName(1) === "Tables" && rowName(2) === "Migrations", 10000);
+        tryVerify(() => tree().rows === 6 && rowName(1) === "Tables" && rowName(2) === "Migrations", 10000);
         expandNamed("Migrations");
         tryVerify(() => rowName(3) === "Pending" && rowName(4) === "Applied" && rowName(5) === "Orphans", 10000);
         return id;
@@ -983,16 +987,16 @@ TestCase {
 
     function test_migrationsFolderIsASiblingOfTablesRightBehindIt() {
         openMigrationsTree();
-        // Tables, Migrations, Views, Indexes: the same depth, one after the other.
+        // Tables, Migrations, Views, Indexes, Triggers: the same depth, one after the other.
         compare(rowName(1), "Tables");
         compare(rowKind(1), "tablesFolder");
         compare(rowKind(2), "migrationsFolder");
         compare(rowName(6), "Views");
         compare(rowName(7), "Indexes");
-        verify(itemAt(1).Accessible.description.endsWith("level 2, 1 of 4"), itemAt(1).Accessible.description);
+        verify(itemAt(1).Accessible.description.endsWith("level 2, 1 of 5"), itemAt(1).Accessible.description);
         const folder = itemAt(2);
         compare(folder.Accessible.name, "Migrations");
-        compare(folder.Accessible.description, "Migrations folder, 6 item(s), level 2, 2 of 4");
+        compare(folder.Accessible.description, "Migrations folder, 6 item(s), level 2, 2 of 5");
         compare(folder.Accessible.expanded, true);
         compare(rowKind(3), "pendingFolder");
         compare(rowKind(4), "appliedFolder");
@@ -1047,7 +1051,7 @@ TestCase {
         tryVerify(() => rowName(2) === "migrations" && rowName(3) === "users", 10000);
         compare(rowName(4), "Migrations");
         compare(rowKind(4), "migrationsFolder");
-        verify(itemAt(1).Accessible.description.includes("2 item(s), level 2, 1 of 4"), itemAt(1).Accessible.description);
+        verify(itemAt(1).Accessible.description.includes("2 item(s), level 2, 1 of 5"), itemAt(1).Accessible.description);
     }
 
     function test_enterOnAPendingMigrationOpensItsCodeReadOnlyWithTheActionsOn() {
@@ -1555,13 +1559,13 @@ TestCase {
         addLaravel();
         shell.focusRegion(0);
         keyClick(Qt.Key_Right);
-        tryVerify(() => tree().rows === 5 && rowName(1) === "Tables" && rowName(2) === "Migraciones", 10000); // Tables is the provider's folder
+        tryVerify(() => tree().rows === 6 && rowName(1) === "Tables" && rowName(2) === "Migraciones", 10000); // Tables is the provider's folder
         expandNamed("Migraciones");
         tryVerify(() => rowName(3) === "Pendientes" && rowName(4) === "Aplicadas" && rowName(5) === "Huérfanas", 10000);
         expandNamed("Pendientes");
         tryVerify(() => rowName(4) === "2024_03_01_000000_create_posts_table");
         tryVerify(() => itemAt(4)?.Accessible.name === "2024_03_01_000000_create_posts_table");
-        tryVerify(() => itemAt(2).Accessible.description === "Carpeta de migraciones, 6 elementos, nivel 2, 2 de 4", 5000, "description of itemAt(2)");
+        tryVerify(() => itemAt(2).Accessible.description === "Carpeta de migraciones, 6 elementos, nivel 2, 2 de 5", 5000, "description of itemAt(2)");
         tryVerify(() => itemAt(3).Accessible.description === "Migraciones pendientes, 3 elementos, nivel 3, 1 de 3", 5000, "description of itemAt(3)");
         tryVerify(() => itemAt(4).Accessible.description === "Migración, pendiente, Pulsa Intro para abrir, nivel 4, 1 de 3", 5000, "description of itemAt(4)");
         const tab = openMigrationNamed("2024_03_01_000000_create_posts_table");
@@ -1637,10 +1641,10 @@ TestCase {
         addSqlite(testSampleDb);
         shell.focusRegion(0);
         keyClick(Qt.Key_Right);
-        tryVerify(() => tree().rows === 4 && rowName(1) === "Tables", 10000);
+        tryVerify(() => tree().rows === 5 && rowName(1) === "Tables", 10000);
         compare(rowOf("Migrations"), -1);
         expandNamed("Tables");
-        tryVerify(() => tree().rows === 8);
+        tryVerify(() => tree().rows === 9);
         compare(rowOf("Migrations"), -1);
         compare(rowName(2), "customers");
     }

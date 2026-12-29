@@ -34,7 +34,7 @@ Item {
     readonly property string currentName: rootRole(SchemaTreeModel.NameRole, "")
     readonly property bool currentProduction: rootRole(SchemaTreeModel.ProductionRole, false)
     readonly property bool currentConnected: hasCurrent && connections.tree.connectedIds.includes(currentId)
-    // {openable, connectionId, parts, kind, name} of the current node: a table, view or
+    // {openable, hasDdl, connectionId, parts, kind, name} of the current node: a table, view or
     // materialized view can be opened as a data tab (Enter, or the Open data command).
     readonly property var currentObject: tree ? connections.tree.objectOf(tree.selectionModel.currentIndex) : ({
             "openable": false
@@ -72,7 +72,8 @@ Item {
     signal reconnectRequested(string id)
     signal deleteRequested(string id)
     signal openDataRequested(var object)
-    // "Show structure" of a table, view or materialized view (same shape as openDataRequested).
+    // "Show structure" of a table, view or materialized view, or Enter and "Show DDL" on a sequence,
+    // function, procedure or trigger (same shape as openDataRequested).
     signal showStructureRequested(var object)
     // A migration leaf of the Migrations folder: {valid, connectionId, database, name, state, batch}.
     signal openMigrationRequested(var migration)
@@ -751,6 +752,8 @@ Item {
                         root.connections.tree.retry(index(row, 0));
                     else if (object.openable)
                         root.openDataRequested(object);
+                    else if (object.hasDdl)
+                        root.showStructureRequested(object);
                     else if (migration.valid)
                         root.openMigrationRequested(migration);
                     else if (hasChildNodes(row))

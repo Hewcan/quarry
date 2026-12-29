@@ -40,6 +40,10 @@ private:
     // Runs a read-only query with text parameters and collects every row. No CallScope.
     Result<Rows> queryRows(const QString &sql, const QStringList &args = {});
     Result<TableDetails> describeTable(const ObjectPath &table); // no CallScope
+    // A sequence, routine or trigger: only its definition. No CallScope.
+    Result<TableDetails> describeDefinition(const ObjectPath &object);
+    // The Sequences, Functions, Procedures or Triggers folder of a schema.
+    Result<std::vector<SchemaNode>> objectItems(const QStringList &parts);
     Result<std::vector<SchemaNode>> schemaItems(const QString &database);
     Result<std::vector<SchemaNode>> relationItems(const QStringList &parts);
     Result<std::vector<SchemaNode>> folderItems(const QStringList &parts);

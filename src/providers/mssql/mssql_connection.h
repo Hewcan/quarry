@@ -34,6 +34,10 @@ private:
     Result<std::vector<SchemaNode>> userItems();
     Result<std::vector<SchemaNode>> schemaIndexItems(const QStringList &parts);
     Result<TableDetails> describeTable(const ObjectPath &table);
+    // A sequence, routine or trigger: only its definition.
+    Result<TableDetails> describeDefinition(const ObjectPath &object);
+    // The Sequences, Functions, Procedures or Triggers folder of a schema.
+    Result<std::vector<SchemaNode>> objectItems(const QStringList &parts);
     // `sql` with %1 replaced by the quoted database name.
     QString inDatabase(const QString &sql, const QString &database) const;
 

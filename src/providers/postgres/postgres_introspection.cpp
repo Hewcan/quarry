@@ -11,6 +11,10 @@ const QString kColumns = QStringLiteral("Columns");
 const QString kIndexes = QStringLiteral("Indexes");
 const QString kForeignKeys = QStringLiteral("Foreign keys");
 const QString kUsers = QStringLiteral("Users");
+const QString kSequences = QStringLiteral("Sequences");
+const QString kFunctions = QStringLiteral("Functions");
+const QString kProcedures = QStringLiteral("Procedures");
+const QString kTriggers = QStringLiteral("Triggers");
 const QString kDatabases = QStringLiteral("Databases");
 // The databases this user may connect to.
 const QString kDatabasesSql = QStringLiteral(
@@ -149,6 +153,62 @@ const QString kReferencesSql = QStringLiteral(
     "JOIN pg_catalog.pg_namespace sn ON sn.oid = sc.relnamespace "
     "WHERE n.nspname = $1 AND c.relname = $2 ORDER BY sn.nspname, sc.relname, con.conname");
 
+// ---- sequences, routines and triggers (H30) ----
+// The lists take $1 = schema name and give the name and the detail (a trigger: its table).
+
+const QString kSequenceListSql = QStringLiteral(
+    "SELECT c.relname, pg_catalog.format_type(s.seqtypid, NULL) FROM pg_catalog.pg_class c "
+    "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
+    "JOIN pg_catalog.pg_sequence s ON s.seqrelid = c.oid "
+    "WHERE n.nspname = $1 ORDER BY c.relname");
+
+// Overloads share the name, so a routine is known by its name and argument types.
+const QString kRoutineName = QStringLiteral(
+    "p.proname || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ')'");
+
+// %1 = kRoutineName, %2 = the kinds of pg_proc.prokind. Aggregates ('a') are left out:
+// pg_get_functiondef() rejects them.
+const QString kRoutineListSql
+    = QStringLiteral("SELECT %1, pg_catalog.pg_get_function_result(p.oid) "
+                     "FROM pg_catalog.pg_proc p "
+                     "JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace "
+                     "WHERE n.nspname = $1 AND p.prokind IN (%2) ORDER BY 1");
+
+const QString kTriggerListSql
+    = QStringLiteral("SELECT t.tgname, c.relname FROM pg_catalog.pg_trigger t "
+                     "JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid "
+                     "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
+                     "WHERE n.nspname = $1 AND NOT t.tgisinternal ORDER BY t.tgname, c.relname");
+
+// The server has no function for this one. $1 = schema name, $2 = sequence name.
+const QString kSequenceSql = QStringLiteral(
+    "SELECT pg_catalog.format(E'CREATE SEQUENCE %I.%I\\n    AS %s\\n    INCREMENT BY %s\\n"
+    "    MINVALUE %s\\n    MAXVALUE %s\\n    START WITH %s\\n    CACHE %s\\n    %s;', "
+    "n.nspname, c.relname, pg_catalog.format_type(s.seqtypid, NULL), s.seqincrement, s.seqmin, "
+    "s.seqmax, s.seqstart, s.seqcache, CASE WHEN s.seqcycle THEN 'CYCLE' ELSE 'NO CYCLE' END) "
+    "FROM pg_catalog.pg_class c "
+    "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
+    "JOIN pg_catalog.pg_sequence s ON s.seqrelid = c.oid "
+    "WHERE n.nspname = $1 AND c.relname = $2");
+
+// %1 and %2 as in kRoutineListSql.
+const QString kRoutineSql
+    = QStringLiteral("SELECT pg_catalog.pg_get_functiondef(p.oid) FROM pg_catalog.pg_proc p "
+                     "JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace "
+                     "WHERE n.nspname = $1 AND %1 = $2 AND p.prokind IN (%2)");
+
+// $1 = schema name, $2 = table name, $3 = trigger name.
+const QString kTriggerSql = QStringLiteral(
+    "SELECT pg_catalog.pg_get_triggerdef(t.oid, true) FROM pg_catalog.pg_trigger t "
+    "JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid "
+    "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
+    "WHERE n.nspname = $1 AND c.relname = $2 AND t.tgname = $3 AND NOT t.tgisinternal");
+
+QString routineKinds(bool procedures)
+{
+    return procedures ? QStringLiteral("'p'") : QStringLiteral("'f', 'w'");
+}
+
 } // namespace
 
 Result<std::vector<SchemaNode>> PostgresConnection::children(const ObjectPath &parent,
@@ -196,6 +256,8 @@ Result<std::vector<SchemaNode>> PostgresConnection::children(const ObjectPath &p
             return databaseItems();
         if (parts.size() == 3 && parts.at(2) == kIndexes)
             return schemaIndexItems(parts);
+        if (parts.size() == 3)
+            return objectItems(parts);
         break;
     default:
         break;
@@ -251,6 +313,36 @@ Result<std::vector<SchemaNode>> PostgresConnection::schemaIndexItems(const QStri
                                         isTrue(row.at(2)) ? QStringLiteral(" unique") : QString());
         out.push_back(node({ parts.at(0), parts.at(1), table, name }, ObjectKind::Index, name,
                            false, detail));
+    }
+    return out;
+}
+
+Result<std::vector<SchemaNode>> PostgresConnection::objectItems(const QStringList &parts)
+{
+    const QString &key = parts.at(2);
+    ObjectKind kind = ObjectKind::Sequence;
+    QString sql = kSequenceListSql;
+    if (key == kFunctions || key == kProcedures) {
+        kind = key == kFunctions ? ObjectKind::Function : ObjectKind::Procedure;
+        sql = kRoutineListSql.arg(kRoutineName, routineKinds(key == kProcedures));
+    } else if (key == kTriggers) {
+        kind = ObjectKind::Trigger;
+        sql = kTriggerListSql;
+    } else if (key != kSequences) {
+        return std::vector<SchemaNode> {};
+    }
+    auto rows = queryRows(sql, { parts.at(1) });
+    if (!rows)
+        return fail(std::move(rows).error());
+    std::vector<SchemaNode> out;
+    out.reserve(rows.value().size());
+    for (const QVariantList &row : rows.value()) {
+        const QString name = row.at(0).toString();
+        const QString detail = row.at(1).toString();
+        QStringList path = parts.mid(0, 2);
+        if (kind == ObjectKind::Trigger)
+            path << detail;
+        out.push_back(node(path << name, kind, name, false, detail));
     }
     return out;
 }
@@ -342,7 +434,34 @@ Result<TableDetails> PostgresConnection::describe(const ObjectPath &table,
         return fail(notOpenError());
     if (token.isCancelled())
         return fail(cancelledError());
-    return describeTable(table);
+    switch (table.kind) {
+    case ObjectKind::Sequence:
+    case ObjectKind::Function:
+    case ObjectKind::Procedure:
+    case ObjectKind::Trigger:
+        return describeDefinition(table);
+    default:
+        return describeTable(table);
+    }
+}
+
+Result<TableDetails> PostgresConnection::describeDefinition(const ObjectPath &object)
+{
+    const QString name = object.parts.value(object.parts.size() - 1);
+    QString sql = kSequenceSql;
+    if (object.kind == ObjectKind::Trigger)
+        sql = kTriggerSql;
+    else if (object.kind != ObjectKind::Sequence)
+        sql = kRoutineSql.arg(kRoutineName, routineKinds(object.kind == ObjectKind::Procedure));
+    auto rows = queryRows(sql, object.parts.mid(1)); // without the database
+    if (!rows)
+        return fail(std::move(rows).error());
+    if (rows.value().empty())
+        return fail(Error {
+            ErrorKind::NotFound, Text::tr("\"%1\" does not exist.").arg(name), {}, {}, {} });
+    TableDetails details;
+    details.definition = rows.value().front().front().toString();
+    return details;
 }
 
 Result<TableDetails> PostgresConnection::describeTable(const ObjectPath &table)

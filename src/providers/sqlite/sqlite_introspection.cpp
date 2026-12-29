@@ -19,6 +19,7 @@ const QString kViews = QStringLiteral("Views");
 const QString kColumns = QStringLiteral("Columns");
 const QString kIndexes = QStringLiteral("Indexes");
 const QString kForeignKeys = QStringLiteral("Foreign keys");
+const QString kTriggers = QStringLiteral("Triggers");
 
 QString quoted(const QString &identifier)
 {
@@ -134,6 +135,21 @@ Result<std::vector<SchemaNode>> SqliteConnection::folderItems(const QStringList 
     const bool tables = key == kTables;
     if (key == kIndexes)
         return allIndexes(db);
+    if (key == kTriggers) {
+        auto rows = queryRows(QStringLiteral("SELECT name, tbl_name FROM %1.sqlite_schema "
+                                             "WHERE type = 'trigger' ORDER BY name")
+                                  .arg(quoted(db)));
+        if (!rows)
+            return fail(std::move(rows).error());
+        std::vector<SchemaNode> out;
+        out.reserve(rows.value().size());
+        for (const QVariantList &row : rows.value()) {
+            const QString name = row.at(0).toString();
+            const QString table = row.at(1).toString();
+            out.push_back(node({ db, table, name }, ObjectKind::Trigger, name, false, table));
+        }
+        return out;
+    }
     if (!tables && key != kViews)
         return std::vector<SchemaNode> {};
     auto rows = queryRows(QStringLiteral("SELECT name FROM %1.sqlite_schema WHERE type = ?1 "
@@ -303,6 +319,8 @@ Result<TableDetails> SqliteConnection::describe(const ObjectPath &table,
             Error { ErrorKind::Connection, Text::tr("The connection is not open."), {}, {}, {} });
     if (token.isCancelled())
         return fail(cancelledError());
+    if (table.kind == ObjectKind::Trigger)
+        return describeTrigger(table);
     auto details = describeTable(table);
     if (!details)
         return details;
@@ -310,6 +328,23 @@ Result<TableDetails> SqliteConnection::describe(const ObjectPath &table,
     TableDetails out = std::move(details).value();
     readProperties(table, out);
     return out;
+}
+
+Result<TableDetails> SqliteConnection::describeTrigger(const ObjectPath &trigger)
+{
+    const QString name = trigger.parts.value(2);
+    auto rows = queryRows(QStringLiteral("SELECT sql FROM %1.sqlite_schema WHERE type = 'trigger' "
+                                         "AND tbl_name = ?1 AND name = ?2")
+                              .arg(quoted(trigger.parts.value(0))),
+                          { trigger.parts.value(1), name });
+    if (!rows)
+        return fail(std::move(rows).error());
+    if (rows.value().empty())
+        return fail(Error {
+            ErrorKind::NotFound, Text::tr("\"%1\" does not exist.").arg(name), {}, {}, {} });
+    TableDetails details;
+    details.definition = rows.value().front().front().toString();
+    return details;
 }
 
 Result<TableDetails> SqliteConnection::describeTable(const ObjectPath &table)

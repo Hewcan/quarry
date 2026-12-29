@@ -164,6 +164,31 @@ public:
                  ObjectKind::View };
     }
     ValueType fractionalLiteralType() const override { return ValueType::Decimal; }
+    std::vector<ExtraObject> extraObjects() override
+    {
+        // Longer than nvarchar(4000): the definition must come back whole.
+        const QString filler(5000, QLatin1Char('x'));
+        return {
+            { ObjectKind::Sequence, QStringLiteral("seq_books"),
+              QStringLiteral("CREATE SEQUENCE seq_books AS decimal(10, 0) START WITH 7 "
+                             "INCREMENT BY 3 MINVALUE 1 MAXVALUE 100 CYCLE NO CACHE"),
+              QStringLiteral("decimal"),
+              QStringLiteral("CREATE SEQUENCE [dbo].[seq_books]\n    AS decimal(10, 0)\n"
+                             "    START WITH 7\n    INCREMENT BY 3\n    MINVALUE 1\n"
+                             "    MAXVALUE 100\n    CYCLE\n    NO CACHE;") },
+            { ObjectKind::Function, QStringLiteral("add_tax"),
+              QStringLiteral("CREATE FUNCTION add_tax(@p INT) RETURNS INT AS BEGIN RETURN @p + 1; "
+                             "END"),
+              QString(), QStringLiteral("RETURN @p + 1;") },
+            { ObjectKind::Procedure, QStringLiteral("list_books"),
+              QStringLiteral("CREATE PROCEDURE list_books AS /* %1 */ SELECT id FROM books")
+                  .arg(filler),
+              QString(), filler + QStringLiteral(" */ SELECT id FROM books") },
+            { ObjectKind::Trigger, QStringLiteral("trg_books"),
+              QStringLiteral("CREATE TRIGGER trg_books ON books AFTER INSERT AS SET NOCOUNT ON"),
+              QStringLiteral("books"), QStringLiteral("AFTER INSERT AS SET NOCOUNT ON") },
+        };
+    }
     std::vector<SplitCase> extraSplitCases() const override
     {
         return {
@@ -333,7 +358,9 @@ void TstMssqlProvider::pluginMetadata()
     QVERIFY(info.caps.testFlag(Capability::MultipleDatabases));
     QVERIFY(!info.caps.testFlag(Capability::Explain));
     QVERIFY(!info.caps.testFlag(Capability::Dump));
-    QVERIFY(!info.caps.testFlag(Capability::Routines));
+    QVERIFY(info.caps.testFlag(Capability::Routines));
+    QVERIFY(info.caps.testFlag(Capability::Sequences));
+    QVERIFY(info.caps.testFlag(Capability::Triggers));
     QVERIFY(m_provider->dialect().typeNames().contains(QStringLiteral("varchar")));
     const auto fields = m_provider->connectionFields();
     QCOMPARE(fields.size(), size_t(9));

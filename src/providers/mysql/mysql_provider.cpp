@@ -11,7 +11,8 @@ ProviderInfo MysqlProvider::info() const
     return { QStringLiteral("mysql"), QStringLiteral("MySQL / MariaDB"), QVersionNumber(0, 1, 0),
              Capability::MultipleDatabases | Capability::Transactions | Capability::Cancel
                  | Capability::Explain | Capability::Ssh | Capability::Users
-                 | Capability::SwitchDatabase };
+                 | Capability::SwitchDatabase | Capability::Routines | Capability::Sequences
+                 | Capability::Triggers };
 }
 
 std::vector<ConnectionField> MysqlProvider::connectionFields() const

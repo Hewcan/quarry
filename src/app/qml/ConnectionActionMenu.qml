@@ -19,7 +19,7 @@ QMenu {
     property string action: ""
     property string database: ""
     property bool dumpAvailable: false
-    // The table, view or materialized view of the node the menu opened on ({openable: false}: none).
+    // What SchemaTreeModel.objectOf() says of the node the menu opened on.
     property var object: ({
             "openable": false
         })
@@ -90,11 +90,12 @@ QMenu {
         onTriggered: actionMenu.action = "migrations"
     }
 
-    // A table, view or materialized view: its columns, indexes, foreign keys and DDL.
+    // A table, view or materialized view: its columns, indexes, foreign keys and DDL. A sequence,
+    // function, procedure or trigger: its DDL.
     QMenuItem {
-        text: qsTr("Show structure")
+        text: actionMenu.object.hasDdl === true ? qsTr("Show DDL") : qsTr("Show structure")
         shortcutText: CommandRegistry.displayShortcut("Ctrl+Shift+U")
-        visible: actionMenu.object.openable === true
+        visible: actionMenu.object.openable === true || actionMenu.object.hasDdl === true
         height: visible ? implicitHeight : 0
         onTriggered: actionMenu.action = "structure"
     }

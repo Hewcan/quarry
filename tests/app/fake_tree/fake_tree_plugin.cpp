@@ -14,6 +14,8 @@
 //   {gamma}            the schema "public"
 //   {gamma, public}    accounts (table), account_view (view)
 //   {<db>[, schema], "Indexes"}   the indexes of alpha and of gamma.public
+//   {alpha, "Sequences" | "Functions" | "Procedures" | "Triggers"}   one object of each kind, but
+//                      10 000 functions when the connection's "users" value is "many"
 //   {"Users"}          admin, reader; an Error when the connection's "users" value is "fail", and a
 //                      lost connection the first time it is "drop"
 // execute("lose") answers with a lost connection.
@@ -56,9 +58,10 @@ SchemaNode node(QStringList parts, ObjectKind kind, const QString &name, bool ha
 class FakeConnection : public IConnection
 {
 public:
-    FakeConnection(bool failUsers, bool dropUsers)
+    FakeConnection(bool failUsers, bool dropUsers, bool manyFunctions)
         : m_failUsers(failUsers)
         , m_dropUsers(dropUsers)
+        , m_manyFunctions(manyFunctions)
     { }
 
     Result<ServerInfo> open(const CancellationToken &) override
@@ -120,6 +123,29 @@ public:
             }
             return out;
         }
+        if (parent.kind == ObjectKind::Folder && p.size() == 2
+            && p.first() == QLatin1String("alpha")) {
+            const auto add = [&](ObjectKind kind, const QString &name, const QString &detail) {
+                out.push_back(node({ p.first(), name }, kind, name, false, detail));
+            };
+            if (p.last() == QLatin1String("Sequences")) {
+                add(ObjectKind::Sequence, QStringLiteral("invoice_seq"), QStringLiteral("bigint"));
+            } else if (p.last() == QLatin1String("Functions")) {
+                add(ObjectKind::Function, QStringLiteral("add_tax(integer)"),
+                    QStringLiteral("integer"));
+                for (int i = 1; m_manyFunctions && i < 10'000; ++i)
+                    add(ObjectKind::Function, QStringLiteral("fn_%1()").arg(i),
+                        QStringLiteral("integer"));
+            } else if (p.last() == QLatin1String("Procedures")) {
+                add(ObjectKind::Procedure, QStringLiteral("refresh_stats()"), {});
+            } else if (p.last() == QLatin1String("Triggers")) {
+                out.push_back(node(
+                    { p.first(), QStringLiteral("customers"), QStringLiteral("customers_audit") },
+                    ObjectKind::Trigger, QStringLiteral("customers_audit"), false,
+                    QStringLiteral("customers")));
+            }
+            return out;
+        }
         if (parent.kind == ObjectKind::Database && p.size() == 1) {
             const QString db = p.first();
             if (db == QLatin1String("alpha")) {
@@ -175,6 +201,7 @@ private:
     }
     bool m_failUsers;
     bool m_dropUsers;
+    bool m_manyFunctions;
     bool m_open = false;
 };
 
@@ -185,7 +212,9 @@ public:
     {
         return { QStringLiteral("fake_tree"), QStringLiteral("FakeTree"), QVersionNumber(0, 1, 0),
                  Capabilities(Capability::MultipleDatabases | Capability::Schemas
-                              | Capability::Users | Capability::SwitchDatabase) };
+                              | Capability::Users | Capability::SwitchDatabase
+                              | Capability::Routines | Capability::Sequences
+                              | Capability::Triggers) };
     }
     std::vector<ConnectionField> connectionFields() const override { return {}; }
     const ISqlDialect &dialect() const override { return m_dialect; }
@@ -194,7 +223,8 @@ public:
     {
         const QString users = config.values.value(QStringLiteral("users")).toString();
         return std::make_unique<FakeConnection>(users == QLatin1String("fail"),
-                                                users == QLatin1String("drop"));
+                                                users == QLatin1String("drop"),
+                                                users == QLatin1String("many"));
     }
 
 private:

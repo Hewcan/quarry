@@ -71,8 +71,10 @@ struct SchemaCredentials
 // Object tree v2 (H12 phase A): the app adds folders the providers do not return, grouping what
 // they do. Under a connection: Databases (every database) and Users (only with Capability::Users;
 // loaded when expanded), or, for SQLite's single database, Tables, Views and Indexes directly.
-// Under a database without schemas, or a schema: Tables, Views, Indexes (loaded when expanded) and
-// Other (only when something else came back). The ObjectPath of a table or view never changes.
+// Under a database without schemas, or a schema: Tables, Views, Indexes and, with the capabilities
+// of the provider (H30), Sequences, Functions, Procedures and Triggers (all but Tables and Views
+// loaded when expanded), and Other (only when something else came back). The ObjectPath of a table
+// or view never changes.
 //
 // The search box (setFilter) hides, inside this model, every node that neither matches nor has a
 // matching descendant; the connections stay unless connections are what is searched. It never
@@ -147,8 +149,9 @@ public:
     Q_INVOKABLE QModelIndex connectionOf(const QModelIndex &index) const;
     Q_INVOKABLE QString connectionIdOf(const QModelIndex &index) const;
     Q_INVOKABLE bool isConnected(const QString &connectionId) const;
-    // What "Open data" needs from a node: {openable, connectionId, parts, kind, name}. Only tables,
-    // views and materialized views are openable.
+    // What "Open data" and "Show structure" need from a node: {openable, hasDdl, connectionId,
+    // parts, kind, name}. Only tables, views and materialized views are openable; sequences,
+    // functions, procedures and triggers have only their DDL (hasDdl).
     Q_INVOKABLE QVariantMap objectOf(const QModelIndex &index) const;
     // What "Open migration" needs from a migration leaf: {valid, connectionId, database, name,
     // state, batch}, with state "pending" | "applied" | "orphan" and batch -1 when there is none.
@@ -258,8 +261,12 @@ private:
         Tables,
         Views,
         Indexes,
+        Sequences,
+        Functions,
+        Procedures,
+        Triggers,
         Other,
-        Migrations, // a sibling of Tables, right behind it
+        Migrations, // a sibling of Tables, right behind it; from here on, only migrations
         MigrationsPending,
         MigrationsApplied,
         MigrationsOrphans,
@@ -288,7 +295,7 @@ private:
                                                        std::vector<quarry::SchemaNode> &&nodes);
     std::unique_ptr<Node> makeFolder(Flavor flavor, const QString &name, QStringList parts) const;
     static void fillFolder(Node *folder, std::vector<std::unique_ptr<Node>> kids);
-    bool supportsUsers(const Node *root) const;
+    quarry::Capabilities capabilitiesOf(const Node *root) const;
 
     // ---- migrations ----
     bool isOwnDatabase(const Node *root, const QString &database) const;

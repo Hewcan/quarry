@@ -67,8 +67,10 @@ public:
     Q_INVOKABLE void load(const QString &tabId);
     // Reads it again (a structure tab's "Try again").
     Q_INVOKABLE void reload(const QString &tabId);
-    // {state ("idle" | "loading" | "ready" | "failed"), message, detail, isView, empty,
-    //  name (the object), columns: [{name, type, nullable, nullableText ("NOT NULL" / "nullable"),
+    // {state ("idle" | "loading" | "ready" | "failed"), message, detail, isView, ddlOnly (a
+    //  sequence, function, procedure or trigger: only `ddl`, as the provider gives it), isSequence,
+    //  empty, name (the object),
+    //  columns: [{name, type, nullable, nullableText ("NOT NULL" / "nullable"),
     //  defaultText ("" = none), primaryKey, marks (text: "Primary key", "Foreign key to t.c"),
     //  foreignKeys: [texts], position (1-based), length ("" = none), autoIncrement,
     //  autoIncrementText ("yes" / "no"), description}], indexes: [{name, columns, unique,

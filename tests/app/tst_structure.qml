@@ -306,6 +306,40 @@ TestCase {
 
     }
 
+    // A trigger (H30): from the tree to its DDL with the keyboard only.
+    function test_enterOnATriggerOpensItsDdl() {
+        shopDb();
+        setup("CREATE TRIGGER orders_log AFTER INSERT ON orders BEGIN SELECT 1; END;");
+        shell.focusRegion(0);
+        keyClick(Qt.Key_Home);
+        if (tree().rows === 1)
+            keyClick(Qt.Key_Right);
+        tryVerify(() => tree().rows >= 5, 10000);
+        keyClick(Qt.Key_End);
+        compare(tree().roleAt(tree().cursorRow(), SchemaTreeModel.NameRole), "Triggers");
+        const folder = tree().cursorRow();
+        keyClick(Qt.Key_Right);
+        tryVerify(() => tree().rows === folder + 2 && tree().roleAt(folder + 1, SchemaTreeModel.KindRole) === "trigger", 10000);
+        keyClick(Qt.Key_Down);
+        tryVerify(() => tree().itemAtCell(0, folder + 1)?.Accessible.description.indexOf("on orders") >= 0);
+        compare(walker.problems(shell), []);
+        keyClick(Qt.Key_Return);
+        tryVerify(() => view() !== null && view().visible && view().tabTitle === "orders_log", 10000);
+        waitReady();
+        const v = view();
+        compare(v.titleLabel.text, "DDL of orders_log");
+        verify(v.ddlEditor.sourceText.startsWith("CREATE TRIGGER orders_log"), v.ddlEditor.sourceText);
+        compare(v.ddlEditor.readOnly, true);
+        // Nothing of a table: no sections, no rows to open, no note about a rebuilt DDL.
+        for (const item of [v.columnsSection, v.indexesSection, v.foreignKeysSection, v.dataButton, v.ddlNote])
+            verify(!item.visible);
+        verify(find(shell.editorArea.tabBar, i => i.Accessible.name !== undefined && i.Accessible.name.indexOf("DDL") >= 0) !== undefined, "the tab bar says DDL");
+        compare(walker.problems(shell), []);
+        Language.choice = Language.Choice.Spanish;
+        compare(v.titleLabel.text, "DDL de orders_log");
+        Language.choice = Language.Choice.English;
+    }
+
     // ---- the page ----------------------------------------------------------------------------
 
     function test_theSectionsShowColumnsIndexesForeignKeysAndTheDdl() {

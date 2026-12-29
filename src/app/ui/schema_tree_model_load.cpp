@@ -440,14 +440,14 @@ void SchemaTreeModel::fillFolder(Node *folder, std::vector<std::unique_ptr<Node>
     folder->state = Loaded;
 }
 
-bool SchemaTreeModel::supportsUsers(const Node *root) const
+Capabilities SchemaTreeModel::capabilitiesOf(const Node *root) const
 {
     const auto profile = m_list->profile(root->conn->id);
     if (!profile)
-        return false;
+        return {};
     // The plugin is loaded already: the connection was created from it.
     const IDatabaseProvider *provider = m_registry->loadedProvider(profile->providerId);
-    return provider != nullptr && provider->info().caps.testFlag(Capability::Users);
+    return provider != nullptr ? provider->info().caps : Capabilities();
 }
 
 // A connection's own children: Databases (what the provider listed) and Users.
@@ -463,7 +463,8 @@ SchemaTreeModel::connectionFolders(Node *root, std::vector<SchemaNode> &&nodes)
         kids.push_back(makeObject(std::move(sn)));
     fillFolder(databases.get(), std::move(kids));
     out.push_back(std::move(databases));
-    if (supportsUsers(root)) // loaded when expanded, like any provider folder
+    // Loaded when expanded, like any provider folder.
+    if (capabilitiesOf(root).testFlag(Capability::Users))
         out.push_back(makeFolder(Flavor::Users, tr("Users"), { QStringLiteral("Users") }));
     return out;
 }
@@ -551,6 +552,20 @@ SchemaTreeModel::relationFolders(Node *root, const QStringList &baseParts,
         out.push_back(makeMigrationsNode(baseParts, *feed, key));
     out.push_back(std::move(viewsFolder));
     out.push_back(std::move(indexesFolder));
+    // Like Indexes: the provider lists them when the folder is expanded.
+    const Capabilities caps = capabilitiesOf(root);
+    const auto addFolder
+        = [&](Capability needed, Flavor flavor, const QString &name, const QString &key) {
+              if (caps.testFlag(needed))
+                  out.push_back(makeFolder(flavor, name, baseParts + QStringList { key }));
+          };
+    addFolder(Capability::Sequences, Flavor::Sequences, tr("Sequences"),
+              QStringLiteral("Sequences"));
+    addFolder(Capability::Routines, Flavor::Functions, tr("Functions"),
+              QStringLiteral("Functions"));
+    addFolder(Capability::Routines, Flavor::Procedures, tr("Procedures"),
+              QStringLiteral("Procedures"));
+    addFolder(Capability::Triggers, Flavor::Triggers, tr("Triggers"), QStringLiteral("Triggers"));
     if (!other.empty()) {
         auto folder = makeFolder(Flavor::Other, tr("Other"),
                                  baseParts + QStringList { QStringLiteral("Other") });

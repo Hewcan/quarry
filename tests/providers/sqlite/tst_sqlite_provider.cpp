@@ -61,6 +61,19 @@ public:
     {
         return { { QStringLiteral("main"), QStringLiteral("v_titles") }, ObjectKind::View };
     }
+    std::vector<ExtraObject> extraObjects() override
+    {
+        const QString onBooks = QStringLiteral("CREATE TRIGGER trg_books AFTER INSERT ON books "
+                                               "BEGIN SELECT 1; SELECT 2; END");
+        const QString onView = QStringLiteral("CREATE TRIGGER trg_view INSTEAD OF DELETE ON "
+                                              "v_titles BEGIN SELECT 3; END");
+        return {
+            { ObjectKind::Trigger, QStringLiteral("trg_books"), onBooks, QStringLiteral("books"),
+              onBooks },
+            { ObjectKind::Trigger, QStringLiteral("trg_view"), onView, QStringLiteral("v_titles"),
+              onView },
+        };
+    }
     std::vector<SplitCase> extraSplitCases() const override
     {
         const QString trigger = QStringLiteral("CREATE TRIGGER trg AFTER INSERT ON books BEGIN\n"
@@ -182,6 +195,8 @@ void TstSqliteProvider::pluginMetadata()
     QVERIFY(info.caps.testFlag(Capability::Cancel));
     QVERIFY(info.caps.testFlag(Capability::Dump));
     QVERIFY(!info.caps.testFlag(Capability::Routines));
+    QVERIFY(!info.caps.testFlag(Capability::Sequences));
+    QVERIFY(info.caps.testFlag(Capability::Triggers));
     QVERIFY(m_provider->dialect().typeNames().contains(QStringLiteral("integer")));
 
     const auto fields = m_provider->connectionFields();

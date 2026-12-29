@@ -206,31 +206,35 @@ Item {
     // ---- structure tabs (H11 phase 4) ----
 
     // The table the "Show structure" command acts on: the one of the current data or structure tab,
-    // else the one on the current tree node. {openable, connectionId, parts, kind, name}.
+    // else the one on the current tree node. {openable, hasDdl, connectionId, parts, kind, name}.
     readonly property var structureTarget: {
         void tabsModel.count;
         const row = tabsModel.currentIndex;
-        if (tabsModel.isData(row) || tabsModel.isStructure(row))
+        if (tabsModel.isData(row) || tabsModel.isStructure(row)) {
+            const kind = tabsModel.objectKindOf(row);
+            const relation = ["table", "view", "materializedView"].includes(kind);
             return {
-                "openable": true,
+                "openable": relation,
+                "hasDdl": !relation,
                 "connectionId": tabsModel.connectionIdOf(row),
                 "parts": tabsModel.objectPartsOf(row),
-                "kind": tabsModel.objectKindOf(row),
+                "kind": kind,
                 "name": tabsModel.titleOf(row)
             };
+        }
         return mainLayout.sidebar.currentObject;
     }
 
-    // Opens (or shows) the structure tab of a table, view or materialized view. `object` is the tree's
-    // shape: {openable, connectionId, parts, kind, name}.
+    // Opens (or shows) the structure tab of a table, view or materialized view, or the DDL of a
+    // sequence, function, procedure or trigger. `object` is the shape of SchemaTreeModel.objectOf().
     function openStructure(object) {
-        if (!object || !object.openable)
+        if (!object || !object.openable && !object.hasDdl)
             return;
         const row = tabsModel.openStructure(object.connectionId, object.parts, object.kind);
         if (row < 0)
             return;
         mainLayout.editorArea.errorMessage = "";
-        mainLayout.editorArea.announce(qsTr("%1 opened, table structure").arg(object.name));
+        mainLayout.editorArea.announce((object.hasDdl === true ? qsTr("%1 opened, DDL") : qsTr("%1 opened, table structure")).arg(object.name));
         Qt.callLater(() => mainLayout.editorRegion.focusDefault());
     }
 
