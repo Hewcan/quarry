@@ -30,7 +30,7 @@ Estados: `pendiente` · `en curso` · `hecho` · `bloqueado`
 | H28 | Más formatos de exportación (XML, HTML, XLSX) | hecho en `main` (PR #63, tarjeta QUA-80; sin sección propia en este documento) |
 | H29 | Diagrama ER (solo lectura) | implementado, pendiente de visto bueno (tarjeta QUA-81; ver su sección) |
 | H30 | Más objetos en el árbol (secuencias, funciones, procedimientos) | implementado, pendiente de visto bueno (tarjeta QUA-82; ver su sección) |
-| H31 | Editor de entidad (CREATE/ALTER con vista previa) | propuesto |
+| H31 | Editor de entidad (CREATE/ALTER con vista previa) | implementado, pendiente de visto bueno (tarjeta QUA-83; ver su sección) |
 | H32 | Gestor de sesiones (listar y terminar) | propuesto |
 | H33 | Nuevos motores (DuckDB, ClickHouse) | propuesto |
 | — | Oracle (ODPI-C) | sin fecha |
@@ -622,6 +622,15 @@ Origen: análisis de funciones frente a DBeaver CE (2026-12-13). Orden por valor
 - Crear y alterar tablas (columnas, claves, índices, FKs) desde un formulario; el SQL se genera con `DdlBuilder`, se muestra en una vista previa idéntica a lo que se ejecuta (como H2) y se aplica con confirmación; reforzada en producción.
 - Criterios: SQLite y PostgreSQL primero; ida y vuelta (crear, leer con `describe`, comparar); los límites de cada motor (p. ej. ALTER en SQLite) se explican en la UI.
 - Depende de H24 (DDL transaccional) y de H30.
+- **Decisiones (2026-12-29, decididas por el agente en modo autónomo; pendientes de revisión;** contrato en ARCHITECTURE §6.16, UX en "Editor de tablas"**):**
+  - Diálogo modal en dos pasos (formulario y revisión del SQL) y no una pestaña: la revisión es la confirmación. En producción se escribe además el nombre de la conexión.
+  - Se ejecuta la misma lista que se ha revisado, en una transacción: o todo o nada.
+  - Los límites de cada motor los declara el dialecto (`tableDdl()`) y la UI los dice en texto. En SQLite, una tabla que existe solo admite renombrar la tabla, añadir, renombrar y borrar columnas, y los índices; no se rehace la tabla por debajo.
+  - Los índices y claves foráneas que ya existen se borran o se dejan, no se editan: `describe` no da `WHERE`, método ni `ON DELETE`, y rehacerlos los perdería sin avisar.
+- **Fuera:** reordenar columnas, CHECK, `ON DELETE`/`ON UPDATE`, `USING`, borrar tablas, MySQL, MariaDB, SQL Server y ODBC.
+- **Tests:** `tst_ddl_builder` (sentencias y orden), `tableEditorRoundTrip` en la conformidad (crear, leer con `describe`, comparar, modificar y volver a leer), `tst_table_editor_controller` (con el SQLite real: ida y vuelta, validación, un fallo no cambia nada, producción, y el diálogo QML real) y `tst_table_editor.qml` (teclado, accesibilidad, español y zoom en la ventana entera).
+- **Presupuesto:** nada nuevo al arranque; el diálogo se crea al usarlo por primera vez. No se ha medido.
+- **Pendiente:** `tableEditorRoundTrip` contra un PostgreSQL real (sin `QUARRY_TEST_POSTGRES_URL` se salta), `tst_table_editor.qml` y el resto de los tests QML, y `clang-format`/`clang-tidy`: no se pudieron ejecutar en el entorno del agente y los tiene que validar la CI completa.
 
 ### H32 — Gestor de sesiones
 - Lista de sesiones activas del servidor con su consulta, duración y estado de bloqueo, y acción "Terminar" con confirmación (PostgreSQL: `pg_stat_activity` / `pg_terminate_backend`; MySQL: `processlist` / `KILL`; SQL Server: `sys.dm_exec_sessions`).
