@@ -29,6 +29,14 @@ public:
     std::optional<QString> rowIdentifier() const override;
     QStringList typeNames() const override;
     bool supportsSetDefault() const override { return false; }
+    // Any other change needs the table to be built again.
+    TableDdl tableDdl() const override
+    {
+        return { .supported = true,
+                 .alterColumns = false,
+                 .alterConstraints = false,
+                 .localNames = true };
+    }
 };
 
 } // namespace quarry::sqlite

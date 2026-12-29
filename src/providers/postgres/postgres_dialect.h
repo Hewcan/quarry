@@ -31,6 +31,13 @@ public:
     // "ctid": changes on UPDATE/VACUUM FULL, so only valid for a short edit session.
     std::optional<QString> rowIdentifier() const override;
     QStringList typeNames() const override;
+    TableDdl tableDdl() const override
+    {
+        return { .supported = true,
+                 .alterColumns = true,
+                 .alterConstraints = true,
+                 .localNames = false };
+    }
 };
 
 } // namespace quarry::postgres

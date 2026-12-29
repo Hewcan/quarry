@@ -62,10 +62,11 @@ const QString kColumnsSql = QStringLiteral(
     "WHERE n.nspname = $1 AND c.relname = $2 ORDER BY a.attnum");
 
 const QString kPrimaryKeySql = QStringLiteral(
-    "SELECT string_agg(att.attname::text, chr(31) ORDER BY k.ord) "
+    "SELECT string_agg(att.attname::text, chr(31) ORDER BY k.ord), min(ic.relname::text) "
     "FROM pg_catalog.pg_class c "
     "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
     "JOIN pg_catalog.pg_index i ON i.indrelid = c.oid AND i.indisprimary "
+    "JOIN pg_catalog.pg_class ic ON ic.oid = i.indexrelid " // named like its constraint
     "CROSS JOIN LATERAL unnest(i.indkey::int2[]) WITH ORDINALITY AS k(attnum, ord) "
     "JOIN pg_catalog.pg_attribute att ON att.attrelid = c.oid AND att.attnum = k.attnum "
     "WHERE n.nspname = $1 AND c.relname = $2");
@@ -74,7 +75,9 @@ const QString kPrimaryKeySql = QStringLiteral(
 const QString kIndexesSql = QStringLiteral(
     "SELECT ic.relname, i.indisunique, "
     "(SELECT string_agg(pg_catalog.pg_get_indexdef(i.indexrelid, k.n, true), chr(31) "
-    "ORDER BY k.n) FROM generate_series(1, i.indnkeyatts::int) AS k(n)) "
+    "ORDER BY k.n) FROM generate_series(1, i.indnkeyatts::int) AS k(n)), "
+    "EXISTS (SELECT 1 FROM pg_catalog.pg_constraint con WHERE con.conindid = i.indexrelid "
+    "AND con.conrelid = c.oid AND con.contype IN ('u', 'x')) "
     "FROM pg_catalog.pg_class c "
     "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
     "JOIN pg_catalog.pg_index i ON i.indrelid = c.oid AND NOT i.indisprimary "
@@ -503,15 +506,17 @@ Result<TableDetails> PostgresConnection::describeTable(const ObjectPath &table)
     auto pk = queryRows(kPrimaryKeySql, args);
     if (!pk)
         return fail(std::move(pk).error());
-    if (const QStringList key = splitList(pk.value().front().front()); !key.isEmpty())
+    if (const QStringList key = splitList(pk.value().front().front()); !key.isEmpty()) {
         details.primaryKey = key;
+        details.primaryKeyName = pk.value().front().at(1).toString();
+    }
 
     auto indexes = queryRows(kIndexesSql, args);
     if (!indexes)
         return fail(std::move(indexes).error());
     for (const QVariantList &row : indexes.value())
         details.indexes.push_back(
-            { row.at(0).toString(), splitList(row.at(2)), isTrue(row.at(1)) });
+            { row.at(0).toString(), splitList(row.at(2)), isTrue(row.at(1)), isTrue(row.at(3)) });
 
     auto fks = queryRows(kForeignKeysSql, args);
     if (!fks)

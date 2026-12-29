@@ -1,6 +1,7 @@
 #include "provider_conformance.h"
 
 #include <quarry/cell_formatter.h>
+#include <quarry/ddl_builder.h>
 
 #include <QtTest>
 
@@ -801,6 +802,157 @@ void ProviderConformanceTest::describeTable()
         {});
     QVERIFY(!missing);
     QCOMPARE(std::move(missing).error().kind, ErrorKind::NotFound);
+}
+
+namespace {
+
+// What the table editor writes, one line per item: "name type [NOT NULL] [=default]", the key, the
+// indexes and the foreign keys (without their names: SQLite does not report them).
+QStringList shape(const TableDetails &t)
+{
+    QStringList out;
+    for (const ColumnDef &c : t.columns)
+        out << c.name + QLatin1Char(' ') + c.nativeType.toLower() // SQLite answers INTEGER
+                + (c.nullable ? QString() : QStringLiteral(" NOT NULL"))
+                + (c.defaultExpression.isEmpty() ? QString()
+                                                 : QStringLiteral(" =") + c.defaultExpression);
+    out << QStringLiteral("key ") + t.primaryKey.value_or(QStringList()).join(QLatin1Char(','));
+    QStringList rest;
+    for (const IndexDef &i : t.indexes)
+        rest << QStringLiteral("index %1 %2 %3").arg(i.name, i.columns.join(QLatin1Char(',')))
+                    .arg(i.unique);
+    for (const ForeignKeyDef &fk : t.foreignKeys)
+        rest << QStringLiteral("fk %1 %2 %3")
+                    .arg(fk.columns.join(QLatin1Char(',')), fk.referencedTable.parts.last(),
+                         fk.referencedColumns.join(QLatin1Char(',')));
+    rest.sort();
+    return out + rest;
+}
+
+ColumnDef newColumn(const QString &name, const QString &type, bool nullable = true,
+                    const QString &byDefault = {})
+{
+    ColumnDef c;
+    c.name = name;
+    c.nativeType = type;
+    c.nullable = nullable;
+    c.defaultExpression = byDefault;
+    return c;
+}
+
+} // namespace
+
+// H31: what DdlBuilder creates and alters is what describe() reads back.
+void ProviderConformanceTest::tableEditorRoundTrip()
+{
+    const ISqlDialect &dialect = fixture().provider().dialect();
+    const TableDdl can = dialect.tableDdl();
+    if (!can.supported)
+        QSKIP("This engine has no table editor");
+    auto connection = openConnection();
+    QVERIFY(connection);
+    ObjectPath path = fixture().booksPath();
+    ObjectPath authors = path;
+    authors.parts.last() = QStringLiteral("authors");
+    path.parts.last() = QStringLiteral("Loan \"x\"");
+
+    const QString integer = QStringLiteral("integer");
+    const QString text = QStringLiteral("text");
+    TableDetails wanted;
+    wanted.columns = { newColumn(QStringLiteral("id"), integer, false),
+                       newColumn(QStringLiteral("Due day"), text, false, QStringLiteral("0")),
+                       newColumn(QStringLiteral("author"),
+                                 can.alterColumns ? QStringLiteral("bigint") : integer),
+                       newColumn(QStringLiteral("note"), text) };
+    if (can.alterColumns)
+        wanted.columns[1] = newColumn(QStringLiteral("Due day"), integer, false,
+                                      QStringLiteral("0"));
+    wanted.primaryKey = QStringList { QStringLiteral("id") };
+    wanted.indexes = { { QStringLiteral("loan_due"), { QStringLiteral("Due day") }, false },
+                       { QStringLiteral("loan_note"),
+                         { QStringLiteral("note"), QStringLiteral("id") },
+                         true } };
+    wanted.foreignKeys = { { QStringLiteral("loan_author"),
+                             { QStringLiteral("author") },
+                             authors,
+                             { QStringLiteral("id") } } };
+
+    const auto run = [&](const QStringList &statements) {
+        for (const QString &sql : statements) {
+            const Drained d = drain(*connection, sql);
+            if (!d.ok)
+                return sql + QStringLiteral(" | ") + d.errorText();
+        }
+        return QString();
+    };
+    QCOMPARE(run(DdlBuilder::createStatements(dialect, path, wanted)), QString());
+    auto created = connection->describe(path, {});
+    QVERIFY2(created, qPrintable(created ? QString() : created.error().detail));
+    QCOMPARE(shape(created.value()), shape(wanted));
+
+    // Nothing changed: nothing to run.
+    TableChange change;
+    change.table = path;
+    change.before = created.value();
+    change.after = created.value();
+    for (const ColumnDef &c : change.before.columns)
+        change.originalColumns << c.name;
+    auto none = DdlBuilder::alterStatements(dialect, change);
+    QVERIFY(none);
+    QCOMPARE(none.value(), QStringList());
+
+    // Renamed and new columns, one that goes, an index that goes and one that comes, a new name.
+    change.after.columns[1].name = QStringLiteral("due");
+    change.after.columns.erase(change.after.columns.begin() + 3);
+    change.originalColumns.removeAt(3);
+    change.after.columns.push_back(
+        newColumn(QStringLiteral("state"), text, false, QStringLiteral("0")));
+    if (can.alterColumns)
+        change.after.columns.back() = newColumn(QStringLiteral("state"), integer, false,
+                                                QStringLiteral("0"));
+    change.originalColumns << QString();
+    std::erase_if(change.after.indexes, [](const IndexDef &) { return true; });
+    change.after.indexes.push_back(
+        { QStringLiteral("loan_state"), { QStringLiteral("state") }, false });
+    change.newName = QStringLiteral("loans");
+    if (can.alterColumns) {
+        ColumnDef &due = change.after.columns[1];
+        due.nativeType = text;
+        due.nullable = true;
+        due.defaultExpression.clear();
+    }
+    if (can.alterConstraints) {
+        change.after.primaryKey = QStringList { QStringLiteral("id"), QStringLiteral("state") };
+        change.after.foreignKeys = { { QStringLiteral("loan_author_2"),
+                                       { QStringLiteral("author") },
+                                       authors,
+                                       { QStringLiteral("id") } } };
+    }
+    auto statements = DdlBuilder::alterStatements(dialect, change);
+    QVERIFY2(statements, qPrintable(statements ? QString() : statements.error().message));
+    QCOMPARE(run(statements.value()), QString());
+    path.parts.last() = change.newName;
+    auto altered = connection->describe(path, {});
+    QVERIFY2(altered, qPrintable(altered ? QString() : altered.error().detail));
+    QCOMPARE(shape(altered.value()), shape(change.after));
+
+    // A UNIQUE constraint is told from an index: it is dropped in another way.
+    auto unique = connection->describe(authors, {});
+    QVERIFY(unique);
+    QCOMPARE(unique.value().indexes.size(), size_t(1));
+    QVERIFY(unique.value().indexes[0].constraint);
+    QVERIFY(!altered.value().indexes[0].constraint);
+    TableChange drop;
+    drop.table = authors;
+    drop.before = unique.value();
+    drop.after = unique.value();
+    drop.after.indexes.clear();
+    for (const ColumnDef &c : drop.before.columns)
+        drop.originalColumns << c.name;
+    auto dropped = DdlBuilder::alterStatements(dialect, drop);
+    QCOMPARE(static_cast<bool>(dropped), can.alterConstraints);
+    if (dropped)
+        QCOMPARE(run(dropped.value()), QString());
 }
 
 void ProviderConformanceTest::quotingWorksInsideStatements()

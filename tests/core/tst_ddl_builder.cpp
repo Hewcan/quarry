@@ -29,7 +29,22 @@ public:
         return quoted.join(QLatin1Char('.'));
     }
     std::optional<QString> rowIdentifier() const override { return std::nullopt; }
+    TableDdl tableDdl() const override { return ddl; }
+
+    TableDdl ddl { true, true, true, false };
 };
+
+TableChange changeOf(const TableDetails &before)
+{
+    TableChange c;
+    c.table = ObjectPath { { QStringLiteral("db"), QStringLiteral("s"), QStringLiteral("t") },
+                           ObjectKind::Table };
+    c.before = before;
+    c.after = before;
+    for (const ColumnDef &column : before.columns)
+        c.originalColumns << column.name;
+    return c;
+}
 
 ObjectPath path(const QString &schema, const QString &name)
 {
@@ -288,6 +303,140 @@ private slots:
             "\n"
             "CREATE INDEX \"t_org_idx\" ON \"t\" (\"org_id\");\n");
         QCOMPARE(build(d), expected);
+    }
+
+    // ---- the table editor (H31) ----
+
+    void alterRunsInAnOrderThatWorks()
+    {
+        TableDetails d;
+        d.columns = { column(QStringLiteral("id"), QStringLiteral("integer"), false),
+                      column(QStringLiteral("a"), QStringLiteral("text"), true,
+                             QStringLiteral("'1'")),
+                      column(QStringLiteral("gone"), QStringLiteral("text")) };
+        d.primaryKey = QStringList { QStringLiteral("id") };
+        d.primaryKeyName = QStringLiteral("t_pkey");
+        d.indexes = { { QStringLiteral("ix"), { QStringLiteral("gone") }, false },
+                      { QStringLiteral("uq"), { QStringLiteral("a") }, true, true } };
+        d.foreignKeys = { { QStringLiteral("fk"),
+                            { QStringLiteral("gone") },
+                            path(QStringLiteral("s"), QStringLiteral("o")),
+                            { QStringLiteral("id") } } };
+        TableChange c = changeOf(d);
+        c.newName = QStringLiteral("t2");
+        c.after.columns.pop_back();
+        c.originalColumns.removeLast();
+        c.after.columns[1].name = QStringLiteral("b");
+        c.after.columns[1].nativeType = QStringLiteral("integer");
+        c.after.columns[1].defaultExpression = QStringLiteral("1");
+        c.after.columns[1].nullable = false;
+        c.after.columns.push_back(column(QStringLiteral("n"), QStringLiteral("integer")));
+        c.originalColumns << QString();
+        c.after.primaryKey = QStringList { QStringLiteral("id"), QStringLiteral("b") };
+        c.after.indexes = { { QStringLiteral("ix2"), { QStringLiteral("n") }, true } };
+        c.after.foreignKeys = { { {},
+                                  { QStringLiteral("n") },
+                                  path(QStringLiteral("s"), QStringLiteral("o")),
+                                  {} } };
+        const auto out = DdlBuilder::alterStatements(FakeDialect(), c);
+        QVERIFY(out);
+        const QString alter = QStringLiteral("ALTER TABLE \"s\".\"t\" ");
+        const QStringList expected {
+            alter + QStringLiteral("DROP CONSTRAINT \"fk\""),
+            QStringLiteral("DROP INDEX \"s\".\"ix\""),
+            alter + QStringLiteral("DROP CONSTRAINT \"uq\""),
+            alter + QStringLiteral("DROP CONSTRAINT \"t_pkey\""),
+            alter + QStringLiteral("DROP COLUMN \"gone\""),
+            alter + QStringLiteral("RENAME COLUMN \"a\" TO \"b\""),
+            alter + QStringLiteral("ALTER COLUMN \"b\" DROP DEFAULT"),
+            alter + QStringLiteral("ALTER COLUMN \"b\" TYPE integer"),
+            alter + QStringLiteral("ALTER COLUMN \"b\" SET DEFAULT 1"),
+            alter + QStringLiteral("ALTER COLUMN \"b\" SET NOT NULL"),
+            alter + QStringLiteral("ADD COLUMN \"n\" integer"),
+            alter + QStringLiteral("ADD CONSTRAINT \"t_pkey\" PRIMARY KEY (\"id\", \"b\")"),
+            QStringLiteral("CREATE UNIQUE INDEX \"ix2\" ON \"s\".\"t\" (\"n\")"),
+            alter + QStringLiteral("ADD FOREIGN KEY (\"n\") REFERENCES \"s\".\"o\""),
+            alter + QStringLiteral("RENAME TO \"t2\""),
+        };
+        QCOMPARE(out.value(), expected);
+    }
+
+    void aRenamedKeyColumnIsNotAKeyChange()
+    {
+        auto d = simple();
+        d.primaryKey = QStringList { QStringLiteral("name"), QStringLiteral("id") };
+        TableChange c = changeOf(d);
+        c.after.columns[0].name = QStringLiteral("key");
+        c.after.primaryKey = QStringList { QStringLiteral("name"), QStringLiteral("key") };
+        const auto out = DdlBuilder::alterStatements(FakeDialect(), c);
+        QVERIFY(out);
+        QCOMPARE(out.value(),
+                 QStringList { QStringLiteral(
+                     "ALTER TABLE \"s\".\"t\" RENAME COLUMN \"id\" TO \"key\"") });
+    }
+
+    void renamesWaitForTheNameToBeFree()
+    {
+        TableChange c = changeOf(simple());
+        c.after.columns[0].name = QStringLiteral("name");
+        c.after.columns[1].name = QStringLiteral("label");
+        const auto out = DdlBuilder::alterStatements(FakeDialect(), c);
+        QVERIFY(out);
+        QCOMPARE(out.value(),
+                 (QStringList {
+                     QStringLiteral("ALTER TABLE \"s\".\"t\" RENAME COLUMN \"name\" TO \"label\""),
+                     QStringLiteral("ALTER TABLE \"s\".\"t\" RENAME COLUMN \"id\" TO \"name\"") }));
+
+        c.after.columns[1].name = QStringLiteral("id"); // a swap
+        const auto swapped = DdlBuilder::alterStatements(FakeDialect(), c);
+        QVERIFY(!swapped);
+        QCOMPARE(swapped.error().kind, ErrorKind::Unsupported);
+    }
+
+    void whatTheEngineCannotChangeIsRefused()
+    {
+        FakeDialect limited;
+        limited.ddl = { true, false, false, true };
+        auto d = simple();
+        d.indexes = { { QStringLiteral("uq"), { QStringLiteral("name") }, true, true } };
+        const auto refused = [&](auto edit) {
+            TableChange c = changeOf(d);
+            edit(c.after);
+            const auto out = DdlBuilder::alterStatements(limited, c);
+            return !out && out.error().kind == ErrorKind::Unsupported;
+        };
+        QVERIFY(refused([](TableDetails &t) { t.columns[0].nativeType = QStringLiteral("text"); }));
+        QVERIFY(refused([](TableDetails &t) { t.columns[0].nullable = false; }));
+        QVERIFY(refused([](TableDetails &t) {
+            t.columns[0].defaultExpression = QStringLiteral("1");
+        }));
+        QVERIFY(refused([](TableDetails &t) { t.primaryKey = QStringList { t.columns[0].name }; }));
+        QVERIFY(refused([](TableDetails &t) { t.indexes.clear(); }));
+        QVERIFY(refused([](TableDetails &t) {
+            t.foreignKeys = { { {},
+                                { QStringLiteral("id") },
+                                path(QStringLiteral("s"), QStringLiteral("o")),
+                                {} } };
+        }));
+    }
+
+    // SQLite: the index carries the database, the table and the target of a key do not.
+    void localNames()
+    {
+        FakeDialect local;
+        local.ddl.localNames = true;
+        auto d = simple();
+        d.indexes = { { QStringLiteral("ix"), { QStringLiteral("name") }, false } };
+        d.foreignKeys = { { {},
+                            { QStringLiteral("id") },
+                            path(QStringLiteral("s"), QStringLiteral("o")),
+                            { QStringLiteral("id") } } };
+        const QStringList out
+            = DdlBuilder::createStatements(local, path(QStringLiteral("s"), QStringLiteral("t")), d);
+        QCOMPARE(out.size(), 2);
+        QVERIFY(out.at(0).startsWith(QStringLiteral("CREATE TABLE \"s\".\"t\" (\n")));
+        QVERIFY(out.at(0).contains(QStringLiteral("REFERENCES \"o\" (\"id\")")));
+        QCOMPARE(out.at(1), QStringLiteral("CREATE INDEX \"s\".\"ix\" ON \"t\" (\"name\")"));
     }
 };
 

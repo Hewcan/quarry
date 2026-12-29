@@ -118,6 +118,8 @@ struct IndexDef
     QString name;
     QStringList columns;
     bool unique = false;
+    // It belongs to a UNIQUE constraint: it goes with the constraint, not with DROP INDEX.
+    bool constraint = false;
 };
 
 struct ForeignKeyDef
@@ -142,6 +144,7 @@ struct TableDetails
     std::vector<IndexDef> indexes;
     std::vector<ForeignKeyDef> foreignKeys;
     std::optional<QStringList> primaryKey;
+    QString primaryKeyName; // of its constraint; "" = none, or the provider does not read it
     // Table properties (QUA-23). nullopt = the provider does not read it for its engine.
     QString comment;
     std::optional<bool> strict; // SQLite STRICT tables; nullopt elsewhere
@@ -242,6 +245,18 @@ public:
     virtual Result<void> rollback() = 0;
 };
 
+// What the table editor (H31, DdlBuilder) can do with the tables of an engine.
+struct TableDdl
+{
+    bool supported = false; // create tables, rename them, add / rename / drop columns and indexes
+    bool alterColumns = false; // change the type, NOT NULL or default of an existing column
+    // Add and drop the primary key, foreign keys and UNIQUE constraints of an existing table.
+    bool alterConstraints = false;
+    // The DDL of a table names the other objects of its database without qualifying them, and
+    // CREATE INDEX qualifies the index instead of the table (SQLite).
+    bool localNames = false;
+};
+
 class ISqlDialect
 {
 public:
@@ -290,6 +305,8 @@ public:
     virtual QStringList typeNames() const { return {}; }
     // Whether UPDATE ... SET column = DEFAULT is valid. Appended after typeNames().
     virtual bool supportsSetDefault() const { return true; }
+    // Default: the app does not offer the table editor. Appended after supportsSetDefault().
+    virtual TableDdl tableDdl() const { return {}; }
 };
 
 class IDatabaseProvider
