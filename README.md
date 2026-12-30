@@ -26,7 +26,7 @@ Quarry is a native desktop client for SQL databases, written in C++20 with Qt Qu
 - **Connections.** Passwords go to the system keychain. SSH tunnels, a production flag with stronger confirmations, and import from DBeaver.
 - **SQL editor.** Autocomplete, find and replace, formatting, script variables, cancellable queries, manual transactions, history and saved queries.
 - **Data.** Edit rows, preview the SQL before saving, filter and sort, record view and foreign key navigation.
-- **Schema.** Object tree with search, structure and DDL, table editor (SQLite and PostgreSQL), and a list of tables and relations with ER diagram export to SVG or PNG.
+- **Schema.** Object tree with search, structure and DDL, table editor (SQLite and PostgreSQL), and an ER diagram with the list of its tables and relations, exportable to SVG or PNG.
 - **Query plans.** Visual EXPLAIN for SQLite, PostgreSQL and MySQL/MariaDB.
 - **Files.** Export to CSV, TSV, JSON, JSON Lines, SQL INSERT, Markdown, XML, HTML or XLSX. Open CSV, TSV and XLSX files as SQLite tables.
 - **Administration.** Server sessions (PostgreSQL, MySQL, MariaDB, SQL Server), dump and restore (SQLite, PostgreSQL) and Laravel migrations.
@@ -44,6 +44,10 @@ Quarry is a native desktop client for SQL databases, written in C++20 with Qt Qu
 | Structure | Query plan |
 | --- | --- |
 | ![Columns, indexes, foreign keys and DDL of a table](docs/images/structure.png) | ![Plan of a query with warnings](docs/images/plan.png) |
+
+### ER diagram
+
+![ER diagram of a schema next to the list of its tables and relations](docs/images/er-diagram.png)
 
 ### Command palette
 

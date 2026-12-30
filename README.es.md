@@ -26,7 +26,7 @@ Quarry es un cliente de escritorio nativo para bases de datos SQL, escrito en C+
 - **Conexiones.** Las contraseñas se guardan en el llavero del sistema. Túneles SSH, marca de producción con confirmaciones reforzadas e importación desde DBeaver.
 - **Editor SQL.** Autocompletado, buscar y reemplazar, formateo, variables en scripts, consultas cancelables, transacciones manuales, historial y consultas guardadas.
 - **Datos.** Edita filas, revisa el SQL antes de guardar, filtra y ordena, vista de registro y navegación por claves foráneas.
-- **Esquema.** Árbol de objetos con buscador, estructura y DDL, editor de tablas (SQLite y PostgreSQL) y lista de tablas y relaciones con exportación del diagrama ER a SVG o PNG.
+- **Esquema.** Árbol de objetos con buscador, estructura y DDL, editor de tablas (SQLite y PostgreSQL) y diagrama ER con la lista de sus tablas y relaciones, exportable a SVG o PNG.
 - **Planes de consulta.** EXPLAIN visual en SQLite, PostgreSQL y MySQL/MariaDB.
 - **Archivos.** Exporta a CSV, TSV, JSON, JSON Lines, SQL INSERT, Markdown, XML, HTML o XLSX. Abre archivos CSV, TSV y XLSX como tablas SQLite.
 - **Administración.** Sesiones del servidor (PostgreSQL, MySQL, MariaDB, SQL Server), volcado y restauración (SQLite, PostgreSQL) y migraciones de Laravel.
@@ -44,6 +44,10 @@ Quarry es un cliente de escritorio nativo para bases de datos SQL, escrito en C+
 | Estructura | Plan de consulta |
 | --- | --- |
 | ![Columnas, índices, claves foráneas y DDL de una tabla](docs/images/structure.png) | ![Plan de una consulta con avisos](docs/images/plan.png) |
+
+### Diagrama ER
+
+![Diagrama ER de un esquema junto a la lista de sus tablas y relaciones](docs/images/er-diagram.png)
 
 ### Paleta de comandos
 

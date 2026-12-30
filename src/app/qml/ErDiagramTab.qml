@@ -57,6 +57,8 @@ FocusScope {
     property real zoom: 1
     property string selected: ""
     property string lastAnnouncement: ""
+    // fit() was asked for before the canvas had a size (the first load lays it out afterwards).
+    property bool fitPending: false
 
     function say(text, assertive) {
         lastAnnouncement = text;
@@ -81,6 +83,9 @@ FocusScope {
     // The whole diagram in the view (never enlarged past 100%).
     function fit() {
         if (!info.width || !info.height)
+            return;
+        fitPending = scroller.width <= 0 || scroller.height <= 0;
+        if (fitPending)
             return;
         setZoom(Math.min(1, scroller.width / info.width, scroller.height / info.height));
         scroller.contentX = 0;
@@ -358,6 +363,10 @@ FocusScope {
                 contentWidth: sheet.width * root.zoom
                 contentHeight: sheet.height * root.zoom
                 boundsBehavior: Flickable.StopAtBounds
+                onWidthChanged: if (root.fitPending)
+                    Qt.callLater(root.fit)
+                onHeightChanged: if (root.fitPending)
+                    Qt.callLater(root.fit)
 
                 Accessible.role: Accessible.Graphic
                 Accessible.name: qsTr("Diagram canvas")
@@ -544,7 +553,9 @@ FocusScope {
             // The equivalent of the canvas for the keyboard and the screen reader.
             ColumnLayout {
                 Layout.fillHeight: true
-                Layout.preferredWidth: Theme.controlHeight * 12
+                // A layout fills by default: it would leave the canvas with no width.
+                Layout.fillWidth: false
+                Layout.preferredWidth: Math.min(Theme.controlHeight * 12, root.width / 2)
                 spacing: 0
 
                 Heading {
