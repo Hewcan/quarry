@@ -13,6 +13,7 @@ Item {
     // Regions in F6 order. Hidden ones are skipped.
     readonly property list<Item> regions: [mainLayout.sidebarRegion, mainLayout.editorRegion, mainLayout.resultsRegion, mainLayout.statusRegion]
     readonly property list<Command> ownCommands: commands.all
+    readonly property alias commandSet: commands
     // Overlays are created on first use (and preloaded when idle) to keep them off the startup
     // path; each is null until then.
     readonly property Item overlayItem: T.Overlay.overlay
