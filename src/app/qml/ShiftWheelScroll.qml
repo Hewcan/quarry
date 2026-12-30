@@ -8,6 +8,8 @@ WheelHandler {
 
     required property Flickable flickable
 
+    // Mice only by default, and Linux reports a touchpad as such.
+    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
     acceptedModifiers: Qt.ShiftModifier
     target: null
     onWheel: event => {
