@@ -7,3 +7,7 @@ Quarry uses the Qt framework (https://www.qt.io), licensed under the GNU Lesser
 General Public License v3 (LGPLv3) and dynamically linked. Third-party library
 licenses are listed in the application's "About" dialog and in the
 distribution packages.
+
+Quarry uses MariaDB Connector/C (libmariadb,
+https://github.com/mariadb-corporation/mariadb-connector-c), licensed under the
+GNU Lesser General Public License v2.1 or later and dynamically linked.

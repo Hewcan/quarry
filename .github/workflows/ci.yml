@@ -335,6 +335,12 @@ jobs:
             QT_QPA_PLATFORM=offscreen "$prefix/bin/quarry" --smoke
           test -d "$prefix/bin/plugins/quarry"
           ls "$prefix/bin/plugins/quarry"
+          # libmariadb is shared (LGPL): the installed provider must find the installed copy by itself.
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            resolved=$(env -u LD_LIBRARY_PATH ldd "$prefix/bin/plugins/quarry/quarry_provider_mysql.so" | awk '$1 == "libmariadb.so.3" {print $3}')
+            echo "libmariadb.so.3 => $resolved"
+            [ "$(readlink -f "$resolved")" = "$(readlink -f "$prefix/lib/libmariadb.so.3")" ]
+          fi
 
       # macOS bundle (H10 phase 3), built on each architecture from the tree installed above. The
       # absolute RPATHs of the build are stripped, so the smoke test below only passes if the bundle

@@ -52,6 +52,7 @@ Los binarios quedan en `build/<preset>/` y los plugins de providers en `build/<p
 - `vcpkg.json` (modo manifiesto) fija las dependencias y el `builtin-baseline`. El primer `cmake --preset` las compila en `build/vcpkg_installed/`, compartido por todos los presets. En Windows tarda unos minutos; después se reutiliza la caché binaria de vcpkg (`%LOCALAPPDATA%\vcpkg\archives` o `~/.cache/vcpkg/archives`).
 - Los presets usan triplets propios (`x64-windows-quarry`, `x64-linux-quarry`, `arm64-osx-quarry`) que están en `vcpkg-overlays/triplets/`. Los ports `qtbase` y `qttools` de `vcpkg-overlays/ports/` son *shims* vacíos: así QtKeychain y KSyntaxHighlighting se compilan contra la Qt de aqt (`QT_ROOT_DIR`, que exporta `cmake/QtLocate.cmake`) y vcpkg no compila una segunda Qt. Detalles en ARCHITECTURE.md §9.
 - Para añadir una dependencia: inclúyela en `vcpkg.json` (requiere aprobación, ver CLAUDE.md). Si enlaza Qt, añade su nombre a la regex `PORT MATCHES` de los triplets.
+- En Linux y macOS vcpkg compila estático salvo lo que los triplets marcan como dinámico (puertos que enlazan Qt, `unixodbc` y `libmariadb`, estos dos por LGPL). Tras actualizar un árbol de build antiguo, vuelve a configurar (`cmake --preset …`) para que vcpkg reconstruya `libmariadb`.
 
 Para ejecutar a mano en Windows, Qt tiene que estar en el PATH (o hay que desplegar con `windeployqt`):
 ```powershell

@@ -7,6 +7,7 @@
 # on the PATH):
 #   - glib must not be bundled (the system libsecret needs the system's);
 #   - every ELF file must resolve all its libraries from inside the bundle or from the system;
+#   - the MySQL provider takes libmariadb from inside the bundle;
 #   - the app starts (quarry --smoke) and sees its providers.
 # The offscreen platform plugin of the Qt kit is copied in for the test only; it is not packaged.
 set -euo pipefail
@@ -39,6 +40,15 @@ while IFS= read -r -d '' f; do
 done < <(find "$root" -type f -print0)
 [ "$bad" = 0 ]
 echo "  every library resolves"
+
+# libmariadb is LGPL and shared: the one that loads must be the package's, never the system's.
+echo "== libmariadb comes from the bundle"
+resolved=$(env -i PATH=/usr/bin:/bin ldd "$root/usr/bin/plugins/quarry/quarry_provider_mysql.so" |
+    awk '$1 == "libmariadb.so.3" {print $3}')
+case "$(readlink -f "${resolved:-/nonexistent}")" in
+    "$(readlink -f "$root")"/*) echo "  ${resolved#"$root"/}" ;;
+    *) echo "the MySQL provider takes libmariadb from '${resolved:-nowhere}'"; exit 1 ;;
+esac
 
 echo "== quarry --smoke"
 mkdir -p "$work/home" "$root/usr/plugins/platforms"

@@ -22,6 +22,14 @@ string(APPEND _licenses_text
     "available at https://download.qt.io/official_releases/qt/ and the text of the license at\n"
     "https://www.gnu.org/licenses/lgpl-3.0.html.\n\n")
 
+string(APPEND _licenses_text "MariaDB Connector/C\n-------------------\n")
+string(APPEND _licenses_text
+    "Quarry uses MariaDB Connector/C (libmariadb), licensed under the GNU Lesser General Public License\n"
+    "version 2.1 or later, and links it dynamically: the library is a separate file in the installation\n"
+    "and can be replaced by another build of it. The source code of the version used is available at\n"
+    "https://github.com/mariadb-corporation/mariadb-connector-c. Its license text is under \"libmariadb\"\n"
+    "below.\n\n")
+
 if(EXISTS "${CMAKE_SOURCE_DIR}/third_party/lucide/LICENSE")
     file(READ "${CMAKE_SOURCE_DIR}/third_party/lucide/LICENSE" _lucide_license)
     string(APPEND _licenses_text "Lucide icons\n------------\n${_lucide_license}\n\n")
