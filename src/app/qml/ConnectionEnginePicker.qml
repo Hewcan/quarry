@@ -63,10 +63,12 @@ ColumnLayout {
     GridView {
         id: cards
 
-        readonly property int columns: 4
+        readonly property int columns: Math.max(1, Math.min(4, Math.floor(width / (Theme.controlHeight * 4))))
 
         Layout.fillWidth: true
         Layout.fillHeight: true
+        // The least the dialog leaves to it before scrolling as a whole.
+        Layout.preferredHeight: Theme.controlHeight * 3
         clip: true
         cellWidth: Math.floor(width / columns)
         cellHeight: Theme.controlHeight * 3

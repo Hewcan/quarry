@@ -1075,6 +1075,14 @@
         <translation>Completa los datos del túnel SSH para guardar.</translation>
     </message>
     <message>
+        <source>Correct the connection URL to save.</source>
+        <translation>Corrige la URL de conexión para guardar.</translation>
+    </message>
+    <message>
+        <source>The password of the URL was moved to the Password field.</source>
+        <translation>La contraseña de la URL se ha pasado al campo Contraseña.</translation>
+    </message>
+    <message>
         <source>Fix the fields marked as required before testing.</source>
         <translation>Corrige los campos obligatorios antes de probar.</translation>
     </message>
@@ -1181,6 +1189,10 @@
 <context>
     <name>ConnectionFieldDelegate</name>
     <message>
+        <source>Set by the URL</source>
+        <translation>Lo fija la URL</translation>
+    </message>
+    <message>
         <source>%1 *</source>
         <translation>%1 *</translation>
     </message>
@@ -1199,6 +1211,34 @@
 </context>
 <context>
     <name>ConnectionFormBody</name>
+    <message>
+        <source>Connect by</source>
+        <translation>Conectar por</translation>
+    </message>
+    <message>
+        <source>Host</source>
+        <translation>Servidor</translation>
+    </message>
+    <message>
+        <source>URL</source>
+        <translation>URL</translation>
+    </message>
+    <message>
+        <source>URL *</source>
+        <translation>URL *</translation>
+    </message>
+    <message>
+        <source>Preview: it follows the server, the port and the database.</source>
+        <translation>Vista previa: sigue al servidor, al puerto y a la base de datos.</translation>
+    </message>
+    <message>
+        <source>The server, the port and the database come from the URL. A user and a password in it move to their own fields.</source>
+        <translation>El servidor, el puerto y la base de datos salen de la URL. El usuario y la contraseña que tenga pasan a sus propios campos.</translation>
+    </message>
+    <message>
+        <source>Kept with the connection, but Quarry does not use these URL parameters: %1</source>
+        <translation>Se guardan con la conexión, pero Quarry no usa estos parámetros de la URL: %1</translation>
+    </message>
     <message>
         <source>Connection</source>
         <translation>Conexión</translation>
@@ -7442,6 +7482,34 @@
 </context>
 <context>
     <name>quarry::ui::ConnectionFormModel</name>
+    <message>
+        <source>Enter the connection URL.</source>
+        <translation>Escribe la URL de conexión.</translation>
+    </message>
+    <message>
+        <source>The URL must start with %1.</source>
+        <translation>La URL debe empezar por %1.</translation>
+    </message>
+    <message>
+        <source>Encode the special characters of the URL: % as %25, @ as %40, / as %2F and ? as %3F.</source>
+        <translation>Codifica los caracteres especiales de la URL: % como %25, @ como %40, / como %2F y ? como %3F.</translation>
+    </message>
+    <message>
+        <source>Write an IPv6 address between brackets, for example [::1].</source>
+        <translation>Escribe las direcciones IPv6 entre corchetes, por ejemplo [::1].</translation>
+    </message>
+    <message>
+        <source>The URL has no server. Write it like %1.</source>
+        <translation>La URL no tiene servidor. Escríbela como %1.</translation>
+    </message>
+    <message>
+        <source>The port of the URL must be a number between 1 and 65535.</source>
+        <translation>El puerto de la URL debe ser un número entre 1 y 65535.</translation>
+    </message>
+    <message>
+        <source>Remove &quot;%1&quot; from the URL: Quarry does not save secrets in it.</source>
+        <translation>Quita «%1» de la URL: Quarry no guarda secretos en ella.</translation>
+    </message>
     <message>
         <source>Enter a whole number.</source>
         <translation>Escribe un número entero.</translation>

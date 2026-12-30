@@ -15,6 +15,7 @@ Flickable {
 
     readonly property alias aiForm: aiForm
     readonly property alias colorPicker: colorPicker
+    readonly property alias connectByBox: connectByBox
     readonly property alias flick: flick
     readonly property alias migrationForm: migrationForm
     readonly property alias nameInput: nameInput
@@ -22,9 +23,12 @@ Flickable {
     readonly property alias sshBox: sshBox
     readonly property alias sshHostInput: sshHostInput
     readonly property alias sshSecretInput: sshSecretInput
+    readonly property alias urlInput: urlInput
 
     Layout.fillWidth: true
     Layout.fillHeight: true
+    // The least the dialog leaves to it before scrolling as a whole.
+    Layout.preferredHeight: Theme.controlHeight * 3
     visible: dialog.phase > 0
     contentWidth: width
     contentHeight: form.implicitHeight
@@ -115,6 +119,138 @@ Flickable {
 
             Accessible.role: Accessible.StaticText
             Accessible.name: text
+        }
+
+        // Connect by host or by URL: only for engines with a server and a port.
+        GridLayout {
+            id: urlSection
+
+            // Not "form": that is the id of the column all this is in.
+            readonly property var server: dialog.connections.form
+            property bool touched: false
+            readonly property string shownError: touched || dialog.showFieldErrors ? server.urlError : ""
+            readonly property string hint: server.byUrl ? qsTr("The server, the port and the database come from the URL. A user and a password in it move to their own fields.") : qsTr("Preview: it follows the server, the port and the database.")
+            readonly property string unused: server.unusedUrlParams.length > 0 ? qsTr("Kept with the connection, but Quarry does not use these URL parameters: %1").arg(server.unusedUrlParams.join(", ")) : ""
+
+            Layout.fillWidth: true
+            visible: server.urlAvailable && !dialog.newDataFiles
+            columns: flick.width < Theme.controlHeight * 16 ? 1 : 2
+            columnSpacing: Theme.spacing * 2
+            rowSpacing: Theme.spacing * 2
+
+            onShownErrorChanged: {
+                if (shownError !== "")
+                    dialog.announce(qsTr("URL") + ": " + shownError, false);
+            }
+            onUnusedChanged: {
+                if (unused !== "" && visible)
+                    dialog.announce(unused, false);
+            }
+            // Leaving the dialog or changing the mode starts again without errors in red.
+            onVisibleChanged: touched = false
+
+            ColumnLayout {
+                Layout.alignment: Qt.AlignTop
+                Layout.fillWidth: urlSection.columns === 1
+                Layout.preferredWidth: Theme.controlHeight * 5
+                spacing: Theme.spacing
+
+                Text {
+                    Layout.fillWidth: true
+                    text: qsTr("Connect by")
+                    font.pointSize: Theme.fontSize
+                    color: Theme.fgDefault
+                    wrapMode: Text.WordWrap
+                }
+
+                QComboBox {
+                    id: connectByBox
+
+                    Layout.fillWidth: true
+                    accessibleName: qsTr("Connect by")
+                    model: [qsTr("Host"), qsTr("URL")]
+                    currentIndex: urlSection.server.byUrl ? 1 : 0
+                    onModelChanged: currentIndex = Qt.binding(() => urlSection.server.byUrl ? 1 : 0)
+                    onActivated: i => {
+                        urlSection.touched = false;
+                        urlSection.server.byUrl = i === 1;
+                        dialog.edited();
+                    }
+                }
+            }
+
+            ColumnLayout {
+                Layout.alignment: Qt.AlignTop
+                Layout.fillWidth: true
+                spacing: Theme.spacing
+
+                Text {
+                    Layout.fillWidth: true
+                    text: urlSection.server.byUrl ? qsTr("URL *") : qsTr("URL")
+                    font.pointSize: Theme.fontSize
+                    color: Theme.fgDefault
+                }
+
+                QTextField {
+                    id: urlInput
+
+                    Layout.fillWidth: true
+                    text: urlSection.server.url
+                    readOnly: !urlSection.server.byUrl
+                    accessibleName: qsTr("URL")
+                    inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoPredictiveText
+                    onTextEdited: {
+                        urlSection.server.url = text;
+                        dialog.edited();
+                    }
+                    onEditingFinished: {
+                        // Not while the dialog closes: what was typed is being forgotten.
+                        if (!dialog.opened || readOnly)
+                            return;
+                        urlSection.touched = true;
+                        urlSection.server.commitUrl();
+                    }
+                    onAccepted: dialog.submit()
+
+                    Accessible.description: [readOnly ? "" : qsTr("Required"), urlSection.shownError, urlSection.hint, urlSection.unused].filter(s => s !== "").join(". ")
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: urlSection.shownError !== ""
+                    spacing: Theme.spacing
+
+                    Icon {
+                        text: Icons.circleAlert
+                        color: Theme.danger
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: urlSection.shownError
+                        font.pointSize: Theme.fontSize
+                        color: Theme.danger
+                        wrapMode: Text.WordWrap
+                    }
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: urlSection.hint
+                    font.pointSize: Theme.fontSize
+                    color: Theme.fgMuted
+                    wrapMode: Text.WordWrap
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    visible: urlSection.unused !== ""
+                    text: urlSection.unused
+                    font.pointSize: Theme.fontSize
+                    color: Theme.fgDefault
+                    wrapMode: Text.WordWrap
+                }
+            }
         }
 
         GridLayout {

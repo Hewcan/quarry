@@ -1247,6 +1247,222 @@ TestCase {
         }
     }
 
+    // ---- connect by host or URL ----------------------------------------------------------------
+
+    // The dialog on the settings of a server engine; the providers are not all in every build.
+    function openServer(key) {
+        const picker = openPicker();
+        const card = picker.catalog.find(c => c.key === key);
+        if (card === undefined) {
+            picker.close();
+            skip("the provider is not built: " + key);
+        }
+        picker.pickEngine(card);
+        tryCompare(picker, "phase", 1);
+        tryVerify(() => shell.connections.form.urlAvailable && field("Port") !== undefined);
+        tryVerify(() => picker.nameField.activeFocus);
+        return picker;
+    }
+
+    function test_portIsAtTheRightOfTheServerWithTheLabelsAbove_data() {
+        return [
+            {
+                "tag": "mysql",
+                "server": "Host"
+            },
+            {
+                "tag": "mssql",
+                "server": "Server"
+            }
+        ];
+    }
+
+    function test_portIsAtTheRightOfTheServerWithTheLabelsAbove(row) {
+        const dlg = openServer(row.tag);
+        const server = field(row.server), port = field("Port");
+        const at = i => i.mapToItem(dlg.flick.contentItem, 0, 0);
+        tryVerify(() => at(port).x >= at(server).x + server.width);
+        compare(at(port).y, at(server).y);
+        for (const [input, text] of [[server, row.server], [port, "Port"]]) {
+            const label = find(input.parent.parent, i => i.text === text); // of its own delegate
+            verify(label !== undefined, text);
+            compare(at(label).x, at(input).x);
+            verify(at(label).y + label.height <= at(input).y, text);
+        }
+        dlg.close();
+    }
+
+    function test_connectByUrlFromTheKeyboard() {
+        const dlg = openServer("mysql");
+        typeText("Shop");
+        const form = shell.connections.form;
+        // Host is the default: the URL is a preview, read-only
+        compare(dlg.connectByBox.displayText, "Host");
+        compare(dlg.connectByBox.Accessible.name, "Connect by");
+        compare(dlg.urlField.readOnly, true);
+        compare(dlg.urlField.text, "mysql://localhost:3306");
+        field("Database").forceActiveFocus(Qt.TabFocusReason);
+        typeText("app");
+        compare(dlg.urlField.text, "mysql://localhost:3306/app");
+        compare(walker.problems(overlay()), []);
+
+        // Name, Connect by, URL: Down on the choice switches to URL
+        dlg.nameField.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Tab);
+        verify(dlg.connectByBox.activeFocus);
+        keyClick(Qt.Key_Down);
+        compare(form.byUrl, true);
+        compare(dlg.connectByBox.displayText, "URL");
+        compare(dlg.urlField.readOnly, false);
+        compare(dlg.urlField.text, "mysql://localhost:3306/app");
+        for (const name of ["Host", "Port", "Database"]) {
+            compare(field(name).readOnly, true, name);
+            verify(field(name).Accessible.description.includes("Set by the URL"), name);
+        }
+        compare(field("User").readOnly, false);
+
+        // An invalid URL: said at the field, neither Test nor Finish go on
+        keyClick(Qt.Key_Tab);
+        verify(dlg.urlField.activeFocus);
+        keyClick(Qt.Key_A, Qt.ControlModifier);
+        typeText("mysql://db:x/app");
+        compare(form.valid, false);
+        compare(dlg.saveButton.enabled, false);
+        compare(dlg.invalidReason, "Correct the connection URL to save.");
+        const problem = "The port of the URL must be a number between 1 and 65535.";
+        verify(find(overlay(), i => i.text === problem) === undefined, "not before leaving the field");
+        dlg.runTest();
+        compare(shell.connections.testState, "idle");
+        compare(dlg.lastAnnouncement, problem);
+        verify(find(overlay(), i => i.text === problem) !== undefined);
+        verify(dlg.urlField.Accessible.description.includes(problem));
+        compare(walker.problems(overlay()), []);
+
+        // A pasted URL: the user and the password go to their fields
+        const before = a11yProbe.clipboardText();
+        a11yProbe.setClipboardText("mysql://ana:s%40cret@[::1]:3307/my%20shop?sslmode=require&charset=utf8");
+        keyClick(Qt.Key_A, Qt.ControlModifier);
+        keyClick(Qt.Key_V, Qt.ControlModifier);
+        a11yProbe.setClipboardText(before);
+        compare(dlg.urlField.text, "mysql://[::1]:3307/my%20shop?charset=utf8");
+        compare(field("Host").text, "::1");
+        compare(field("Port").text, "3307");
+        compare(field("Database").text, "my shop");
+        compare(field("User").text, "ana");
+        compare(dlg.draft().password, "s@cret");
+        compare(dlg.draft().passwordTouched, true);
+        verify(find(overlay(), i => i.text === "Kept with the connection, but Quarry does not use these URL parameters: charset") !== undefined);
+        compare(dlg.saveButton.enabled, true);
+        compare(walker.problems(overlay()), []);
+
+        // Back to Host: nothing is lost, and the fields are edited again
+        dlg.connectByBox.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Up);
+        compare(form.byUrl, false);
+        compare(field("Host").text, "::1");
+        compare(field("Host").readOnly, false);
+        compare(dlg.urlField.text, "mysql://[::1]:3307/my%20shop?charset=utf8");
+        dlg.close();
+        tryVerify(() => !dlg.visible);
+        compare(dlg.password, "");
+    }
+
+    function test_theUrlModeIsSavedAndComesBack() {
+        const dlg = openServer("mysql");
+        typeText("By URL");
+        shell.connections.form.byUrl = true;
+        dlg.passwordMode = 2; // never the keychain
+        dlg.urlField.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_A, Qt.ControlModifier);
+        typeText("mysql://ana:pw@db/shop");
+        keyClick(Qt.Key_Return); // finishes without leaving the field
+        tryVerify(() => !dlg.visible);
+        tryCompare(model(), "count", 1);
+        const id = model().get(0).connectionId;
+        shell.openConnectionDialog(id, false);
+        tryVerify(() => dlg.opened);
+        compare(shell.connections.form.byUrl, true);
+        compare(dlg.urlField.text, "mysql://db:3306/shop");
+        compare(field("User").text, "ana");
+        compare(dlg.dirty, false);
+        dlg.close();
+    }
+
+    function test_sqliteHasNoConnectBy() {
+        const dlg = openNew();
+        tryVerify(() => field("Database file (or :memory:)") !== undefined);
+        compare(dlg.connectByBox.visible, false);
+        compare(dlg.urlField.visible, false);
+        dlg.close();
+    }
+
+    // The smallest window (Main.qml) at 200%: every control is reached with Tab and seen whole.
+    function test_theModalWorksInTheSmallestWindowAt200Percent_data() {
+        return [
+            {
+                "tag": "English",
+                "language": Language.Choice.English,
+                "connectBy": "Connect by"
+            },
+            {
+                "tag": "Spanish",
+                "language": Language.Choice.Spanish,
+                "connectBy": "Conectar por"
+            }
+        ];
+    }
+
+    function test_theModalWorksInTheSmallestWindowAt200Percent(row) {
+        Theme.zoom = 2.0;
+        Language.choice = row.language;
+        const holder = overlay();
+        const win = testCase.Window.window;
+        const before = Qt.size(win.width, win.height);
+        win.width = 640;
+        win.height = 400;
+        try {
+            tryCompare(holder, "width", 640);
+            tryCompare(holder, "height", 400);
+            const picker = openPicker();
+            verify(picker.cardGrid.height >= picker.cardGrid.cellHeight);
+            picker.close();
+            tryVerify(() => !picker.visible);
+            const dlg = openServer("mysql");
+            compare(dlg.connectByBox.Accessible.name, row.connectBy);
+            shell.connections.form.byUrl = true;
+            dlg.profileName = "Small";
+            const seen = [];
+            dlg.nameField.forceActiveFocus(Qt.TabFocusReason);
+            for (let i = 0; i < 40; ++i) {
+                const item = focused();
+                if (seen.includes(item))
+                    break;
+                seen.push(item);
+                const name = item.Accessible.name || item.text;
+                const inside = area => {
+                    const p = item.mapToItem(area, 0, 0);
+                    return p.x >= 0 && p.x + item.width <= area.width + 1 && p.y >= -1 && p.y + item.height <= area.height + 1;
+                };
+                // The error of the field just left can push this one down: let the layout settle.
+                waitForRendering(dlg.pager, 50);
+                tryVerify(() => inside(dlg.pager), 5000, name + " is out of the dialog");
+                if (walker.findAll(dlg.flick.contentItem, i => i === item).length > 0)
+                    tryVerify(() => inside(dlg.flick), 5000, name + " is out of the form");
+                keyClick(Qt.Key_Tab);
+            }
+            for (const item of [dlg.connectByBox, dlg.urlField, dlg.testButton, dlg.cancelButton])
+                verify(seen.includes(item), "Tab never reached " + item);
+            compare(walker.problems(overlay()), []);
+            dlg.close();
+            tryVerify(() => !dlg.visible);
+        } finally {
+            Theme.zoom = 1.0;
+            Language.choice = Language.Choice.English;
+            win.width = before.width;
+            win.height = before.height;
+        }
+    }
+
     function test_importConnectionsListsWhatItFindsAndSavesTheChosen() {
         // Never the real DBeaver workspace of whoever runs the tests.
         a11yProbe.setEnvironment("APPDATA", testTempDir);

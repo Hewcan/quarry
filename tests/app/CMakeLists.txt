@@ -4,6 +4,7 @@ quarry_add_test(tst_connection_controller SOURCES tst_connection_controller.cpp 
 quarry_add_test(tst_import_controller SOURCES tst_import_controller.cpp LIBS quarry_ui)
 quarry_add_test(tst_data_import_controller SOURCES tst_data_import_controller.cpp LIBS quarry_ui)
 quarry_add_test(tst_connection_form_model SOURCES tst_connection_form_model.cpp LIBS quarry_ui)
+quarry_add_test(tst_connection_url SOURCES tst_connection_url.cpp LIBS quarry_ui)
 quarry_add_test(tst_connection_preflight SOURCES tst_connection_preflight.cpp LIBS quarry_ui)
 quarry_add_test(tst_editor_tabs_model SOURCES tst_editor_tabs_model.cpp LIBS quarry_ui)
 quarry_add_test(tst_mod_controller SOURCES tst_mod_controller.cpp LIBS quarry_ui)

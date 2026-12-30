@@ -40,7 +40,7 @@ T.TextField {
     background: Rectangle {
         implicitHeight: Theme.controlHeight
         radius: Theme.radius
-        color: control.enabled ? Theme.bgSurface : Theme.bgCanvas
+        color: control.enabled && !control.readOnly ? Theme.bgSurface : Theme.bgCanvas
         border.width: control.activeFocus ? Theme.focusRingWidth : Theme.borderWidth
         border.color: control.activeFocus ? Theme.focusRing : control.enabled ? Theme.borderStrong : Theme.borderDefault
     }
