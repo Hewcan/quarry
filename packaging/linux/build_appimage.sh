@@ -75,9 +75,13 @@ linuxdeploy --appdir "$appdir" \
     --plugin qt
 
 # What the app does not use: every Quick Controls style but Basic (the app sets it itself), the SQL
-# drivers (no QtSql), debugging, TLS, network information, icon engines and generic input plugins.
-rm -rf "$appdir/usr/plugins/sqldrivers" "$appdir/usr/plugins/qmltooling" "$appdir/usr/plugins/tls" \
+# drivers (no QtSql), debugging, network information, icon engines and generic input plugins.
+rm -rf "$appdir/usr/plugins/sqldrivers" "$appdir/usr/plugins/qmltooling" \
     "$appdir/usr/plugins/networkinformation" "$appdir/usr/plugins/iconengines" "$appdir/usr/plugins/generic"
+# TLS for the in-app updater: Qt's OpenSSL backend only (the certificate-only one cannot connect). It
+# loads the system's libssl.so.3 and libcrypto.so.3, which know where the distribution keeps its CA
+# certificates; vcpkg's OpenSSL is static inside the providers and is not used here.
+rm -f "$appdir/usr/plugins/tls/libqcertonlybackend.so"
 for style in Imagine Material Universal Fusion FluentWinUI3; do
     rm -rf "$appdir/usr/qml/QtQuick/Controls/$style"
     rm -f "$appdir/usr/lib/libQt6QuickControls2${style}"*.so*

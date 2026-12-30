@@ -97,13 +97,19 @@ if(WIN32)
         execute_process(
             COMMAND \"${_windeployqt}\" --dir \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_BINDIR}\"
                     --release --no-translations --no-opengl-sw --no-system-d3d-compiler
-                    --no-compiler-runtime --skip-plugin-types iconengines,qmltooling,networkinformation,tls,generic
+                    --no-compiler-runtime --skip-plugin-types iconengines,qmltooling,networkinformation,generic
                     --no-system-dxc-compiler --qmldir \"${CMAKE_CURRENT_SOURCE_DIR}/src/app/qml\"
                     \"$<TARGET_FILE:quarry_deploy_probe>\"
             RESULT_VARIABLE _quarry_windeployqt_result)
         if(NOT _quarry_windeployqt_result EQUAL 0)
             message(FATAL_ERROR \"windeployqt failed: \${_quarry_windeployqt_result}\")
         endif()
+    ")
+    # TLS for the in-app updater: Schannel, which Windows has. The OpenSSL backend would need DLLs
+    # next to it and the certificate-only one cannot connect.
+    install(CODE "
+        set(_quarry_tls \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_BINDIR}/tls\")
+        file(REMOVE \"\${_quarry_tls}/qopensslbackend.dll\" \"\${_quarry_tls}/qcertonlybackend.dll\")
     ")
     # The app sets the Basic style itself; the other Quick Controls styles windeployqt copies would
     # add about 15 MB for nothing.

@@ -51,8 +51,11 @@ for so in "$app/Contents/PlugIns/quarry/"*.so; do args+=("-executable=$so"); don
 # What the app does not use. macdeployqt copies every Quick Controls style and the SQL drivers; the
 # app sets the Basic style itself and has no QtSql.
 rm -rf "$app/Contents/PlugIns/sqldrivers" "$app/Contents/PlugIns/qmltooling" \
-    "$app/Contents/PlugIns/tls" "$app/Contents/PlugIns/networkinformation" \
+    "$app/Contents/PlugIns/networkinformation" \
     "$app/Contents/PlugIns/iconengines" "$app/Contents/PlugIns/generic"
+# TLS for the in-app updater: Secure Transport, which macOS has. The OpenSSL backend would need
+# libraries of its own and the certificate-only one cannot connect.
+rm -f "$app/Contents/PlugIns/tls/libqopensslbackend.dylib" "$app/Contents/PlugIns/tls/libqcertonlybackend.dylib"
 for style in Imagine Material Universal Fusion FluentWinUI3 Windows MacOS IOS; do
     rm -rf "$app/Contents/Frameworks/QtQuickControls2${style}"*.framework
     rm -rf "$app/Contents/Resources/qml/QtQuick/Controls/${style}"
