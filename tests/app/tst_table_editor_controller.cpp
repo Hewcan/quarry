@@ -189,6 +189,8 @@ private slots:
         e.controller->model()->store()->save(p);
         const QString id = p.id.toString(QUuid::WithoutBraces);
         QTRY_VERIFY_WITH_TIMEOUT(e.controller->model()->indexOf(id) >= 0, kWaitMs);
+        // The profile saves no password; libpq takes it from the environment.
+        qputenv("PGPASSWORD", url.password().toUtf8());
         e.tree()->ensureSession(id);
         QTRY_VERIFY_WITH_TIMEOUT(e.tree()->canEditTables(id), kWaitMs);
 
