@@ -36,6 +36,19 @@ QString MssqlConnection::productName(const QString &dbmsName) const
         : dbmsName;
 }
 
+void MssqlConnection::readOwnSession(ServerInfo &info)
+{
+    odbc::CallScope scope(*state());
+    // As serverSessions() writes them; every login may read its own row.
+    const auto rows = queryRows(QStringLiteral(
+        "SELECT CAST(session_id AS varchar(10)), CONVERT(varchar(23), login_time, 126) "
+        "FROM sys.dm_exec_sessions WHERE session_id = @@SPID"));
+    if (rows && rows.value().size() == 1 && rows.value().front().size() == 2) {
+        info.sessionId = rows.value().front().at(0).toString();
+        info.sessionStart = rows.value().front().at(1).toString();
+    }
+}
+
 MssqlConnection::MssqlConnection(ConnectionConfig config, QString password)
     : m_config(std::move(config))
     , m_password(std::move(password))

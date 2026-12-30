@@ -25,6 +25,7 @@ protected:
     // The driver reports exact sizes, so text and binary columns are read in blocks.
     bool bindsVariableLength() const override { return true; }
     QString productName(const QString &dbmsName) const override;
+    void readOwnSession(ServerInfo &info) override;
 
 private:
     Result<std::vector<SchemaNode>> databaseItems();

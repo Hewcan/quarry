@@ -23,6 +23,7 @@ quarry_add_test(tst_plan_model SOURCES tst_plan_model.cpp LIBS quarry_ui)
 quarry_add_test(tst_migration_controller SOURCES tst_migration_controller.cpp
     LIBS quarry_ui Qt6::Test unofficial::sqlite3::sqlite3)
 quarry_add_test(tst_explain_controller SOURCES tst_explain_controller.cpp LIBS quarry_ui)
+quarry_add_test(tst_sessions_controller SOURCES tst_sessions_controller.cpp LIBS quarry_ui)
 quarry_add_test(tst_export_controller SOURCES tst_export_controller.cpp LIBS quarry_ui)
 quarry_add_test(tst_dump_controller SOURCES tst_dump_controller.cpp
     LIBS quarry_ui unofficial::sqlite3::sqlite3)
@@ -63,11 +64,13 @@ add_dependencies(tst_migration_controller fake_php)
 # The dump controller tests run the fake pg_dump/psql/pg_restore of tests/core (never a real one).
 target_compile_definitions(tst_dump_controller PRIVATE QUARRY_FAKE_PG_TOOL="$<TARGET_FILE:fake_pg_tool>")
 add_dependencies(tst_dump_controller fake_pg_tool)
-# FakeDB (an engine that can analyze) plus the real SQLite for the end-to-end case.
+# FakeDB (an engine that can analyze, with sessions) plus the real SQLite for the end-to-end case.
 add_subdirectory(fake_explain)
-target_compile_definitions(tst_explain_controller PRIVATE
-    QUARRY_FAKE_PLUGIN_DIR="${QUARRY_FAKE_EXPLAIN_PLUGIN_OUTPUT_DIR}")
-add_dependencies(tst_explain_controller quarry_provider_fake_explain)
+foreach(t tst_explain_controller tst_sessions_controller)
+    target_compile_definitions(${t} PRIVATE
+        QUARRY_FAKE_PLUGIN_DIR="${QUARRY_FAKE_EXPLAIN_PLUGIN_OUTPUT_DIR}")
+    add_dependencies(${t} quarry_provider_fake_explain)
+endforeach()
 # FakeTree: several databases, a schema, users and indexes, for the object tree v2 (H12 phase A).
 add_subdirectory(fake_tree)
 target_compile_definitions(tst_schema_tree_model PRIVATE

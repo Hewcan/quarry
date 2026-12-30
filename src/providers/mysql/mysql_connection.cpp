@@ -79,6 +79,16 @@ Result<ServerInfo> MysqlConnection::open(const CancellationToken &token)
     }
     options.tls = mysql_get_ssl_cipher(conn) != nullptr;
     const QByteArray serverInfo(mysql_get_server_info(conn));
+    // As the `start` column of serverSessions() writes the server.
+    QString serverName;
+    if (mysql_query(conn, "SELECT CONCAT(@@hostname, ':', @@port)") == 0) {
+        if (MYSQL_RES *result = mysql_store_result(conn)) {
+            if (MYSQL_ROW row = mysql_fetch_row(result); row && row[0])
+                serverName = QString::fromUtf8(row[0]);
+            mysql_free_result(result);
+        }
+    }
+    const QString threadId = QString::number(mysql_thread_id(conn));
     {
         std::lock_guard lock(m_state->mutex);
         m_state->options = std::move(options);
@@ -86,7 +96,7 @@ Result<ServerInfo> MysqlConnection::open(const CancellationToken &token)
         m_state->conn = conn;
     }
     return ServerInfo { isMariaDb(serverInfo) ? QStringLiteral("MariaDB") : QStringLiteral("MySQL"),
-                        plainVersion(serverInfo) };
+                        plainVersion(serverInfo), threadId, serverName };
 }
 
 void MysqlConnection::close()

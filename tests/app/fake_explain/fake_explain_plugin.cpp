@@ -10,6 +10,11 @@
 //   BAD         parseExplain fails          NOCOST      the plan has no costs
 //   SLOWPARSE   parseExplain takes 300 ms   BIG         the output is over 256 KiB
 //   FAILEXEC    the EXPLAIN itself fails
+//
+// It also has sessions (H32): 1 is always the own one, 2 blocks 3, and ending one removes it. The
+// first statement of serverSessions() fails while the user name of the form is "limited"; session 9
+// cannot be ended and 8 is gone when it is asked to end. With the user "tracked" each connection
+// reports session 2 as its own.
 namespace {
 
 using namespace quarry;
@@ -49,6 +54,14 @@ public:
     QString placeholder(int) const override { return QStringLiteral("?"); }
     QString qualifiedName(const ObjectPath &) const override { return {}; }
     std::optional<QString> rowIdentifier() const override { return std::nullopt; }
+    QStringList serverSessions() const override
+    {
+        return { QStringLiteral("SESSIONS FULL"), QStringLiteral("SESSIONS BASIC") };
+    }
+    QString terminateSession(const QString &id, const QString &start) const override
+    {
+        return QStringLiteral("KILL %1 %2").arg(id, start);
+    }
 
     QString explainStatement(const QString &sql, ExplainMode mode,
                              const QString &product) const override
@@ -123,11 +136,16 @@ public:
     {
         ResultBatch batch;
         if (!m_done && !m_columns.empty()) {
-            ColumnBuffer column;
-            for (const QString &row : std::as_const(m_rows))
-                column.appendBytes(row.toUtf8(), ValueType::Text);
+            // With several columns the cells of a row are separated by tabs.
+            batch.columns.resize(m_columns.size());
+            for (const QString &row : std::as_const(m_rows)) {
+                const QStringList cells
+                    = m_columns.size() == 1 ? QStringList { row } : row.split(QLatin1Char('\t'));
+                for (std::size_t c = 0; c < m_columns.size(); ++c)
+                    batch.columns[c].appendBytes(cells.value(static_cast<qsizetype>(c)).toUtf8(),
+                                                 ValueType::Text);
+            }
             batch.rowCount = m_rows.size();
-            batch.columns.push_back(std::move(column));
         }
         m_done = true;
         return batch;
@@ -147,12 +165,20 @@ private:
 class FakeConnection : public IConnection
 {
 public:
+    explicit FakeConnection(const QString &user)
+        : m_limited(user == QLatin1String("limited"))
+        , m_tracked(user == QLatin1String("tracked"))
+    { }
     Result<ServerInfo> open(const CancellationToken &) override
     {
         m_open = true;
         ServerInfo info;
         info.product = QStringLiteral("FakeDB");
         info.version = QStringLiteral("1.0");
+        if (m_tracked) { // session 2 of the list is one this app opened
+            info.sessionId = QStringLiteral("2");
+            info.sessionStart = QStringLiteral("s2");
+        }
         return info;
     }
     void close() override { m_open = false; }
@@ -191,6 +217,37 @@ public:
                         + QString(qsizetype { 300 } * 1024, QLatin1Char('x'));
             else
                 rows << QStringLiteral("Seq Scan on t") << QStringLiteral("Sort");
+        } else if (sql.startsWith(QLatin1String("SESSIONS"))) {
+            const bool full = sql.endsWith(QLatin1String("FULL"));
+            if (full && m_limited)
+                return denied();
+            for (int i = 0; i < 11; ++i) {
+                ColumnInfo c;
+                c.name = QStringLiteral("c%1").arg(i);
+                c.type = ValueType::Text;
+                columns.push_back(c);
+            }
+            for (const int id : std::as_const(m_sessions)) {
+                const QString query = !full ? QString() : QStringLiteral("SELECT %1").arg(id);
+                rows << QStringLiteral(
+                            "%1\tann\tshop\t10.0.0.%1\tpsql\tactive\t%2\t%3\t%4\t%5\ts%1")
+                            .arg(id)
+                            .arg(id * 40)
+                            .arg(query, id == 3 ? QStringLiteral("2") : QString(),
+                                 id == 1 ? QStringLiteral("1") : QStringLiteral("0"));
+            }
+        } else if (sql.startsWith(QLatin1String("KILL"))) {
+            // "KILL <id> s<id>": the start has to be the one of the list.
+            const int id = sql.section(QLatin1Char(' '), 1, 1).toInt();
+            if (id == 9)
+                return denied();
+            const bool known = sql.section(QLatin1Char(' '), 2) == QStringLiteral("s%1").arg(id)
+                && m_sessions.removeOne(id) && id != 8;
+            ColumnInfo c;
+            c.name = QStringLiteral("ended");
+            c.type = ValueType::Text;
+            columns.push_back(c);
+            rows << (known ? QStringLiteral("1") : QStringLiteral("0"));
         } else if (sql.contains(QLatin1String("INSERT"))) {
             affected = 1;
         } else {
@@ -214,7 +271,18 @@ private:
     {
         return fail(Error { ErrorKind::Unsupported, QStringLiteral("Unsupported."), {}, {}, {} });
     }
+    static Unexpected denied()
+    {
+        return fail(Error { ErrorKind::Permission,
+                            QStringLiteral("You do not have permission."),
+                            QStringLiteral("permission denied"),
+                            {},
+                            {} });
+    }
     bool m_open = false;
+    bool m_limited = false;
+    bool m_tracked = false;
+    QList<int> m_sessions { 1, 2, 3, 8, 9 };
 };
 
 class FakeProvider : public IDatabaseProvider
@@ -227,10 +295,11 @@ public:
     }
     std::vector<ConnectionField> connectionFields() const override { return {}; }
     const ISqlDialect &dialect() const override { return m_dialect; }
-    std::unique_ptr<IConnection> createConnection(const ConnectionConfig &,
+    std::unique_ptr<IConnection> createConnection(const ConnectionConfig &config,
                                                   const Secrets &) const override
     {
-        return std::make_unique<FakeConnection>();
+        return std::make_unique<FakeConnection>(
+            config.values.value(QStringLiteral("user")).toString());
     }
 
 private:

@@ -25,7 +25,7 @@ QtObject {
     readonly property var modConsoleLoader: shell.modConsoleLoader
 
     // What MainWindow registers in CommandRegistry (cmdCheckUpdates is not one of them).
-    readonly property list<Command> all: [cmdPalette, cmdSettings, cmdAbout, cmdNewConnection, cmdOpenSqlite, cmdOpenDataFile, cmdImportConnections, cmdEditConnection, cmdDuplicateConnection, cmdDeleteConnection, cmdDisconnect, cmdSidebar, cmdResults, cmdResetLayout, cmdSplitRight, cmdSplitDown, cmdClosePane, cmdZoomIn, cmdZoomOut, cmdZoomReset, cmdFocusSidebar, cmdFocusEditor, cmdFocusResults, cmdFocusTreeSearch, cmdNextRegion, cmdPreviousRegion, cmdNewTab, cmdOpenSqlFile, cmdSaveTab, cmdRenameTab, cmdMoveTabLeft, cmdMoveTabRight, cmdCloseTab, cmdNextTab, cmdPreviousTab, cmdRunStatement, cmdRunNewTab, cmdRunAll, cmdExplain, cmdExplainAnalyze, cmdCancelQuery, cmdManualTransactions, cmdCommit, cmdRollback, cmdSuggest, cmdFind, cmdFormatSql, cmdAiChat, cmdRefreshMetadata, cmdOpenData, cmdInsertRow, cmdDuplicateRow, cmdDeleteRows, cmdSetNull, cmdUndo, cmdRedo, cmdPreview, cmdApply, cmdDiscard, cmdRefresh, cmdToggleRecord, cmdGoToRelated, cmdSortByColumn, cmdShowStructure, cmdNewTable, cmdEditTable, cmdHistory, cmdSavedShow, cmdSaveQuery, cmdClearHistory, cmdExport, cmdModsConsole]
+    readonly property list<Command> all: [cmdPalette, cmdSettings, cmdAbout, cmdNewConnection, cmdOpenSqlite, cmdOpenDataFile, cmdImportConnections, cmdEditConnection, cmdDuplicateConnection, cmdDeleteConnection, cmdDisconnect, cmdServerSessions, cmdSidebar, cmdResults, cmdResetLayout, cmdSplitRight, cmdSplitDown, cmdClosePane, cmdZoomIn, cmdZoomOut, cmdZoomReset, cmdFocusSidebar, cmdFocusEditor, cmdFocusResults, cmdFocusTreeSearch, cmdNextRegion, cmdPreviousRegion, cmdNewTab, cmdOpenSqlFile, cmdSaveTab, cmdRenameTab, cmdMoveTabLeft, cmdMoveTabRight, cmdCloseTab, cmdNextTab, cmdPreviousTab, cmdRunStatement, cmdRunNewTab, cmdRunAll, cmdExplain, cmdExplainAnalyze, cmdCancelQuery, cmdManualTransactions, cmdCommit, cmdRollback, cmdSuggest, cmdFind, cmdFormatSql, cmdAiChat, cmdRefreshMetadata, cmdOpenData, cmdInsertRow, cmdDuplicateRow, cmdDeleteRows, cmdSetNull, cmdUndo, cmdRedo, cmdPreview, cmdApply, cmdDiscard, cmdRefresh, cmdToggleRecord, cmdGoToRelated, cmdSortByColumn, cmdShowStructure, cmdNewTable, cmdEditTable, cmdHistory, cmdSavedShow, cmdSaveQuery, cmdClearHistory, cmdExport, cmdModsConsole]
 
     readonly property Command cmdPalette: Command {
         commandId: "palette.open"
@@ -141,6 +141,14 @@ QtObject {
         title: qsTr("Disconnect")
         enabled: sidebar.currentConnected
         onTriggered: connectionsCtl.tree.disconnectConnection(sidebar.currentId)
+    }
+
+    readonly property Command cmdServerSessions: Command {
+        commandId: "connection.sessions"
+        category: qsTr("Connection")
+        title: qsTr("Server sessions…")
+        enabled: sidebar.currentConnected && shell.serverSessions.available(sidebar.currentId)
+        onTriggered: shell.openSessions(sidebar.currentId)
     }
 
     readonly property Command cmdSidebar: Command {

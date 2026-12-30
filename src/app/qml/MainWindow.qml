@@ -44,6 +44,8 @@ Item {
     readonly property var tableEditorDialog: overlays.tableEditorLoader.item
     readonly property var dumpDialog: overlays.dumpLoader.item
     readonly property alias dumper: dumpCtl
+    readonly property var sessionsDialog: overlays.sessionsLoader.item
+    readonly property alias serverSessions: sessionsCtl
     readonly property var filePicker: overlays.pickerLoader.item
     readonly property alias connections: connectionsCtl
     readonly property alias sidebar: mainLayout.sidebar
@@ -665,6 +667,11 @@ Item {
         overlays.dumpLoader.item.openFor(mode, id, database);
     }
 
+    function openSessions(id) {
+        overlays.sessionsLoader.active = true;
+        overlays.sessionsLoader.item.openFor(id);
+    }
+
     // ---- editor tabs -------------------------------------------------------------------------
 
     function confirmRun(request) {
@@ -1217,6 +1224,18 @@ Item {
         queries: queryCtl
 
         onAnnouncement: (text, assertive) => mainLayout.editorArea.announce(text, assertive)
+    }
+
+    // H32: the sessions of a server. Nothing is read until its dialog opens.
+    SessionsController {
+        id: sessionsCtl
+
+        connections: connectionsCtl
+        // With the dialog closed (it says them itself): a session that was still being ended.
+        onAnnouncement: (text, assertive) => {
+            if (!shell.sessionsDialog?.visible)
+                mainLayout.editorArea.announce(text, assertive);
+        }
     }
 
     // H29: the tables and foreign keys of the ER diagram tabs. Nothing is read until a tab asks.

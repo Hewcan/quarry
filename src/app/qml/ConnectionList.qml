@@ -94,11 +94,15 @@ Item {
     // "Dump..." and "Restore..." (H14): the connection and the database the node sits in ("" = its own).
     signal dumpRequested(string id, string database)
     signal restoreRequested(string id, string database)
+    // "Server sessions…" (H32).
+    signal sessionsRequested(string id)
 
     // MigrationController (optional): pending migrations next to each linked connection.
     property var migrations: null
     // DumpController (optional): without it the Dump and Restore entries are not offered.
     property var dump: null
+    // SessionsController (optional): without it "Server sessions…" is not offered.
+    property var sessions: null
 
     function pendingOf(id) {
         if (migrations === null)
@@ -155,6 +159,7 @@ Item {
         actionMenu.database = connections.tree.databaseOf(index);
         // Only for engines the core can dump (not MySQL, SQL Server or ODBC) and not through an SSH tunnel.
         actionMenu.dumpAvailable = dump !== null && dump.infoFor(actionMenu.targetId, actionMenu.database).supported === true;
+        actionMenu.sessionsAvailable = sessions !== null && sessions.available(actionMenu.targetId);
         actionMenu.popup(item, Theme.spacing * 2, item === root.tree ? 0 : item.height);
     }
 

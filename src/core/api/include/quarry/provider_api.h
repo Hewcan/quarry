@@ -165,6 +165,10 @@ struct ServerInfo
 {
     QString product; // "PostgreSQL"
     QString version; // "18.1"
+    // The session this connection has on the server, as ISqlDialect::serverSessions() lists it (the
+    // id and the `start` column). Empty when the engine has no sessions to manage.
+    QString sessionId {};
+    QString sessionStart {};
 };
 
 struct Statement
@@ -309,7 +313,24 @@ public:
     virtual QStringList typeNames() const { return {}; }
     // Whether UPDATE ... SET column = DEFAULT is valid. Appended after typeNames().
     virtual bool supportsSetDefault() const { return true; }
-    // Default: the app does not offer the table editor. Appended after supportsSetDefault().
+    // Read-only statements that list the client sessions of the server (H32), the best one first:
+    // the app runs the next one when a statement fails (an older server, a missing privilege), and
+    // the last one of several gives less detail. Empty: the engine has no sessions to manage.
+    // Columns, by position: id, user, database, client host, application, state (the engine's own
+    // words), seconds in that state, SQL text (the running or the last one), blocked by (ids
+    // separated by ", ", "?" when it waits for a lock of an unknown session, "" when it does not
+    // wait), own (1 for the session that asks) and start (opaque text for terminateSession()).
+    virtual QStringList serverSessions() const { return {}; }
+    // Ends one session of that list; the app never asks for its own. Where ids are reused, `start`
+    // must still match. The session was already gone when the statement
+    // returns columns and its first cell is not true. Empty when `id` is not a session id.
+    virtual QString terminateSession(const QString &id, const QString &start) const
+    {
+        Q_UNUSED(id)
+        Q_UNUSED(start)
+        return {};
+    }
+    // Default: the app does not offer the table editor. Appended after terminateSession().
     virtual TableDdl tableDdl() const { return {}; }
 };
 

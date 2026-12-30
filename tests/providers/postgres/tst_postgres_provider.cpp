@@ -1,9 +1,11 @@
 #include "postgres_support.h"
 #include "provider_conformance.h"
 
+#include <quarry/cell_formatter.h>
 #include <quarry/provider_registry.h>
 #include <quarry/session.h>
 
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QUrl>
 #include <QtTest>
@@ -237,6 +239,43 @@ protected:
     }
 
 private slots:
+    // Without pg_read_all_stats the other roles' sessions are listed, with their detail hidden.
+    void serverSessionsOfOtherRolesAreNotDropped()
+    {
+        REQUIRE_SERVER();
+        const QString role
+            = QStringLiteral("quarry_low_%1").arg(QCoreApplication::applicationPid());
+        const ConnectionConfig admin = m_server.config(m_server.database);
+        const Secrets secrets { m_server.password };
+        QCOMPARE(runOnce(*m_provider, admin,
+                         QStringLiteral("CREATE ROLE %1 LOGIN PASSWORD 'quarry_Low_1'").arg(role),
+                         secrets),
+                 QString());
+        const auto drop = qScopeGuard([&] {
+            (void)runOnce(*m_provider, admin, QStringLiteral("DROP ROLE %1").arg(role), secrets);
+        });
+        auto other = m_provider->createConnection(admin, secrets);
+        const auto otherInfo = other->open({});
+        QVERIFY(otherInfo);
+        ConnectionConfig config = admin;
+        config.values.insert(QStringLiteral("user"), role);
+        auto low = m_provider->createConnection(config, Secrets { QStringLiteral("quarry_Low_1") });
+        QVERIFY(low->open({}));
+        const Drained list = drain(*low, m_provider->dialect().serverSessions().constFirst());
+        QVERIFY2(list.ok, qPrintable(list.errorText()));
+        bool found = false;
+        for (const ResultBatch &batch : list.batches) {
+            for (qsizetype row = 0; row < batch.rowCount; ++row) {
+                if (CellFormatter::copy(batch.columns.at(0), row) != otherInfo->sessionId)
+                    continue;
+                found = true;
+                QCOMPARE(CellFormatter::copy(batch.columns.at(7), row),
+                         QStringLiteral("<insufficient privilege>"));
+            }
+        }
+        QVERIFY(found);
+    }
+
     void initTestCase();
     void cleanupTestCase();
 
@@ -346,6 +385,15 @@ void TstPostgresProvider::pluginMetadata()
     QVERIFY(info.caps.testFlag(Capability::Sequences));
     QVERIFY(info.caps.testFlag(Capability::Triggers));
     QVERIFY(m_provider->dialect().typeNames().contains(QStringLiteral("jsonb")));
+    // Only a number and a quoted literal reach pg_terminate_backend(), never for its own backend.
+    const ISqlDialect &dialect = m_provider->dialect();
+    QCOMPARE(dialect.serverSessions().size(), 1);
+    for (const char *id : { "", "0", "-1", "7 OR true" })
+        QVERIFY(dialect.terminateSession(QString::fromLatin1(id), {}).isEmpty());
+    const QString end = dialect.terminateSession(QStringLiteral("7"), QStringLiteral("a'b"));
+    QVERIFY(end.contains(QStringLiteral("a.pid = 7 ")));
+    QVERIFY(end.contains(QStringLiteral("a.pid <> pg_backend_pid()")));
+    QVERIFY(end.contains(QStringLiteral("'a''b'")));
     const auto fields = m_provider->connectionFields();
     QCOMPARE(fields.size(), size_t(7));
     QCOMPARE(fields[0].key, QStringLiteral("host"));

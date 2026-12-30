@@ -276,17 +276,18 @@ TestCase {
         // "Migrations…" is there for a SQLite connection: its one database holds the settings.
         // "Show structure" is only for a table or view: a connection has none.
         // The database tools (H14) go between flat separators, for the engines that have them:
-        // SQLite does. "Edit table…" and "New table…" (H31) are hidden here. "Delete" is always last,
-        // after an always-visible separator.
-        compare(menu.count, 13);
-        compare([0, 1, 2, 3, 4, 5, 9, 10, 12].map(i => menu.itemAt(i).text), ["Edit", "Duplicate", "Reconnect", "Disconnect", "Migrations…", "Show structure", "Dump…", "Restore…", "Delete"]);
+        // SQLite does. "Delete" is always last, after an always-visible separator.
+        // "Server sessions…" (H32) is not for SQLite: it has none. "Edit table…" and "New table…"
+        // (H31) are hidden here.
+        compare(menu.count, 14);
+        compare([0, 1, 2, 3, 4, 5, 9, 10, 11, 13].map(i => menu.itemAt(i).text), ["Edit", "Duplicate", "Reconnect", "Disconnect", "Migrations…", "Show structure", "Dump…", "Restore…", "Server sessions…", "Delete"]);
         compare(menu.itemAt(4).visible, true);
         compare(menu.itemAt(5).visible, false);
         compare([6, 7].map(i => menu.itemAt(i).visible), [false, false]);
-        compare([8, 9, 10, 11].map(i => menu.itemAt(i).visible), [true, true, true, true]);
+        compare([8, 9, 10, 11, 12].map(i => menu.itemAt(i).visible), [true, true, true, false, true]);
         compare(menu.itemAt(5).shortcutText, CommandRegistry.displayShortcut("Ctrl+Shift+U"));
-        compare(menu.itemAt(12).shortcutText, CommandRegistry.displayShortcut("Delete"));
-        compare(menu.itemAt(12).Accessible.description, CommandRegistry.displayShortcut("Delete"));
+        compare(menu.itemAt(13).shortcutText, CommandRegistry.displayShortcut("Delete"));
+        compare(menu.itemAt(13).Accessible.description, CommandRegistry.displayShortcut("Delete"));
         compare(menu.itemAt(3).enabled, false, "nothing to disconnect yet");
         keyClick(Qt.Key_Escape);
         tryVerify(() => !menu.visible);
