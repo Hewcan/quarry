@@ -212,6 +212,8 @@ struct TableDetails {
 };
 // ColumnDef gana `QString comment` y `std::optional<bool> autoIncrement`.
 // IndexDef gana `bool constraint` (H31): es de una restricción UNIQUE y no se borra con DROP INDEX.
+// Y `QStringList dependsOn`: todas las columnas que usa (también predicado, INCLUDE y expresiones);
+// el editor no deja borrar ninguna sin quitar antes el índice.
 
 struct Statement {
     QString sql;

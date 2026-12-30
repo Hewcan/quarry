@@ -139,6 +139,7 @@ ObjectPath TableEditorController::tablePath(const QString &name) const
 
 // ---- reading -----------------------------------------------------------------------------------
 
+// NOLINTBEGIN(clang-analyzer-cplusplus.NewDelete): QPointer false positive
 void TableEditorController::detach()
 {
     for (const QMetaObject::Connection &link : std::as_const(m_links))
@@ -179,9 +180,7 @@ void TableEditorController::attach(Session *session)
         session, &Session::changesFailed, this,
         [this](int statement, const Error &error) { onApplyFailed(statement, error); });
     const auto gone = [this] {
-        const Error error {
-            ErrorKind::Connection, tr("The connection was closed."), {}, {}, {}
-        };
+        const Error error { ErrorKind::Connection, tr("The connection was closed."), {}, {}, {} };
         if (m_state == State::Loading)
             failLoading(error);
         else if (m_state == State::Applying)
@@ -205,8 +204,7 @@ bool TableEditorController::openFor(const QString &connectionId, const QStringLi
     const auto profile = m_connections != nullptr
         ? m_connections->model()->profile(QUuid::fromString(connectionId))
         : std::nullopt;
-    Session *session
-        = profile ? m_connections->tree()->metadataSession(connectionId) : nullptr;
+    Session *session = profile ? m_connections->tree()->metadataSession(connectionId) : nullptr;
     IDatabaseProvider *provider
         = session != nullptr ? m_connections->providerNow(profile->providerId) : nullptr;
     if (provider == nullptr) {
@@ -223,15 +221,12 @@ bool TableEditorController::openFor(const QString &connectionId, const QStringLi
     m_dialect = &provider->dialect();
     m_can = m_dialect->tableDdl();
     if (!m_can.supported || scope.isEmpty()) {
-        failLoading(Error { ErrorKind::Unsupported,
-                            tr("Tables cannot be edited in this engine."),
-                            {},
-                            {},
-                            {} });
+        failLoading(Error {
+            ErrorKind::Unsupported, tr("Tables cannot be edited in this engine."), {}, {}, {} });
         return true;
     }
     m_scopeKind = provider->info().caps.testFlag(Capability::Schemas) ? ObjectKind::Schema
-                                                                       : ObjectKind::Database;
+                                                                      : ObjectKind::Database;
     attach(session);
     m_listing = session->children(ObjectPath { scope, m_scopeKind });
     if (!creating())
@@ -241,6 +236,8 @@ bool TableEditorController::openFor(const QString &connectionId, const QStringLi
 }
 
 // The tables a foreign key can point to: under the scope itself, or in its folder "Tables".
+// NOLINTEND(clang-analyzer-cplusplus.NewDelete)
+
 void TableEditorController::onChildren(quint64 id, const std::vector<SchemaNode> &nodes)
 {
     if (id != m_listing || m_session == nullptr)
@@ -309,8 +306,7 @@ void TableEditorController::fillForm()
                               { kColumns, fk.columns.join(QStringLiteral(", ")) },
                               { kTarget, -1 },
                               { kTargetText, StructureController::displayName(fk.referencedTable) },
-                              { kTargetColumns,
-                                fk.referencedColumns.join(QStringLiteral(", ")) },
+                              { kTargetColumns, fk.referencedColumns.join(QStringLiteral(", ")) },
                               { kRemovable, m_can.alterConstraints } };
     m_foreignKeys.reset(keys);
 }
@@ -452,17 +448,38 @@ QString TableEditorController::readForm(TableChange &change) const
         return tr("Column “%1” is part of the primary key, so it cannot be deleted in this engine.")
             .arg(gone(currentKey));
 
+    // What stays of the table carries the new names of the renamed columns (see TableChange).
+    const auto renamed = [this, &change](QStringList columns) {
+        for (QString &column : columns) {
+            const qsizetype at = change.originalColumns.indexOf(column);
+            if (at >= 0
+                && std::ranges::find(m_before.columns, column, &ColumnDef::name)
+                    != m_before.columns.end())
+                column = change.after.columns.at(static_cast<size_t>(at)).name;
+        }
+        return columns;
+    };
+
     // ---- indexes ----
     for (const QVariant &row : m_indexes.rows()) {
         const QVariantMap entry = row.toMap();
         if (const int source = entry.value(kSource).toInt(); source >= 0) {
             const IndexDef &index = m_before.indexes.at(static_cast<size_t>(source));
             // An expression ("lower(name)") is no column: whether it can stay, the engine says.
-            for (const ColumnDef &c : m_before.columns)
-                if (index.columns.contains(c.name) && !change.originalColumns.contains(c.name))
-                    return tr("Column “%1” is used by the index “%2”. Remove the index first.")
-                        .arg(c.name, index.name);
-            change.after.indexes.push_back(index);
+            for (const ColumnDef &c : m_before.columns) {
+                if (change.originalColumns.contains(c.name)
+                    || (!index.columns.contains(c.name) && !index.dependsOn.contains(c.name)))
+                    continue;
+                if (index.constraint && !m_can.alterConstraints)
+                    return tr("Column “%1” has a UNIQUE constraint, which this engine cannot "
+                              "remove, so the column cannot be deleted.")
+                        .arg(c.name);
+                return tr("Column “%1” is used by the index “%2”. Remove the index first.")
+                    .arg(c.name, index.name);
+            }
+            IndexDef kept = index;
+            kept.columns = renamed(kept.columns);
+            change.after.indexes.push_back(std::move(kept));
             continue;
         }
         IndexDef index;
@@ -491,7 +508,11 @@ QString TableEditorController::readForm(TableChange &change) const
                     : tr("Column “%1” is used by a foreign key, so it cannot be deleted in this "
                          "engine.")
                           .arg(column);
-            change.after.foreignKeys.push_back(fk);
+            ForeignKeyDef kept = fk;
+            kept.columns = renamed(kept.columns);
+            if (kept.referencedTable.parts == change.table.parts)
+                kept.referencedColumns = renamed(kept.referencedColumns);
+            change.after.foreignKeys.push_back(std::move(kept));
             continue;
         }
         ForeignKeyDef fk;
@@ -509,8 +530,7 @@ QString TableEditorController::readForm(TableChange &change) const
         if (!fk.referencedColumns.isEmpty() && fk.referencedColumns.size() != fk.columns.size())
             return tr("The foreign key of “%1” needs as many columns on both sides.")
                 .arg(fk.columns.join(QStringLiteral(", ")));
-        fk.referencedTable
-            = target == 0 ? change.table : tablePath(m_targets.at(target - 1));
+        fk.referencedTable = target == 0 ? change.table : tablePath(m_targets.at(target - 1));
         change.after.foreignKeys.push_back(std::move(fk));
     }
     return {};
@@ -535,9 +555,10 @@ bool TableEditorController::review()
         auto built = DdlBuilder::alterStatements(*m_dialect, change);
         if (!built) {
             // The form leaves out the rest of what an engine cannot do.
-            setError(tr("These changes cannot be made in one step. If two columns swap their names, "
-                        "rename one of them to something else first."),
-                     {}, built.error().message);
+            setError(
+                tr("These changes cannot be made in one step. If two columns swap their names, "
+                   "rename one of them to something else first."),
+                {}, built.error().message);
             return false;
         }
         statements = built.value();
@@ -572,9 +593,8 @@ bool TableEditorController::apply(const QString &typedName)
     const auto profile = m_connections != nullptr
         ? m_connections->model()->profile(QUuid::fromString(m_connectionId))
         : std::nullopt;
-    Session *session
-        = profile ? m_connections->tree()->metadataSession(m_connectionId) : nullptr;
-    if (session == nullptr) {
+    Session *session = profile ? m_connections->tree()->metadataSession(m_connectionId) : nullptr;
+    if (!profile || session == nullptr) {
         setError(tr("The connection is not open. Open it in the tree, then try again."));
         return false;
     }
@@ -631,8 +651,9 @@ void TableEditorController::onApplyFailed(int statement, const Error &error)
     detach();
     QString hint;
     if (error.kind == ErrorKind::Connection)
-        hint = tr("The connection was lost, so the change may or may not have been saved. Check the "
-                  "table before trying again.");
+        hint
+            = tr("The connection was lost, so the change may or may not have been saved. Check the "
+                 "table before trying again.");
     else if (statement >= 0 && error.kind != ErrorKind::Cancelled)
         hint = tr("Statement %1 failed. Everything was rolled back: nothing was changed.")
                    .arg(statement + 1);

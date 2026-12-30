@@ -11,7 +11,8 @@ namespace quarry {
 
 // The changes of one table for DdlBuilder::alterStatements(). `after` starts as a copy of `before`:
 // an index or foreign key that is still there unchanged is not touched, any other is new. The
-// names of the columns in what is new, and in after.primaryKey, are the ones of `after`.
+// names of the columns in `after`, also in what stays, are the ones of `after`. Whatever used a
+// dropped column is new even if it is asked for with the same names.
 struct TableChange
 {
     ObjectPath table; // with its current name

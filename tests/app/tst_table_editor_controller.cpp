@@ -8,6 +8,7 @@
 #include <QQuickWindow>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QUrl>
 #include <QtTest>
 
 #include <memory>
@@ -21,6 +22,7 @@ constexpr int kWaitMs = 20000;
 
 } // namespace
 
+// NOLINTBEGIN(clang-analyzer-cplusplus.NewDelete): QPointer false positive
 // The table editor (H31) over the real SQLite plugin: create, read back, alter and read back; what
 // runs is what was shown; a failure changes nothing; production needs the name; the tree follows.
 class TstTableEditorController : public QObject
@@ -35,7 +37,7 @@ private:
     struct Env
     {
         std::unique_ptr<ConnectionController> controller;
-        std::unique_ptr<TableEditorController> editor;
+        std::unique_ptr<TableEditorController> editor = std::make_unique<TableEditorController>();
         QString connection;
 
         SchemaTreeModel *tree() const { return controller->tree(); }
@@ -68,7 +70,6 @@ private:
             QTRY_VERIFY_WITH_TIMEOUT(e.tree()->canEditTables(e.connection), kWaitMs);
             QTRY_VERIFY_WITH_TIMEOUT(folder(e, QStringLiteral("tablesFolder")).isValid(), kWaitMs);
         }();
-        e.editor = std::make_unique<TableEditorController>();
         e.editor->setConnections(e.controller.get());
         return e;
     }
@@ -145,7 +146,90 @@ private:
         return model->rows().at(row).toMap().value(QLatin1String(key)).toString();
     }
 
+    // A column that goes must not take an index along without the preview saying so.
+    static void refusesToDrop(const Env &e, int column, const QString &message)
+    {
+        e.editor->columns()->remove(column);
+        QVERIFY(!e.editor->review());
+        QCOMPARE(e.editor->errorMessage(), message);
+        QVERIFY(e.editor->statements().isEmpty());
+    }
+
 private slots:
+    void aUniqueColumnSaysWhyItStaysInSqlite()
+    {
+        const Env e = start();
+        QSignalSpy done(e.session(), &Session::changesApplied);
+        PlannedStatement create;
+        create.statement.sql = QStringLiteral("CREATE TABLE u(id integer, code text UNIQUE)");
+        create.expectOneRow = false;
+        e.session()->applyChanges({ create });
+        QTRY_COMPARE_WITH_TIMEOUT(done.size(), 1, kWaitMs);
+        open(e, QStringLiteral("u"));
+        refusesToDrop(e, 1,
+                      QStringLiteral("Column “code” has a UNIQUE constraint, which this engine "
+                                     "cannot remove, so the column cannot be deleted."));
+    }
+
+    void droppingAColumnNeverLosesAPostgresIndexSilently()
+    {
+        const QUrl url(qEnvironmentVariable("QUARRY_TEST_POSTGRES_URL"));
+        if (url.host().isEmpty())
+            QSKIP("QUARRY_TEST_POSTGRES_URL is not set");
+        const Env e = start();
+        ConnectionProfile p;
+        p.id = QUuid::createUuid();
+        p.name = QStringLiteral("Server");
+        p.providerId = QStringLiteral("postgres");
+        p.passwordMode = PasswordMode::None;
+        p.values = { { QStringLiteral("host"), url.host() },
+                     { QStringLiteral("port"), url.port(5432) },
+                     { QStringLiteral("database"), url.path().mid(1) },
+                     { QStringLiteral("user"), url.userName() } };
+        e.controller->model()->store()->save(p);
+        const QString id = p.id.toString(QUuid::WithoutBraces);
+        QTRY_VERIFY_WITH_TIMEOUT(e.controller->model()->indexOf(id) >= 0, kWaitMs);
+        e.tree()->ensureSession(id);
+        QTRY_VERIFY_WITH_TIMEOUT(e.tree()->canEditTables(id), kWaitMs);
+
+        const QString table = QStringLiteral("q83_%1").arg(QCoreApplication::applicationPid());
+        Session *session = e.tree()->metadataSession(id);
+        const auto run = [session](const QStringList &statements) {
+            QSignalSpy done(session, &Session::changesApplied);
+            std::vector<PlannedStatement> plan;
+            for (const QString &sql : statements) {
+                PlannedStatement planned;
+                planned.statement.sql = sql;
+                planned.expectOneRow = false;
+                plan.push_back(std::move(planned));
+            }
+            session->applyChanges(std::move(plan));
+            return done.wait(kWaitMs);
+        };
+        QVERIFY(run({ QStringLiteral("CREATE TABLE %1(id int, \"Name\" text, b int, d int, f int)")
+                          .arg(table),
+                      QStringLiteral("CREATE INDEX %1_a ON %1(\"Name\", id)").arg(table),
+                      QStringLiteral("CREATE INDEX %1_b ON %1(b) WHERE d > 0").arg(table),
+                      QStringLiteral("CREATE INDEX %1_c ON %1(b) INCLUDE (f)").arg(table) }));
+        const QStringList scope { url.path().mid(1), QStringLiteral("public") };
+        const struct
+        {
+            int column;
+            const char *name;
+            const char *index;
+        } cases[] = { { 1, "Name", "_a" }, { 3, "d", "_b" }, { 4, "f", "_c" } };
+        for (const auto &c : cases) {
+            QVERIFY(e.editor->openFor(id, scope, table));
+            QTRY_COMPARE_WITH_TIMEOUT(e.editor->state(), QStringLiteral("ready"), kWaitMs);
+            refusesToDrop(e, c.column,
+                          QStringLiteral("Column “%1” is used by the index “%2”. Remove the index "
+                                         "first.")
+                              .arg(QLatin1String(c.name), table + QLatin1String(c.index)));
+            e.editor->close();
+        }
+        QVERIFY(run({ QStringLiteral("DROP TABLE %1").arg(table) }));
+    }
+
     void createReadAlterRead()
     {
         const Env e = start();
@@ -187,13 +271,13 @@ private slots:
         addIndex(e, QStringLiteral("people_age"), QStringLiteral("age"));
         e.editor->setTableName(QStringLiteral("persons"));
         QVERIFY2(e.editor->review(), qPrintable(e.editor->errorMessage()));
-        QCOMPARE(e.editor->statements(),
-                 (QStringList {
-                     QStringLiteral(
-                         "ALTER TABLE \"people\" RENAME COLUMN \"Full name\" TO \"name\""),
-                     QStringLiteral("ALTER TABLE \"people\" ADD COLUMN \"age\" integer"),
-                     QStringLiteral("CREATE INDEX \"people_age\" ON \"people\" (\"age\")"),
-                     QStringLiteral("ALTER TABLE \"people\" RENAME TO \"persons\"") }));
+        QCOMPARE(
+            e.editor->statements(),
+            (QStringList {
+                QStringLiteral("ALTER TABLE \"people\" RENAME COLUMN \"Full name\" TO \"name\""),
+                QStringLiteral("ALTER TABLE \"people\" ADD COLUMN \"age\" integer"),
+                QStringLiteral("CREATE INDEX \"people_age\" ON \"people\" (\"age\")"),
+                QStringLiteral("ALTER TABLE \"people\" RENAME TO \"persons\"") }));
         QSignalSpy applied(e.editor.get(), &TableEditorController::applied);
         applyAndWait(e);
         QCOMPARE(applied.at(0).at(1).toStringList(),
@@ -346,8 +430,7 @@ private slots:
     void theScopeOfANewTable()
     {
         const Env e = start();
-        const QVariantMap scope
-            = e.tree()->tableScopeOf(e.tree()->indexOfConnection(e.connection));
+        const QVariantMap scope = e.tree()->tableScopeOf(e.tree()->indexOfConnection(e.connection));
         QVERIFY(scope.value(QStringLiteral("valid")).toBool());
         QCOMPARE(scope.value(QStringLiteral("parts")).toStringList(), mainScope());
         QVERIFY(!e.tree()->tableScopeOf({}).value(QStringLiteral("valid")).toBool());
@@ -392,8 +475,8 @@ private slots:
             QMetaObject::invokeMethod(dialog, "openFor", QVariant(e.connection),
                                       QVariant(mainScope()), QVariant(table));
             QTRY_VERIFY_WITH_TIMEOUT(dialog->property("opened").toBool(), kWaitMs);
-            QTRY_COMPARE_WITH_TIMEOUT(editor->property("state").toString(),
-                                      QStringLiteral("ready"), kWaitMs);
+            QTRY_COMPARE_WITH_TIMEOUT(editor->property("state").toString(), QStringLiteral("ready"),
+                                      kWaitMs);
             QTRY_VERIFY(part(form, "nameField")->property("activeFocus").toBool());
         };
 
@@ -433,6 +516,8 @@ private slots:
         QVERIFY(dialog->property("visible").toBool());
     }
 };
+
+// NOLINTEND(clang-analyzer-cplusplus.NewDelete)
 
 QTEST_MAIN(TstTableEditorController)
 #include "tst_table_editor_controller.moc"

@@ -819,7 +819,8 @@ QStringList shape(const TableDetails &t)
     out << QStringLiteral("key ") + t.primaryKey.value_or(QStringList()).join(QLatin1Char(','));
     QStringList rest;
     for (const IndexDef &i : t.indexes)
-        rest << QStringLiteral("index %1 %2 %3").arg(i.name, i.columns.join(QLatin1Char(',')))
+        rest << QStringLiteral("index %1 %2 %3")
+                    .arg(i.name, i.columns.join(QLatin1Char(',')))
                     .arg(i.unique);
     for (const ForeignKeyDef &fk : t.foreignKeys)
         rest << QStringLiteral("fk %1 %2 %3")
@@ -865,13 +866,13 @@ void ProviderConformanceTest::tableEditorRoundTrip()
                                  can.alterColumns ? QStringLiteral("bigint") : integer),
                        newColumn(QStringLiteral("note"), text) };
     if (can.alterColumns)
-        wanted.columns[1] = newColumn(QStringLiteral("Due day"), integer, false,
-                                      QStringLiteral("0"));
+        wanted.columns[1]
+            = newColumn(QStringLiteral("Due day"), integer, false, QStringLiteral("0"));
     wanted.primaryKey = QStringList { QStringLiteral("id") };
-    wanted.indexes = { { QStringLiteral("loan_due"), { QStringLiteral("Due day") }, false },
-                       { QStringLiteral("loan_note"),
-                         { QStringLiteral("note"), QStringLiteral("id") },
-                         true } };
+    wanted.indexes = {
+        { QStringLiteral("loan_due"), { QStringLiteral("Due day") }, false },
+        { QStringLiteral("loan_note"), { QStringLiteral("note"), QStringLiteral("id") }, true }
+    };
     wanted.foreignKeys = { { QStringLiteral("loan_author"),
                              { QStringLiteral("author") },
                              authors,
@@ -908,8 +909,8 @@ void ProviderConformanceTest::tableEditorRoundTrip()
     change.after.columns.push_back(
         newColumn(QStringLiteral("state"), text, false, QStringLiteral("0")));
     if (can.alterColumns)
-        change.after.columns.back() = newColumn(QStringLiteral("state"), integer, false,
-                                                QStringLiteral("0"));
+        change.after.columns.back()
+            = newColumn(QStringLiteral("state"), integer, false, QStringLiteral("0"));
     change.originalColumns << QString();
     std::erase_if(change.after.indexes, [](const IndexDef &) { return true; });
     change.after.indexes.push_back(

@@ -32,10 +32,9 @@ public:
     // Any other change needs the table to be built again.
     TableDdl tableDdl() const override
     {
-        return { .supported = true,
-                 .alterColumns = false,
-                 .alterConstraints = false,
-                 .localNames = true };
+        return {
+            .supported = true, .alterColumns = false, .alterConstraints = false, .localNames = true
+        };
     }
 };
 

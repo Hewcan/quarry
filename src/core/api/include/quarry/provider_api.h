@@ -120,6 +120,10 @@ struct IndexDef
     bool unique = false;
     // It belongs to a UNIQUE constraint: it goes with the constraint, not with DROP INDEX.
     bool constraint = false;
+    // Every column of the table the index needs, also the ones only its predicate, its INCLUDE
+    // list or an expression uses: dropping one of them drops the index. Empty = the engine refuses
+    // to drop such a column, so the provider does not read them.
+    QStringList dependsOn = {};
 };
 
 struct ForeignKeyDef

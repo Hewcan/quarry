@@ -145,6 +145,24 @@ bool sameForeignKey(const ForeignKeyDef &a, const ForeignKeyDef &b)
         && a.referencedColumns == b.referencedColumns;
 }
 
+// `names` (columns of the table before the change) as they are called after it. A dropped column
+// matches nothing, not even a new one with the same name: what used it is gone with it.
+QStringList afterNames(const TableChange &change, const QStringList &names)
+{
+    QStringList out;
+    out.reserve(names.size());
+    for (const QString &name : names) {
+        const qsizetype at = change.originalColumns.indexOf(name);
+        const bool column = std::ranges::find(change.before.columns, name, &ColumnDef::name)
+            != change.before.columns.end();
+        if (at >= 0)
+            out << change.after.columns.at(static_cast<size_t>(at)).name;
+        else
+            out << (column ? QChar(u'\0') + name : name); // an expression stays as it is
+    }
+    return out;
+}
+
 // The items of `from` that are not in `in`.
 template<typename T, typename Same>
 std::vector<T> missing(const std::vector<T> &from, const std::vector<T> &in, Same same)
@@ -216,9 +234,24 @@ Result<QStringList> DdlBuilder::alterStatements(const ISqlDialect &dialect,
     const auto originalOf
         = [&](size_t i) { return change.originalColumns.value(static_cast<qsizetype>(i)); };
 
-    const auto droppedKeys = missing(before.foreignKeys, after.foreignKeys, sameForeignKey);
-    const auto addedKeys = missing(after.foreignKeys, before.foreignKeys, sameForeignKey);
-    const auto droppedIndexes = missing(before.indexes, after.indexes, sameIndex);
+    // What the table has now, seen with the new column names: what is equal to that in `after`
+    // stays, the rest goes or comes. The names to drop are the same ones.
+    std::vector<IndexDef> currentIndexes = before.indexes;
+    for (IndexDef &index : currentIndexes) {
+        index.columns = afterNames(change, index.columns);
+        for (const QString &name : std::as_const(index.dependsOn))
+            if (!change.originalColumns.contains(name))
+                index.columns << QChar(u'\0') + name;
+    }
+    std::vector<ForeignKeyDef> currentKeys = before.foreignKeys;
+    for (ForeignKeyDef &fk : currentKeys) {
+        fk.columns = afterNames(change, fk.columns);
+        if (fk.referencedTable.parts == change.table.parts)
+            fk.referencedColumns = afterNames(change, fk.referencedColumns);
+    }
+    const auto droppedKeys = missing(currentKeys, after.foreignKeys, sameForeignKey);
+    const auto addedKeys = missing(after.foreignKeys, currentKeys, sameForeignKey);
+    const auto droppedIndexes = missing(currentIndexes, after.indexes, sameIndex);
     // The key the table has now, with the new names of its columns ("" = the column goes).
     QStringList currentKey;
     for (const QString &name : before.primaryKey.value_or(QStringList())) {
@@ -312,7 +345,7 @@ Result<QStringList> DdlBuilder::alterStatements(const ISqlDialect &dialect,
     if (keyChanges && !newKey.isEmpty())
         out << alter + QStringLiteral("ADD ") + constraintPrefix(dialect, before.primaryKeyName)
                 + QStringLiteral("PRIMARY KEY (") + columnList(dialect, newKey) + QLatin1Char(')');
-    for (const IndexDef &index : missing(after.indexes, before.indexes, sameIndex))
+    for (const IndexDef &index : missing(after.indexes, currentIndexes, sameIndex))
         out << createIndex(dialect, change.table, index);
     for (const ForeignKeyDef &fk : addedKeys)
         out << alter + QStringLiteral("ADD ") + foreignKeyClause(dialect, fk);

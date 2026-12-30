@@ -33,10 +33,9 @@ public:
     QStringList typeNames() const override;
     TableDdl tableDdl() const override
     {
-        return { .supported = true,
-                 .alterColumns = true,
-                 .alterConstraints = true,
-                 .localNames = false };
+        return {
+            .supported = true, .alterColumns = true, .alterConstraints = true, .localNames = false
+        };
     }
 };
 

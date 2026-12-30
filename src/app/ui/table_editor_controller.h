@@ -22,12 +22,12 @@ namespace quarry::ui {
 
 class ConnectionController;
 
-// The table editor (H31, ARCHITECTURE §6.16): a form over the columns, indexes and foreign keys of a
-// table that does not exist yet or that was read with Session::describe on the tree's metadata
-// session. review() checks the form and turns it into SQL with DdlBuilder; apply() sends exactly the
-// statements review() left in `statements`, in one transaction (Session::applyChanges), so what is
-// shown is what runs. What an engine cannot change is in ISqlDialect::tableDdl(); the form disables
-// it and says why.
+// The table editor (H31, ARCHITECTURE §6.16): a form over the columns, indexes and foreign keys of
+// a table that does not exist yet or that was read with Session::describe on the tree's metadata
+// session. review() checks the form and turns it into SQL with DdlBuilder; apply() sends exactly
+// the statements review() left in `statements`, in one transaction (Session::applyChanges), so what
+// is shown is what runs. What an engine cannot change is in ISqlDialect::tableDdl(); the form
+// disables it and says why.
 //
 // Rows of the models:
 //   columns      {original ("" = new), name, type, notNull, primaryKey, defaultValue}
