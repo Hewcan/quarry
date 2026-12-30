@@ -11,8 +11,7 @@ on:
   push:
     branches: [main]
     paths-ignore: ['docs/**', '**/*.md']
-  pull_request:
-    paths-ignore: ['docs/**', '**/*.md']
+  pull_request: # no paths-ignore: "ci-ok" is required to merge, so it has to report on every PR
   # Full run on demand: Actions tab -> CI -> Run workflow. "full" also makes clang-tidy analyse
   # every file, not only the changed ones.
   workflow_dispatch:
@@ -38,6 +37,7 @@ jobs:
     name: plan
     runs-on: ubuntu-24.04
     outputs:
+      docs: ${{ steps.plan.outputs.docs }}
       full: ${{ steps.plan.outputs.full }}
       servers: ${{ steps.plan.outputs.servers }}
       macos: ${{ steps.plan.outputs.macos }}
@@ -56,6 +56,7 @@ jobs:
   build:
     name: ${{ matrix.name }}
     needs: plan
+    if: needs.plan.outputs.docs != 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -618,3 +619,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: git ls-files '*.h' '*.cpp' | xargs clang-format --dry-run --Werror
+
+  # The one check that branch protection requires: a skipped job is fine, a failed one is not.
+  ci-ok:
+    name: ci-ok
+    needs: [plan, build, linux-flatpak, format]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

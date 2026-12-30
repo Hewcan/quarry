@@ -4,6 +4,7 @@
 # Usage: ci-plan.sh <event> <base-sha> <head-sha> <forced: true|false> [macos: true|false]
 #
 # Prints key=value lines (the workflow appends them to $GITHUB_OUTPUT):
+#   docs     true  -> a pull request that only touches documentation: nothing is built
 #   full     true  -> the Windows and Linux matrix (plus macOS when `macos` is on); false -> Linux only
 #   macos    true  -> macOS is part of the full run; false (the default) -> paused since 2026-11-24, to
 #                     concentrate on Windows and Linux. It is asked for with the `macos` input of the manual
@@ -39,6 +40,7 @@ emit() { # full servers reason
     else
         matrix="{\"include\":[$linux]}"
     fi
+    echo "docs=${docs:-false}"
     echo "full=$1"
     echo "macos=$macos"
     echo "servers=$2"
@@ -51,6 +53,13 @@ if [ "$forced" = "true" ]; then
     exit 0
 fi
 if [ "$event" = "pull_request" ]; then
+    # Three dots: only what the branch changed, not what landed on main meanwhile.
+    if files=$(git diff --name-only "$base...$head" 2>/dev/null) && [ -n "$files" ] &&
+        ! grep -qvE '^docs/|\.md$' <<<"$files"; then
+        docs=true
+        emit false false "documentation only"
+        exit 0
+    fi
     emit true true "pull request"
     exit 0
 fi

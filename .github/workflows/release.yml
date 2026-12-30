@@ -64,9 +64,12 @@ jobs:
           test -f "dist/Quarry-$v-x64-setup.exe" || { echo "missing Quarry-$v-x64-setup.exe"; exit 1; }
           test -f "dist/Quarry-$v-x86_64.AppImage" || { echo "missing Quarry-$v-x86_64.AppImage"; exit 1; }
 
+      - name: Write the checksums
+        run: cd dist && sha256sum Quarry-* > SHA256SUMS.txt && cat SHA256SUMS.txt
+
       - name: Create the draft release
         run: |
           v=${{ steps.v.outputs.version }}
           flags=(--draft --target "$GITHUB_SHA" --title "Quarry $v" --generate-notes)
           if [ "${{ inputs.prerelease }}" = true ]; then flags+=(--prerelease); fi
-          gh release create "v$v" "${flags[@]}" "dist/Quarry-$v-x64-setup.exe" "dist/Quarry-$v-x86_64.AppImage"
+          gh release create "v$v" "${flags[@]}" "dist/Quarry-$v-x64-setup.exe" "dist/Quarry-$v-x86_64.AppImage" dist/SHA256SUMS.txt
