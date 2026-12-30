@@ -126,8 +126,8 @@ ConnectionUrl ConnectionUrl::parse(const QString &text, const QString &providerI
     // name or the parameters, which are shown and stored.
     if (url.contains(kBadPercent) || path.contains(u'/') || path.contains(u'@')
         || query.contains(u'@'))
-        return invalid(ConnectionFormModel::tr(
-            "Encode the special characters of the URL: % as %25, @ as %40, / as %2F and ? as %3F."));
+        return invalid(ConnectionFormModel::tr("Encode the special characters of the URL: % as "
+                                               "%25, @ as %40, / as %2F and ? as %3F."));
 
     if (const qsizetype at = authority.lastIndexOf(u'@'); at >= 0) {
         const QStringView userInfo = authority.first(at);
