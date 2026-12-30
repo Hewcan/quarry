@@ -224,6 +224,15 @@ private slots:
                  qPrintable(QStringLiteral("QMenu without a title: %1")
                                 .arg(missing.join(QStringLiteral(", ")))));
     }
+
+    // lupdate does not scan core or the providers, so it marks their strings "vanished" and
+    // lrelease then leaves them out: restore them before committing the .ts file.
+    void noTranslationIsMarkedVanished()
+    {
+        QFile file(QStringLiteral(QUARRY_APP_QML_DIR "/../i18n/quarry_es.ts"));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QVERIFY(!file.readAll().contains("type=\"vanished\""));
+    }
 };
 
 QTEST_APPLESS_MAIN(TstMenuTitles)

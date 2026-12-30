@@ -372,6 +372,8 @@ ColumnLayout {
                     onDeleteRequested: id => shell.askDelete(id)
                     onOpenDataRequested: object => shell.openData(object)
                     onShowStructureRequested: object => shell.openStructure(object)
+                    onEditTableRequested: object => shell.openTableEditor(object)
+                    onNewTableRequested: scope => shell.openNewTable(scope)
                     onOpenMigrationRequested: migration => shell.openMigration(migration)
                     onMigrationSettingsRequested: scope => shell.openMigrationSettings(scope)
                     onDumpRequested: (id, database) => shell.openDump("dump", id, database)
@@ -451,6 +453,8 @@ ColumnLayout {
                         onOpenTableRequested: (object, target) => {
                             if (target === "data")
                                 shell.openData(object);
+                            else if (target === "edit")
+                                shell.openTableEditor(object);
                             else
                                 shell.openStructure(object);
                         }

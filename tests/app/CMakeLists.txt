@@ -10,6 +10,11 @@ quarry_add_test(tst_mod_controller SOURCES tst_mod_controller.cpp LIBS quarry_ui
 quarry_add_test(tst_migration_name SOURCES tst_migration_name.cpp LIBS quarry_ui)
 quarry_add_test(tst_value_viewer SOURCES tst_value_viewer.cpp LIBS quarry_ui)
 quarry_add_test(tst_structure_controller SOURCES tst_structure_controller.cpp LIBS quarry_ui)
+# It also runs the real TableEditorDialog.qml.
+quarry_add_test(tst_table_editor_controller SOURCES tst_table_editor_controller.cpp
+    LIBS quarry_ui quarry_uiplugin Qt6::Quick)
+target_compile_definitions(tst_table_editor_controller PRIVATE
+    QUARRY_APP_QML_DIR="${PROJECT_SOURCE_DIR}/src/app/qml")
 quarry_add_test(tst_query_controller SOURCES tst_query_controller.cpp LIBS quarry_ui)
 quarry_add_test(tst_er_diagram SOURCES tst_er_diagram.cpp LIBS quarry_ui)
 quarry_add_test(tst_er_diagram_controller SOURCES tst_er_diagram_controller.cpp LIBS quarry_ui)
@@ -48,7 +53,7 @@ add_dependencies(tst_ai_chat_controller fake_claude)
 set_tests_properties(tst_ai_chat_controller PROPERTIES TIMEOUT 240)
 target_compile_definitions(tst_ai_schema_adapter PRIVATE
     QUARRY_APP_UI_DIR="${PROJECT_SOURCE_DIR}/src/app/ui")
-foreach(t tst_ai_controller tst_ai_chat_controller tst_ai_schema_adapter tst_connection_list_model tst_connection_controller tst_import_controller tst_data_import_controller tst_migration_controller tst_schema_tree_model tst_editor_tabs_model tst_query_controller tst_explain_controller tst_export_controller tst_structure_controller tst_er_diagram_controller tst_dump_controller tst_data_editing tst_completion_controller tst_history_model tst_saved_queries_model tst_mod_controller)
+foreach(t tst_ai_controller tst_ai_chat_controller tst_ai_schema_adapter tst_connection_list_model tst_connection_controller tst_import_controller tst_data_import_controller tst_migration_controller tst_schema_tree_model tst_editor_tabs_model tst_query_controller tst_explain_controller tst_export_controller tst_structure_controller tst_table_editor_controller tst_er_diagram_controller tst_dump_controller tst_data_editing tst_completion_controller tst_history_model tst_saved_queries_model tst_mod_controller)
     # The real SQLite plugin, like tests/core/tst_connection_tester.cpp.
     target_compile_definitions(${t} PRIVATE QUARRY_PLUGIN_DIR="${QUARRY_PLUGIN_OUTPUT_DIR}")
     add_dependencies(${t} quarry_provider_sqlite)
@@ -125,5 +130,5 @@ add_dependencies(tst_controls quarry_provider_sqlite fake_php fake_claude fake_p
 set_tests_properties(tst_controls PROPERTIES TIMEOUT 720)
 if(WIN32)
     # Qt's offscreen platform finds no fonts on Windows, which collapses all text metrics to zero.
-    set_property(TEST tst_controls tst_shift_wheel_scroll APPEND PROPERTY ENVIRONMENT_MODIFICATION "QT_QPA_FONTDIR=set:$ENV{WINDIR}/Fonts")
+    set_property(TEST tst_controls tst_shift_wheel_scroll tst_table_editor_controller APPEND PROPERTY ENVIRONMENT_MODIFICATION "QT_QPA_FONTDIR=set:$ENV{WINDIR}/Fonts")
 endif()

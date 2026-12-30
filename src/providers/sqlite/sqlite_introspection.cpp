@@ -391,8 +391,9 @@ Result<TableDetails> SqliteConnection::describeTable(const ObjectPath &table)
         details.primaryKey = key;
     }
 
-    auto indexes = queryRows(QStringLiteral("SELECT name, \"unique\" FROM pragma_index_list(?1, "
-                                            "?2) WHERE origin <> 'pk' ORDER BY seq"),
+    auto indexes = queryRows(QStringLiteral("SELECT name, \"unique\", origin FROM "
+                                            "pragma_index_list(?1, ?2) WHERE origin <> 'pk' "
+                                            "ORDER BY seq"),
                              args);
     if (!indexes)
         return fail(std::move(indexes).error());
@@ -400,6 +401,7 @@ Result<TableDetails> SqliteConnection::describeTable(const ObjectPath &table)
         IndexDef def;
         def.name = row.at(0).toString();
         def.unique = row.at(1).toLongLong() != 0;
+        def.constraint = row.at(2).toString() == QLatin1String("u");
         auto cols = queryRows(QStringLiteral("SELECT name FROM pragma_index_info(?1, ?2) "
                                              "ORDER BY seqno"),
                               { def.name, db });

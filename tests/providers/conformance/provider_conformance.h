@@ -151,6 +151,7 @@ private slots:
     void cancelDuringApplyRollsBack();
     void manualTransactionRollbackUndoesChanges();
     void manualTransactionIsolatesUntilCommit();
+    void tableEditorRoundTrip();
     void serverSessions();
 
 private:

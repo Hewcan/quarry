@@ -29,6 +29,11 @@ QMenu {
             "valid": false
         })
 
+    // Where a new table would go (SchemaTreeModel.tableScopeOf() of the node).
+    property var tableScope: ({
+            "valid": false
+        })
+
     title: qsTr("Connection actions")
     onClosed: {
         const id = targetId;
@@ -36,6 +41,7 @@ QMenu {
         const scope = migrationScope;
         const db = database;
         const target = object;
+        const newScope = tableScope;
         action = "";
         if (what !== "")
             Qt.callLater(() => {
@@ -51,6 +57,10 @@ QMenu {
                     list.migrationSettingsRequested(scope);
                 else if (what === "structure")
                     list.showStructureRequested(target);
+                else if (what === "editTable")
+                    list.editTableRequested(target);
+                else if (what === "newTable")
+                    list.newTableRequested(newScope);
                 else if (what === "dump")
                     list.dumpRequested(id, db);
                 else if (what === "restore")
@@ -101,6 +111,21 @@ QMenu {
         visible: actionMenu.object.openable === true || actionMenu.object.hasDdl === true
         height: visible ? implicitHeight : 0
         onTriggered: actionMenu.action = "structure"
+    }
+
+    // The table editor (H31), in the engines that have one.
+    QMenuItem {
+        text: qsTr("Edit table…")
+        visible: actionMenu.object.kind === "table" && actionMenu.tableScope.valid === true
+        height: visible ? implicitHeight : 0
+        onTriggered: actionMenu.action = "editTable"
+    }
+
+    QMenuItem {
+        text: qsTr("New table…")
+        visible: actionMenu.tableScope.valid === true
+        height: visible ? implicitHeight : 0
+        onTriggered: actionMenu.action = "newTable"
     }
 
     // The database tools (H14, H32). Flat entries: this menu has no submenus anywhere else.

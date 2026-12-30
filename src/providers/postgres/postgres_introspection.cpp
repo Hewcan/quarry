@@ -62,19 +62,37 @@ const QString kColumnsSql = QStringLiteral(
     "WHERE n.nspname = $1 AND c.relname = $2 ORDER BY a.attnum");
 
 const QString kPrimaryKeySql = QStringLiteral(
-    "SELECT string_agg(att.attname::text, chr(31) ORDER BY k.ord) "
+    "SELECT string_agg(att.attname::text, chr(31) ORDER BY k.ord), min(ic.relname::text) "
     "FROM pg_catalog.pg_class c "
     "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
     "JOIN pg_catalog.pg_index i ON i.indrelid = c.oid AND i.indisprimary "
+    "JOIN pg_catalog.pg_class ic ON ic.oid = i.indexrelid " // named like its constraint
     "CROSS JOIN LATERAL unnest(i.indkey::int2[]) WITH ORDINALITY AS k(attnum, ord) "
     "JOIN pg_catalog.pg_attribute att ON att.attrelid = c.oid AND att.attnum = k.attnum "
     "WHERE n.nspname = $1 AND c.relname = $2");
 
+// The key columns of the index i: a column by its plain name (pg_get_indexdef would quote it), an
+// expression as the server writes it.
+#define QUARRY_PG_INDEX_KEYS                                                                       \
+    "(SELECT string_agg(COALESCE((SELECT att.attname::text FROM pg_catalog.pg_attribute att "      \
+    "WHERE att.attrelid = i.indrelid AND att.attnum = i.indkey[k.n - 1]), "                        \
+    "pg_catalog.pg_get_indexdef(i.indexrelid, k.n, true)), chr(31) ORDER BY k.n) "                 \
+    "FROM generate_series(1, i.indnkeyatts::int) AS k(n))"
+
 // The primary key index is reported through TableDetails::primaryKey, not as an index.
 const QString kIndexesSql = QStringLiteral(
-    "SELECT ic.relname, i.indisunique, "
-    "(SELECT string_agg(pg_catalog.pg_get_indexdef(i.indexrelid, k.n, true), chr(31) "
-    "ORDER BY k.n) FROM generate_series(1, i.indnkeyatts::int) AS k(n)) "
+    "SELECT ic.relname, i.indisunique, " QUARRY_PG_INDEX_KEYS ", "
+    "EXISTS (SELECT 1 FROM pg_catalog.pg_constraint con WHERE con.conindid = i.indexrelid "
+    "AND con.conrelid = c.oid AND con.contype IN ('u', 'x')), "
+    // Its columns, and the ones its predicate, INCLUDE list, expressions or constraint use.
+    "(SELECT string_agg(a.attname::text, chr(31) ORDER BY a.attnum) "
+    "FROM pg_catalog.pg_attribute a WHERE a.attrelid = c.oid AND a.attnum > 0 "
+    "AND (a.attnum = ANY(i.indkey::int2[]) OR EXISTS (SELECT 1 FROM pg_catalog.pg_depend dep "
+    "WHERE dep.refclassid = 'pg_catalog.pg_class'::regclass AND dep.refobjid = c.oid "
+    "AND dep.refobjsubid = a.attnum AND ((dep.classid = 'pg_catalog.pg_class'::regclass "
+    "AND dep.objid = i.indexrelid) OR (dep.classid = 'pg_catalog.pg_constraint'::regclass "
+    "AND dep.objid IN (SELECT con.oid FROM pg_catalog.pg_constraint con "
+    "WHERE con.conindid = i.indexrelid AND con.conrelid = c.oid)))))) "
     "FROM pg_catalog.pg_class c "
     "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
     "JOIN pg_catalog.pg_index i ON i.indrelid = c.oid AND NOT i.indisprimary "
@@ -88,16 +106,14 @@ const QString kRolesSql
 
 // $1 = schema name. Every index of the relations of the schema but the primary keys, like the
 // per-table folder. shortcut: capped at 5000 indexes, no paging; raise or page it if it matters.
-const QString kSchemaIndexesSql = QStringLiteral(
-    "SELECT c.relname, ic.relname, i.indisunique, "
-    "(SELECT string_agg(pg_catalog.pg_get_indexdef(i.indexrelid, k.n, true), chr(31) "
-    "ORDER BY k.n) FROM generate_series(1, i.indnkeyatts::int) AS k(n)) "
-    "FROM pg_catalog.pg_class c "
-    "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
-    "JOIN pg_catalog.pg_index i ON i.indrelid = c.oid AND NOT i.indisprimary "
-    "JOIN pg_catalog.pg_class ic ON ic.oid = i.indexrelid "
-    "WHERE n.nspname = $1 AND c.relkind IN ('r', 'p', 'm') "
-    "ORDER BY c.relname, ic.relname LIMIT 5000");
+const QString kSchemaIndexesSql
+    = QStringLiteral("SELECT c.relname, ic.relname, i.indisunique, " QUARRY_PG_INDEX_KEYS " "
+                     "FROM pg_catalog.pg_class c "
+                     "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
+                     "JOIN pg_catalog.pg_index i ON i.indrelid = c.oid AND NOT i.indisprimary "
+                     "JOIN pg_catalog.pg_class ic ON ic.oid = i.indexrelid "
+                     "WHERE n.nspname = $1 AND c.relkind IN ('r', 'p', 'm') "
+                     "ORDER BY c.relname, ic.relname LIMIT 5000");
 
 const QString kForeignKeysSql = QStringLiteral(
     "SELECT con.conname, "
@@ -503,15 +519,17 @@ Result<TableDetails> PostgresConnection::describeTable(const ObjectPath &table)
     auto pk = queryRows(kPrimaryKeySql, args);
     if (!pk)
         return fail(std::move(pk).error());
-    if (const QStringList key = splitList(pk.value().front().front()); !key.isEmpty())
+    if (const QStringList key = splitList(pk.value().front().front()); !key.isEmpty()) {
         details.primaryKey = key;
+        details.primaryKeyName = pk.value().front().at(1).toString();
+    }
 
     auto indexes = queryRows(kIndexesSql, args);
     if (!indexes)
         return fail(std::move(indexes).error());
     for (const QVariantList &row : indexes.value())
-        details.indexes.push_back(
-            { row.at(0).toString(), splitList(row.at(2)), isTrue(row.at(1)) });
+        details.indexes.push_back({ row.at(0).toString(), splitList(row.at(2)), isTrue(row.at(1)),
+                                    isTrue(row.at(3)), splitList(row.at(4)) });
 
     auto fks = queryRows(kForeignKeysSql, args);
     if (!fks)

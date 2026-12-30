@@ -69,7 +69,7 @@ public:
     Q_INVOKABLE void reload(const QString &tabId);
     // {state ("idle" | "loading" | "ready" | "failed"), message, detail, isView, ddlOnly (a
     //  sequence, function, procedure or trigger: only `ddl`, as the provider gives it), isSequence,
-    //  empty, name (the object),
+    //  empty, name (the object), editable (a table of an engine with a table editor, H31),
     //  columns: [{name, type, nullable, nullableText ("NOT NULL" / "nullable"),
     //  defaultText ("" = none), primaryKey, marks (text: "Primary key", "Foreign key to t.c"),
     //  foreignKeys: [texts], position (1-based), length ("" = none), autoIncrement,
@@ -101,6 +101,8 @@ public:
     Q_INVOKABLE QUrl defaultPropertiesUrl(const QString &tabId, const QString &format) const;
     // Drops what is cached for tabs that are gone.
     void prune();
+    // "table", or "schema.table" in an engine with schemas.
+    static QString displayName(const ObjectPath &path);
 
 signals:
     void connectionsChanged();
@@ -161,7 +163,6 @@ private:
     QString providerIdOf(const QString &connectionId) const;
     std::optional<ObjectPath> objectOf(const QString &tabId, QString *connectionId) const;
     const ForeignKeyDef *foreignKeyOf(const Entry &e, const QString &column) const;
-    static QString displayName(const ObjectPath &path);
     static QString kindName(ObjectKind kind);
 
     // Not QPointers: clang-analyzer (Qt 6.12) reports a false use-after-free in ~QWeakPointer;

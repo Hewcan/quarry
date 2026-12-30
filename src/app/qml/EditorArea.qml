@@ -104,7 +104,7 @@ ColumnLayout {
     signal newRequested
     signal closeRequested(int row)
     // A structure tab asks to open a table: `object` is the tree's shape ({connectionId, parts, kind,
-    // name, openable}) and `target` "structure" or "data".
+    // name, openable}) and `target` "structure", "data" or "edit" (the table editor).
     signal openTableRequested(var object, string target)
     // The chat panel asks to open the settings: "connection" (the connection's AI options) or "app".
     signal aiSettingsRequested(string kind, string connectionId)

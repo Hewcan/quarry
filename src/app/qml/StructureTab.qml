@@ -62,6 +62,7 @@ FocusScope {
     readonly property alias errorPanel: errorPanel
     readonly property alias titleLabel: titleText
     readonly property alias dataButton: dataBtn
+    readonly property alias editButton: editBtn
     readonly property alias copyDdlButton: copyDdl
     readonly property alias ddlNote: ddlNote
     readonly property alias ddlEditor: ddlLoader.item
@@ -251,6 +252,17 @@ FocusScope {
                     iconGlyph: Icons.table
                     Accessible.description: qsTr("Opens the rows of this table")
                     onClicked: root.openTableRequested(root.ownObject(), "data")
+                }
+
+                QButton {
+                    id: editBtn
+                    tintInk: band.controlInk
+                    visible: root.view === "ready" && root.info.editable === true
+
+                    text: qsTr("Edit table…")
+                    iconGlyph: Icons.pencil
+                    Accessible.description: qsTr("Changes the columns, indexes and foreign keys of this table")
+                    onClicked: root.openTableRequested(root.ownObject(), "edit")
                 }
             }
         }

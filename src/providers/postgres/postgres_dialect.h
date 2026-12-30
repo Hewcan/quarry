@@ -33,6 +33,12 @@ public:
     QStringList typeNames() const override;
     QStringList serverSessions() const override;
     QString terminateSession(const QString &id, const QString &start) const override;
+    TableDdl tableDdl() const override
+    {
+        return {
+            .supported = true, .alterColumns = true, .alterConstraints = true, .localNames = false
+        };
+    }
 };
 
 } // namespace quarry::postgres

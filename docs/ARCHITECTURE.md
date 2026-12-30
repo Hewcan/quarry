@@ -202,6 +202,7 @@ struct TableDetails {
     std::vector<IndexDef> indexes;
     std::vector<ForeignKeyDef> foreignKeys;
     std::optional<QStringList> primaryKey;
+    QString primaryKeyName;     // el de su restricción (H31); "" = no hay o el provider no lo lee
     // Propiedades (QUA-23); nullopt = el provider no lo lee para su motor.
     QString comment;
     std::optional<bool> strict;                              // solo SQLite
@@ -210,6 +211,9 @@ struct TableDetails {
     QString definition;                                      // DDL de secuencia, rutina o trigger (H30); lo único que llevan
 };
 // ColumnDef gana `QString comment` y `std::optional<bool> autoIncrement`.
+// IndexDef gana `bool constraint` (H31): es de una restricción UNIQUE y no se borra con DROP INDEX.
+// Y `QStringList dependsOn`: todas las columnas que usa (también predicado, INCLUDE y expresiones);
+// el editor no deja borrar ninguna sin quitar antes el índice.
 
 struct Statement {
     QString sql;
@@ -271,6 +275,7 @@ public:
     virtual std::vector<StatementRange> splitStatements(QStringView script) const = 0;
     virtual QString limitClause(qint64 limit, qint64 offset) const = 0;
     virtual QString explainPrefix(ExplainMode) const = 0;        // Hito EXPLAIN
+    virtual TableDdl tableDdl() const;                           // qué puede el editor de tablas (§6.16)
 };
 
 class IDatabaseProvider {
@@ -825,7 +830,16 @@ Decidido por el agente en modo autónomo (2026-12-11), pendiente de revisión. F
 - **Cableado en la app (H23, fase C).** `ModController` (`src/app/ui`, `QML_ELEMENT`; lo crea `MainWindow.qml`) posee el `ModHost`. `start()` va tras el primer frame (como `ConnectionController`): lee los manifiestos en el hilo de UI (`// shortcut:` pocos archivos pequeños; pasar a un hilo si hay muchos mods) y, en un `QThreadPool` propio de un hilo, escribe `AGENTS.md` y lee `<config>/mods.json`. Ningún mod se activa solo: la consola (`Mods: Open console`, menú Mods) llama a `activate`, que pregunta con `ModPermissionDialog` salvo que el conjunto de permisos del manifiesto sea idéntico al guardado en `mods.json` (`{"version":1,"mods":{"<id>":["schema.read",...]}}`, `QSaveFile` en el mismo hilo de E/S); si cambia, vuelve a preguntar. Los comandos de los mods entran en `CommandRegistry` como `mod.<mod>.<comando>` (categoría = nombre del mod) y salen al desactivarse o fallar. `queryProposed` abre una pestaña nueva con el SQL (`EditorTabsModel::openTabWithText`) y no ejecuta nada; `clipboardRequested` es la única vía de copia. `schema()` se construye solo con lo que ya hay en la caché de autocompletado de la pestaña actual (`// shortcut:` sin cargar nada nuevo; las tablas sin columnas leídas salen sin columnas) y `results()` con el `ResultTableModel` de la pestaña actual (máx. 1000 filas, `truncated`; binarios como `"<N bytes>"`, enteros de más de 2^53 como texto). Los temas de mod son comandos `Theme: <nombre>` que aplican `ThemeManager::setCustomTokens` sobre el tema claro u oscuro (según el lienzo del mod) tras exigir 4,5:1 de `fgDefault` sobre `bgCanvas` y de `fgOnAccent` sobre `accent`; con alto contraste no se aplican; no se guardan entre sesiones. `ModLogModel` (registro con filtros por mod y nivel, copiar y vaciar) y `ModListModel` alimentan la consola.
 - **Línea de comandos (H23).** Librería `quarry_cli` (`src/cli`): enlaza solo `quarry_mods` (nunca `quarry_core`), así que funciona sin base de datos, pantalla ni providers. `quarry --docs` imprime `docs/AUTHORING.md` (incrustada como recurso Qt), y `quarry mod new|validate|test` crean, comprueban y prueban un mod (`validate` compila el JS sin ejecutarlo; `test` activa el mod con datos de ejemplo y ejecuta `tests/*.test.js`). `main.cpp` atiende estos argumentos antes de crear `QGuiApplication`. En Windows `quarry.exe` es de subsistema GUI y no imprime en la terminal, así que el mismo código se compila también como `quarry.com` (`quarry_console`), que `PATHEXT` encuentra antes que el `.exe`; en Linux y macOS basta el binario `quarry`. `quarry::configDir()` / `modsDir()` (`src/common/include/quarry/config_dir.h`: `$QUARRY_CONFIG_DIR` o `~/.config/quarry`, y `<config>/mods`) la comparten la app y la CLI. `AGENTS.md` se escribe en `<config>` solo si falta y nunca se sobrescribe. Forma de los datos que reciben los mods (`schema()`, `results()`): `docs/AUTHORING.md` §6.
 
-### 6.16 Gestor de sesiones (H32)
+### 6.16 Editor de tablas (H31)
+
+Decidido por el agente en modo autónomo (2026-12-29), pendiente de revisión.
+- **Quién lo ofrece.** `ISqlDialect::tableDdl()` devuelve `TableDdl {supported, alterColumns, alterConstraints, localNames}`; por defecto todo `false` y la app no muestra el editor. SQLite: `supported` y `localNames` (los nombres del DDL no se cualifican y `CREATE INDEX` cualifica el índice, no la tabla). PostgreSQL: `supported`, `alterColumns` y `alterConstraints`. `apiVersion` no cambia (los plugins oficiales se construyen con la app).
+- **SQL.** Lo escribe solo `DdlBuilder` (core): `createStatements(dialect, table, details)` da `CREATE TABLE` y un `CREATE INDEX` por índice; `alterStatements(dialect, TableChange)` compara `before` (lo que dio `describe`) con `after` y ordena las sentencias para que funcionen (el cambio de nombre de la tabla va el último). `TableChange::originalColumns` dice de qué columna viene cada una, para distinguir renombrar de borrar y añadir. Devuelve `Unsupported` si el motor no puede o si dos columnas se intercambian el nombre. Los tipos y los valores por defecto van tal como los escribe el usuario: es su SQL y lo ve antes de aplicarlo.
+- **Aplicar.** `TableEditorController` (`src/app/ui`, `QML_ELEMENT`) usa la sesión de metadatos del árbol: `Session::describe` para leer y `Session::applyChanges` (`expectOneRow = false`) para ejecutar **exactamente la lista revisada** en una transacción: o todo o nada. `cancel()` la deshace. En producción el nombre de la conexión se vuelve a comprobar en C++ contra el perfil actual, no solo en QML.
+- **Después.** El controlador llama a `SchemaTreeModel::refreshTables`, que vuelve a leer solo las listas afectadas y emite `metadataInvalidated` (autocompletado). La ventana recarga las pestañas de estructura y de datos de esa tabla (las de datos solo si no tienen cambios pendientes).
+- **Límites conocidos.** Los índices y claves foráneas que ya existen se pueden borrar, no editar: `describe` no da `WHERE`, método ni `ON DELETE`, y rehacerlos los perdería. Las columnas nuevas van al final. Sin `USING` en los cambios de tipo. `shortcut:` las columnas de un índice o clave se escriben separadas por comas (no vale un nombre con coma). Una pestaña de datos de una tabla renombrada conserva el nombre viejo, y los diagramas ER abiertos no se actualizan.
+
+### 6.17 Gestor de sesiones (H32)
 
 Decidido por el agente en modo autónomo (2026-12-29), pendiente de revisión.
 - **Dialecto.** `ISqlDialect` gana dos métodos con implementación vacía por defecto (SQLite y ODBC no los tienen; sin capacidad nueva ni cambio de `apiVersion`): `serverSessions()`, sentencias de solo lectura ordenadas de más a menos detalle, y `terminateSession(id, start)`. Las once columnas son por posición y están en `provider_api.h`. La app pasa a la siguiente sentencia si una falla, salvo que se haya perdido la conexión o se haya cancelado, y avisa cuando usa la última ("faltan detalles").

@@ -306,6 +306,7 @@ private slots:
     void unknownDatabase();
     void sslModes();
     void treeHidesSystemSchemas();
+    void describeTellsWhatAnIndexDependsOn();
     void noticesAreCollected();
     void dollarQuotedScriptRuns();
     void transactions();
@@ -1041,6 +1042,40 @@ void TstPostgresProvider::sslModes()
     if (requiredInfo) // the server has SSL: fine, the mode was honored
         QSKIP("server supports SSL: require connected");
     QCOMPARE(std::move(requiredInfo).error().kind, ErrorKind::Connection);
+}
+
+// The table editor needs both to not lose an index silently (H31): PostgreSQL drops an index with
+// any column it uses, not only the key ones.
+void TstPostgresProvider::describeTellsWhatAnIndexDependsOn()
+{
+    REQUIRE_SERVER();
+    QString database;
+    auto connection = openFresh(&database);
+    QVERIFY(connection);
+    QVERIFY(run(*connection,
+                QStringLiteral("CREATE TABLE t(id int PRIMARY KEY, \"Name\" text, b int, d int, "
+                               "f int, s text)"))
+                .ok);
+    for (const char *sql :
+         { "CREATE INDEX i_expr ON t(lower(s))", "CREATE INDEX i_inc ON t(b) INCLUDE (f)",
+           "CREATE INDEX i_name ON t(\"Name\", b)",
+           "CREATE UNIQUE INDEX i_part ON t(b) WHERE d > 0",
+           "ALTER TABLE t ADD CONSTRAINT u_inc UNIQUE (id) INCLUDE (d)" })
+        QVERIFY2(run(*connection, QString::fromLatin1(sql)).ok, sql);
+
+    const auto details = connection->describe(
+        ObjectPath { { database, QStringLiteral("public"), QStringLiteral("t") },
+                     ObjectKind::Table },
+        {});
+    QVERIFY(details);
+    QStringList got;
+    for (const IndexDef &i : details.value().indexes)
+        got << i.name + QLatin1Char(' ') + i.columns.join(QLatin1Char(',')) + QStringLiteral(" | ")
+                + i.dependsOn.join(QLatin1Char(','));
+    QCOMPARE(got,
+             (QStringList { QStringLiteral("i_expr lower(s) | s"), QStringLiteral("i_inc b | b,f"),
+                            QStringLiteral("i_name Name,b | Name,b"),
+                            QStringLiteral("i_part b | b,d"), QStringLiteral("u_inc id | id,d") }));
 }
 
 void TstPostgresProvider::treeHidesSystemSchemas()

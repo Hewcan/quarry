@@ -39,6 +39,14 @@ Item {
     readonly property var currentObject: tree ? connections.tree.objectOf(tree.selectionModel.currentIndex) : ({
             "openable": false
         })
+    // Where a new table asked for from the current node goes ({valid: false}: nowhere).
+    readonly property var currentTableScope: {
+        root.revision;
+        void connections.tree.connectedIds;
+        return tree ? connections.tree.tableScopeOf(tree.selectionModel.currentIndex) : ({
+                "valid": false
+            });
+    }
     // The migration of the current node ({valid: false} when it is not a migration leaf).
     readonly property var currentMigration: tree ? connections.tree.migrationOf(tree.selectionModel.currentIndex) : ({
             "valid": false
@@ -75,6 +83,9 @@ Item {
     // "Show structure" of a table, view or materialized view, or Enter and "Show DDL" on a sequence,
     // function, procedure or trigger (same shape as openDataRequested).
     signal showStructureRequested(var object)
+    // "Edit table…" (same shape) and "New table…" (SchemaTreeModel.tableScopeOf()).
+    signal editTableRequested(var object)
+    signal newTableRequested(var scope)
     // A migration leaf of the Migrations folder: {valid, connectionId, database, name, state, batch}.
     signal openMigrationRequested(var migration)
     // "Migrations…" on a database node, or on a SQLite / fixed-database connection:
@@ -141,6 +152,7 @@ Item {
         actionMenu.targetId = connections.tree.connectionIdOf(index);
         actionMenu.isConnection = connections.tree.data(index, SchemaTreeModel.KindRole) === "connection";
         actionMenu.object = connections.tree.objectOf(index);
+        actionMenu.tableScope = connections.tree.tableScopeOf(index);
         actionMenu.migrationScope = migrations !== null ? connections.tree.migrationScopeOf(index) : ({
                 "valid": false
             });
