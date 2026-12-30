@@ -1,5 +1,6 @@
 #include "ssh_tunnelled_connection.h"
 
+#include <quarry/own_sessions.h>
 #include <quarry/provider_registry.h>
 #include <quarry/ssh_host_key.h>
 #include <quarry/ssh_tunnel_config.h>
@@ -264,8 +265,9 @@ ProviderRegistry::createConnection(const ConnectionProfile &profile, const Secre
         const QString problem = tunnel.validationProblem();
         if (!problem.isEmpty())
             return fail(Error { ErrorKind::Connection, problem, {}, {}, {} });
-        return std::unique_ptr<IConnection>(std::make_unique<SshTunnelledConnection>(
-            found, std::move(config), secrets, tunnel, knownHosts()));
+        return trackOwnSession(profile.providerId,
+                               std::make_unique<SshTunnelledConnection>(
+                                   found, std::move(config), secrets, tunnel, knownHosts()));
     }
     std::unique_ptr<IConnection> connection;
     try {
@@ -283,7 +285,7 @@ ProviderRegistry::createConnection(const ConnectionProfile &profile, const Secre
                         .arg(profile.providerId),
                     {},
                     {} });
-    return connection;
+    return trackOwnSession(profile.providerId, std::move(connection));
 }
 
 void ProviderRegistry::setKnownHosts(std::shared_ptr<KnownHostsStore> store)

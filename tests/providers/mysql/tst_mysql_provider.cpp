@@ -517,13 +517,13 @@ void TstMysqlProvider::errnoMapping()
     using mysql::kindForErrno;
     for (const unsigned code : { 1045U, 1698U })
         QCOMPARE(kindForErrno(code), ErrorKind::Authentication);
-    for (const unsigned code : { 1044U, 1142U, 1143U, 1227U })
+    for (const unsigned code : { 1044U, 1095U, 1142U, 1143U, 1227U })
         QCOMPARE(kindForErrno(code), ErrorKind::Permission);
     for (const unsigned code : { 1062U, 1048U, 1216U, 1217U, 1451U, 1452U, 3819U, 4025U })
         QCOMPARE(kindForErrno(code), ErrorKind::Constraint);
     for (const unsigned code : { 1064U, 1149U })
         QCOMPARE(kindForErrno(code), ErrorKind::Syntax);
-    for (const unsigned code : { 1049U, 1054U, 1146U, 1305U })
+    for (const unsigned code : { 1049U, 1054U, 1094U, 1146U, 1305U })
         QCOMPARE(kindForErrno(code), ErrorKind::NotFound);
     QCOMPARE(kindForErrno(1317), ErrorKind::Cancelled);
     for (const unsigned code : { 1205U, 1969U })

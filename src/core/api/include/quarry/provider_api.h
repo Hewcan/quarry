@@ -158,6 +158,10 @@ struct ServerInfo
 {
     QString product; // "PostgreSQL"
     QString version; // "18.1"
+    // The session this connection has on the server, as ISqlDialect::serverSessions() lists it (the
+    // id and the `start` column). Empty when the engine has no sessions to manage.
+    QString sessionId {};
+    QString sessionStart {};
 };
 
 struct Statement

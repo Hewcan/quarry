@@ -364,7 +364,7 @@ void TstMssqlProvider::pluginMetadata()
     QVERIFY(m_provider->dialect().typeNames().contains(QStringLiteral("varchar")));
     // KILL takes no parameters: only a number reaches it, and the start is a quoted literal.
     const ISqlDialect &dialect = m_provider->dialect();
-    QCOMPARE(dialect.serverSessions().size(), 2);
+    QCOMPARE(dialect.serverSessions().size(), 3);
     for (const char *id : { "", "0", "-1", "52; DROP TABLE t", "52 WITH STATUSONLY" })
         QVERIFY(dialect.terminateSession(QString::fromLatin1(id), {}).isEmpty());
     const QString kill = dialect.terminateSession(QStringLiteral("52"), QStringLiteral("a'b"));
@@ -691,6 +691,7 @@ void TstMssqlProvider::nativeErrorKinds()
     QCOMPARE(kindForDiagnostic(u"42S02", 208), ErrorKind::NotFound); // invalid object name
     QCOMPARE(kindForDiagnostic(u"42S22", 207), ErrorKind::NotFound); // invalid column name
     QCOMPARE(kindForDiagnostic(u"42000", 229), ErrorKind::Permission); // permission denied
+    QCOMPARE(kindForDiagnostic(u"42000", 6102), ErrorKind::Permission); // KILL not allowed
     QCOMPARE(kindForDiagnostic(u"23000", 2627), ErrorKind::Constraint); // primary key
     QCOMPARE(kindForDiagnostic(u"23000", 2601), ErrorKind::Constraint); // unique index
     QCOMPARE(kindForDiagnostic(u"23000", 515), ErrorKind::Constraint); // NULL in NOT NULL

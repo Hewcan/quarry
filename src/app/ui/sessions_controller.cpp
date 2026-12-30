@@ -4,6 +4,7 @@
 #include "schema_tree_model.h"
 
 #include <quarry/cell_formatter.h>
+#include <quarry/own_sessions.h>
 #include <quarry/provider_api.h>
 
 #include <algorithm>
@@ -13,9 +14,12 @@ namespace quarry::ui {
 
 namespace {
 
+// What PostgreSQL answers as the query of a session of a role this account may not read.
+constexpr QLatin1StringView kHiddenQuery { "<insufficient privilege>" };
+
 // The columns of ISqlDialect::serverSessions(), in order.
-constexpr std::array kColumns { "id",    "user",     "database", "client",    "application", "state",
-                                "duration", "query", "blockedBy", "own",      "start" };
+constexpr std::array kColumns { "id",       "user",  "database",  "client", "application", "state",
+                                "duration", "query", "blockedBy", "own",    "start" };
 
 Error makeError(ErrorKind kind, const QString &message)
 {
@@ -157,7 +161,9 @@ bool SessionsController::terminate(const QString &sessionId, const QString &type
     const QVariantMap row = it->toMap();
     const QString sql
         = dialect->terminateSession(sessionId, row.value(QStringLiteral("start")).toString());
-    if (sql.isEmpty() || row.value(QStringLiteral("own")).toBool())
+    // Asked again: the app may have opened that session since the list was read.
+    if (sql.isEmpty() || row.value(QStringLiteral("own")).toBool()
+        || isOwnSession(p->providerId, sessionId, row.value(QStringLiteral("start")).toString()))
         return false;
     m_target = sessionId;
     run(Task::Terminate, sql);
@@ -242,7 +248,8 @@ void SessionsController::onBatch(const ResultBatch &batch)
         m_ended = isTrue(CellFormatter::copy(batch.columns.front(), 0));
         return;
     }
-    if (batch.columns.size() != kColumns.size())
+    const auto p = profile();
+    if (!p || batch.columns.size() != kColumns.size())
         return;
     for (qsizetype r = 0; r < batch.rowCount; ++r) {
         QVariantMap row;
@@ -251,7 +258,9 @@ void SessionsController::onBatch(const ResultBatch &batch)
         QVariant &duration = row[QStringLiteral("duration")];
         duration = durationText(duration.toString());
         QVariant &own = row[QStringLiteral("own")];
-        own = isTrue(own.toString());
+        own = isTrue(own.toString())
+            || isOwnSession(p->providerId, row.value(QStringLiteral("id")).toString(),
+                            row.value(QStringLiteral("start")).toString());
         m_rows.append(row);
     }
 }
@@ -277,7 +286,10 @@ void SessionsController::onFinished(bool atEnd)
     const ISqlDialect *dialect = dialectOf(m_connectionId);
     const qsizetype queries = dialect != nullptr ? dialect->serverSessions().size() : 0;
     m_sessions = std::exchange(m_rows, {});
-    m_limited = queries > 1 && m_query == queries - 1;
+    m_limited = (queries > 1 && m_query == queries - 1)
+        || std::ranges::any_of(std::as_const(m_sessions), [](const QVariant &row) {
+                    return row.toMap().value(QStringLiteral("query")).toString() == kHiddenQuery;
+                });
     m_truncated = !atEnd;
     emit changed();
     const auto blocked = std::ranges::count_if(std::as_const(m_sessions), [](const QVariant &row) {
@@ -300,7 +312,18 @@ void SessionsController::onFailed(const Error &error)
         readList(m_query + 1); // an older server or a missing privilege: the next best statement
         return;
     }
-    fail(task, error);
+    // MySQL and MariaDB answer the end of a session that is gone with an error.
+    if (task == Task::Terminate && error.kind == ErrorKind::NotFound) {
+        if (!m_connectionId.isEmpty())
+            m_settle.start();
+        emit changed();
+        emit announcement(tr("Session %1 had already ended.").arg(m_target), false);
+        return;
+    }
+    Error shown = error;
+    if (task == Task::Terminate && error.kind == ErrorKind::Permission)
+        shown.message = tr("Your account is not allowed to terminate this session.");
+    fail(task, shown);
 }
 
 void SessionsController::fail(Task task, const Error &error)

@@ -5791,8 +5791,8 @@
         <translation>Sesión %1</translation>
     </message>
     <message>
-        <source>this session</source>
-        <translation>esta sesión</translation>
+        <source>opened by Quarry</source>
+        <translation>abierta por Quarry</translation>
     </message>
     <message>
         <source>Sessions of %1</source>
@@ -5837,8 +5837,8 @@
         <translation>Arriba y Abajo eligen una sesión. Supr la termina, tras una confirmación.</translation>
     </message>
     <message>
-        <source>%1 (this session)</source>
-        <translation>%1 (esta sesión)</translation>
+        <source>%1 (Quarry)</source>
+        <translation>%1 (Quarry)</translation>
     </message>
     <message>
         <source>The server gives no query for this session.</source>
@@ -5849,8 +5849,8 @@
         <translation>Consulta de la sesión</translation>
     </message>
     <message>
-        <source>This is Quarry&apos;s own session: it cannot be terminated from here.</source>
-        <translation>Esta es la sesión de Quarry: no se puede terminar desde aquí.</translation>
+        <source>Quarry opened this session: it cannot be terminated from here.</source>
+        <translation>Esta sesión la abrió Quarry: no se puede terminar desde aquí.</translation>
     </message>
     <message>
         <source>Terminate…</source>
@@ -9124,6 +9124,10 @@
     <message>
         <source>The connection was closed before the server answered.</source>
         <translation>La conexión se cerró antes de que respondiera el servidor.</translation>
+    </message>
+    <message>
+        <source>Your account is not allowed to terminate this session.</source>
+        <translation>Tu cuenta no tiene permiso para terminar esta sesión.</translation>
     </message>
     <message>
         <source>Session %1 had already ended.</source>

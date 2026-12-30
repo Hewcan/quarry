@@ -614,7 +614,9 @@ QStringList MysqlDialect::serverSessions() const
                               "LEFT(p.INFO, 4000), COALESCE(")
             + (blockers.isEmpty() ? QString() : QStringLiteral("l.blockers, "))
             + QStringLiteral("CASE WHEN p.STATE LIKE 'Waiting for%lock%' THEN '?' ELSE '' END), "
-                             "CASE WHEN p.ID = CONNECTION_ID() THEN 1 ELSE 0 END, '' "
+                             "CASE WHEN p.ID = CONNECTION_ID() THEN 1 ELSE 0 END, "
+                             // Two servers have equal ids: the server is part of the identity.
+                             "CONCAT(@@hostname, ':', @@port) "
                              "FROM information_schema.PROCESSLIST p ")
             + (blockers.isEmpty() ? QString()
                                   : QStringLiteral("LEFT JOIN (") + blockers

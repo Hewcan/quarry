@@ -46,6 +46,8 @@ protected:
     virtual bool bindsVariableLength() const { return false; }
     // ServerInfo::product from SQLGetInfo(SQL_DBMS_NAME).
     virtual QString productName(const QString &dbmsName) const { return dbmsName; }
+    // Fills ServerInfo::sessionId and sessionStart, for engines that list their sessions.
+    virtual void readOwnSession(ServerInfo &info) { Q_UNUSED(info) }
 
     using Rows = std::vector<QVariantList>;
     // Runs a statement with `?` parameters and returns every row of its first result as text

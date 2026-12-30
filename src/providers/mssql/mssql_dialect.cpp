@@ -448,13 +448,20 @@ QStringList MssqlDialect::serverSessions() const
                    "ORDER BY q.blocking_session_id DESC) r ")
             + textJoins + QStringLiteral("WHERE s.is_user_process = 1 ORDER BY s.session_id");
     };
+    const QString textJoins
+        = QStringLiteral("OUTER APPLY (SELECT TOP (1) c.most_recent_sql_handle "
+                         "FROM sys.dm_exec_connections c WHERE c.session_id = s.session_id "
+                         "ORDER BY c.connect_time) k "
+                         "OUTER APPLY sys.dm_exec_sql_text("
+                         "COALESCE(r.sql_handle, k.most_recent_sql_handle)) t ");
     return {
-        list(QStringLiteral("CAST(t.text AS nvarchar(4000))"),
-             QStringLiteral("OUTER APPLY (SELECT TOP (1) c.most_recent_sql_handle "
-                            "FROM sys.dm_exec_connections c WHERE c.session_id = s.session_id "
-                            "ORDER BY c.connect_time) k "
-                            "OUTER APPLY sys.dm_exec_sql_text("
-                            "COALESCE(r.sql_handle, k.most_recent_sql_handle)) t ")),
+        // sql_text may be the server's parameterized rewrite; the input buffer has the batch as the
+        // client sent it (for a remote procedure call it only has the name).
+        list(QStringLiteral("CAST(CASE WHEN i.event_type = 'Language Event' THEN i.event_info "
+                            "ELSE t.text END AS nvarchar(4000))"),
+             textJoins
+                 + QStringLiteral("OUTER APPLY sys.dm_exec_input_buffer(s.session_id, NULL) i ")),
+        list(QStringLiteral("CAST(t.text AS nvarchar(4000))"), textJoins),
         list(QStringLiteral("CAST(NULL AS nvarchar(1))"), {}),
     };
 }

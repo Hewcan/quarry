@@ -118,8 +118,18 @@ Result<ServerInfo> PostgresConnection::open(const CancellationToken &token)
         m_state->conn = conn;
     }
     const char *version = PQparameterStatus(conn, "server_version");
-    return ServerInfo { QStringLiteral("PostgreSQL"),
-                        version ? QString::fromLatin1(version) : QString() };
+    ServerInfo info { QStringLiteral("PostgreSQL"),
+                      version ? QString::fromLatin1(version) : QString() };
+    // As serverSessions() writes them. A server without pg_stat_activity just leaves them empty.
+    PGresult *self = PQexec(conn,
+                            "SELECT pid::text, extract(epoch FROM backend_start)::text "
+                            "FROM pg_stat_activity WHERE pid = pg_backend_pid()");
+    if (PQresultStatus(self) == PGRES_TUPLES_OK && PQntuples(self) == 1) {
+        info.sessionId = QString::fromLatin1(PQgetvalue(self, 0, 0));
+        info.sessionStart = QString::fromLatin1(PQgetvalue(self, 0, 1));
+    }
+    PQclear(self);
+    return info;
 }
 
 void PostgresConnection::close()

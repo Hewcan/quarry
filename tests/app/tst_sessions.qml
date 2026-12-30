@@ -109,7 +109,7 @@ TestCase {
         compare(dlg.list.currentIndex, 0);
         compare(walker.problems(dlg.contentItem), []);
         compare(walker.dialogProblems(dlg), []);
-        compare(dlg.list.currentItem.Accessible.name, "Session 1, this session, ann@shop, 10.0.0.5, psql, active for 3 s");
+        compare(dlg.list.currentItem.Accessible.name, "Session 1, opened by Quarry, ann@shop, 10.0.0.5, psql, active for 3 s");
         keyClick(Qt.Key_Down);
         keyClick(Qt.Key_Down);
         compare(dlg.list.currentItem.Accessible.name, "Session 3, Blocked by session 2, ann@shop, 10.0.0.5, psql, active for 3 s, SELECT 3");
@@ -151,7 +151,7 @@ TestCase {
     function test_ownSessionCannotBeTerminated() {
         verify(dlg.current.own);
         verify(!dlg.terminateButton.enabled);
-        compare(dlg.terminateButton.Accessible.description, "This is Quarry's own session: it cannot be terminated from here.");
+        compare(dlg.terminateButton.Accessible.description, "Quarry opened this session: it cannot be terminated from here.");
         keyClick(Qt.Key_Delete);
         verify(!dlg.confirmDialog.visible);
         compare(fake.calls, []);

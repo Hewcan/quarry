@@ -50,7 +50,7 @@ QDialog {
     function describe(row) {
         const parts = [qsTr("Session %1").arg(row.id)];
         if (row.own)
-            parts.push(qsTr("this session"));
+            parts.push(qsTr("opened by Quarry"));
         if (row.blockedBy !== "")
             parts.push(blockedText(row));
         parts.push(headline(row));
@@ -225,7 +225,7 @@ QDialog {
                         spacing: Theme.spacing * 2
 
                         Text {
-                            text: item.modelData.own ? qsTr("%1 (this session)").arg(item.modelData.id) : item.modelData.id
+                            text: item.modelData.own ? qsTr("%1 (Quarry)").arg(item.modelData.id) : item.modelData.id
                             font.pointSize: Theme.fontSize
                             font.bold: true
                             color: Theme.fgDefault
@@ -347,7 +347,7 @@ QDialog {
         Text {
             Layout.fillWidth: true
             visible: root.current !== null && root.current.own
-            text: qsTr("This is Quarry's own session: it cannot be terminated from here.")
+            text: qsTr("Quarry opened this session: it cannot be terminated from here.")
             font.pointSize: Theme.fontSize
             color: Theme.fgMuted
             wrapMode: Text.WordWrap
@@ -366,7 +366,7 @@ QDialog {
                 text: qsTr("Terminate…")
                 variant: "danger"
                 enabled: root.canTerminate
-                Accessible.description: root.current === null ? qsTr("Choose a session first.") : root.current.own ? qsTr("This is Quarry's own session: it cannot be terminated from here.") : ""
+                Accessible.description: root.current === null ? qsTr("Choose a session first.") : root.current.own ? qsTr("Quarry opened this session: it cannot be terminated from here.") : ""
                 onClicked: confirm.openFor(root.current.id, root.headline(root.current) + (root.current.query !== "" ? "\n" + root.current.query.slice(0, 300) : ""), root.controller.connectionName, root.controller.production)
             }
 

@@ -525,8 +525,12 @@ QStringList PostgresDialect::serverSessions() const
         "ELSE a.state_change END)::bigint, a.query, "
         "CASE WHEN a.wait_event_type = 'Lock' THEN "
         "coalesce(nullif(array_to_string(pg_blocking_pids(a.pid), ', '), ''), '?') ELSE '' END, "
-        "CASE WHEN a.pid = pg_backend_pid() THEN 1 ELSE 0 END, a.backend_start::text "
-        "FROM pg_stat_activity a WHERE a.backend_type = 'client backend' ORDER BY a.pid") };
+        "CASE WHEN a.pid = pg_backend_pid() THEN 1 ELSE 0 END, "
+        "extract(epoch FROM a.backend_start)::text "
+        "FROM pg_stat_activity a WHERE a.backend_type = 'client backend' "
+        // Without pg_read_all_stats the type of another role's session is hidden, not absent.
+        "OR (a.backend_type IS NULL AND a.datid IS NOT NULL AND a.usename IS NOT NULL) "
+        "ORDER BY a.pid") };
 }
 
 QString PostgresDialect::terminateSession(const QString &id, const QString &start) const
@@ -538,7 +542,8 @@ QString PostgresDialect::terminateSession(const QString &id, const QString &star
     return QStringLiteral("SELECT pg_terminate_backend(a.pid) FROM pg_stat_activity a "
                           "WHERE a.pid = ")
         + QString::number(pid)
-        + QStringLiteral(" AND a.pid <> pg_backend_pid() AND a.backend_start::text = ")
+        + QStringLiteral(" AND a.pid <> pg_backend_pid() AND "
+                         "coalesce(extract(epoch FROM a.backend_start)::text, '') = ")
         + quoteLiteral(start);
 }
 

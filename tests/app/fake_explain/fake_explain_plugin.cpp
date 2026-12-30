@@ -13,7 +13,8 @@
 //
 // It also has sessions (H32): 1 is always the own one, 2 blocks 3, and ending one removes it. The
 // first statement of serverSessions() fails while the user name of the form is "limited"; session 9
-// cannot be ended and 8 is gone when it is asked to end.
+// cannot be ended and 8 is gone when it is asked to end. With the user "tracked" each connection
+// reports session 2 as its own.
 namespace {
 
 using namespace quarry;
@@ -164,8 +165,9 @@ private:
 class FakeConnection : public IConnection
 {
 public:
-    explicit FakeConnection(bool limited)
-        : m_limited(limited)
+    explicit FakeConnection(const QString &user)
+        : m_limited(user == QLatin1String("limited"))
+        , m_tracked(user == QLatin1String("tracked"))
     { }
     Result<ServerInfo> open(const CancellationToken &) override
     {
@@ -173,6 +175,10 @@ public:
         ServerInfo info;
         info.product = QStringLiteral("FakeDB");
         info.version = QStringLiteral("1.0");
+        if (m_tracked) { // session 2 of the list is one this app opened
+            info.sessionId = QStringLiteral("2");
+            info.sessionStart = QStringLiteral("s2");
+        }
         return info;
     }
     void close() override { m_open = false; }
@@ -223,7 +229,8 @@ public:
             }
             for (const int id : std::as_const(m_sessions)) {
                 const QString query = !full ? QString() : QStringLiteral("SELECT %1").arg(id);
-                rows << QStringLiteral("%1\tann\tshop\t10.0.0.%1\tpsql\tactive\t%2\t%3\t%4\t%5\ts%1")
+                rows << QStringLiteral(
+                            "%1\tann\tshop\t10.0.0.%1\tpsql\tactive\t%2\t%3\t%4\t%5\ts%1")
                             .arg(id)
                             .arg(id * 40)
                             .arg(query, id == 3 ? QStringLiteral("2") : QString(),
@@ -274,6 +281,7 @@ private:
     }
     bool m_open = false;
     bool m_limited = false;
+    bool m_tracked = false;
     QList<int> m_sessions { 1, 2, 3, 8, 9 };
 };
 
@@ -290,8 +298,8 @@ public:
     std::unique_ptr<IConnection> createConnection(const ConnectionConfig &config,
                                                   const Secrets &) const override
     {
-        return std::make_unique<FakeConnection>(config.values.value(QStringLiteral("user"))
-                                                == QLatin1String("limited"));
+        return std::make_unique<FakeConnection>(
+            config.values.value(QStringLiteral("user")).toString());
     }
 
 private:

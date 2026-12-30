@@ -1440,6 +1440,16 @@ void ProviderConformanceTest::serverSessions()
     QCOMPARE(QSet<QString>({ holderId, waiterId, watcherId }).size(), 3);
     QCOMPARE(idle.value(waiterId).at(kBlockedBy), QString());
 
+    // What a connection reports about itself is what the list says of it (own_sessions.h).
+    {
+        auto probe = fixture().provider().createConnection(fixture().config(), fixture().secrets());
+        const auto info = probe->open({});
+        QVERIFY(info);
+        const QStringList self = list(*watcher).value(info->sessionId);
+        QCOMPARE(self.size(), 11);
+        QCOMPARE(self.at(kStart), info->sessionStart);
+    }
+
     // `waiter` waits for the row `holder` has not committed.
     QVERIFY(holder->begin());
     QVERIFY(drain(*holder, QStringLiteral("UPDATE books SET title = 'x' WHERE id = 1")).ok);
@@ -1448,14 +1458,21 @@ void ProviderConformanceTest::serverSessions()
     });
     // Before ~future, which waits for the thread: a failed check must not leave it blocked.
     const auto release = qScopeGuard([&] { (void)holder->rollback(); });
-    QTRY_COMPARE_WITH_TIMEOUT(list(*watcher).value(waiterId).value(kBlockedBy), holderId, 15000);
+    // Polled slowly: MariaDB only refreshes INNODB_TRX when nobody has read it for 100 ms.
+    QString blockedBy;
+    for (int i = 0; i < 50 && blockedBy != holderId; ++i) {
+        QTest::qWait(300);
+        blockedBy = list(*watcher).value(waiterId).value(kBlockedBy);
+    }
+    QCOMPARE(blockedBy, holderId);
     const QStringList row = list(*watcher).value(waiterId);
     QVERIFY2(row.value(kSql).contains(QLatin1String("title = 'y'")), qPrintable(row.value(kSql)));
     bool isNumber = false;
     QVERIFY(row.value(kSeconds).toLongLong(&isNumber) >= 0 && isNumber);
 
     // An id that was reused (another start) and the own session are left alone.
-    if (!row.value(kStart).isEmpty()) {
+    if (dialect.terminateSession(waiterId, QStringLiteral("a"))
+        != dialect.terminateSession(waiterId, QStringLiteral("b"))) { // the engine checks `start`
         QVERIFY(drain(*watcher, dialect.terminateSession(waiterId, QStringLiteral("x'y"))).ok);
         const QString ownStart = idle.value(watcherId).at(kStart);
         QVERIFY(drain(*watcher, dialect.terminateSession(watcherId, ownStart)).ok);

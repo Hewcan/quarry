@@ -21,11 +21,12 @@ namespace quarry::ui {
 
 class ConnectionController;
 
-// The session manager (H32): the sessions of a server and "Terminate". It runs the statements of the
-// dialect (ISqlDialect::serverSessions / terminateSession) on the tree's metadata session, which is
-// the "own" session of the list. Reading changes nothing on the server; terminate() is the only
-// call that does, and it checks the confirmation itself (the name of a production connection) and
-// refuses the own session. One connection at a time: the dialog's.
+// The session manager (H32): the sessions of a server and "Terminate". It runs the statements of
+// the dialect (ISqlDialect::serverSessions / terminateSession) on the tree's metadata session. The
+// "own" sessions of the list are that one and every other this instance of the app has open (query
+// tabs included, see own_sessions.h). Reading changes nothing on the server; terminate() is the
+// only call that does, and it checks the confirmation itself (the name of a production connection)
+// and refuses the own sessions. One connection at a time: the dialog's.
 //
 // Declare it after the ConnectionController, like StructureController.
 class SessionsController : public QObject

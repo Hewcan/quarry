@@ -2,6 +2,8 @@
 #include "ui/schema_tree_model.h"
 #include "ui/sessions_controller.h"
 
+#include <quarry/own_sessions.h>
+
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -158,6 +160,25 @@ private slots:
         QVERIFY(!e.sessions->terminate(QStringLiteral("77"), {}));
         QVERIFY(!e.sessions->terminate(QString(), {}));
         QVERIFY(!e.sessions->busy());
+    }
+
+    // Query tabs and the rest of the app's connections, not only the one that lists.
+    void terminateRefusesEverySessionOfTheApp()
+    {
+        Env e = start(false, QStringLiteral("tracked"));
+        open(e);
+        QCOMPARE(cell(e, 1, "own"), QStringLiteral("true"));
+        QCOMPARE(cell(e, 2, "own"), QStringLiteral("false"));
+        QVERIFY(!e.sessions->terminate(QStringLiteral("2"), {}));
+        QVERIFY(!e.sessions->busy());
+
+        const QString provider = QStringLiteral("fake_explain");
+        QVERIFY(isOwnSession(provider, QStringLiteral("2"), QStringLiteral("s2")));
+        QVERIFY(isOwnSession(provider, QStringLiteral("2"), QString()));
+        QVERIFY(!isOwnSession(provider, QStringLiteral("2"), QStringLiteral("other server")));
+        QVERIFY(!isOwnSession(QStringLiteral("mysql"), QStringLiteral("2"), QStringLiteral("s2")));
+        e.connections->tree()->disconnectConnection(e.id);
+        QTRY_VERIFY_WITH_TIMEOUT(!isOwnSession(provider, QStringLiteral("2"), QString()), kWaitMs);
     }
 
     void productionNeedsTheExactName()
