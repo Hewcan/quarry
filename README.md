@@ -19,7 +19,7 @@
 
 Quarry is a native desktop client for SQL databases, written in C++20 with Qt Quick. It works with SQLite, PostgreSQL, MySQL/MariaDB, SQL Server and other databases through ODBC. Each engine is a plugin that is loaded only when you use it.
 
-> The interface is in English and Spanish. The detailed guides are in Spanish. Quarry is at an early stage (no release yet).
+> The interface is in English and Spanish. The detailed guides are in Spanish. Quarry is at an early stage.
 
 ## Features
 
@@ -55,7 +55,7 @@ Quarry is a native desktop client for SQL databases, written in C++20 with Qt Qu
 
 ## Download
 
-Packages will be on the [releases page](https://github.com/Hewcan/quarry/releases). **No release has been published yet**; until then, build from source.
+Packages are on the [releases page](https://github.com/Hewcan/quarry/releases). The Windows installer and the Linux AppImage are not signed; each release includes `SHA256SUMS.txt`.
 
 | System | Planned package | Minimum |
 | --- | --- | --- |
