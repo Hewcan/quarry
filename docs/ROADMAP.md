@@ -630,7 +630,7 @@ Origen: análisis de funciones frente a DBeaver CE (2026-12-13). Orden por valor
 - **Fuera:** reordenar columnas, CHECK, `ON DELETE`/`ON UPDATE`, `USING`, borrar tablas, MySQL, MariaDB, SQL Server y ODBC.
 - **Tests:** `tst_ddl_builder` (sentencias y orden), `tableEditorRoundTrip` en la conformidad (crear, leer con `describe`, comparar, modificar y volver a leer), `tst_table_editor_controller` (con el SQLite real: ida y vuelta, validación, un fallo no cambia nada, producción, y el diálogo QML real) y `tst_table_editor.qml` (teclado, accesibilidad, español y zoom en la ventana entera).
 - **Presupuesto:** nada nuevo al arranque; el diálogo se crea al usarlo por primera vez. No se ha medido.
-- **Pendiente:** `tableEditorRoundTrip` contra un PostgreSQL real (sin `QUARRY_TEST_POSTGRES_URL` se salta), `tst_table_editor.qml` y el resto de los tests QML, y `clang-format`/`clang-tidy`: no se pudieron ejecutar en el entorno del agente y los tiene que validar la CI completa.
+- **Pendiente:** medir el presupuesto; probar en PostgreSQL distinto de 17; pasada manual con lector de pantalla. Las columnas generadas de PostgreSQL muestran su expresión como valor por defecto (cambiarlo falla y no modifica nada). PostgreSQL borra sin avisar un CHECK de varias columnas junto con una de ellas: el editor no lee los CHECK.
 
 ### H32 — Gestor de sesiones
 - Lista de sesiones activas del servidor con su consulta, duración y estado de bloqueo, y acción "Terminar" con confirmación (PostgreSQL: `pg_stat_activity` / `pg_terminate_backend`; MySQL: `processlist` / `KILL`; SQL Server: `sys.dm_exec_sessions`).
