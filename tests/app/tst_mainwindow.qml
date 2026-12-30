@@ -73,7 +73,7 @@ TestCase {
     }
 
     function overlays() {
-        return [shell.paletteDialog, shell.settingsDialog, shell.aboutDialog, shell.connectionDialog, shell.deleteDialog, shell.modConsoleDialog, shell.modPermissionDialog, ...shell.menuBar.topMenus, shell.historyOptOutDialog, shell.library?.historyView.clearConfirm];
+        return [shell.paletteDialog, shell.settingsDialog, shell.aboutDialog, shell.updateLoader?.item, shell.connectionDialog, shell.deleteDialog, shell.modConsoleDialog, shell.modPermissionDialog, ...shell.menuBar.topMenus, shell.historyOptOutDialog, shell.library?.historyView.clearConfirm];
     }
 
     function closeOverlays() {
@@ -167,6 +167,17 @@ TestCase {
     }
 
     // ---- accessibility -----------------------------------------------------------------------
+
+    // A command left out of the list is missing from the menus and the palette, and the buttons
+    // that trigger it by id do nothing.
+    function test_everyCommandIsRegistered() {
+        const set = shell.commandSet;
+        const registered = CommandRegistry.commands.map(c => c.commandId);
+        const names = Object.keys(set).filter(k => k.startsWith("cmd") && !k.endsWith("Changed"));
+        verify(names.length > 50, names.length);
+        for (const name of names)
+            verify(registered.includes(set[name].commandId), name + " is not registered");
+    }
 
     function test_walkerOnWholeWindow() {
         const focusable = walker.findAll(shell, i => i.visible && i.activeFocusOnTab);
