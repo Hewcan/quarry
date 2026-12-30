@@ -191,6 +191,8 @@ void UpdateChecker::onCheckFinished(QNetworkReply *reply)
     if (m_state != Checking)
         return;
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    m_httpStatus = status;
+    m_networkError = reply->error() == QNetworkReply::NoError ? QString() : reply->errorString();
     if (status == 404) { // GitHub answers 404 for "latest" while nothing is published
         setState(UpToDate);
         return;

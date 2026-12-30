@@ -1,6 +1,7 @@
 #include "quarry/cli/cli.h"
 #include "ui/language_manager.h"
 #include "ui/single_instance.h"
+#include "ui/update_checker.h"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -14,11 +15,41 @@
 #include <QQuickWindow>
 #include <QStyleHints>
 #include <QTextStream>
+#include <QThread>
 #include <QTimer>
 #include <QUrl>
 #include <QtSystemDetection>
 
 #include <cstdio>
+
+namespace {
+
+// `quarry --check-https`: the packaging tests run it to prove that the package can reach the update
+// server (a package without Qt's TLS plugin cannot). It makes the update checker's own request; any
+// HTTP answer passes (404: nothing published yet; 403 or 429: GitHub's rate limit).
+int checkHttps()
+{
+    quarry::ui::UpdateChecker checker;
+    QObject::connect(&checker, &quarry::ui::UpdateChecker::stateChanged, &checker, [&checker] {
+        if (checker.state() != quarry::ui::UpdateChecker::Checking)
+            QCoreApplication::quit();
+    });
+    for (int attempt = 1; attempt <= 3; ++attempt) {
+        checker.check(false);
+        QCoreApplication::exec();
+        if (checker.httpStatus() != 0) {
+            std::printf("HTTPS ok: the update server answered %d\n", checker.httpStatus());
+            return 0;
+        }
+        std::fprintf(stderr, "HTTPS attempt %d failed: %s\n", attempt,
+                     qPrintable(checker.networkError()));
+        if (attempt < 3)
+            QThread::sleep(5);
+    }
+    return 1;
+}
+
+} // namespace
 
 int main(int argc, char *argv[])
 {
@@ -37,6 +68,10 @@ int main(int argc, char *argv[])
         QStringList args;
         for (int i = 0; i < argc; ++i)
             args.append(QString::fromLocal8Bit(argv[i]));
+        if (args.contains(QStringLiteral("--check-https"))) {
+            QCoreApplication netApp(argc, argv);
+            return checkHttps();
+        }
         if (quarry::cli::isCliInvocation(args)) {
             QCoreApplication cliApp(argc, argv);
             QTextStream out(stdout);
