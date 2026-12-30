@@ -832,15 +832,16 @@ Decidido por el agente en modo autónomo (2026-12-29), pendiente de revisión.
 
 | Motor | Lista | Bloqueos | Terminar |
 | --- | --- | --- | --- |
-| PostgreSQL | `pg_stat_activity`, solo `client backend` | `pg_blocking_pids`, solo para las que esperan un `Lock` | `pg_terminate_backend`, si `backend_start` coincide |
+| PostgreSQL | `pg_stat_activity`, `client backend` (o tipo oculto, con base y usuario) | `pg_blocking_pids`, solo para las que esperan un `Lock` | `pg_terminate_backend`, si `backend_start` coincide |
 | MySQL 8 | `information_schema.PROCESSLIST` | `performance_schema.data_lock_waits` | `KILL <id>` |
 | MariaDB | `information_schema.PROCESSLIST` | `INNODB_LOCK_WAITS` + `INNODB_TRX` | `KILL <id>` |
-| SQL Server | `sys.dm_exec_sessions` y su petición | `blocking_session_id` | `KILL <id>`, si `login_time` coincide |
+| SQL Server | `sys.dm_exec_sessions` y su petición; el texto, de `sys.dm_exec_input_buffer` | `blocking_session_id` | `KILL <id>`, si `login_time` coincide |
 
 - **Reutilización de identificadores.** PostgreSQL y SQL Server reutilizan los ids: `start` viaja con la fila y la sentencia no hace nada si ya no es la misma sesión. MySQL no los reutiliza.
 - **Inyección.** `KILL` no admite parámetros: el id se convierte a número y se vuelve a escribir; `start` va con `quoteLiteral`.
-- **`SessionsController`** (`src/app/ui`, `QML_ELEMENT`) ejecuta todo con `Session::execute` en la sesión de metadatos del árbol, que es la sesión propia de la lista; no abre conexiones y no hace nada hasta que se abre el diálogo. `terminate(id, nombre)` repite las comprobaciones de la interfaz: rechaza la sesión propia, un id que no está en la lista y, en producción (leída del perfil en ese momento), un nombre que no sea idéntico. Las otras sesiones que abre Quarry (las de las pestañas) sí se pueden terminar: la lista no las distingue.
-- **Límites.** 5000 sesiones, con aviso; sin refresco automático. Sin privilegios (`pg_read_all_stats`, `PROCESS`, `VIEW SERVER STATE`) el motor solo enseña parte: PostgreSQL y MySQL lo ocultan sin error, así que ahí no hay aviso.
+- **`SessionsController`** (`src/app/ui`, `QML_ELEMENT`) ejecuta todo con `Session::execute` en la sesión de metadatos del árbol; no abre conexiones y no hace nada hasta que se abre el diálogo. `terminate(id, nombre)` repite las comprobaciones de la interfaz: rechaza las sesiones propias, un id que no está en la lista y, en producción (leída del perfil en ese momento), un nombre que no sea idéntico.
+- **Sesiones propias.** Son **todas las que tiene abiertas esta instancia de Quarry** (árbol, pestañas, conteo, exportación…), no solo la que hace la lista. Cada provider pone en `ServerInfo::sessionId`/`sessionStart` lo mismo que la lista da en `id`/`start`, y `ProviderRegistry::createConnection` envuelve la conexión para anotarlo mientras está abierta (`own_sessions.h`). `start` es en PostgreSQL el `backend_start` en segundos, en SQL Server el `login_time` y en MySQL/MariaDB el servidor (`hostname:port`), así que un id igual de otro servidor no cuenta; si falta, basta el id (se rechaza de más). `shortcut:` no se reconocen las sesiones de otra instancia de Quarry ni las de `pg_dump`, `mysqldump` y demás herramientas externas; detrás de un pooler que cambie de sesión tampoco.
+- **Límites.** 5000 sesiones, con aviso; sin refresco automático. Sin privilegios (`pg_read_all_stats`, `PROCESS`, `VIEW SERVER STATE`) el motor solo enseña parte: PostgreSQL lista las sesiones de otros roles con el detalle oculto y la app avisa; MariaDB y SQL Server solo dan las propias y avisan; MySQL 8 puede ocultarlas sin error y sin aviso. MariaDB no da la última consulta de una sesión inactiva ni el nombre de la aplicación.
 
 ## 7. Gestión de errores
 
