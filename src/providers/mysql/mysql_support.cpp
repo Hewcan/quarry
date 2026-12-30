@@ -164,6 +164,7 @@ ErrorKind kindForErrno(unsigned code)
     case 1142: // ER_TABLEACCESS_DENIED_ERROR
     case 1143: // ER_COLUMNACCESS_DENIED_ERROR
     case 1227: // ER_SPECIFIC_ACCESS_DENIED_ERROR
+    case 1095: // ER_KILL_DENIED_ERROR
         return ErrorKind::Permission;
     case 1062: // ER_DUP_ENTRY
     case 1048: // ER_BAD_NULL_ERROR
@@ -182,6 +183,7 @@ ErrorKind kindForErrno(unsigned code)
     case 1146: // ER_NO_SUCH_TABLE
     case 1305: // ER_SP_DOES_NOT_EXIST
     case 1360: // ER_TRG_DOES_NOT_EXIST
+    case 1094: // ER_NO_SUCH_THREAD
         return ErrorKind::NotFound;
     case 1317: // ER_QUERY_INTERRUPTED
         return ErrorKind::Cancelled;

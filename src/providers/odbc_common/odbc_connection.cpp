@@ -84,7 +84,9 @@ Result<ServerInfo> OdbcConnection::open(const CancellationToken &token)
         std::lock_guard lock(m_state->mutex);
         m_state->dbc = connection;
     }
-    return ServerInfo { productName(m_state->dbmsName), m_state->dbmsVersion };
+    ServerInfo info { productName(m_state->dbmsName), m_state->dbmsVersion };
+    readOwnSession(info);
+    return info;
 }
 
 void OdbcConnection::close()

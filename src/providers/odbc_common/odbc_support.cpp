@@ -104,7 +104,7 @@ ErrorKind kindForDiagnostic(QStringView sqlState, long nativeError)
     if (state == QLatin1String("42601"))
         return ErrorKind::Syntax;
     if (state == QLatin1String("42000")) {
-        if (isOneOf(nativeError, { 229, 230, 297, 262, 300 }))
+        if (isOneOf(nativeError, { 229, 230, 297, 262, 300, 6102 }))
             return ErrorKind::Permission;
         // 4060: SQL Server cannot open the database of the login.
         if (isOneOf(nativeError, { 207, 208, 4060 }))

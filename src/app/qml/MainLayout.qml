@@ -377,6 +377,8 @@ ColumnLayout {
                     onDumpRequested: (id, database) => shell.openDump("dump", id, database)
                     onRestoreRequested: (id, database) => shell.openDump("restore", id, database)
                     dump: shell.dumper
+                    onSessionsRequested: id => shell.openSessions(id)
+                    sessions: shell.serverSessions
                     migrations: shell.migrations
                 }
 

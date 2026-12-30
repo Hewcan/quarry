@@ -58,6 +58,7 @@ qt_add_library(quarry_core STATIC
     include/quarry/migration_runner.h
     include/quarry/migration_service.h
     include/quarry/migration_source.h
+    include/quarry/own_sessions.h
     include/quarry/provider_registry.h
     include/quarry/query_history_store.h
     include/quarry/saved_folder.h
@@ -125,6 +126,7 @@ qt_add_library(quarry_core STATIC
     src/migration_service.cpp
     src/migration_service_worker.h
     src/migration_service_worker.cpp
+    src/own_sessions.cpp
     src/provider_registry.cpp
     src/query_history_store.cpp
     src/query_history_store_worker.h

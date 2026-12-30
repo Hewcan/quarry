@@ -31,6 +31,8 @@ public:
     // "ctid": changes on UPDATE/VACUUM FULL, so only valid for a short edit session.
     std::optional<QString> rowIdentifier() const override;
     QStringList typeNames() const override;
+    QStringList serverSessions() const override;
+    QString terminateSession(const QString &id, const QString &start) const override;
 };
 
 } // namespace quarry::postgres

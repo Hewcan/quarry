@@ -33,6 +33,9 @@ public:
     // SQL Server has no hidden row identifier: tables without a primary key are read-only.
     std::optional<QString> rowIdentifier() const override;
     QStringList typeNames() const override;
+    // With the SQL text (needs VIEW SERVER STATE), and without it.
+    QStringList serverSessions() const override;
+    QString terminateSession(const QString &id, const QString &start) const override;
 };
 
 } // namespace quarry::mssql

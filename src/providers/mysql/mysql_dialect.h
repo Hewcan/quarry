@@ -33,6 +33,10 @@ public:
     // MySQL has no hidden row identifier: tables without a primary key are read-only.
     std::optional<QString> rowIdentifier() const override;
     QStringList typeNames() const override;
+    // MySQL 8 (performance_schema), MariaDB (information_schema), and without the lock tables.
+    QStringList serverSessions() const override;
+    // Connection ids are never reused while the server runs: `start` is not needed.
+    QString terminateSession(const QString &id, const QString &start) const override;
 };
 
 } // namespace quarry::mysql

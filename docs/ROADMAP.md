@@ -31,7 +31,7 @@ Estados: `pendiente` · `en curso` · `hecho` · `bloqueado`
 | H29 | Diagrama ER (solo lectura) | implementado, pendiente de visto bueno (tarjeta QUA-81; ver su sección) |
 | H30 | Más objetos en el árbol (secuencias, funciones, procedimientos) | implementado, pendiente de visto bueno (tarjeta QUA-82; ver su sección) |
 | H31 | Editor de entidad (CREATE/ALTER con vista previa) | propuesto |
-| H32 | Gestor de sesiones (listar y terminar) | propuesto |
+| H32 | Gestor de sesiones (listar y terminar) | implementado, pendiente de visto bueno (tarjeta QUA-84; ver su sección) |
 | H33 | Nuevos motores (DuckDB, ClickHouse) | propuesto |
 | — | Oracle (ODPI-C) | sin fecha |
 
@@ -626,6 +626,14 @@ Origen: análisis de funciones frente a DBeaver CE (2026-12-13). Orden por valor
 ### H32 — Gestor de sesiones
 - Lista de sesiones activas del servidor con su consulta, duración y estado de bloqueo, y acción "Terminar" con confirmación (PostgreSQL: `pg_stat_activity` / `pg_terminate_backend`; MySQL: `processlist` / `KILL`; SQL Server: `sys.dm_exec_sessions`).
 - Criterios: solo lectura por defecto; terminar exige confirmación y, en producción, escribir el nombre de la conexión; no afecta a la sesión propia.
+- **Decisiones (2026-12-29, decididas por el agente en modo autónomo; pendientes de revisión):**
+  - El SQL de cada motor vive en su dialecto y la app lo ejecuta en la sesión del árbol (ARCHITECTURE §6.16). No hay método nuevo en `IConnection` ni capacidad nueva; `ServerInfo` lleva la sesión propia.
+  - La interfaz es un diálogo, no una pestaña: se abre, se mira y se cierra (UX, "Sesiones del servidor"). Sin refresco automático.
+  - "Sesión propia" es cualquiera que tenga abierta esta instancia de Quarry (árbol, pestañas…): ninguna se puede terminar (decisión de Kilian, 2026-12-29).
+- **Fuera:** cancelar solo la consulta sin cerrar la sesión, filtrar u ordenar la lista, terminar varias a la vez.
+- **Tests:** `tst_sessions_controller` (lista, sentencia alternativa, sesión propia, producción, errores, cierre a medias), `serverSessions` en la conformidad (bloqueo real, sesión propia, id reutilizado, terminar), sentencias de cada dialecto en `tst_<motor>_provider` y `tst_sessions.qml` (teclado, confirmación, nombres accesibles).
+- **Presupuesto:** nada nuevo en el arranque salvo un objeto vacío; el diálogo se crea al abrirlo. Los tiempos de arranque no se han medido.
+- **Verificado (2026-12-29):** conformidad contra PostgreSQL 18, MariaDB 11.4, MySQL 8.4 y SQL Server 2022 en Linux. Los tiempos de arranque siguen sin medir.
 
 ### H33 — Nuevos motores
 - DuckDB (archivo, como SQLite) y ClickHouse (HTTP o nativo; decidir el cliente antes de empezar). Cada uno pasa la suite de conformidad.
