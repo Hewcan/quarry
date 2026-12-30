@@ -4,6 +4,7 @@
 #   <prefix>/bin/plugins/quarry/quarry_provider_*      the app looks in <exe dir>/plugins/quarry
 #   <prefix>/bin/mariadb-plugins/                       Connector/C authentication plugins
 #   <prefix>/bin/<native DLLs>                          Windows: libpq, OpenSSL, libmariadb, libssh2...
+#   <prefix>/lib/libmariadb.so.3                        Linux (src/providers/mysql/CMakeLists.txt)
 #   Qt libraries, plugins and QML modules, qt.conf      written by the Qt deploy script below
 #   <prefix>/{LICENSE,NOTICE,THIRD_PARTY_LICENSES.txt}
 #

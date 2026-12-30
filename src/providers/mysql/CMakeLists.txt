@@ -73,38 +73,37 @@ if(WIN32)
                 "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/mariadb-plugins"
         VERBATIM)
 else()
-    # Linux: libmariadb.so is found through the RPATH that vcpkg's toolchain gives to the
-    # executables in the build tree; a packaged build needs RPATH $ORIGIN (macOS: @loader_path)
-    # so it resolves next to the executable, with OpenSSL. Same layout for the plugins:
-    # <exe dir>/mariadb-plugins/<name>.so (.dylib on macOS). Not verified here (CI): the
-    # vcpkg port installs them below <prefix>/plugins/libmariadb or <prefix>/lib/mariadb/plugin.
+    # libmariadb is a shared library (vcpkg-overlays/triplets). The build tree finds it through the
+    # RPATH CMake writes for it; the installed layout carries its own copy in <prefix>/lib (Linux,
+    # and from there the AppImage and the Flatpak). The macOS bundle gets it from macdeployqt
+    # (packaging/macos/make_app.sh). The authentication plugins go to <exe dir>/mariadb-plugins.
+    if(NOT APPLE)
+        # <prefix>/bin/plugins/quarry -> <prefix>/lib
+        set_target_properties(quarry_provider_mysql PROPERTIES INSTALL_RPATH "$ORIGIN/../../../lib")
+        install(IMPORTED_RUNTIME_ARTIFACTS unofficial::libmariadb LIBRARY DESTINATION lib)
+    endif()
+
     get_target_property(_maria_lib unofficial::libmariadb IMPORTED_LOCATION_RELEASE)
     if(NOT _maria_lib)
         get_target_property(_maria_lib unofficial::libmariadb IMPORTED_LOCATION_DEBUG)
     endif()
-    if(_maria_lib)
-        get_filename_component(_maria_lib_dir "${_maria_lib}" DIRECTORY)
-        set(_maria_plugins)
-        foreach(_name IN LISTS _maria_plugin_names)
-            foreach(_dir "${_maria_lib_dir}/../plugins/libmariadb" "${_maria_lib_dir}/mariadb/plugin"
-                         "${_maria_lib_dir}/plugin")
-                foreach(_ext so dylib)
-                    if(EXISTS "${_dir}/${_name}.${_ext}")
-                        list(APPEND _maria_plugins "${_dir}/${_name}.${_ext}")
-                    endif()
-                endforeach()
-            endforeach()
-        endforeach()
-        if(_maria_plugins)
-            add_custom_command(TARGET quarry_provider_mysql POST_BUILD
-                COMMAND ${CMAKE_COMMAND} -E make_directory
-                        "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/mariadb-plugins"
-                COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_maria_plugins}
-                        "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/mariadb-plugins"
-                VERBATIM)
-        else()
-            message(WARNING "MariaDB authentication plugins not found: MySQL 8.4 logins "
-                            "(caching_sha2_password) will not work in this build")
-        endif()
+    if(NOT _maria_lib)
+        message(FATAL_ERROR "libmariadb shared library not found")
     endif()
+    get_filename_component(_maria_lib_dir "${_maria_lib}" DIRECTORY)
+    set(_maria_plugins)
+    foreach(_name IN LISTS _maria_plugin_names)
+        # Connector/C names its plugins .so on macOS too.
+        set(_file "${_maria_lib_dir}/../plugins/libmariadb/${_name}.so")
+        if(NOT EXISTS "${_file}")
+            message(FATAL_ERROR "MariaDB authentication plugin not found: ${_file}")
+        endif()
+        list(APPEND _maria_plugins "${_file}")
+    endforeach()
+    add_custom_command(TARGET quarry_provider_mysql POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory
+                "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/mariadb-plugins"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_maria_plugins}
+                "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/mariadb-plugins"
+        VERBATIM)
 endif()
