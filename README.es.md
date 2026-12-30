@@ -55,9 +55,9 @@ Quarry es un cliente de escritorio nativo para bases de datos SQL, escrito en C+
 
 ## Descarga
 
-Los paquetes están en la [página de releases](https://github.com/Hewcan/quarry/releases). El instalador de Windows y el AppImage de Linux no están firmados; cada release incluye `SHA256SUMS.txt`.
+Los paquetes están en la [página de releases](https://github.com/Hewcan/quarry/releases). Cada release incluye `SHA256SUMS.txt`.
 
-| Sistema | Paquete previsto | Mínimo |
+| Sistema | Paquete | Mínimo |
 | --- | --- | --- |
 | Windows x64 | Instalador `.exe` | Windows 10 1809 |
 | Linux x64 | AppImage | glibc 2.39 (Ubuntu 24.04) |

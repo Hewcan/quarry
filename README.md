@@ -55,9 +55,9 @@ Quarry is a native desktop client for SQL databases, written in C++20 with Qt Qu
 
 ## Download
 
-Packages are on the [releases page](https://github.com/Hewcan/quarry/releases). The Windows installer and the Linux AppImage are not signed; each release includes `SHA256SUMS.txt`.
+Packages are on the [releases page](https://github.com/Hewcan/quarry/releases). Each release includes `SHA256SUMS.txt`.
 
-| System | Planned package | Minimum |
+| System | Package | Minimum |
 | --- | --- | --- |
 | Windows x64 | Installer `.exe` | Windows 10 1809 |
 | Linux x64 | AppImage | glibc 2.39 (Ubuntu 24.04) |
