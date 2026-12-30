@@ -1,5 +1,7 @@
 #include "connection_form_model.h"
 
+#include "connection_url.h"
+
 #include <algorithm>
 
 namespace quarry::ui {
@@ -29,9 +31,13 @@ QString ConnectionFormModel::kindName(Kind kind)
 }
 
 void ConnectionFormModel::setFields(const std::vector<quarry::ConnectionField> &fields,
-                                    bool sshAvailable)
+                                    bool sshAvailable, const QString &providerId)
 {
     beginResetModel();
+    m_providerId = providerId;
+    m_byUrl = false;
+    m_url.clear();
+    m_urlParams.clear();
     m_rows.clear();
     m_secretKeys.clear();
     for (const auto &f : fields) {
@@ -57,6 +63,7 @@ void ConnectionFormModel::setFields(const std::vector<quarry::ConnectionField> &
     setDirty(false);
     emit fieldsChanged();
     emit sshChanged();
+    emit urlChanged();
     emit validChanged();
 }
 
@@ -69,8 +76,12 @@ void ConnectionFormModel::setValues(const QVariantMap &values)
         row.value
             = row.field.kind == Kind::Bool ? QVariant(it->toBool()) : QVariant(it->toString());
     }
-    if (!m_rows.empty())
-        emit dataChanged(index(0), index(static_cast<int>(m_rows.size()) - 1));
+    m_byUrl = urlAvailable()
+        && values.value(QLatin1String(kConnectByKey)).toString() == QLatin1String("url");
+    m_urlParams
+        = urlAvailable() ? values.value(QLatin1String(kUrlParamsKey)).toString() : QString();
+    m_url = m_byUrl ? urlFromFields() : QString();
+    rowsTouched();
     if (m_sshAvailable) {
         const SshTunnelConfig config = SshTunnelConfig::fromValues(values);
         m_ssh = {};
@@ -119,6 +130,10 @@ QVariantMap ConnectionFormModel::values() const
         }
         }
     }
+    if (m_byUrl)
+        out.insert(QLatin1String(kConnectByKey), QStringLiteral("url"));
+    if (!m_urlParams.isEmpty())
+        out.insert(QLatin1String(kUrlParamsKey), m_urlParams);
     if (m_sshAvailable) {
         sshConfig().toValues(out);
         if (sshNeedsSecret())
@@ -149,10 +164,15 @@ void ConnectionFormModel::setValue(int row, const QVariant &value)
     if (row < 0 || row >= rowCount())
         return;
     auto &r = m_rows[static_cast<size_t>(row)];
-    if (r.value == value)
+    const bool address = isAddressKey(r.field.key);
+    if (r.value == value || (m_byUrl && address))
         return;
     r.value = value;
     emit dataChanged(index(row), index(row), { ValueRole, ErrorRole });
+    if (address) {
+        m_url.clear(); // the fields are newer than the URL written before
+        emit urlChanged();
+    }
     emit validChanged();
     setDirty(true);
 }
@@ -175,7 +195,182 @@ QString ConnectionFormModel::errorFor(const Row &row) const
 bool ConnectionFormModel::isValid() const
 {
     return std::ranges::all_of(m_rows, [this](const Row &r) { return errorFor(r).isEmpty(); })
+        && urlError().isEmpty()
         && (!sshEnabled() || (sshPortValid() && sshConfig().validationProblem().isEmpty()));
+}
+
+// ---- connection URL ----------------------------------------------------------------------------
+
+bool ConnectionFormModel::isAddressKey(const QString &key)
+{
+    // SQL Server calls its host "server".
+    return key == QLatin1String("host") || key == QLatin1String("server")
+        || key == QLatin1String("port") || key == QLatin1String("database");
+}
+
+ConnectionFormModel::Row *ConnectionFormModel::rowOf(QStringView key)
+{
+    const auto it = std::ranges::find_if(m_rows, [key](const Row &row) {
+        return key.compare(row.field.key, Qt::CaseInsensitive) == 0;
+    });
+    return it == m_rows.end() ? nullptr : &*it;
+}
+
+bool ConnectionFormModel::urlAvailable() const
+{
+    auto has = [this](QLatin1String key) {
+        return std::ranges::any_of(m_rows, [key](const Row &row) { return row.field.key == key; });
+    };
+    return !m_providerId.isEmpty() && has(QLatin1String("port"))
+        && (has(QLatin1String("host")) || has(QLatin1String("server")));
+}
+
+QString ConnectionFormModel::urlFromFields(const QString &scheme) const
+{
+    if (!urlAvailable())
+        return {};
+    QString server;
+    QString port;
+    QString database;
+    for (const Row &row : m_rows) {
+        const QString value = row.value.toString().trimmed();
+        if (row.field.key == QLatin1String("port"))
+            port = value;
+        else if (row.field.key == QLatin1String("database"))
+            database = value;
+        else if (isAddressKey(row.field.key))
+            server = value;
+    }
+    return ConnectionUrl::format(scheme.isEmpty() ? ConnectionUrl::schemeFor(m_providerId) : scheme,
+                                 server, port, database, m_urlParams);
+}
+
+QString ConnectionFormModel::urlError() const
+{
+    return m_byUrl ? ConnectionUrl::parse(m_url, m_providerId).error : QString();
+}
+
+QStringList ConnectionFormModel::unusedUrlParams() const
+{
+    QStringList names;
+    for (const auto &param : ConnectionUrl::parseParams(m_urlParams))
+        names.append(param.name);
+    return names;
+}
+
+void ConnectionFormModel::rowsTouched()
+{
+    if (!m_rows.empty())
+        emit dataChanged(index(0), index(rowCount() - 1));
+    emit urlChanged();
+    emit validChanged();
+}
+
+void ConnectionFormModel::setByUrl(bool byUrl)
+{
+    if (byUrl == m_byUrl || !urlAvailable())
+        return;
+    commitUrl();
+    m_byUrl = byUrl;
+    if (m_url.isEmpty())
+        m_url = urlFromFields();
+    rowsTouched();
+    setDirty(true);
+}
+
+void ConnectionFormModel::setUrl(const QString &url)
+{
+    if (!m_byUrl || url == m_url)
+        return;
+    // More than one character at once is a paste. Typing waits: "user:p@" may go on ("p@ss@host").
+    const qsizetype shorter = std::min(m_url.size(), url.size());
+    qsizetype prefix = 0;
+    while (prefix < shorter && m_url.at(prefix) == url.at(prefix))
+        ++prefix;
+    qsizetype suffix = 0;
+    while (suffix < shorter - prefix
+           && m_url.at(m_url.size() - 1 - suffix) == url.at(url.size() - 1 - suffix))
+        ++suffix;
+    const bool pasted = url.size() - prefix - suffix > 1;
+
+    m_url = url;
+    const ConnectionUrl parts = ConnectionUrl::parse(url, m_providerId);
+    if (parts.error.isEmpty()) {
+        for (Row &row : m_rows) {
+            if (row.field.key == QLatin1String("port"))
+                row.value = parts.port.isEmpty() ? row.field.defaultValue.toString() : parts.port;
+            else if (row.field.key == QLatin1String("database"))
+                row.value = parts.database;
+            else if (isAddressKey(row.field.key))
+                row.value = parts.server;
+        }
+    }
+    if (pasted)
+        commitUrl();
+    rowsTouched();
+    setDirty(true);
+}
+
+QVariant ConnectionFormModel::valueFor(const Row &row, const QString &text)
+{
+    switch (row.field.kind) {
+    case Kind::Bool: {
+        const QString word = text.toLower();
+        if (word == QLatin1String("true") || word == QLatin1String("yes")
+            || word == QLatin1String("1"))
+            return true;
+        if (word == QLatin1String("false") || word == QLatin1String("no")
+            || word == QLatin1String("0"))
+            return false;
+        return {};
+    }
+    case Kind::Enum: {
+        const qsizetype i = row.field.enumValues.indexOf(text, 0, Qt::CaseInsensitive);
+        return i < 0 ? QVariant() : QVariant(row.field.enumValues.at(i));
+    }
+    case Kind::Number: {
+        bool ok = false;
+        text.toLongLong(&ok);
+        return ok ? QVariant(text) : QVariant();
+    }
+    default:
+        return text;
+    }
+}
+
+void ConnectionFormModel::commitUrl()
+{
+    if (!m_byUrl)
+        return;
+    const ConnectionUrl parts = ConnectionUrl::parse(m_url, m_providerId);
+    if (!parts.error.isEmpty())
+        return;
+    bool moved = !parts.user.isEmpty() || !parts.password.isEmpty();
+    if (Row *user = rowOf(u"user"); user != nullptr && !parts.user.isEmpty())
+        user->value = parts.user;
+    QStringList unused;
+    for (const auto &param : parts.params) {
+        Row *row = isAddressKey(param.name.toLower()) ? nullptr : rowOf(param.name);
+        const QVariant value = row == nullptr ? QVariant() : valueFor(*row, param.value);
+        if (value.isValid()) {
+            row->value = value;
+            moved = true;
+        } else {
+            unused.append(param.raw);
+        }
+    }
+    m_urlParams = unused.join(u'&');
+    if (moved)
+        m_url = urlFromFields(parts.scheme);
+    rowsTouched();
+    if (!parts.password.isEmpty())
+        emit urlPasswordFound(parts.password);
+}
+
+void ConnectionFormModel::discardUrl()
+{
+    m_url.clear();
+    emit urlChanged();
 }
 
 // ---- SSH tunnel --------------------------------------------------------------------------------
@@ -326,6 +521,8 @@ QVariant ConnectionFormModel::data(const QModelIndex &index, int role) const
         return row.value;
     case ErrorRole:
         return errorFor(row);
+    case ReadOnlyRole:
+        return m_byUrl && isAddressKey(row.field.key);
     default:
         return {};
     }
@@ -342,6 +539,7 @@ QHash<int, QByteArray> ConnectionFormModel::roleNames() const
         { EnumValuesRole, "enumValues" },
         { ValueRole, "value" },
         { ErrorRole, "error" },
+        { ReadOnlyRole, "isReadOnly" },
     };
 }
 

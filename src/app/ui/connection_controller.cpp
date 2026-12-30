@@ -256,7 +256,7 @@ bool ConnectionController::selectEngineWith(const QString &providerId,
     resetTest();
     auto apply = [this](IDatabaseProvider *provider, const std::optional<QVariantMap> &saved) {
         m_form.setFields(provider->connectionFields(),
-                         provider->info().caps.testFlag(Capability::Ssh));
+                         provider->info().caps.testFlag(Capability::Ssh), provider->info().id);
         if (saved)
             m_form.setValues(*saved);
     };

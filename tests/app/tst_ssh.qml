@@ -66,6 +66,7 @@ TestCase {
         // What picking the PostgreSQL card does
         dlg.pickEngine(dlg.catalog.find(c => c.key === "postgres"));
         compare(dlg.providerId, "postgres");
+        tryVerify(() => shell.connections.form.sshAvailable); // the plugin loads on a pool thread
         tryVerify(() => dlg.nameField.activeFocus);
         return dlg;
     }

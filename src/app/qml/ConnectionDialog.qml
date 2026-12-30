@@ -98,8 +98,11 @@ QDialog {
     readonly property bool newDataFiles: !editing && acceptsDataFiles
     readonly property bool valid: nameValid && providerId !== "" && (newDataFiles || connections.form.valid)
     readonly property bool sshInvalid: connections.form.sshEnabled && (connections.form.sshHostError !== "" || connections.form.sshPortError !== "" || connections.form.sshUserError !== "" || connections.form.sshKeyPathError !== "")
-    readonly property string invalidReason: providerId === "" ? qsTr("No database engine is available.") : !nameValid ? qsTr("Enter a name to save.") : sshInvalid ? qsTr("Fill in the SSH tunnel settings to save.") : qsTr("Fill in the required fields to save.")
+    readonly property string invalidReason: providerId === "" ? qsTr("No database engine is available.") : !nameValid ? qsTr("Enter a name to save.") : connections.form.urlError !== "" ? qsTr("Correct the connection URL to save.") : sshInvalid ? qsTr("Fill in the SSH tunnel settings to save.") : qsTr("Fill in the required fields to save.")
     readonly property alias flick: formBody.flick
+    readonly property alias pager: pager
+    readonly property alias connectByBox: formBody.connectByBox
+    readonly property alias urlField: formBody.urlInput
     readonly property alias nameField: formBody.nameInput
     readonly property alias noHistoryBox: formBody.noHistoryBox
     readonly property alias testButton: testButton
@@ -280,6 +283,7 @@ QDialog {
     }
 
     function trySave() {
+        connections.form.commitUrl();
         if (!valid) {
             nameTouched = true;
             showFieldErrors = true;
@@ -299,28 +303,32 @@ QDialog {
 
     function runTest() {
         showFieldErrors = true;
+        connections.form.commitUrl();
         if (!connections.testConnection(draft()))
-            announce(qsTr("Fix the fields marked as required before testing."), true);
+            announce(connections.form.urlError !== "" ? connections.form.urlError : qsTr("Fix the fields marked as required before testing."), true);
     }
 
-    // Keeps the focused control inside the scrolled area.
+    // Keeps the focused control inside the scrolled areas: the form, then the whole dialog.
     function reveal(item) {
-        if (!item)
-            return;
-        let inside = false;
-        for (let p = item; p; p = p.parent)
-            if (p === formBody.flick.contentItem) {
-                inside = true;
-                break;
-            }
-        if (!inside)
-            return;
-        const top = item.mapToItem(formBody.flick.contentItem, 0, 0).y;
-        const bottom = top + item.height;
-        if (top < formBody.flick.contentY)
-            formBody.flick.contentY = Math.max(0, top - Theme.spacing);
-        else if (bottom > formBody.flick.contentY + formBody.flick.height)
-            formBody.flick.contentY = Math.min(formBody.flick.contentHeight - formBody.flick.height, bottom - formBody.flick.height + Theme.spacing);
+        for (const area of [formBody.flick, pager]) {
+            let p = item;
+            while (p && p !== area.contentItem)
+                p = p.parent;
+            if (!p)
+                continue;
+            const top = item.mapToItem(area.contentItem, 0, 0).y;
+            const bottom = top + item.height;
+            if (top < area.contentY)
+                area.contentY = Math.max(0, top - Theme.spacing);
+            else if (bottom > area.contentY + area.height)
+                area.contentY = Math.max(0, Math.min(area.contentHeight - area.height, bottom - area.height + Theme.spacing));
+        }
+    }
+
+    // An error or a hint that appears above the focused control pushes it down.
+    function revealFocus() {
+        if (visible)
+            reveal(pager.Window.activeFocusItem);
     }
 
     title: root.phaseTitle
@@ -328,8 +336,8 @@ QDialog {
     // Confirm before discarding unsaved edits; when clean, Esc closes immediately.
     closePolicy: root.dirty ? T.Popup.NoAutoClose : T.Popup.CloseOnEscape
     // One size for every phase and engine, so the modal never jumps around.
-    width: Math.min(Theme.controlHeight * 26, parent.width - Theme.controlHeight)
-    height: Math.min(Theme.controlHeight * 21, parent.height - Theme.controlHeight * 2)
+    width: Math.min(Theme.controlHeight * 32, parent.width - Theme.spacing * 4)
+    height: Math.min(Theme.controlHeight * 27, parent.height - Theme.spacing * 4)
 
     onOpened: focusPhase()
     onClosed: {
@@ -341,6 +349,19 @@ QDialog {
         connections.resetTest();
         password = ""; // do not keep the typed passwords around
         sshSecret = "";
+        connections.form.discardUrl();
+    }
+
+    Connections {
+        target: root.connections.form
+        enabled: root.visible
+
+        function onUrlPasswordFound(password) {
+            root.password = password;
+            root.passwordTouched = true;
+            root.edited();
+            root.announce(qsTr("The password of the URL was moved to the Password field."), false);
+        }
     }
 
     Connections {
@@ -407,6 +428,15 @@ QDialog {
         }
     }
 
+    Connections {
+        target: formBody.flick
+
+        // Later: the layout has not moved the fields yet.
+        function onContentHeightChanged() {
+            Qt.callLater(root.revealFocus);
+        }
+    }
+
     ConfirmActionDialog {
         id: discardDialog
 
@@ -420,7 +450,30 @@ QDialog {
         }
     }
 
-    contentItem: ColumnLayout {
+    // Scrolls as a whole when the window is too small for the form and the buttons (200% zoom).
+    contentItem: Flickable {
+        id: pager
+
+        contentWidth: width
+        contentHeight: page.height
+        clip: true
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
+        onContentHeightChanged: Qt.callLater(root.revealFocus)
+
+        T.ScrollBar.vertical: QScrollBar {
+            id: pagerBar
+
+            visible: pager.interactive
+        }
+    }
+
+    ColumnLayout {
+        id: page
+
+        parent: pager.contentItem
+        width: pager.width - (pager.interactive ? pagerBar.width : 0)
+        height: Math.max(pager.height, implicitHeight)
         spacing: Theme.spacing * 2
 
         Keys.onEscapePressed: event => {
@@ -571,65 +624,84 @@ QDialog {
             }
         }
 
-        RowLayout {
+        // One line; with little width, the steps and Finish go below and wrap.
+        GridLayout {
+            id: footer
+
+            readonly property real stepsWidth: backButton.implicitWidth + nextButton.implicitWidth + saveButton.implicitWidth + cancelButton.implicitWidth + steps.spacing * 3
+            readonly property bool narrow: page.width < stepsWidth + testButton.implicitWidth + Theme.controlHeight * 6
+
             Layout.fillWidth: true
-            spacing: Theme.spacing * 2
+            Layout.fillHeight: false
+            columns: narrow ? 1 : 2
+            columnSpacing: Theme.spacing * 2
+            rowSpacing: Theme.spacing * 2
 
-            QButton {
-                id: testButton
-
-                visible: root.phase === 1 && !root.newDataFiles
-                text: qsTr("Test connection")
-                enabled: root.providerId !== "" && root.connections.testState !== "testing"
-                onClicked: root.runTest()
-            }
-
-            Text {
+            RowLayout {
                 Layout.fillWidth: true
-                visible: root.holdReason !== "" && root.phase > 0
-                text: root.holdReason
-                font.pointSize: Theme.fontSize
-                color: Theme.fgMuted
-                wrapMode: Text.WordWrap
+                spacing: Theme.spacing * 2
+
+                QButton {
+                    id: testButton
+
+                    visible: root.phase === 1 && !root.newDataFiles
+                    text: qsTr("Test connection")
+                    enabled: root.providerId !== "" && root.connections.testState !== "testing"
+                    onClicked: root.runTest()
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    // Empty rather than hidden, to keep the buttons on the right.
+                    text: root.phase > 0 ? root.holdReason : ""
+                    font.pointSize: Theme.fontSize
+                    color: Theme.fgMuted
+                    wrapMode: Text.WordWrap
+
+                    Accessible.ignored: text === ""
+                }
             }
 
-            Item {
-                Layout.fillWidth: true
-                visible: root.holdReason === "" || root.phase === 0
-            }
+            Flow {
+                id: steps
 
-            QButton {
-                id: backButton
+                Layout.fillWidth: footer.narrow
+                Layout.preferredWidth: footer.stepsWidth
+                spacing: Theme.spacing * 2
 
-                text: qsTr("Previous")
-                enabled: root.phase > (root.editing ? 1 : 0)
-                onClicked: root.goTo(root.phase - 1)
-            }
+                QButton {
+                    id: backButton
 
-            QButton {
-                id: nextButton
+                    text: qsTr("Previous")
+                    enabled: root.phase > (root.editing ? 1 : 0)
+                    onClicked: root.goTo(root.phase - 1)
+                }
 
-                text: qsTr("Next")
-                enabled: root.canNext
-                onClicked: root.goTo(root.phase + 1)
-            }
+                QButton {
+                    id: nextButton
 
-            QButton {
-                id: saveButton
+                    text: qsTr("Next")
+                    enabled: root.canNext
+                    onClicked: root.goTo(root.phase + 1)
+                }
 
-                text: qsTr("Finish")
-                variant: "primary"
-                enabled: root.canFinish
-                onClicked: root.trySave()
+                QButton {
+                    id: saveButton
 
-                Accessible.description: root.holdReason
-            }
+                    text: qsTr("Finish")
+                    variant: "primary"
+                    enabled: root.canFinish
+                    onClicked: root.trySave()
 
-            QButton {
-                id: cancelButton
+                    Accessible.description: root.holdReason
+                }
 
-                text: qsTr("Cancel")
-                onClicked: root.requestClose()
+                QButton {
+                    id: cancelButton
+
+                    text: qsTr("Cancel")
+                    onClicked: root.requestClose()
+                }
             }
         }
     }

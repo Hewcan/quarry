@@ -181,6 +181,7 @@ TestCase {
         const dlg = shell.connectionDialog;
         tryVerify(() => dlg.searchField.activeFocus);
         dlg.pickEngine(dlg.catalog.find(c => c.key === "postgres"));
+        tryVerify(() => shell.connections.form.hasSecret); // the plugin loads on a pool thread
         tryVerify(() => dlg.nameField.activeFocus);
 
         const combo = find(overlay(), i => i.accessibleName === "Password storage");

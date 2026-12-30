@@ -78,6 +78,8 @@ qt_add_qml_module(quarry_ui
         ui/connection_list_model.h
         ui/connection_preflight.cpp
         ui/connection_preflight.h
+        ui/connection_url.cpp
+        ui/connection_url.h
         ui/data_import_controller.cpp
         ui/data_import_controller.h
         ui/data_import_tables_model.cpp
@@ -184,7 +186,7 @@ target_include_directories(quarry_ui PRIVATE ${PROJECT_SOURCE_DIR}/src/common/in
 target_link_libraries(quarry_ui PUBLIC quarry_core quarry_ai quarry_mods quarry_cli Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick KF6::SyntaxHighlighting)
 quarry_app_warnings(
     ui/about_info.cpp ui/ai_chat_controller.cpp ui/ai_controller.cpp ui/ai_record_model.cpp ui/ai_schema_adapter.cpp ui/ai_script_diff.cpp ui/command.cpp ui/command_registry.cpp ui/completion_controller.cpp ui/completion_model.cpp
-    ui/connection_controller.cpp ui/connection_form_model.cpp ui/connection_preflight.cpp
+    ui/connection_controller.cpp ui/connection_form_model.cpp ui/connection_preflight.cpp ui/connection_url.cpp
     ui/connection_list_model.cpp ui/data_import_controller.cpp ui/data_import_tables_model.cpp ui/dump_controller.cpp ui/editor_tabs_model.cpp ui/export_controller.cpp ui/history_model.cpp ui/language_manager.cpp ui/layout_config.cpp ui/layout_document.cpp ui/layout_store.cpp ui/single_instance.cpp
     ui/migration_name.cpp ui/mod_controller.cpp ui/mod_controller_data.cpp ui/mod_list_model.cpp ui/mod_log_model.cpp ui/plan_model.cpp ui/query_controller.cpp ui/query_controller_count.cpp ui/query_controller_explain.cpp ui/query_controller_run.cpp ui/query_controller_view.cpp ui/query_messages_model.cpp ui/query_state.cpp ui/result_sets_model.cpp ui/result_table_model.cpp
     ui/er_diagram.cpp ui/er_diagram_controller.cpp ui/properties_export.cpp ui/saved_queries_model.cpp

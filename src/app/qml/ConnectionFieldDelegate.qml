@@ -21,6 +21,7 @@ ColumnLayout {
     required property var enumValues
     required property var value
     required property string error
+    required property bool isReadOnly
     property bool advancedSection: false
     property bool touched: false
     readonly property string shownError: touched || dialog.showFieldErrors ? error : ""
@@ -30,10 +31,11 @@ ColumnLayout {
         dialog.edited();
     }
 
-    // Host and port share a row; everything else takes the whole width.
+    // The server ("host", or "server" in SQL Server) and its port share a row; everything else
+    // takes the whole width.
     Layout.fillWidth: key !== "port"
-    Layout.preferredWidth: key === "port" ? Theme.controlHeight * 6 : -1
-    Layout.columnSpan: key === "host" || key === "port" ? 1 : 2
+    Layout.preferredWidth: key === "port" ? Theme.controlHeight * 4 : -1
+    Layout.columnSpan: key === "host" || key === "server" || key === "port" ? 1 : 2
     Layout.alignment: Qt.AlignTop
     visible: isAdvanced === advancedSection && (!advancedSection || dialog.advancedOpen)
     spacing: Theme.spacing
@@ -62,13 +64,14 @@ ColumnLayout {
 
             Layout.fillWidth: true
             text: String(field.value)
+            readOnly: field.isReadOnly
             accessibleName: field.label
             inputMethodHints: field.kind === "number" ? Qt.ImhDigitsOnly : Qt.ImhNone
             onTextEdited: field.setValue(text)
             onEditingFinished: field.touched = true
             onAccepted: dialog.submit()
 
-            Accessible.description: [field.isRequired ? qsTr("Required") : "", field.shownError].filter(s => s !== "").join(". ")
+            Accessible.description: [field.isRequired ? qsTr("Required") : "", field.isReadOnly ? qsTr("Set by the URL") : "", field.shownError].filter(s => s !== "").join(". ")
         }
 
         QButton {

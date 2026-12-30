@@ -700,6 +700,10 @@ Release, `--bench-startup`, datos de usuario aislados, VM KVM de 4 núcleos en r
 ## Importar conexiones de DBeaver (2026-12-23, pedido por el usuario; pendiente de revisión)
 - Connection > "Import connections…", con contraseñas (ARCHITECTURE §17). Otros orígenes, sin fecha.
 
+## Conectar por Host o URL (tarjeta QUA-89, 2026-12-30; pendiente de revisión)
+- [x] "Connect by" con URL por motor, puerto a la derecha del servidor y diálogo de conexión más grande (UX, "Conectar por Host o URL").
+- Pendiente: pasada manual con lectores de pantalla.
+
 ## Abrir CSV y Excel como tablas (2026-12-24, pedido por el usuario; pendiente de revisión)
 - Importación a SQLite con arrastrar y soltar (ARCHITECTURE §18, UX §3).
 - [x] Conexiones Excel/CSV (2026-12-29): se crean vacías desde "Select database" y son el destino de las importaciones; sustituyen a la casilla por conexión.
