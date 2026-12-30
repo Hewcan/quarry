@@ -8,6 +8,8 @@
 #   - glib must not be bundled (the system libsecret needs the system's);
 #   - every ELF file must resolve all its libraries from inside the bundle or from the system;
 #   - the MySQL provider takes libmariadb from inside the bundle;
+#   - the app reaches the update server over HTTPS (quarry --check-https; needs the network), with no
+#     OpenSSL of its own: Qt loads the system's;
 #   - the app starts (quarry --smoke) and sees its providers.
 # The offscreen platform plugin of the Qt kit is copied in for the test only; it is not packaged.
 set -euo pipefail
@@ -49,6 +51,12 @@ case "$(readlink -f "${resolved:-/nonexistent}")" in
     "$(readlink -f "$root")"/*) echo "  ${resolved#"$root"/}" ;;
     *) echo "the MySQL provider takes libmariadb from '${resolved:-nowhere}'"; exit 1 ;;
 esac
+
+echo "== HTTPS with the system's OpenSSL"
+openssl=$(find "$root" -name 'libssl.so*' -o -name 'libcrypto.so*')
+[ -z "$openssl" ] || { echo "bundled OpenSSL: $openssl"; exit 1; }
+mkdir -p "$work/home"
+env -i HOME="$work/home" PATH=/usr/bin:/bin "$root/AppRun" --check-https
 
 echo "== quarry --smoke"
 mkdir -p "$work/home" "$root/usr/plugins/platforms"

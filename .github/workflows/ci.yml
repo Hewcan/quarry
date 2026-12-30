@@ -170,6 +170,13 @@ jobs:
           $p = Start-Process -FilePath "$prefix\bin\quarry.exe" -ArgumentList '--smoke' -PassThru
           if (-not $p.WaitForExit(90000)) { $p.Kill(); throw 'quarry --smoke from the installed tree timed out' }
           if ($p.ExitCode -ne 0) { throw "quarry --smoke from the installed tree exited with $($p.ExitCode)" }
+          # HTTPS with the package's own Qt plugins (the in-app updater); PATH is still minimal.
+          $h = Start-Process -FilePath "$prefix\bin\quarry.exe" -ArgumentList '--check-https' -PassThru `
+            -RedirectStandardOutput "$env:RUNNER_TEMP\https.out" -RedirectStandardError "$env:RUNNER_TEMP\https.err"
+          $null = $h.Handle # without it ExitCode stays empty after WaitForExit with redirections
+          if (-not $h.WaitForExit(90000)) { $h.Kill(); throw 'quarry --check-https from the installed tree timed out' }
+          Get-Content "$env:RUNNER_TEMP\https.out", "$env:RUNNER_TEMP\https.err"
+          if ($h.ExitCode -ne 0) { throw "the installed tree cannot do HTTPS (exit $($h.ExitCode))" }
           Remove-Item "$prefix\bin\platforms\qoffscreen.dll"
           Copy-Item $zip (Join-Path $env:GITHUB_WORKSPACE 'quarry-windows-tree.zip')
 
@@ -215,6 +222,12 @@ jobs:
           $q = Start-Process -FilePath "$dir\bin\quarry.exe" -ArgumentList '--smoke' -PassThru
           if (-not $q.WaitForExit(90000)) { $q.Kill(); throw 'quarry --smoke from the installed package timed out' }
           if ($q.ExitCode -ne 0) { throw "quarry --smoke from the installed package exited with $($q.ExitCode)" }
+          $h = Start-Process -FilePath "$dir\bin\quarry.exe" -ArgumentList '--check-https' -PassThru `
+            -RedirectStandardOutput "$env:RUNNER_TEMP\https.out" -RedirectStandardError "$env:RUNNER_TEMP\https.err"
+          $null = $h.Handle # without it ExitCode stays empty after WaitForExit with redirections
+          if (-not $h.WaitForExit(90000)) { $h.Kill(); throw 'quarry --check-https from the installed package timed out' }
+          Get-Content "$env:RUNNER_TEMP\https.out", "$env:RUNNER_TEMP\https.err"
+          if ($h.ExitCode -ne 0) { throw "the installed package cannot do HTTPS (exit $($h.ExitCode))" }
           Remove-Item "$dir\bin\platforms\qoffscreen.dll"
           $u = Start-Process -FilePath "$dir\unins000.exe" -PassThru -Wait -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
           if ($u.ExitCode -ne 0) { throw "the uninstaller exited with $($u.ExitCode)" }
@@ -368,6 +381,7 @@ jobs:
           env -i HOME="$RUNNER_TEMP/home" PATH=/usr/bin:/bin QT_QPA_PLATFORM=offscreen "$test_app/Contents/MacOS/quarry" --smoke 2>&1 | tee "$RUNNER_TEMP/smoke.log"
           grep -q "Providers available" "$RUNNER_TEMP/smoke.log" || echo "::warning::the bundle did not report its providers"
           test -f "$test_app/Contents/PlugIns/quarry/quarry_provider_sqlite.so"
+          env -i HOME="$RUNNER_TEMP/home" PATH=/usr/bin:/bin "$test_app/Contents/MacOS/quarry" --check-https
           # What the bundle links: nothing may point outside of it (absolute paths, /Users, /opt).
           bad=$(otool -L "$test_app/Contents/MacOS/quarry" | tail -n +2 | awk '{print $1}' | grep -vE '^(@|/usr/lib/|/System/)' || true)
           if [ -n "$bad" ]; then echo "quarry links outside the bundle:"; echo "$bad"; exit 1; fi
@@ -526,6 +540,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/home"
           env -i HOME="$RUNNER_TEMP/home" PATH=/usr/bin:/bin QT_QPA_PLATFORM=offscreen "$app/Contents/MacOS/quarry" --smoke 2>&1 | tee "$RUNNER_TEMP/smoke.log"
           grep -q "Providers available" "$RUNNER_TEMP/smoke.log" || echo "::warning::the bundle did not report its providers"
+          env -i HOME="$RUNNER_TEMP/home" PATH=/usr/bin:/bin "$app/Contents/MacOS/quarry" --check-https
           # The x86_64 slice through Rosetta, when the runner has it (the Intel job runs it natively).
           if arch -x86_64 /usr/bin/true 2>/dev/null; then
             env -i HOME="$RUNNER_TEMP/home" PATH=/usr/bin:/bin QT_QPA_PLATFORM=offscreen arch -x86_64 "$app/Contents/MacOS/quarry" --smoke
@@ -571,6 +586,7 @@ jobs:
           cp support/libqoffscreen.dylib "$app/Contents/PlugIns/platforms/"
           codesign --force --sign - "$app/Contents/PlugIns/platforms/libqoffscreen.dylib"
           uname -m
+          env -i HOME="$RUNNER_TEMP/home" PATH=/usr/bin:/bin "$app/Contents/MacOS/quarry" --check-https
           env -i HOME="$RUNNER_TEMP/home" PATH=/usr/bin:/bin QT_QPA_PLATFORM=offscreen "$app/Contents/MacOS/quarry" --smoke 2>&1 | tee "$RUNNER_TEMP/smoke.log"
           grep -q "Providers available" "$RUNNER_TEMP/smoke.log" || echo "::warning::the bundle did not report its providers"
 
@@ -612,6 +628,7 @@ jobs:
           flatpak run --filesystem="$RUNNER_TEMP/qtplug:ro" --env=QT_PLUGIN_PATH="$RUNNER_TEMP/qtplug" \
             --env=QT_QPA_PLATFORM=offscreen dev.quarry.Quarry --smoke 2>&1 | tee "$RUNNER_TEMP/smoke.log"
           grep -q "Providers available" "$RUNNER_TEMP/smoke.log" || echo "::warning::the Flatpak did not report its providers"
+          flatpak run dev.quarry.Quarry --check-https
           ls -l Quarry-*.flatpak
       - uses: actions/upload-artifact@v7
         with:

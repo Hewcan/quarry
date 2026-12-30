@@ -74,6 +74,9 @@ public:
     QString errorText() const { return m_error; }
     const ReleaseInfo &release() const { return m_release; }
     QString downloadedPath() const { return m_finalPath; }
+    // Of the last check: the HTTP status (0: no answer, e.g. TLS failed) and Qt's error text.
+    int httpStatus() const { return m_httpStatus; }
+    QString networkError() const { return m_networkError; }
 
     // Checks only when the app has a version and QUARRY_NO_UPDATE_CHECK is not set (tests, --smoke
     // and --bench-startup run without a version or with the variable). Failures are silent; a
@@ -128,6 +131,8 @@ private:
     ReleaseInfo m_release;
     double m_progress = 0;
     QString m_error;
+    int m_httpStatus = 0;
+    QString m_networkError;
     QString m_finalPath;
     QNetworkAccessManager *m_network = nullptr;
     QNetworkReply *m_reply = nullptr;
