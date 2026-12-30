@@ -91,6 +91,8 @@ Los textos del código van en inglés (`qsTr`/`tr`). Para actualizar `src/app/i1
 
 Dos niveles de CI, para no esperar una hora por cada arreglo sin perder pruebas. Los decide `scripts/ci-plan.sh` en el trabajo `plan` del workflow.
 
+La protección de `main` exige PR y un único check, `ci-ok`, que resume los trabajos (uno omitido cuenta como bueno). Un PR que solo toca documentación no compila nada.
+
 | Nivel | Qué corre | Cuándo |
 |---|---|---|
 | **Rápido** (por defecto) | Solo Linux: `clang-format`, compilación en Release con `-Werror` (GCC), tests, `clang-tidy` sobre lo cambiado y la comprobación de instalación | Cualquier push a `main` que no active el completo |
