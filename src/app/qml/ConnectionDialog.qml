@@ -21,6 +21,7 @@ QDialog {
     property bool recordHistory: true
     // The Excel/CSV card: a SQLite connection that CSV and Excel files are imported into.
     property bool acceptsDataFiles: false
+    property string folderId: "" // "" = the top level
     property int passwordMode: 1 // 1 = keychain, 2 = ask every time
     property string password: ""
     property bool passwordTouched: false
@@ -104,6 +105,7 @@ QDialog {
     readonly property alias connectByBox: formBody.connectByBox
     readonly property alias urlField: formBody.urlInput
     readonly property alias nameField: formBody.nameInput
+    readonly property alias folderBox: formBody.folderBox
     readonly property alias noHistoryBox: formBody.noHistoryBox
     readonly property alias testButton: testButton
     readonly property alias saveButton: saveButton
@@ -147,6 +149,7 @@ QDialog {
         production = d.production ?? false;
         recordHistory = d.recordHistory ?? true;
         acceptsDataFiles = d.acceptsDataFiles ?? false;
+        folderId = d.folderId ?? "";
         passwordMode = d.passwordMode === 2 ? 2 : 1;
         password = "";
         passwordTouched = false;
@@ -177,6 +180,7 @@ QDialog {
             "production": production,
             "recordHistory": recordHistory,
             "acceptsDataFiles": providerId === "sqlite" && acceptsDataFiles,
+            "folderId": folderId,
             "passwordMode": passwordMode,
             "password": password,
             "passwordTouched": passwordTouched,

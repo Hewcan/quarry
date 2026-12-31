@@ -1075,10 +1075,14 @@ Item {
             if (copy.passwordMode === 1 || copy.sshSecretSaved)
                 shell.openConnectionDialog(id, true);
         }
-        onConnectionRemoved: Qt.callLater(() => {
+        onConnectionRemoved: Qt.callLater(keepFocus)
+        onFolderRemoved: Qt.callLater(keepFocus)
+
+        // The tree goes with its last row, and the focus must not go with it.
+        function keepFocus() {
             if (shell.regionOf(shell.Window.activeFocusItem) < 0)
                 shell.focusRegion(0);
-        })
+        }
     }
 
     // .sql and data files (CSV, TSV, XLSX) dragged in from outside; anything else is left to what

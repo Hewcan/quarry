@@ -3,8 +3,8 @@ import QtQuick
 import QtQuick.Layouts
 import Quarry.Controls
 
-// "Move to…": picks the folder of a saved query (or the top level) from a list, so moving works
-// without dragging. Up/Down choose, Enter moves.
+// "Move to…": picks the folder of a saved query or a connection (or the top level) from a list, so
+// moving works without dragging. Up/Down choose, Enter moves.
 QDialog {
     id: root
 

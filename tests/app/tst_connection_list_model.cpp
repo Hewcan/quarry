@@ -45,7 +45,39 @@ private slots:
     void noRoleCarriesASecret();
     void loadFailureIsReported();
     void formModelFieldsAndValidation();
+    void foldersAreSortedAndLeaveTheirConnections();
 };
+
+void TstConnectionListModel::foldersAreSortedAndLeaveTheirConnections()
+{
+    QTemporaryDir dir;
+    ConnectionListModel model(dir.filePath(QStringLiteral("q.db")));
+    QAbstractItemModelTester tester(&model);
+    const ConnectionFolder work { QUuid::createUuid(), QStringLiteral("work"), true };
+    model.store()->saveFolder(work);
+    model.store()->saveFolder({ QUuid::createUuid(), QStringLiteral("Home"), false });
+    ConnectionProfile p = profileNamed(QStringLiteral("shop"));
+    p.folderId = work.id;
+    model.store()->save(p);
+    QTRY_COMPARE_WITH_TIMEOUT(model.rowCount(), 1, 10000);
+
+    const auto folderNames = [&] {
+        QStringList out;
+        for (const QVariant &f : model.folders())
+            out << f.toMap().value(QStringLiteral("name")).toString();
+        return out;
+    };
+    QCOMPARE(folderNames(), (QStringList { QStringLiteral("Home"), QStringLiteral("work") }));
+    QVERIFY(model.folder(work.id)->collapsed);
+    const QModelIndex row = model.index(0);
+    QCOMPARE(model.data(row, ConnectionListModel::FolderIdRole).toString(),
+             work.id.toString(QUuid::WithoutBraces));
+
+    model.store()->removeFolder(work.id);
+    QTRY_COMPARE_WITH_TIMEOUT(folderNames(), QStringList { QStringLiteral("Home") }, 10000);
+    QCOMPARE(model.rowCount(), 1);
+    QVERIFY(model.data(row, ConnectionListModel::FolderIdRole).toString().isEmpty());
+}
 
 void TstConnectionListModel::startsLoadingThenFills()
 {

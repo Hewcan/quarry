@@ -224,6 +224,7 @@ qt_add_qml_module(quarry
         qml/Region.qml
         qml/ConnectionList.qml
         qml/ConnectionActionMenu.qml
+        qml/ConnectionFolderTools.qml
         qml/ConnectionScopeMenu.qml
         qml/ConnectionScopeItem.qml
         qml/ConnectionTreeRow.qml

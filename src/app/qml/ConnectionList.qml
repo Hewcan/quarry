@@ -3,12 +3,14 @@ import QtQuick
 import QtQuick.Layouts
 import Quarry.Controls
 
-// The sidebar content: one tree. The saved connections are its roots; expanding one connects and
-// lists its schema lazily (database, folders, tables, columns...). Keyboard: Up/Down move, Right
-// expands or goes to the first child, Left collapses or goes to the parent, Home/End, Enter
-// toggles (Enter on a table, view or materialized view opens its data), letters jump to the next node starting with them, Delete deletes a connection after
-// confirming, Shift+F10 / Menu / right click open the context menu. Collapsing does not
-// disconnect; "Disconnect" does. There is one Tab stop for the whole tree (roving selection).
+// The sidebar content: one tree. Its roots are the folders the user made and the saved connections
+// that are in none; expanding a connection connects and lists its schema lazily (database, folders,
+// tables, columns...). Keyboard: Up/Down move, Right expands or goes to the first child, Left
+// collapses or goes to the parent, Home/End, Enter toggles (Enter on a table, view or materialized
+// view opens its data), letters jump to the next node starting with them, Delete deletes a
+// connection or a folder after confirming, F2 renames a folder, Shift+F10 / Menu / right click open
+// the context menu. Collapsing does not disconnect; "Disconnect" does. There is one Tab stop for the
+// whole tree (roving selection). Connections are dragged between folders, or moved from their menu.
 Item {
     id: root
 
@@ -23,10 +25,17 @@ Item {
     readonly property alias newButton: newBtn
     readonly property alias menu: actionMenu
     readonly property var passwordDialog: passwordLoader.item
-    // Always read from the selection model: it holds a persistent index, so it never goes stale
-    // when nodes are replaced (a copy kept in a property would).
-    readonly property bool hasCurrent: tree !== null && tree.selectionModel.currentIndex.valid
-    // The connection the current node belongs to.
+    readonly property alias newFolderButton: headerNewFolder
+    // The folder menu and dialogs, null until folderTools() makes them.
+    readonly property var folderDialogs: toolsLoader.item
+    // The connection being dragged ("" = none) and the folder it would go to if dropped now ("" =
+    // the top level, null = nowhere: outside the tree, or where it already is).
+    property string dragId: ""
+    property var dropFolder: null
+    // The current node belongs to a connection (a folder of connections does not).
+    readonly property bool hasCurrent: currentId !== ""
+    // The connection the current node belongs to. Always read from the selection model: it holds a
+    // persistent index, so it never goes stale when nodes are replaced (a copy kept in a property would).
     readonly property string currentId: {
         root.revision;
         return tree ? connections.tree.connectionIdOf(tree.selectionModel.currentIndex) : "";
@@ -71,6 +80,8 @@ Item {
     // The branches open during this search: savedExpansion, then what the user opens or folds.
     property var openKeys: []
     property string lastFilterAnnouncement: ""
+    // A search was just sent: the folders of connections with results open once.
+    property bool openMatches: false
     readonly property string filterSummary: summaryText()
 
     signal newRequested
@@ -113,14 +124,24 @@ Item {
 
     function rootRole(role, fallback) {
         root.revision;
-        const idx = tree ? tree.selectionModel.currentIndex : null;
-        return idx?.valid ? connections.tree.data(connections.tree.connectionOf(idx), role) : fallback;
+        return hasCurrent ? connections.tree.data(connections.tree.connectionOf(tree.selectionModel.currentIndex), role) : fallback;
     }
 
     function selectId(id) {
-        const idx = connections.tree.indexOfConnection(id);
+        selectIndex(connections.tree.indexOfConnection(id));
+    }
+
+    // Makes a root, or a connection in a folder, current; its folder opens.
+    function selectIndex(idx) {
         if (!idx.valid || !tree)
             return;
+        // The view counts its rows on the next layout pass.
+        tree.forceLayout();
+        for (const folder of connections.tree.ancestorsOf(idx)) {
+            tree.expandRow(tree.rowAtIndex(folder));
+            tree.forceLayout();
+        }
+        reopenMoved();
         tree.selectionModel.setCurrentIndex(idx, ItemSelectionModel.ClearAndSelect);
         const row = tree.rowAtIndex(idx);
         if (row >= 0)
@@ -148,7 +169,98 @@ Item {
         announce(qsTr("%1 selected in the tree").arg(connections.tree.data(target, SchemaTreeModel.NameRole)), false);
     }
 
+    // ---- folders of connections ----
+
+    function folderTools() {
+        toolsLoader.active = true;
+        return toolsLoader.item;
+    }
+
+    function toggleCurrent() {
+        const row = tree ? tree.cursorRow() : -1;
+        if (row >= 0 && tree.hasChildNodes(row))
+            tree.toggleRow(row);
+    }
+
+    // Opens the folders the user left open: the view forgets them on a reset, and a folder that was
+    // empty has nothing to open until a connection arrives.
+    function openFolders() {
+        const t = connections.tree;
+        if (!tree || filterOn || t.filterActive)
+            return;
+        // The folders are the first rows of the top level: no need to walk what is under the rest.
+        for (let r = 0; r < t.rowCount(); ++r) {
+            const idx = t.index(r, 0);
+            if (t.data(idx, SchemaTreeModel.KindRole) !== "connectionFolder")
+                return;
+            if (t.data(idx, SchemaTreeModel.FolderCollapsedRole) || !t.hasChildren(idx))
+                continue;
+            tree.forceLayout();
+            const row = tree.rowAtIndex(idx);
+            if (row >= 0 && !tree.isExpanded(row))
+                tree.expand(row);
+        }
+    }
+
+    // The view forgets what was open under a row that moves to another folder: kept before the move
+    // as {id, open: the keys below the connection}, and opened again once its new row is there.
+    property var movedOpen: []
+
+    function rememberMoved(idx) {
+        const key = connections.tree.keyOf(idx);
+        const open = expandedKeys().filter(k => k === key || k.startsWith(key + "\x1f")).map(k => k.slice(key.length));
+        if (open.length > 0)
+            movedOpen.push({
+                "id": connections.tree.connectionIdOf(idx),
+                "open": open
+            });
+    }
+
+    function reopenMoved() {
+        movedOpen = movedOpen.filter(moved => {
+            const idx = connections.tree.indexOfConnection(moved.id);
+            if (!tree || !idx.valid)
+                return false;
+            tree.forceLayout();
+            if (tree.rowAtIndex(idx) < 0)
+                return true; // its folder is not open yet: selectIndex() opens it
+            const chain = chainKeys(idx);
+            const key = chain[chain.length - 1];
+            reopen(chain.slice(0, -1).concat(moved.open.map(k => key + k)), []);
+            return false;
+        });
+    }
+
+    // The folder the dragged connection would go to from a point of the scene.
+    function dropFolderAt(scenePoint) {
+        const at = tree.mapFromItem(null, scenePoint);
+        if (!tree.contains(at))
+            return null;
+        const row = tree.cellAtPosition(tree.contentItem.mapFromItem(null, scenePoint), true).y;
+        const t = connections.tree;
+        let folder = "";
+        if (row >= 0) {
+            const idx = tree.index(row, 0);
+            const owner = t.connectionOf(idx);
+            folder = t.data(owner.valid ? owner : idx, SchemaTreeModel.FolderIdRole);
+        }
+        return folder === t.data(t.indexOfConnection(dragId), SchemaTreeModel.FolderIdRole) ? null : folder;
+    }
+
+    function endDrag(drop) {
+        const id = dragId;
+        const folder = dropFolder;
+        dragId = "";
+        dropFolder = null;
+        if (drop && id !== "" && folder !== null)
+            connections.moveToFolder(id, folder);
+    }
+
     function popupMenu(item, index) {
+        if (connections.tree.data(index, SchemaTreeModel.KindRole) === "connectionFolder") {
+            folderTools().popup(item, connections.tree.data(index, SchemaTreeModel.FolderIdRole), item === root.tree ? 0 : item.height);
+            return;
+        }
         actionMenu.targetId = connections.tree.connectionIdOf(index);
         actionMenu.isConnection = connections.tree.data(index, SchemaTreeModel.KindRole) === "connection";
         actionMenu.object = connections.tree.objectOf(index);
@@ -224,6 +336,7 @@ Item {
             savedExpansion = expandedKeys();
             openKeys = savedExpansion;
         }
+        openMatches = true;
         t.setFilter(filterInput.text, filterScope);
     }
 
@@ -294,7 +407,17 @@ Item {
         tree.forceLayout();
         if (t.filterActive) {
             filterOn = true;
-            // Searching opens nothing: it only reopens what the filter took out and put back.
+            // Searching only reopens what the filter took out and put back, except for the folders of
+            // connections: a connection found in a folded one has to show.
+            if (openMatches) {
+                openMatches = false;
+                for (let r = 0; r < t.rowCount(); ++r) {
+                    const top = t.index(r, 0);
+                    const key = t.keyOf(top);
+                    if (t.data(top, SchemaTreeModel.KindRole) === "connectionFolder" && t.data(top, SchemaTreeModel.FilterMatchesRole) > 0 && !openKeys.includes(key))
+                        openKeys = openKeys.concat([key]);
+                }
+            }
             reopen(openKeys, []);
         } else if (filterOn) {
             filterOn = false;
@@ -307,6 +430,7 @@ Item {
                     tree.collapse(r);
             reopen(savedExpansion, chain);
             savedExpansion = [];
+            openFolders();
             const current = tree.selectionModel.currentIndex;
             const row = current.valid ? tree.rowAtIndex(current) : -1;
             if (row >= 0)
@@ -398,7 +522,39 @@ Item {
     }
 
     Connections {
+        target: root.connections
+
+        function onAnnouncement(text) {
+            root.announce(text, false);
+        }
+
+        // Later: the dialog that asked for it is still giving the focus back.
+        function onFolderSaved(id) {
+            Qt.callLater(() => root.selectIndex(root.connections.tree.indexOfFolder(id)));
+        }
+
+        function onConnectionMoved(id) {
+            Qt.callLater(root.selectId, id);
+        }
+    }
+
+    Connections {
         target: root.connections.tree
+
+        function onRowsInserted() {
+            Qt.callLater(root.openFolders);
+        }
+
+        function onRowsAboutToBeMoved(parent, row) {
+            const idx = root.connections.tree.index(row, 0, parent);
+            if (root.tree && root.connections.tree.data(idx, SchemaTreeModel.KindRole) === "connection")
+                root.rememberMoved(idx);
+        }
+
+        function onRowsMoved() {
+            Qt.callLater(root.openFolders);
+            Qt.callLater(root.reopenMoved);
+        }
 
         function onAnnouncement(text, assertive) {
             root.announce(text, assertive);
@@ -440,6 +596,7 @@ Item {
 
         function onModelReset() {
             root.revision++;
+            Qt.callLater(root.openFolders);
         }
     }
 
@@ -465,6 +622,15 @@ Item {
                 shortcutText: root.newShortcut
                 iconGlyph: Icons.plus
                 onClicked: root.newRequested()
+            }
+
+            IconButton {
+                id: headerNewFolder
+
+                visible: treeLoader.active // before the first connection there is nothing to put in one
+                accessibleName: qsTr("New folder")
+                iconGlyph: Icons.folderPlus
+                onClicked: root.folderTools().askNew()
             }
         }
 
@@ -548,7 +714,7 @@ Item {
         EmptyState {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: !root.connections.model.loading && root.connections.model.count === 0 && root.connections.model.lastError === ""
+            visible: !root.connections.model.loading && !treeLoader.active && root.connections.model.lastError === ""
             iconGlyph: Icons.database
             title: qsTr("No connections yet")
             message: qsTr("Add a connection to browse its tables and run queries.")
@@ -674,7 +840,7 @@ Item {
             }
         }
 
-        // Created when the first connection exists: nothing of the tree (TreeView, delegates)
+        // Created when the first connection or folder exists: nothing of the tree (TreeView, delegates)
         // is loaded on the startup path, which only ever shows the empty state.
         Loader {
             id: treeLoader
@@ -682,7 +848,8 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: !noMatches.visible
-            active: root.connections.model.count > 0
+            active: root.connections.model.count > 0 || root.connections.model.folders.length > 0
+            onLoaded: Qt.callLater(root.openFolders)
 
             sourceComponent: TreeView {
                 id: treeView
@@ -736,11 +903,19 @@ Item {
                     return root.connections.tree.hasChildren(index(row, 0));
                 }
 
+                // A folder of connections stays as the user leaves it, between sessions too. What is
+                // folded during a search is not kept: clearing it gives the tree back as it was.
+                function keepFold(row, folded) {
+                    if (!root.connections.tree.filterActive && roleAt(row, SchemaTreeModel.KindRole) === "connectionFolder")
+                        root.connections.setFolderCollapsed(roleAt(row, SchemaTreeModel.FolderIdRole), folded);
+                }
+
                 // Expands and, for a node not loaded yet, asks the model for its children.
                 function expandRow(row) {
                     if (isExpanded(row))
                         return;
                     root.rememberFold(row, false);
+                    keepFold(row, false);
                     expand(row);
                     const i = index(row, 0);
                     if (root.connections.tree.canFetchMore(i))
@@ -750,6 +925,7 @@ Item {
                 // Keeps the current node visible: if it was inside the branch, the branch takes it.
                 function collapseRow(row) {
                     root.rememberFold(row, true);
+                    keepFold(row, true);
                     collapse(row);
                     if (cursorRow() < 0)
                         goTo(row);
@@ -815,13 +991,25 @@ Item {
                     const row = cursorRow();
                     if (row >= 0 && roleAt(row, SchemaTreeModel.KindRole) === "connection")
                         root.deleteRequested(roleAt(row, SchemaTreeModel.ConnectionIdRole));
+                    else if (row >= 0 && roleAt(row, SchemaTreeModel.KindRole) === "connectionFolder")
+                        root.folderTools().askDelete(roleAt(row, SchemaTreeModel.FolderIdRole));
                 }
                 Keys.onPressed: event => {
                     const row = cursorRow();
                     const page = Math.max(1, Math.floor(height / Theme.controlHeight) - 1);
                     event.accepted = true;
                     switch (event.key) {
+                    case Qt.Key_F2:
+                        if (row >= 0 && roleAt(row, SchemaTreeModel.KindRole) === "connectionFolder") {
+                            root.folderTools().askRename(roleAt(row, SchemaTreeModel.FolderIdRole));
+                            return;
+                        }
+                        break;
                     case Qt.Key_Escape:
+                        if (root.dragId !== "") {
+                            root.endDrag(false);
+                            return;
+                        }
                         // Esc drops the search, the way it does in its field.
                         if (root.connections.tree.filterActive) {
                             filterInput.text = "";
@@ -903,6 +1091,77 @@ Item {
                     list: root
                 }
 
+                // Drags a connection to a folder, or out of it. On the view and not on the row: a row
+                // that scrolls away is recycled. Not with a finger, which scrolls.
+                DragHandler {
+                    id: rowDrag
+
+                    parent: treeView
+                    target: null
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
+                    grabPermissions: PointerHandler.CanTakeOverFromAnything
+                    onCanceled: root.endDrag(false)
+                    onActiveChanged: {
+                        if (!active) {
+                            root.endDrag(true);
+                            return;
+                        }
+                        const row = treeView.cellAtPosition(treeView.contentItem.mapFromItem(null, centroid.scenePressPosition), true).y;
+                        if (row < 0 || treeView.roleAt(row, SchemaTreeModel.KindRole) !== "connection")
+                            return;
+                        treeView.goTo(row);
+                        treeView.forceActiveFocus(Qt.MouseFocusReason); // Esc cancels
+                        root.dragId = treeView.roleAt(row, SchemaTreeModel.ConnectionIdRole);
+                    }
+                    onCentroidChanged: {
+                        if (active && root.dragId !== "")
+                            root.dropFolder = root.dropFolderAt(centroid.scenePosition);
+                    }
+                }
+
+                // Near the top or the bottom edge the tree scrolls under the pointer.
+                Timer {
+                    interval: 50
+                    repeat: true
+                    running: root.dragId !== ""
+                    onTriggered: {
+                        const y = rowDrag.centroid.position.y;
+                        const step = y < Theme.controlHeight ? -Theme.controlHeight / 2 : y > treeView.height - Theme.controlHeight ? Theme.controlHeight / 2 : 0;
+                        treeView.contentY = Math.max(0, Math.min(treeView.contentHeight - treeView.height, treeView.contentY + step));
+                        root.dropFolder = root.dropFolderAt(rowDrag.centroid.scenePosition);
+                    }
+                }
+
+                // What dropping here does, in words, next to the pointer.
+                Rectangle {
+                    objectName: "dragLabel"
+                    parent: treeView
+                    visible: root.dragId !== ""
+                    x: Math.max(0, Math.min(treeView.width - width, rowDrag.centroid.position.x + Theme.spacing * 2))
+                    y: Math.max(0, Math.min(treeView.height - height, rowDrag.centroid.position.y + Theme.spacing * 4))
+                    z: 2
+                    width: Math.min(treeView.width, dragText.implicitWidth + Theme.spacing * 4)
+                    height: dragText.implicitHeight + Theme.spacing * 2
+                    radius: Theme.radius
+                    color: Theme.bgRaised
+                    border.width: Theme.borderWidth
+                    border.color: Theme.borderStrong
+
+                    Text {
+                        id: dragText
+
+                        anchors.fill: parent
+                        anchors.margins: Theme.spacing
+                        anchors.leftMargin: Theme.spacing * 2
+                        anchors.rightMargin: Theme.spacing * 2
+                        text: root.dropFolder === null ? root.currentName : root.dropFolder === "" ? qsTr("Move to the top level") : qsTr("Move to %1").arg(root.connections.tree.data(root.connections.tree.indexOfFolder(root.dropFolder), SchemaTreeModel.NameRole) ?? "")
+                        font.pointSize: Theme.fontSize
+                        color: Theme.fgDefault
+                        elide: Text.ElideRight
+                        Accessible.ignored: true // the move is announced once done
+                    }
+                }
+
                 FocusRing {
                     parent: treeView // not the flickable's content item
                     shown: treeView.activeFocus
@@ -919,6 +1178,16 @@ Item {
         sourceComponent: PasswordDialog {
             onSubmitted: (id, password) => root.connections.tree.providePassword(id, password)
             onDismissed: id => root.connections.tree.cancelPassword(id)
+        }
+    }
+
+    // Made on first use, off the startup path.
+    Loader {
+        id: toolsLoader
+
+        active: false
+        sourceComponent: ConnectionFolderTools {
+            list: root
         }
     }
 

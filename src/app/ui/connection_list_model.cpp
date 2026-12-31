@@ -35,6 +35,9 @@ ConnectionStore *ConnectionListModel::store()
         connect(m_store, &ConnectionStore::saved, this, &ConnectionListModel::onSaved);
         connect(m_store, &ConnectionStore::removed, this, &ConnectionListModel::onRemoved);
         connect(m_store, &ConnectionStore::failed, this, &ConnectionListModel::onFailed);
+        connect(m_store, &ConnectionStore::folderSaved, this, &ConnectionListModel::onFolderSaved);
+        connect(m_store, &ConnectionStore::folderRemoved, this,
+                &ConnectionListModel::onFolderRemoved);
     }
     return m_store;
 }
@@ -88,12 +91,62 @@ int ConnectionListModel::insertionRow(const QString &name) const
     return static_cast<int>(it - m_rows.begin());
 }
 
-void ConnectionListModel::onLoaded(const QList<ConnectionProfile> &profiles)
+std::optional<ConnectionFolder> ConnectionListModel::folder(const QUuid &id) const
+{
+    const auto it = std::ranges::find(m_folders, id, &ConnectionFolder::id);
+    return it == m_folders.end() ? std::nullopt : std::optional(*it);
+}
+
+QVariantList ConnectionListModel::folders() const
+{
+    QVariantList out;
+    for (const ConnectionFolder &f : m_folders)
+        out.append(QVariantMap { { QStringLiteral("id"), f.id.toString(QUuid::WithoutBraces) },
+                                 { QStringLiteral("name"), f.name } });
+    return out;
+}
+
+void ConnectionListModel::sortFolders()
+{
+    std::ranges::sort(m_folders, [](const ConnectionFolder &a, const ConnectionFolder &b) {
+        return QString::compare(a.name, b.name, Qt::CaseInsensitive) < 0;
+    });
+}
+
+void ConnectionListModel::onFolderSaved(const ConnectionFolder &folder)
+{
+    const auto it = std::ranges::find(m_folders, folder.id, &ConnectionFolder::id);
+    if (it == m_folders.end())
+        m_folders.push_back(folder);
+    else
+        *it = folder;
+    sortFolders();
+    emit foldersChanged();
+}
+
+void ConnectionListModel::onFolderRemoved(const QUuid &id)
+{
+    for (size_t i = 0; i < m_rows.size(); ++i) {
+        if (m_rows[i].folderId != id)
+            continue;
+        m_rows[i].folderId = QUuid();
+        const QModelIndex row = index(static_cast<int>(i));
+        emit dataChanged(row, row, { FolderIdRole });
+    }
+    std::erase_if(m_folders, [&](const ConnectionFolder &f) { return f.id == id; });
+    emit foldersChanged();
+}
+
+void ConnectionListModel::onLoaded(const QList<ConnectionProfile> &profiles,
+                                   const QList<ConnectionFolder> &folders)
 {
     beginResetModel();
     m_rows.assign(profiles.begin(), profiles.end());
+    m_folders.assign(folders.begin(), folders.end());
+    sortFolders();
     endResetModel();
     emit countChanged();
+    emit foldersChanged();
     m_loading = false;
     emit loadingChanged();
     if (!m_lastError.isEmpty()) {
@@ -223,6 +276,8 @@ QVariant ConnectionListModel::data(const QModelIndex &index, int role) const
         return p.recordHistory;
     case AcceptsDataFilesRole:
         return p.acceptsDataFiles;
+    case FolderIdRole:
+        return p.folderId.isNull() ? QString() : p.folderId.toString(QUuid::WithoutBraces);
     case SshSecretSavedRole:
         return p.values.value(QStringLiteral("ssh.enabled")).toBool()
             && p.values.value(QStringLiteral("ssh.auth")).toString() != QLatin1String("agent")
@@ -247,6 +302,7 @@ QHash<int, QByteArray> ConnectionListModel::roleNames() const
         { RecordHistoryRole, "recordHistory" },
         { AcceptsDataFilesRole, "acceptsDataFiles" },
         { SshSecretSavedRole, "sshSecretSaved" },
+        { FolderIdRole, "folderId" },
     };
 }
 

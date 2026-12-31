@@ -48,7 +48,8 @@ struct CredentialBackend
 // recordHistory (false = no query history for this connection), acceptsDataFiles (an
 // Excel/CSV connection: SQLite, in a file Quarry chooses when a new one names none), passwordMode
 // (0 none, 1 saved, 2 ask every time), password, passwordTouched, sshSecret, sshSecretTouched (the
-// SSH password or key passphrase; whether it is kept follows form.sshSecretMode).
+// SSH password or key passphrase; whether it is kept follows form.sshSecretMode), folderId ("" = the
+// top level).
 class ConnectionController : public QObject
 {
     Q_OBJECT
@@ -132,6 +133,18 @@ public:
     Q_INVOKABLE void duplicate(const QString &id);
     Q_INVOKABLE void openSqliteFile(const QUrl &file);
     Q_INVOKABLE void clearError();
+
+    // ---- folders of connections ----
+    // Why `name` cannot be the name of folder `id` ("" = a new one); empty when it can.
+    Q_INVOKABLE QString folderNameError(const QString &name, const QString &id) const;
+    // Creates (id "") or renames a folder -> folderSaved(), or errorMessage.
+    Q_INVOKABLE void saveFolder(const QString &id, const QString &name);
+    // Its connections go to the top level.
+    Q_INVOKABLE void removeFolder(const QString &id);
+    Q_INVOKABLE void setFolderCollapsed(const QString &id, bool collapsed);
+    // folderId "" = the top level -> connectionMoved(), or errorMessage.
+    Q_INVOKABLE void moveToFolder(const QString &connectionId, const QString &folderId);
+
     Q_INVOKABLE QString toLocalPath(const QUrl &url) const;
     // Where Quarry keeps the sheets of an Excel/CSV connection.
     QString dataFilePath(const QUuid &id) const;
@@ -176,6 +189,10 @@ signals:
     void saveFailed(const QString &message, const QString &detail, bool keychain);
     void connectionRemoved(const QString &id);
     void connectionDuplicated(const QString &id);
+    void folderSaved(const QString &id); // created or renamed, not folded
+    void folderRemoved(const QString &id);
+    void connectionMoved(const QString &id);
+    void announcement(const QString &text); // for the screen reader: what a folder change did
     void passwordAvailable(QUuid id, const QString &password);
     void passwordUnavailable(QUuid id, const quarry::Error &error);
 
@@ -212,6 +229,9 @@ private:
     void onStoreSaved(const quarry::ConnectionProfile &profile);
     void onStoreRemoved(const QUuid &id);
     void onStoreFailed(const quarry::Error &error);
+    void onFolderSaved(const quarry::ConnectionFolder &folder);
+    void onFolderRemoved(const QUuid &id);
+    void onFolderFailed(const quarry::Error &error);
     void runTest(const quarry::Secrets &secrets);
     void onPreflightReady(int request, const quarry::Secrets &secrets);
     void onPreflightFailed(int request, const quarry::Error &error);
@@ -244,6 +264,8 @@ private:
     };
     QHash<QUuid, Removal> m_removing; // deletions in flight
     QSet<QString> m_sshDeleting; // "<id>/<kind>" of keychain deletions in flight
+    QHash<QUuid, QString> m_folderTexts; // folder changes in flight -> what to announce
+    QHash<QUuid, QUuid> m_moves; // connections being moved -> their new folder
     QStringList m_lastSecretKeys;
 
     QString m_errorMessage;

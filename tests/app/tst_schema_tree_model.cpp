@@ -188,6 +188,7 @@ private:
     }
 
     void expandTenThousand(SchemaTreeModel *m, const QModelIndex &folder);
+    static QString addFolder(ConnectionController &c, const QString &name);
 
     // Opens everything the FakeTree has, so a search has all of it to look at.
     QModelIndex loadAllFake(SchemaTreeModel *m, const QString &id)
@@ -261,6 +262,11 @@ private slots:
     void testerSurvivesMigrationChanges();
     void searchByMigrations();
     void migrationsDoNotNeedTablesLoaded();
+
+    void foldersComeFirstAndHoldTheirConnections();
+    void movingAConnectionKeepsItOpenAndLoaded();
+    void searchFindsConnectionsInFolders();
+    void testerSurvivesFolderChanges();
 };
 
 void TstSchemaTreeModel::testerSeesRootsAddedRenamedRemovedWhileEverythingLoads()
@@ -2187,6 +2193,173 @@ void TstSchemaTreeModel::searchByMigrations()
     m->setFilter({}, SchemaTreeModel::Migrations);
     QVERIFY(!m->filterActive());
     QVERIFY(m->indexOfConnection(plain).isValid());
+}
+
+QString TstSchemaTreeModel::addFolder(ConnectionController &c, const QString &name)
+{
+    QSignalSpy saved(&c, &ConnectionController::folderSaved);
+    c.saveFolder({}, name);
+    saved.wait(10000);
+    return saved.isEmpty() ? QString() : saved.at(0).at(0).toString();
+}
+
+void TstSchemaTreeModel::foldersComeFirstAndHoldTheirConnections()
+{
+    ConnectionController c;
+    SchemaTreeModel *m = c.tree();
+    startController(c);
+    const QString alpha = addConnection(c, QStringLiteral("Alpha"), newFile(1));
+    const QString bravo = addConnection(c, QStringLiteral("Bravo"), newFile(1));
+    const QString work = addFolder(c, QStringLiteral("Work"));
+    const QString home = addFolder(c, QStringLiteral("Home"));
+    QCOMPARE(names(m, {}),
+             (QStringList { QStringLiteral("Home"), QStringLiteral("Work"), QStringLiteral("Alpha"),
+                            QStringLiteral("Bravo") }));
+    const QModelIndex folder = m->indexOfFolder(work);
+    QCOMPARE(text(m, folder, SchemaTreeModel::KindRole), QStringLiteral("connectionFolder"));
+    QVERIFY(!m->hasChildren(folder));
+    QVERIFY(m->connectionIdOf(folder).isEmpty()); // no command on a connection acts on it
+    QVERIFY(!m->connectionOf(folder).isValid());
+
+    c.moveToFolder(bravo, work);
+    c.moveToFolder(alpha, work);
+    QTRY_COMPARE(names(m, m->indexOfFolder(work)),
+                 (QStringList { QStringLiteral("Alpha"), QStringLiteral("Bravo") }));
+    QCOMPARE(m->rowCount(), 2);
+    QCOMPARE(text(m, m->indexOfFolder(work), SchemaTreeModel::DetailRole), QStringLiteral("2"));
+    const QModelIndex inside = m->indexOfConnection(bravo);
+    QCOMPARE(inside.parent(), m->indexOfFolder(work));
+    QCOMPARE(m->data(inside, SchemaTreeModel::PositionRole).toInt(), 2);
+    QCOMPARE(m->data(inside, SchemaTreeModel::SetSizeRole).toInt(), 2);
+    QCOMPARE(m->connectionIdOf(inside), bravo);
+
+    // Renaming the folder reorders it; renaming a connection reorders it inside.
+    QVERIFY(!c.folderNameError(QStringLiteral(" HOME "), work).isEmpty());
+    QVERIFY(!c.folderNameError(QStringLiteral("  "), work).isEmpty());
+    QVERIFY(c.folderNameError(QStringLiteral("WORK"), work).isEmpty());
+    c.saveFolder(work, QStringLiteral("Archive"));
+    QTRY_COMPARE(text(m, m->index(0, 0), SchemaTreeModel::NameRole), QStringLiteral("Archive"));
+    QCOMPARE(m->rowCount(m->index(0, 0)), 2);
+
+    QVERIFY(!m->data(m->indexOfFolder(work), SchemaTreeModel::FolderCollapsedRole).toBool());
+    c.setFolderCollapsed(work, true);
+    QTRY_VERIFY(m->data(m->indexOfFolder(work), SchemaTreeModel::FolderCollapsedRole).toBool());
+
+    // Out of the folder, and the folder deleted with the other one inside.
+    c.moveToFolder(alpha, {});
+    QTRY_VERIFY(!m->indexOfConnection(alpha).parent().isValid());
+    c.removeFolder(work);
+    QTRY_COMPARE(names(m, {}),
+                 (QStringList { QStringLiteral("Home"), QStringLiteral("Alpha"),
+                                QStringLiteral("Bravo") }));
+    QVERIFY(!m->indexOfFolder(work).isValid());
+    c.removeFolder(home);
+    QTRY_COMPARE(m->rowCount(), 2);
+}
+
+void TstSchemaTreeModel::movingAConnectionKeepsItOpenAndLoaded()
+{
+    ConnectionController c;
+    SchemaTreeModel *m = c.tree();
+    startController(c);
+    const QString id = addConnection(c, QStringLiteral("Alpha"), newFile(3));
+    const QString work = addFolder(c, QStringLiteral("Work"));
+    expand(m, m->indexOfConnection(id));
+    const QPersistentModelIndex table
+        = walk(m, m->indexOfConnection(id), { QStringLiteral("Tables"), QStringLiteral("t1") });
+    QVERIFY(table.isValid());
+    c.moveToFolder(id, work);
+    QTRY_VERIFY(m->indexOfConnection(id).parent().isValid());
+    QVERIFY(m->isConnected(id));
+    QVERIFY(table.isValid());
+    QCOMPARE(text(m, table, SchemaTreeModel::NameRole), QStringLiteral("t1"));
+    QCOMPARE(m->connectionIdOf(table), id);
+    c.removeFolder(work);
+    QTRY_VERIFY(!m->indexOfConnection(id).parent().isValid());
+    QVERIFY(m->isConnected(id));
+    QVERIFY(table.isValid());
+}
+
+void TstSchemaTreeModel::searchFindsConnectionsInFolders()
+{
+    ConnectionController c;
+    SchemaTreeModel *m = c.tree();
+    startController(c);
+    const QString shop = addConnection(c, QStringLiteral("Shop"), newFile(1));
+    const QString blog = addConnection(c, QStringLiteral("Blog"), newFile(1));
+    addConnection(c, QStringLiteral("Loose"), newFile(1));
+    const QString work = addFolder(c, QStringLiteral("Work"));
+    addFolder(c, QStringLiteral("Empty"));
+    c.setFolderCollapsed(work, true);
+    c.moveToFolder(shop, work);
+    c.moveToFolder(blog, work);
+    QTRY_COMPARE(m->rowCount(m->indexOfFolder(work)), 2);
+
+    for (const auto scope : { SchemaTreeModel::Everything, SchemaTreeModel::Connections }) {
+        m->setFilter(QStringLiteral("shop"), scope);
+        QCOMPARE(m->filterCount(), 1);
+        QCOMPARE(m->data(m->indexOfFolder(work), SchemaTreeModel::FilterMatchesRole).toInt(), 1);
+        QCOMPARE(m->firstMatch(), m->indexOfConnection(shop));
+        // The name of a folder finds it, with everything it holds.
+        m->setFilter(QStringLiteral("work"), scope);
+        QCOMPARE(m->firstMatch(), m->indexOfFolder(work));
+        QCOMPARE(m->rowCount(m->indexOfFolder(work)), 2);
+        m->setFilter(QStringLiteral("zzz"), scope);
+        QCOMPARE(m->filterCount(), 0);
+    }
+    // Only this scope hides what does not match; the others keep every connection in sight.
+    m->setFilter(QStringLiteral("shop"), SchemaTreeModel::Connections);
+    QCOMPARE(names(m, {}), QStringList { QStringLiteral("Work") });
+    QCOMPARE(names(m, m->index(0, 0)), QStringList { QStringLiteral("Shop") });
+    m->setFilter(QStringLiteral("shop"), SchemaTreeModel::Everything);
+    QCOMPARE(m->rowCount(), 3);
+    QCOMPARE(m->rowCount(m->indexOfFolder(work)), 2);
+    m->clearFilter();
+    QCOMPARE(m->rowCount(), 3);
+    QCOMPARE(names(m, m->indexOfFolder(work)),
+             (QStringList { QStringLiteral("Blog"), QStringLiteral("Shop") }));
+}
+
+void TstSchemaTreeModel::testerSurvivesFolderChanges()
+{
+    ConnectionController c;
+    SchemaTreeModel *m = c.tree();
+    const auto tester = attachTester(m);
+    startController(c);
+    const QString alpha = addConnection(c, QStringLiteral("Alpha"), newFile(2));
+    const QString bravo = addConnection(c, QStringLiteral("Bravo"), newFile(2));
+    const QString work = addFolder(c, QStringLiteral("Work"));
+    const QString home = addFolder(c, QStringLiteral("Home"));
+    c.moveToFolder(bravo, work);
+    c.moveToFolder(alpha, work);
+    QTRY_COMPARE(m->rowCount(m->indexOfFolder(work)), 2);
+    c.moveToFolder(alpha, home);
+    QTRY_COMPARE(m->rowCount(m->indexOfFolder(home)), 1);
+    c.saveFolder(home, QStringLiteral("Zoo"));
+    QTRY_COMPARE(text(m, m->index(1, 0), SchemaTreeModel::NameRole), QStringLiteral("Zoo"));
+    // Every change again under a search.
+    m->setFilter(QStringLiteral("a"), SchemaTreeModel::Connections);
+    c.moveToFolder(alpha, work);
+    QTRY_COMPARE(m->indexOfConnection(alpha).parent(), m->indexOfFolder(work));
+    const QString third = addFolder(c, QStringLiteral("Area"));
+    c.saveFolder(third, QStringLiteral("Else"));
+    c.moveToFolder(alpha, {});
+    QTRY_VERIFY(m->indexOfConnection(alpha).isValid()
+                && !m->indexOfConnection(alpha).parent().isValid());
+    c.moveToFolder(alpha, work);
+    c.removeFolder(work);
+    QTRY_VERIFY(!c.model()->folder(QUuid::fromString(work)));
+    m->clearFilter();
+    QCOMPARE(names(m, {}),
+             (QStringList { QStringLiteral("Else"), QStringLiteral("Zoo"), QStringLiteral("Alpha"),
+                            QStringLiteral("Bravo") }));
+    c.moveToFolder(alpha, third);
+    QTRY_COMPARE(m->rowCount(m->indexOfFolder(third)), 1);
+    c.remove(alpha);
+    QTRY_COMPARE(m->rowCount(m->indexOfFolder(third)), 0);
+    c.removeFolder(third);
+    QTRY_COMPARE(m->rowCount(), 2);
+    QTest::qWait(200); // let the tester walk what is left
 }
 
 QTEST_MAIN(TstSchemaTreeModel)

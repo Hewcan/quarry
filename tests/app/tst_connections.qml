@@ -145,7 +145,9 @@ TestCase {
     function removeAll() {
         for (let i = model().count - 1; i >= 0; --i)
             shell.connections.remove(model().get(i).connectionId);
-        tryCompare(model(), "count", 0);
+        for (const f of model().folders)
+            shell.connections.removeFolder(f.id);
+        tryVerify(() => model().count === 0 && model().folders.length === 0);
     }
 
     Component {
@@ -279,15 +281,16 @@ TestCase {
         // SQLite does. "Delete" is always last, after an always-visible separator.
         // "Server sessions…" (H32) is not for SQLite: it has none. "Edit table…" and "New table…"
         // (H31) are hidden here.
-        compare(menu.count, 14);
-        compare([0, 1, 2, 3, 4, 5, 9, 10, 11, 13].map(i => menu.itemAt(i).text), ["Edit", "Duplicate", "Reconnect", "Disconnect", "Migrations…", "Show structure", "Dump…", "Restore…", "Server sessions…", "Delete"]);
+        compare(menu.count, 15);
+        compare([0, 1, 2, 3, 4, 5, 9, 10, 11, 13, 14].map(i => menu.itemAt(i).text), ["Edit", "Duplicate", "Reconnect", "Disconnect", "Migrations…", "Show structure", "Dump…", "Restore…", "Server sessions…", "Move to folder…", "Delete"]);
+        compare(menu.itemAt(13).enabled, false, "there are no folders to move it to");
         compare(menu.itemAt(4).visible, true);
         compare(menu.itemAt(5).visible, false);
         compare([6, 7].map(i => menu.itemAt(i).visible), [false, false]);
-        compare([8, 9, 10, 11, 12].map(i => menu.itemAt(i).visible), [true, true, true, false, true]);
+        compare([8, 9, 10, 11, 12, 13].map(i => menu.itemAt(i).visible), [true, true, true, false, true, true]);
         compare(menu.itemAt(5).shortcutText, CommandRegistry.displayShortcut("Ctrl+Shift+U"));
-        compare(menu.itemAt(13).shortcutText, CommandRegistry.displayShortcut("Delete"));
-        compare(menu.itemAt(13).Accessible.description, CommandRegistry.displayShortcut("Delete"));
+        compare(menu.itemAt(14).shortcutText, CommandRegistry.displayShortcut("Delete"));
+        compare(menu.itemAt(14).Accessible.description, CommandRegistry.displayShortcut("Delete"));
         compare(menu.itemAt(3).enabled, false, "nothing to disconnect yet");
         keyClick(Qt.Key_Escape);
         tryVerify(() => !menu.visible);
@@ -1455,6 +1458,344 @@ TestCase {
             compare(walker.problems(overlay()), []);
             dlg.close();
             tryVerify(() => !dlg.visible);
+        } finally {
+            Theme.zoom = 1.0;
+            Language.choice = Language.Choice.English;
+            win.width = before.width;
+            win.height = before.height;
+        }
+    }
+
+    // ---- folders of connections --------------------------------------------------------------
+
+    function addFolder(name) {
+        const spy = createTemporaryObject(spyComp, testCase, {
+            target: shell.connections,
+            signalName: "folderSaved"
+        });
+        shell.connections.saveFolder("", name);
+        tryCompare(spy, "count", 1);
+        return spy.signalArguments[0][0];
+    }
+
+    function folderOf(id) {
+        return model().get(model().indexOf(id)).folderId;
+    }
+
+    // The names of the rows of the tree, top to bottom, as the view shows them.
+    function rowNames() {
+        const tree = shell.sidebar.tree;
+        tree.forceLayout();
+        const out = [];
+        for (let r = 0; r < tree.rows; ++r)
+            out.push(tree.roleAt(r, SchemaTreeModel.NameRole));
+        return out;
+    }
+
+    // Like tryCompare(), which only takes properties: a failure shows the rows there were.
+    function waitForRows(expected) {
+        for (let i = 0; i < 100 && rowNames().join() !== expected; ++i)
+            wait(50);
+        compare(rowNames().join(), expected);
+    }
+
+    function rowItem(name) {
+        const tree = shell.sidebar.tree;
+        const row = rowNames().indexOf(name);
+        verify(row >= 0, name + " is not in the tree");
+        tryVerify(() => tree.itemAtIndex(tree.index(row, 0)) !== null);
+        return tree.itemAtIndex(tree.index(row, 0));
+    }
+
+    function test_foldersByKeyboard() {
+        const id = addProduction("Shop", newFile());
+        const tools = () => shell.sidebar.folderDialogs;
+        const tree = shell.sidebar.tree;
+        shell.sidebar.selectId(id);
+
+        // Create: the button of the header
+        shell.sidebar.newFolderButton.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Space);
+        tryVerify(() => tools()?.nameDialog.opened);
+        compare(walker.problems(overlay()), []);
+        compare(tools().nameDialog.confirmButton.enabled, false);
+        typeText("Work");
+        keyClick(Qt.Key_Return);
+        tryVerify(() => !tools().nameDialog.visible);
+        tryVerify(() => rowNames().join() === "Work,Shop");
+        tryVerify(() => currentItem()?.name === "Work");
+        compare(shell.sidebar.lastAnnouncement, "Folder “Work” created");
+        compare(currentItem().Accessible.role, Accessible.TreeItem);
+        compare(currentItem().Accessible.description, "Folder, 0 item(s), level 1, 1 of 2");
+        compare(walker.problems(shell.sidebar), []);
+        // A folder is not a connection: none of their commands acts on it
+        for (const command of ["connection.edit", "connection.duplicate", "connection.delete"])
+            compare(CommandRegistry.find(command).enabled, false, command);
+
+        // A repeated name is refused, and says why
+        shell.sidebar.folderTools().askNew();
+        tryVerify(() => tools().nameDialog.opened);
+        typeText("work");
+        compare(tools().nameDialog.confirmButton.enabled, false);
+        compare(tools().nameDialog.field.Accessible.description, "There is already a folder with that name.");
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => !tools().nameDialog.visible);
+
+        // Move the connection: Shift+F10, "Move to folder…", the folder, Enter
+        shell.sidebar.selectId(id);
+        shell.focusRegion(0);
+        keyClick(Qt.Key_F10, Qt.ShiftModifier);
+        const menu = shell.sidebar.menu;
+        tryVerify(() => menu.opened);
+        for (let i = 0; i < menu.count && menu.itemAt(menu.currentIndex)?.text !== "Move to folder…"; ++i)
+            keyClick(Qt.Key_Down);
+        compare(menu.itemAt(menu.currentIndex).text, "Move to folder…");
+        keyClick(Qt.Key_Return);
+        tryVerify(() => tools().moveDialog.opened);
+        compare(walker.problems(overlay()), []);
+        keyClick(Qt.Key_Down);
+        keyClick(Qt.Key_Return);
+        tryVerify(() => folderOf(id) !== "");
+        tryVerify(() => currentItem()?.name === "Shop");
+        compare(currentItem().depth, 1);
+        verify(currentItem().Accessible.description.includes("level 2, 1 of 1"));
+        compare(shell.sidebar.lastAnnouncement, "“Shop” moved to folder Work");
+        tryVerify(() => tree.activeFocus);
+
+        // Left goes to the folder, and folds it; Right opens it
+        keyClick(Qt.Key_Left);
+        compare(currentItem().name, "Work");
+        keyClick(Qt.Key_Left);
+        tryVerify(() => rowNames().join() === "Work");
+        compare(currentItem().Accessible.expanded, false);
+        keyClick(Qt.Key_Right);
+        tryVerify(() => rowNames().join() === "Work,Shop");
+
+        // Rename: F2
+        keyClick(Qt.Key_F2);
+        tryVerify(() => tools().nameDialog.opened);
+        compare(tools().nameDialog.field.text, "Work");
+        keyClick(Qt.Key_A, Qt.ControlModifier);
+        typeText("Clients");
+        keyClick(Qt.Key_Return);
+        tryVerify(() => rowNames().join() === "Clients,Shop");
+        tryVerify(() => tree.activeFocus);
+
+        // Its menu, then Delete: the connection stays
+        keyClick(Qt.Key_F10, Qt.ShiftModifier);
+        tryVerify(() => tools().menu.opened);
+        compare([0, 1, 2, 3].map(i => tools().menu.itemAt(i).text), ["Expand or collapse", "New folder…", "Rename folder…", "Delete folder…"]);
+        compare(walker.problems(overlay()), []);
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => !tools().menu.visible);
+        tryVerify(() => tree.activeFocus);
+        keyClick(Qt.Key_Delete);
+        tryVerify(() => tools().confirmDialog.opened);
+        compare(walker.problems(overlay()), []);
+        tabTo(button("Delete folder"));
+        keyClick(Qt.Key_Return);
+        tryVerify(() => model().folders.length === 0);
+        tryVerify(() => rowNames().join() === "Shop");
+        compare(folderOf(id), "");
+        compare(model().count, 1);
+        tryVerify(() => shell.regionOf(focused()) >= 0);
+    }
+
+    function test_foldedFoldersStayFoldedAndSearchLooksInside() {
+        const id = addProduction("Shop", newFile());
+        addProduction("Blog", newFile());
+        const folder = addFolder("Work");
+        shell.connections.moveToFolder(id, folder);
+        tryVerify(() => rowNames().join() === "Work,Shop,Blog");
+        tryVerify(() => currentItem()?.name === "Shop");
+        const tree = shell.sidebar.tree;
+        tree.goTo(0);
+        tree.collapseRow(0);
+        const collapsed = () => tree.roleAt(rowNames().indexOf("Work"), SchemaTreeModel.FolderCollapsedRole);
+        tryVerify(collapsed);
+
+        // Another connection arriving does not open it; loading everything again does not either
+        addProduction("Zeta", newFile());
+        tryVerify(() => rowNames().join() === "Work,Blog,Zeta");
+        model().start();
+        tryVerify(() => !model().loading);
+        wait(50);
+        compare(rowNames().join(), "Work,Blog,Zeta");
+
+        // The search shows what is inside, and clearing it folds the folder again
+        // (searching everything, the other connections stay in sight)
+        shell.sidebar.filterField.text = "shop";
+        waitForRows("Work,Shop,Blog,Zeta");
+        shell.sidebar.filterField.text = "";
+        tryVerify(() => rowNames().join() === "Work,Blog,Zeta");
+        verify(collapsed());
+
+        // Left open, it opens by itself when the tree is made again
+        tree.expandRow(0);
+        tryVerify(() => !collapsed());
+        model().start();
+        tryVerify(() => !model().loading);
+        tryVerify(() => rowNames().join() === "Work,Shop,Blog,Zeta");
+
+        // Selecting a connection of a folded folder opens it
+        tree.collapseRow(0);
+        tryVerify(collapsed);
+        shell.sidebar.selectId(id);
+        compare(shell.sidebar.currentName, "Shop");
+        compare(rowNames().join(), "Work,Shop,Blog,Zeta");
+    }
+
+    // Drags one row to a point of the tree, checking what the label says before the drop.
+    function dragRow(name, x, y, label) {
+        const tree = shell.sidebar.tree;
+        const item = rowItem(name);
+        const from = item.mapToItem(tree, item.width / 2, item.height / 2);
+        mousePress(tree, from.x, from.y);
+        for (let step = 1; step <= 5; ++step)
+            mouseMove(tree, from.x + (x - from.x) * step / 5, from.y + (y - from.y) * step / 5, 20, Qt.LeftButton);
+        compare(shell.sidebar.dragId !== "", label !== "");
+        if (label !== "") {
+            const box = walker.findAll(tree, i => i.objectName === "dragLabel")[0];
+            verify(box.visible);
+            verify(walker.findAll(box, i => i.text === label).length === 1, "the label does not say " + label);
+        }
+    }
+
+    function test_dragToAFolderAndOut() {
+        const id = addProduction("Shop", newFile());
+        const folder = addFolder("Work");
+        tryVerify(() => rowNames().join() === "Work,Shop");
+        const tree = shell.sidebar.tree;
+        const middle = name => {
+            const item = rowItem(name);
+            return item.mapToItem(tree, item.width / 2, item.height / 2);
+        };
+
+        // Esc cancels
+        let to = middle("Work");
+        dragRow("Shop", to.x, to.y, "Move to Work");
+        keyClick(Qt.Key_Escape);
+        compare(shell.sidebar.dragId, "");
+        mouseRelease(tree, to.x, to.y);
+        wait(50);
+        compare(folderOf(id), "");
+
+        dragRow("Shop", to.x, to.y, "Move to Work");
+        compare(shell.sidebar.dropFolder, folder);
+        mouseRelease(tree, to.x, to.y);
+        tryVerify(() => folderOf(id) === folder);
+        tryVerify(() => rowNames().join() === "Work,Shop");
+        tryVerify(() => currentItem()?.name === "Shop" && currentItem().depth === 1);
+
+        // A folder is not dragged
+        dragRow("Work", 20, tree.height - 10, "");
+        mouseRelease(tree, 20, tree.height - 10);
+
+        // The empty space below is the top level
+        dragRow("Shop", tree.width / 2, tree.height - 10, "Move to the top level");
+        mouseRelease(tree, tree.width / 2, tree.height - 10);
+        tryVerify(() => folderOf(id) === "");
+        tryVerify(() => currentItem()?.name === "Shop" && currentItem().depth === 0);
+    }
+
+    function test_anOpenConnectionStaysOpenWhenMoved() {
+        const id = addProduction("Shop", newFile());
+        const folder = addFolder("Work");
+        const tree = shell.sidebar.tree;
+        tryVerify(() => rowNames().join() === "Work,Shop");
+        tree.expandRow(1);
+        tryVerify(() => rowNames().includes("Triggers"), 20000);
+        const inside = rowNames().slice(2).join();
+        shell.connections.moveToFolder(id, folder);
+        tryVerify(() => folderOf(id) === folder);
+        waitForRows("Work,Shop," + inside);
+        verify(tree.isExpanded(1));
+        shell.connections.removeFolder(folder);
+        waitForRows("Shop," + inside);
+        verify(tree.isExpanded(0));
+    }
+
+    function test_theDialogChoosesTheFolder() {
+        const work = addFolder("Work");
+        const home = addFolder("Home");
+        const file = newFile();
+        const dlg = openNew("sqlite");
+        dlg.profileName = "Shop";
+        shell.connections.form.setValue(0, file);
+        dlg.goTo(2);
+        tryCompare(dlg, "phase", 2);
+        tryVerify(() => dlg.folderBox.visible);
+        compare(walker.problems(overlay()), []);
+        compare(dlg.folderBox.Accessible.name, "Folder");
+        compare(dlg.folderBox.displayText, "No folder");
+        tabTo(dlg.folderBox);
+        keyClick(Qt.Key_Down); // Home, Work
+        keyClick(Qt.Key_Down);
+        compare(dlg.folderBox.displayText, "Work");
+        compare(dlg.dirty, true);
+        dlg.saveButton.clicked();
+        tryVerify(() => !dlg.visible);
+        tryCompare(model(), "count", 1);
+        const id = model().get(0).connectionId;
+        compare(folderOf(id), work);
+        tryCompare(shell.sidebar, "currentId", id);
+
+        // Editing shows the folder it is in, and keeps it unless another is chosen
+        shell.openConnectionDialog(id, false);
+        tryVerify(() => dlg.opened);
+        compare(dlg.folderBox.displayText, "Work");
+        dlg.folderBox.activated(1);
+        dlg.saveButton.clicked();
+        tryVerify(() => folderOf(id) === home);
+        // Renaming in the dialog leaves it where it is
+        tryVerify(() => !dlg.visible);
+        shell.openConnectionDialog(id, false);
+        tryVerify(() => dlg.opened);
+        dlg.profileName = "Store";
+        dlg.edited();
+        dlg.saveButton.clicked();
+        tryVerify(() => names().join() === "Store");
+        compare(folderOf(id), home);
+    }
+
+    function test_foldersAt200PercentInSpanish() {
+        const id = addProduction("A connection with a rather long name", newFile());
+        const folder = addFolder("Un nombre de carpeta bastante largo para el panel");
+        shell.connections.moveToFolder(id, folder);
+        tryVerify(() => currentItem()?.depth === 1);
+        Theme.zoom = 2.0;
+        Language.choice = Language.Choice.Spanish;
+        const win = testCase.Window.window;
+        const before = Qt.size(win.width, win.height);
+        win.width = 640;
+        win.height = 400;
+        try {
+            tryCompare(overlay(), "width", 640);
+            compare(shell.sidebar.newFolderButton.accessibleName, "Nueva carpeta");
+            const tools = shell.sidebar.folderTools();
+            tools.askNew();
+            tryVerify(() => tools.nameDialog.opened);
+            for (const item of [tools.nameDialog.field, tools.nameDialog.confirmButton]) {
+                const p = item.mapToItem(overlay(), 0, 0);
+                verify(p.x >= 0 && p.y >= 0 && p.x + item.width <= 640 && p.y + item.height <= 400, item + " is off the window");
+            }
+            tools.nameDialog.close();
+            tryVerify(() => !tools.nameDialog.visible);
+            tools.askMove(id);
+            tryVerify(() => tools.moveDialog.opened);
+            compare(walker.problems(overlay()), []);
+            tools.moveDialog.close();
+            tryVerify(() => !tools.moveDialog.visible);
+            tools.askDelete(folder);
+            tryVerify(() => tools.confirmDialog.opened);
+            verify(find(overlay(), i => i.text !== undefined && String(i.text).startsWith("¿Eliminar la carpeta")) !== undefined);
+            tools.confirmDialog.close();
+            tryVerify(() => !tools.confirmDialog.visible);
+            // The names wrap inside the panel instead of being cut
+            const tree = shell.sidebar.tree;
+            tree.goTo(0);
+            tryVerify(() => currentItem() !== null && Math.abs(currentItem().height - currentItem().implicitHeight) <= 1);
+            verify(currentItem().width <= tree.width);
         } finally {
             Theme.zoom = 1.0;
             Language.choice = Language.Choice.English;

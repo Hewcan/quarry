@@ -51,7 +51,9 @@ struct SchemaTreeModel::FilterCtx
 
 struct SchemaTreeModel::Node
 {
-    enum class Type : uint8_t { Connection, Object, Loading, Error, Empty };
+    // Group: a folder of connections. It owns no children: its connections are in `shown`, always
+    // (with or without a search), and stay owned by m_roots.
+    enum class Type : uint8_t { Connection, Object, Loading, Error, Empty, Group };
 
     Type type = Type::Object;
     LoadState state = Idle;
@@ -63,8 +65,9 @@ struct SchemaTreeModel::Node
     Flavor flavor = Flavor::Plain; // folders only
     ObjectKind kind = ObjectKind::Table;
     int row = 0; // among the visible siblings while a search is active
-    int sourceRow = 0; // connections: the row in ConnectionListModel (the search moves `row`)
-    Node *parent = nullptr;
+    // Connections: the row in ConnectionListModel. Groups: the place in its folder list.
+    int sourceRow = 0;
+    Node *parent = nullptr; // of a connection: the group it is in, if any
     QString name; // error rows: the message
     QString detail; // error rows: the technical text; folders: how many items
     MigrationState migState = MigrationState::Pending; // migration leaves
@@ -75,6 +78,7 @@ struct SchemaTreeModel::Node
     std::vector<Node *> shown; // children that pass the search (only while it is active)
     std::vector<Node *> next; // scratch of the recompute
     std::unique_ptr<ConnData> conn; // connection nodes only
+    QUuid folderId; // groups only
 };
 
 } // namespace quarry::ui

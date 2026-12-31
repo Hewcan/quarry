@@ -188,6 +188,9 @@ void ConnectionController::connectStore()
     connect(s, &ConnectionStore::saved, this, &ConnectionController::onStoreSaved);
     connect(s, &ConnectionStore::removed, this, &ConnectionController::onStoreRemoved);
     connect(s, &ConnectionStore::failed, this, &ConnectionController::onStoreFailed);
+    connect(s, &ConnectionStore::folderSaved, this, &ConnectionController::onFolderSaved);
+    connect(s, &ConnectionStore::folderRemoved, this, &ConnectionController::onFolderRemoved);
+    connect(s, &ConnectionStore::folderFailed, this, &ConnectionController::onFolderFailed);
 }
 
 void ConnectionController::start()
@@ -212,6 +215,7 @@ QVariantMap ConnectionController::draftOf(const ConnectionProfile &p) const
              { QStringLiteral("production"), p.production },
              { QStringLiteral("recordHistory"), p.recordHistory },
              { QStringLiteral("acceptsDataFiles"), p.acceptsDataFiles },
+             { QStringLiteral("folderId"), p.folderId.isNull() ? QString() : toId(p.folderId) },
              { QStringLiteral("passwordMode"), static_cast<int>(p.passwordMode) } };
 }
 
@@ -299,6 +303,7 @@ ConnectionProfile ConnectionController::profileFrom(const QVariantMap &draft) co
     p.recordHistory = draft.value(QStringLiteral("recordHistory"), true).toBool();
     p.acceptsDataFiles = p.providerId == QLatin1String("sqlite")
         && draft.value(QStringLiteral("acceptsDataFiles")).toBool();
+    p.folderId = QUuid::fromString(draft.value(QStringLiteral("folderId")).toString());
     // Without a Secret field there is nothing to ask for or to keep.
     const int mode
         = std::clamp(draft.value(QStringLiteral("passwordMode"), 1).toInt(), 0, kPasswordModeMax);
@@ -443,6 +448,14 @@ void ConnectionController::onSecretFailed(QUuid id, SecretKind kind, const Error
 
 void ConnectionController::onStoreSaved(const ConnectionProfile &profile)
 {
+    if (const auto move = m_moves.constFind(profile.id);
+        move != m_moves.cend() && *move == profile.folderId) {
+        m_moves.erase(move);
+        const auto folder = m_model.folder(profile.folderId);
+        emit connectionMoved(toId(profile.id));
+        emit announcement(folder ? tr("“%1” moved to folder %2").arg(profile.name, folder->name)
+                                 : tr("“%1” moved to the top level").arg(profile.name));
+    }
     if (!m_pending || m_pending->stage != Stage::Storing || m_pending->profile.id != profile.id)
         return;
     const Pending done = *m_pending;
@@ -701,6 +714,86 @@ void ConnectionController::openSqliteFile(const QUrl &file)
     connectStore();
     emit savingChanged();
     storeNow({});
+}
+
+// ---- folders -----------------------------------------------------------------------------------
+
+QString ConnectionController::folderNameError(const QString &name, const QString &id) const
+{
+    const QString trimmed = name.trimmed();
+    if (trimmed.isEmpty())
+        return tr("Enter a name to continue.");
+    const QUuid own = QUuid::fromString(id);
+    const bool taken = std::ranges::any_of(m_model.folderList(), [&](const ConnectionFolder &f) {
+        return f.id != own && f.name.compare(trimmed, Qt::CaseInsensitive) == 0;
+    });
+    return taken ? tr("There is already a folder with that name.") : QString();
+}
+
+void ConnectionController::saveFolder(const QString &id, const QString &name)
+{
+    ConnectionFolder folder;
+    if (id.isEmpty())
+        folder.id = QUuid::createUuid();
+    else if (const auto known = m_model.folder(QUuid::fromString(id)))
+        folder = *known;
+    else
+        return;
+    folder.name = name.trimmed();
+    m_folderTexts.insert(folder.id,
+                         (id.isEmpty() ? tr("Folder “%1” created") : tr("Folder renamed to “%1”"))
+                             .arg(folder.name));
+    connectStore();
+    m_model.store()->saveFolder(folder);
+}
+
+void ConnectionController::setFolderCollapsed(const QString &id, bool collapsed)
+{
+    auto folder = m_model.folder(QUuid::fromString(id));
+    if (!folder)
+        return;
+    folder->collapsed = collapsed;
+    connectStore();
+    m_model.store()->saveFolder(*folder);
+}
+
+void ConnectionController::removeFolder(const QString &id)
+{
+    connectStore();
+    m_model.store()->removeFolder(QUuid::fromString(id));
+}
+
+void ConnectionController::moveToFolder(const QString &connectionId, const QString &folderId)
+{
+    const auto profile = m_model.profile(QUuid::fromString(connectionId));
+    const QUuid target = QUuid::fromString(folderId);
+    if (!profile || profile->folderId == target)
+        return;
+    m_moves.insert(profile->id, target);
+    connectStore();
+    m_model.store()->moveToFolder(profile->id, target);
+}
+
+void ConnectionController::onFolderSaved(const ConnectionFolder &folder)
+{
+    const QString text = m_folderTexts.take(folder.id);
+    if (text.isEmpty())
+        return; // folded or unfolded
+    emit folderSaved(toId(folder.id));
+    emit announcement(text);
+}
+
+void ConnectionController::onFolderRemoved(const QUuid &id)
+{
+    emit folderRemoved(toId(id));
+    emit announcement(tr("Folder deleted. Its connections are at the top level"));
+}
+
+void ConnectionController::onFolderFailed(const Error &error)
+{
+    m_folderTexts.clear();
+    m_moves.clear();
+    setError(error.message, error.detail);
 }
 
 void ConnectionController::setError(const QString &message, const QString &detail)

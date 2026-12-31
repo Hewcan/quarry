@@ -17,6 +17,7 @@ Flickable {
     readonly property alias colorPicker: colorPicker
     readonly property alias connectByBox: connectByBox
     readonly property alias flick: flick
+    readonly property alias folderBox: folderBox
     readonly property alias migrationForm: migrationForm
     readonly property alias nameInput: nameInput
     readonly property alias noHistoryBox: noHistoryBox
@@ -593,6 +594,41 @@ Flickable {
                 colorIndex: dialog.colorIndex
                 onColorPicked: i => {
                     dialog.colorIndex = i;
+                    dialog.edited();
+                }
+            }
+        }
+
+        // Folders are created in the connections panel: without any there is nothing to choose.
+        ColumnLayout {
+            Layout.fillWidth: true
+            visible: folderBox.choices.length > 1
+            spacing: Theme.spacing
+
+            Heading {
+                Layout.fillWidth: true
+                level: 3
+                text: qsTr("Folder")
+            }
+
+            QComboBox {
+                id: folderBox
+
+                readonly property var choices: [
+                    {
+                        "id": "",
+                        "name": qsTr("No folder")
+                    }
+                ].concat(dialog.connections.model.folders)
+                readonly property int chosen: Math.max(0, choices.findIndex(f => f.id === dialog.folderId))
+
+                Layout.fillWidth: true
+                accessibleName: qsTr("Folder")
+                model: choices.map(f => f.name)
+                currentIndex: chosen
+                onModelChanged: currentIndex = Qt.binding(() => chosen)
+                onActivated: i => {
+                    dialog.folderId = choices[i].id;
                     dialog.edited();
                 }
             }

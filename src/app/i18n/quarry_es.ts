@@ -1040,6 +1040,14 @@
         <translation>Sesiones del servidor…</translation>
     </message>
     <message>
+        <source>Move to folder…</source>
+        <translation>Mover a una carpeta…</translation>
+    </message>
+    <message>
+        <source>There are no folders yet</source>
+        <translation>Todavía no hay carpetas</translation>
+    </message>
+    <message>
         <source>Delete</source>
         <translation>Eliminar</translation>
     </message>
@@ -1207,6 +1215,57 @@
     <message>
         <source>Browse… (%1)</source>
         <translation>Examinar… (%1)</translation>
+    </message>
+</context>
+<context>
+    <name>ConnectionFolderTools</name>
+    <message>
+        <source>New folder</source>
+        <translation>Nueva carpeta</translation>
+    </message>
+    <message>
+        <source>Create</source>
+        <translation>Crear</translation>
+    </message>
+    <message>
+        <source>Rename folder</source>
+        <translation>Renombrar carpeta</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Renombrar</translation>
+    </message>
+    <message>
+        <source>Delete the folder “%1”? Its connections are not deleted: they move to the top level.</source>
+        <translation>¿Eliminar la carpeta «%1»? Sus conexiones no se eliminan: pasan al nivel superior.</translation>
+    </message>
+    <message>
+        <source>Name of the folder</source>
+        <translation>Nombre de la carpeta</translation>
+    </message>
+    <message>
+        <source>Delete folder</source>
+        <translation>Eliminar carpeta</translation>
+    </message>
+    <message>
+        <source>Folder actions</source>
+        <translation>Acciones de la carpeta</translation>
+    </message>
+    <message>
+        <source>Expand or collapse</source>
+        <translation>Expandir o contraer</translation>
+    </message>
+    <message>
+        <source>New folder…</source>
+        <translation>Nueva carpeta…</translation>
+    </message>
+    <message>
+        <source>Rename folder…</source>
+        <translation>Renombrar carpeta…</translation>
+    </message>
+    <message>
+        <source>Delete folder…</source>
+        <translation>Eliminar carpeta…</translation>
     </message>
 </context>
 <context>
@@ -1384,6 +1443,14 @@
         <translation>Color</translation>
     </message>
     <message>
+        <source>Folder</source>
+        <translation>Carpeta</translation>
+    </message>
+    <message>
+        <source>No folder</source>
+        <translation>Sin carpeta</translation>
+    </message>
+    <message>
         <source>Production</source>
         <translation>Producción</translation>
     </message>
@@ -1477,6 +1544,10 @@
         <translation>Nueva conexión</translation>
     </message>
     <message>
+        <source>New folder</source>
+        <translation>Nueva carpeta</translation>
+    </message>
+    <message>
         <source>Something went wrong</source>
         <translation>Algo ha ido mal</translation>
     </message>
@@ -1527,6 +1598,14 @@
     <message>
         <source>Nothing in the tree matches. Connect or expand a connection to search more.</source>
         <translation>Nada del árbol coincide. Conecta o expande una conexión para buscar más.</translation>
+    </message>
+    <message>
+        <source>Move to the top level</source>
+        <translation>Mover al nivel superior</translation>
+    </message>
+    <message>
+        <source>Move to %1</source>
+        <translation>Mover a %1</translation>
     </message>
 </context>
 <context>
@@ -6240,6 +6319,33 @@
     </message>
 </context>
 <context>
+    <name>StatementList</name>
+    <message>
+        <source>Parameter %1 = %2</source>
+        <translation>Parámetro %1 = %2</translation>
+    </message>
+    <message>
+        <source>Statement %1</source>
+        <translation>Sentencia %1</translation>
+    </message>
+    <message>
+        <source>Statement %1, %2</source>
+        <translation>Sentencia %1, %2</translation>
+    </message>
+    <message>
+        <source>Statement %1, %2: %3</source>
+        <translation>Sentencia %1, %2: %3</translation>
+    </message>
+    <message>
+        <source>Statement %1: %2</source>
+        <translation>Sentencia %1: %2</translation>
+    </message>
+    <message>
+        <source>Statements to run</source>
+        <translation>Sentencias que se ejecutarán</translation>
+    </message>
+</context>
+<context>
     <name>StructureTab</name>
     <message>
         <source>DDL of %1</source>
@@ -6460,6 +6566,299 @@
     <message>
         <source>Edit table…</source>
         <translation>Editar tabla…</translation>
+    </message>
+</context>
+<context>
+    <name>TableEditorDialog</name>
+    <message numerus="yes">
+        <source>%n statement(s) will run on “%1”, exactly as shown, in one transaction: all of them or none.</source>
+        <translation>
+            <numerusform>%n sentencia se ejecutará en «%1», tal como se muestra, en una sola transacción: todo o nada.</numerusform>
+            <numerusform>%n sentencias se ejecutarán en «%1», tal como se muestran, en una sola transacción: todas o ninguna.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Apply changes</source>
+        <translation>Aplicar cambios</translation>
+    </message>
+    <message>
+        <source>Apply to production</source>
+        <translation>Aplicar en producción</translation>
+    </message>
+    <message>
+        <source>Applying the changes…</source>
+        <translation>Aplicando los cambios…</translation>
+    </message>
+    <message>
+        <source>Applying…</source>
+        <translation>Aplicando…</translation>
+    </message>
+    <message>
+        <source>Back to the form</source>
+        <translation>Volver al formulario</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <source>Create table</source>
+        <translation>Crear tabla</translation>
+    </message>
+    <message>
+        <source>Discard unsaved changes?</source>
+        <translation>¿Descartar los cambios sin guardar?</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Descartar</translation>
+    </message>
+    <message>
+        <source>Edit table %1</source>
+        <translation>Editar la tabla %1</translation>
+    </message>
+    <message>
+        <source>Fill in the form, then review the SQL before it runs.</source>
+        <translation>Rellena el formulario y revisa el SQL antes de que se ejecute.</translation>
+    </message>
+    <message>
+        <source>Keep editing</source>
+        <translation>Seguir editando</translation>
+    </message>
+    <message>
+        <source>New table in %1</source>
+        <translation>Tabla nueva en %1</translation>
+    </message>
+    <message>
+        <source>Reading the table…</source>
+        <translation>Leyendo la tabla…</translation>
+    </message>
+    <message>
+        <source>Review SQL</source>
+        <translation>Revisar SQL</translation>
+    </message>
+    <message>
+        <source>Review the SQL</source>
+        <translation>Revisa el SQL</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Detener</translation>
+    </message>
+    <message>
+        <source>Stops the change and undoes what it did</source>
+        <translation>Detiene el cambio y deshace lo que había hecho</translation>
+    </message>
+    <message>
+        <source>The changes were not applied</source>
+        <translation>Los cambios no se han aplicado</translation>
+    </message>
+    <message>
+        <source>The form needs a change</source>
+        <translation>Hay que corregir el formulario</translation>
+    </message>
+    <message>
+        <source>The table cannot be edited</source>
+        <translation>La tabla no se puede editar</translation>
+    </message>
+    <message>
+        <source>These columns are deleted with all their data: %1</source>
+        <translation>Estas columnas se borran con todos sus datos: %1</translation>
+    </message>
+    <message>
+        <source>This is a production database. Type the name of the connection, capitals included, to apply the changes.</source>
+        <translation>Es una base de datos de producción. Escribe el nombre de la conexión, con sus mayúsculas, para aplicar los cambios.</translation>
+    </message>
+    <message>
+        <source>Type the connection name to enable it</source>
+        <translation>Escribe el nombre de la conexión para activarlo</translation>
+    </message>
+    <message>
+        <source>Type the connection name “%1” to confirm</source>
+        <translation>Escribe el nombre de la conexión «%1» para confirmar</translation>
+    </message>
+    <message>
+        <source>What you filled in for this table will be lost. The database has not been changed.</source>
+        <translation>Se perderá lo que has rellenado para esta tabla. La base de datos no ha cambiado.</translation>
+    </message>
+</context>
+<context>
+    <name>TableEditorForm</name>
+    <message>
+        <source>%1 is NOT NULL</source>
+        <translation>%1 es NOT NULL</translation>
+    </message>
+    <message>
+        <source>%1 is part of the primary key</source>
+        <translation>%1 forma parte de la clave primaria</translation>
+    </message>
+    <message>
+        <source>%1 removed</source>
+        <translation>Se ha quitado: %1</translation>
+    </message>
+    <message>
+        <source>(this table)</source>
+        <translation>(esta tabla)</translation>
+    </message>
+    <message>
+        <source>Add column</source>
+        <translation>Añadir columna</translation>
+    </message>
+    <message>
+        <source>Add foreign key</source>
+        <translation>Añadir clave foránea</translation>
+    </message>
+    <message>
+        <source>Add index</source>
+        <translation>Añadir índice</translation>
+    </message>
+    <message>
+        <source>An SQL expression: text goes between single quotes</source>
+        <translation>Una expresión SQL: el texto va entre comillas simples</translation>
+    </message>
+    <message>
+        <source>Choose a table</source>
+        <translation>Elige una tabla</translation>
+    </message>
+    <message>
+        <source>Columns of the %1</source>
+        <translation>Columnas: %1</translation>
+    </message>
+    <message>
+        <source>Columns of the foreign key</source>
+        <translation>Columnas de la clave foránea</translation>
+    </message>
+    <message>
+        <source>Columns the %1 points to</source>
+        <translation>Columnas a las que apunta la %1</translation>
+    </message>
+    <message>
+        <source>Columns</source>
+        <translation>Columnas</translation>
+    </message>
+    <message>
+        <source>Default value of %1</source>
+        <translation>Valor por defecto de %1</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Por defecto</translation>
+    </message>
+    <message>
+        <source>Empty means its primary key</source>
+        <translation>Vacío significa su clave primaria</translation>
+    </message>
+    <message>
+        <source>Foreign keys</source>
+        <translation>Claves foráneas</translation>
+    </message>
+    <message>
+        <source>Indexes</source>
+        <translation>Índices</translation>
+    </message>
+    <message>
+        <source>It cannot add or remove primary keys, foreign keys or UNIQUE constraints either: create a new table and copy the rows to it.</source>
+        <translation>Tampoco puede añadir ni quitar claves primarias, claves foráneas ni restricciones UNIQUE: crea una tabla nueva y copia en ella las filas.</translation>
+    </message>
+    <message>
+        <source>Key</source>
+        <translation>Clave</translation>
+    </message>
+    <message>
+        <source>Name of column %1</source>
+        <translation>Nombre de la columna %1</translation>
+    </message>
+    <message>
+        <source>Name of the index</source>
+        <translation>Nombre del índice</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nombre</translation>
+    </message>
+    <message>
+        <source>Name, type and default value, as the engine writes them. Common types: %1.</source>
+        <translation>Nombre, tipo y valor por defecto, tal como los escribe el motor. Tipos habituales: %1.</translation>
+    </message>
+    <message>
+        <source>Primary key</source>
+        <translation>Clave primaria</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>Quitar %1</translation>
+    </message>
+    <message>
+        <source>Separate the columns with commas. An index that already exists can be removed, not changed.</source>
+        <translation>Separa las columnas con comas. Un índice que ya existe se puede quitar, no cambiar.</translation>
+    </message>
+    <message>
+        <source>Separate the columns with commas.</source>
+        <translation>Separa las columnas con comas.</translation>
+    </message>
+    <message>
+        <source>Table name</source>
+        <translation>Nombre de la tabla</translation>
+    </message>
+    <message>
+        <source>Table the %1 points to</source>
+        <translation>Tabla a la que apunta la %1</translation>
+    </message>
+    <message>
+        <source>The %1 is unique</source>
+        <translation>Único: %1</translation>
+    </message>
+    <message>
+        <source>The columns here, the table they point to and its columns (empty = its primary key).</source>
+        <translation>Las columnas de aquí, la tabla a la que apuntan y sus columnas (vacío = su clave primaria).</translation>
+    </message>
+    <message>
+        <source>The rows are converted to the new type by the engine. When it does not know how, write ALTER TABLE … USING in a query.</source>
+        <translation>El motor convierte las filas al tipo nuevo. Si no sabe hacerlo, escribe ALTER TABLE … USING en una consulta.</translation>
+    </message>
+    <message>
+        <source>This engine cannot add foreign keys to a table that already exists</source>
+        <translation>Este motor no puede añadir claves foráneas a una tabla que ya existe</translation>
+    </message>
+    <message>
+        <source>This engine cannot change the type, NOT NULL or the default value of a column that already exists.</source>
+        <translation>Este motor no puede cambiar el tipo, NOT NULL ni el valor por defecto de una columna que ya existe.</translation>
+    </message>
+    <message>
+        <source>Type of %1</source>
+        <translation>Tipo de %1</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Tipo</translation>
+    </message>
+    <message>
+        <source>Unique</source>
+        <translation>Único</translation>
+    </message>
+    <message>
+        <source>column %1</source>
+        <translation>columna %1</translation>
+    </message>
+    <message>
+        <source>foreign key of %1</source>
+        <translation>clave foránea de %1</translation>
+    </message>
+    <message>
+        <source>index %1</source>
+        <translation>índice %1</translation>
+    </message>
+    <message>
+        <source>new foreign key</source>
+        <translation>clave foránea nueva</translation>
+    </message>
+    <message>
+        <source>new index</source>
+        <translation>índice nuevo</translation>
     </message>
 </context>
 <context>
@@ -7468,6 +7867,14 @@
         <translation>No se ha podido cargar el motor de base de datos.</translation>
     </message>
     <message>
+        <source>“%1” moved to folder %2</source>
+        <translation>«%1» movida a la carpeta %2</translation>
+    </message>
+    <message>
+        <source>“%1” moved to the top level</source>
+        <translation>«%1» movida al nivel superior</translation>
+    </message>
+    <message>
         <source>Check the SSH user name and the password or the key.</source>
         <translation>Comprueba el usuario SSH y la contraseña o la clave.</translation>
     </message>
@@ -7478,6 +7885,41 @@
     <message>
         <source>The SQLite engine is not available.</source>
         <translation>El motor SQLite no está disponible.</translation>
+    </message>
+    <message>
+        <source>Enter a name to continue.</source>
+        <translation>Escribe un nombre para continuar.</translation>
+    </message>
+    <message>
+        <source>There is already a folder with that name.</source>
+        <translation>Ya hay una carpeta con ese nombre.</translation>
+    </message>
+    <message>
+        <source>Folder “%1” created</source>
+        <translation>Carpeta «%1» creada</translation>
+    </message>
+    <message>
+        <source>Folder renamed to “%1”</source>
+        <translation>Carpeta renombrada a «%1»</translation>
+    </message>
+    <message>
+        <source>Folder deleted. Its connections are at the top level</source>
+        <translation>Carpeta eliminada. Sus conexiones están en el nivel superior</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ConnectionStoreWorker</name>
+    <message>
+        <source>Enter a name for the folder.</source>
+        <translation>Escribe un nombre para la carpeta.</translation>
+    </message>
+    <message>
+        <source>There is already a folder with that name.</source>
+        <translation>Ya hay una carpeta con ese nombre.</translation>
+    </message>
+    <message>
+        <source>The folder no longer exists.</source>
+        <translation>La carpeta ya no existe.</translation>
     </message>
 </context>
 <context>
@@ -9531,430 +9973,6 @@
     </message>
 </context>
 <context>
-    <name>quarry::ui::ThemeManager</name>
-    <message>
-        <source>The theme sets no colors Quarry knows.</source>
-        <translation>El tema no define ningún color que Quarry conozca.</translation>
-    </message>
-    <message>
-        <source>High contrast is on, and a mod theme would not keep it readable.</source>
-        <translation>El alto contraste está activado y un tema de mod no garantizaría que se lea bien.</translation>
-    </message>
-    <message>
-        <source>The text color does not stand out enough from the background (4.5:1 needed).</source>
-        <translation>El color del texto no destaca lo suficiente sobre el fondo (se necesita 4,5:1).</translation>
-    </message>
-    <message>
-        <source>The text on the accent color does not stand out enough (4.5:1 needed).</source>
-        <translation>El texto sobre el color de acento no destaca lo suficiente (se necesita 4,5:1).</translation>
-    </message>
-</context>
-<context>
-    <name>quarry::ui::UpdateChecker</name>
-    <message>
-        <source>The update server sent an answer Quarry does not understand.</source>
-        <translation>El servidor de actualizaciones envió una respuesta que Quarry no entiende.</translation>
-    </message>
-    <message>
-        <source>The latest release has no valid version number.</source>
-        <translation>La última versión publicada no tiene un número de versión válido.</translation>
-    </message>
-    <message>
-        <source>Quarry could not reach the update server. Check your connection and try again.</source>
-        <translation>Quarry no pudo conectar con el servidor de actualizaciones. Comprueba tu conexión e inténtalo de nuevo.</translation>
-    </message>
-    <message>
-        <source>Quarry could not create the folder for the update.</source>
-        <translation>Quarry no pudo crear la carpeta para la actualización.</translation>
-    </message>
-    <message>
-        <source>Quarry could not save the update to disk.</source>
-        <translation>Quarry no pudo guardar la actualización en el disco.</translation>
-    </message>
-    <message>
-        <source>The download of the update failed. Try again later.</source>
-        <translation>La descarga de la actualización falló. Inténtalo más tarde.</translation>
-    </message>
-    <message>
-        <source>The downloaded update does not match its checksum, so it was discarded.</source>
-        <translation>La actualización descargada no coincide con su suma de verificación, así que se descartó.</translation>
-    </message>
-    <message>
-        <source>Quarry could not start the update. The file is at %1.</source>
-        <translation>Quarry no pudo iniciar la actualización. El archivo está en %1.</translation>
-    </message>
-</context>
-<context>
-    <name>quarry::ui::ValueViewer</name>
-    <message>
-        <source>%1 more characters not shown. Copy takes the whole value.</source>
-        <translation>%1 caracteres más sin mostrar. Copiar toma el valor completo.</translation>
-    </message>
-    <message>
-        <source>Too large to format. Showing the first %1 characters as they are.</source>
-        <translation>Demasiado grande para darle formato. Se muestran los primeros %1 caracteres tal cual.</translation>
-    </message>
-    <message>
-        <source>This is not valid JSON (%1). Showing the text as it is.</source>
-        <translation>Esto no es JSON válido (%1). Se muestra el texto tal cual.</translation>
-    </message>
-    <message>
-        <source>This is not well-formed XML (%1). Showing the text as it is.</source>
-        <translation>Esto no es XML bien formado (%1). Se muestra el texto tal cual.</translation>
-    </message>
-    <message>
-        <source>1 byte</source>
-        <translation>1 byte</translation>
-    </message>
-    <message>
-        <source>%1 bytes</source>
-        <translation>%1 bytes</translation>
-    </message>
-    <message>
-        <source>%1 more bytes not shown. Copy takes the whole value.</source>
-        <translation>%1 bytes más sin mostrar. Copiar toma el valor completo.</translation>
-    </message>
-</context>
-<context>
-    <name>quarry::ui::properties_export</name>
-    <message>
-        <source>Field</source>
-        <translation>Campo</translation>
-    </message>
-    <message>
-        <source>Type</source>
-        <translation>Tipo</translation>
-    </message>
-    <message>
-        <source>Comment</source>
-        <translation>Comentario</translation>
-    </message>
-    <message>
-        <source>Nullability</source>
-        <translation>Admite nulos</translation>
-    </message>
-</context>
-<context>
-    <name>StatementList</name>
-    <message>
-        <source>Parameter %1 = %2</source>
-        <translation>Parámetro %1 = %2</translation>
-    </message>
-    <message>
-        <source>Statement %1</source>
-        <translation>Sentencia %1</translation>
-    </message>
-    <message>
-        <source>Statement %1, %2</source>
-        <translation>Sentencia %1, %2</translation>
-    </message>
-    <message>
-        <source>Statement %1, %2: %3</source>
-        <translation>Sentencia %1, %2: %3</translation>
-    </message>
-    <message>
-        <source>Statement %1: %2</source>
-        <translation>Sentencia %1: %2</translation>
-    </message>
-    <message>
-        <source>Statements to run</source>
-        <translation>Sentencias que se ejecutarán</translation>
-    </message>
-</context>
-<context>
-    <name>TableEditorDialog</name>
-    <message numerus="yes">
-        <source>%n statement(s) will run on “%1”, exactly as shown, in one transaction: all of them or none.</source>
-        <translation>
-            <numerusform>%n sentencia se ejecutará en «%1», tal como se muestra, en una sola transacción: todo o nada.</numerusform>
-            <numerusform>%n sentencias se ejecutarán en «%1», tal como se muestran, en una sola transacción: todas o ninguna.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Apply changes</source>
-        <translation>Aplicar cambios</translation>
-    </message>
-    <message>
-        <source>Apply to production</source>
-        <translation>Aplicar en producción</translation>
-    </message>
-    <message>
-        <source>Applying the changes…</source>
-        <translation>Aplicando los cambios…</translation>
-    </message>
-    <message>
-        <source>Applying…</source>
-        <translation>Aplicando…</translation>
-    </message>
-    <message>
-        <source>Back to the form</source>
-        <translation>Volver al formulario</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Cerrar</translation>
-    </message>
-    <message>
-        <source>Create table</source>
-        <translation>Crear tabla</translation>
-    </message>
-    <message>
-        <source>Discard unsaved changes?</source>
-        <translation>¿Descartar los cambios sin guardar?</translation>
-    </message>
-    <message>
-        <source>Discard</source>
-        <translation>Descartar</translation>
-    </message>
-    <message>
-        <source>Edit table %1</source>
-        <translation>Editar la tabla %1</translation>
-    </message>
-    <message>
-        <source>Fill in the form, then review the SQL before it runs.</source>
-        <translation>Rellena el formulario y revisa el SQL antes de que se ejecute.</translation>
-    </message>
-    <message>
-        <source>Keep editing</source>
-        <translation>Seguir editando</translation>
-    </message>
-    <message>
-        <source>New table in %1</source>
-        <translation>Tabla nueva en %1</translation>
-    </message>
-    <message>
-        <source>Reading the table…</source>
-        <translation>Leyendo la tabla…</translation>
-    </message>
-    <message>
-        <source>Review SQL</source>
-        <translation>Revisar SQL</translation>
-    </message>
-    <message>
-        <source>Review the SQL</source>
-        <translation>Revisa el SQL</translation>
-    </message>
-    <message>
-        <source>Stop</source>
-        <translation>Detener</translation>
-    </message>
-    <message>
-        <source>Stops the change and undoes what it did</source>
-        <translation>Detiene el cambio y deshace lo que había hecho</translation>
-    </message>
-    <message>
-        <source>The changes were not applied</source>
-        <translation>Los cambios no se han aplicado</translation>
-    </message>
-    <message>
-        <source>The form needs a change</source>
-        <translation>Hay que corregir el formulario</translation>
-    </message>
-    <message>
-        <source>The table cannot be edited</source>
-        <translation>La tabla no se puede editar</translation>
-    </message>
-    <message>
-        <source>These columns are deleted with all their data: %1</source>
-        <translation>Estas columnas se borran con todos sus datos: %1</translation>
-    </message>
-    <message>
-        <source>This is a production database. Type the name of the connection, capitals included, to apply the changes.</source>
-        <translation>Es una base de datos de producción. Escribe el nombre de la conexión, con sus mayúsculas, para aplicar los cambios.</translation>
-    </message>
-    <message>
-        <source>Type the connection name to enable it</source>
-        <translation>Escribe el nombre de la conexión para activarlo</translation>
-    </message>
-    <message>
-        <source>Type the connection name “%1” to confirm</source>
-        <translation>Escribe el nombre de la conexión «%1» para confirmar</translation>
-    </message>
-    <message>
-        <source>What you filled in for this table will be lost. The database has not been changed.</source>
-        <translation>Se perderá lo que has rellenado para esta tabla. La base de datos no ha cambiado.</translation>
-    </message>
-</context>
-<context>
-    <name>TableEditorForm</name>
-    <message>
-        <source>%1 is NOT NULL</source>
-        <translation>%1 es NOT NULL</translation>
-    </message>
-    <message>
-        <source>%1 is part of the primary key</source>
-        <translation>%1 forma parte de la clave primaria</translation>
-    </message>
-    <message>
-        <source>%1 removed</source>
-        <translation>Se ha quitado: %1</translation>
-    </message>
-    <message>
-        <source>(this table)</source>
-        <translation>(esta tabla)</translation>
-    </message>
-    <message>
-        <source>Add column</source>
-        <translation>Añadir columna</translation>
-    </message>
-    <message>
-        <source>Add foreign key</source>
-        <translation>Añadir clave foránea</translation>
-    </message>
-    <message>
-        <source>Add index</source>
-        <translation>Añadir índice</translation>
-    </message>
-    <message>
-        <source>An SQL expression: text goes between single quotes</source>
-        <translation>Una expresión SQL: el texto va entre comillas simples</translation>
-    </message>
-    <message>
-        <source>Choose a table</source>
-        <translation>Elige una tabla</translation>
-    </message>
-    <message>
-        <source>Columns of the %1</source>
-        <translation>Columnas: %1</translation>
-    </message>
-    <message>
-        <source>Columns of the foreign key</source>
-        <translation>Columnas de la clave foránea</translation>
-    </message>
-    <message>
-        <source>Columns the %1 points to</source>
-        <translation>Columnas a las que apunta la %1</translation>
-    </message>
-    <message>
-        <source>Columns</source>
-        <translation>Columnas</translation>
-    </message>
-    <message>
-        <source>Default value of %1</source>
-        <translation>Valor por defecto de %1</translation>
-    </message>
-    <message>
-        <source>Default</source>
-        <translation>Por defecto</translation>
-    </message>
-    <message>
-        <source>Empty means its primary key</source>
-        <translation>Vacío significa su clave primaria</translation>
-    </message>
-    <message>
-        <source>Foreign keys</source>
-        <translation>Claves foráneas</translation>
-    </message>
-    <message>
-        <source>Indexes</source>
-        <translation>Índices</translation>
-    </message>
-    <message>
-        <source>It cannot add or remove primary keys, foreign keys or UNIQUE constraints either: create a new table and copy the rows to it.</source>
-        <translation>Tampoco puede añadir ni quitar claves primarias, claves foráneas ni restricciones UNIQUE: crea una tabla nueva y copia en ella las filas.</translation>
-    </message>
-    <message>
-        <source>Key</source>
-        <translation>Clave</translation>
-    </message>
-    <message>
-        <source>Name of column %1</source>
-        <translation>Nombre de la columna %1</translation>
-    </message>
-    <message>
-        <source>Name of the index</source>
-        <translation>Nombre del índice</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation>Nombre</translation>
-    </message>
-    <message>
-        <source>Name, type and default value, as the engine writes them. Common types: %1.</source>
-        <translation>Nombre, tipo y valor por defecto, tal como los escribe el motor. Tipos habituales: %1.</translation>
-    </message>
-    <message>
-        <source>Primary key</source>
-        <translation>Clave primaria</translation>
-    </message>
-    <message>
-        <source>Remove %1</source>
-        <translation>Quitar %1</translation>
-    </message>
-    <message>
-        <source>Separate the columns with commas. An index that already exists can be removed, not changed.</source>
-        <translation>Separa las columnas con comas. Un índice que ya existe se puede quitar, no cambiar.</translation>
-    </message>
-    <message>
-        <source>Separate the columns with commas.</source>
-        <translation>Separa las columnas con comas.</translation>
-    </message>
-    <message>
-        <source>Table name</source>
-        <translation>Nombre de la tabla</translation>
-    </message>
-    <message>
-        <source>Table the %1 points to</source>
-        <translation>Tabla a la que apunta la %1</translation>
-    </message>
-    <message>
-        <source>The %1 is unique</source>
-        <translation>Único: %1</translation>
-    </message>
-    <message>
-        <source>The columns here, the table they point to and its columns (empty = its primary key).</source>
-        <translation>Las columnas de aquí, la tabla a la que apuntan y sus columnas (vacío = su clave primaria).</translation>
-    </message>
-    <message>
-        <source>The rows are converted to the new type by the engine. When it does not know how, write ALTER TABLE … USING in a query.</source>
-        <translation>El motor convierte las filas al tipo nuevo. Si no sabe hacerlo, escribe ALTER TABLE … USING en una consulta.</translation>
-    </message>
-    <message>
-        <source>This engine cannot add foreign keys to a table that already exists</source>
-        <translation>Este motor no puede añadir claves foráneas a una tabla que ya existe</translation>
-    </message>
-    <message>
-        <source>This engine cannot change the type, NOT NULL or the default value of a column that already exists.</source>
-        <translation>Este motor no puede cambiar el tipo, NOT NULL ni el valor por defecto de una columna que ya existe.</translation>
-    </message>
-    <message>
-        <source>Type of %1</source>
-        <translation>Tipo de %1</translation>
-    </message>
-    <message>
-        <source>Type</source>
-        <translation>Tipo</translation>
-    </message>
-    <message>
-        <source>Unique</source>
-        <translation>Único</translation>
-    </message>
-    <message>
-        <source>column %1</source>
-        <translation>columna %1</translation>
-    </message>
-    <message>
-        <source>foreign key of %1</source>
-        <translation>clave foránea de %1</translation>
-    </message>
-    <message>
-        <source>index %1</source>
-        <translation>índice %1</translation>
-    </message>
-    <message>
-        <source>new foreign key</source>
-        <translation>clave foránea nueva</translation>
-    </message>
-    <message>
-        <source>new index</source>
-        <translation>índice nuevo</translation>
-    </message>
-</context>
-<context>
     <name>quarry::ui::TableEditorController</name>
     <message>
         <source>A foreign key has no columns.</source>
@@ -10067,6 +10085,110 @@
     <message>
         <source>Type the name of the connection to change a production database.</source>
         <translation>Escribe el nombre de la conexión para cambiar una base de datos de producción.</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ui::ThemeManager</name>
+    <message>
+        <source>The theme sets no colors Quarry knows.</source>
+        <translation>El tema no define ningún color que Quarry conozca.</translation>
+    </message>
+    <message>
+        <source>High contrast is on, and a mod theme would not keep it readable.</source>
+        <translation>El alto contraste está activado y un tema de mod no garantizaría que se lea bien.</translation>
+    </message>
+    <message>
+        <source>The text color does not stand out enough from the background (4.5:1 needed).</source>
+        <translation>El color del texto no destaca lo suficiente sobre el fondo (se necesita 4,5:1).</translation>
+    </message>
+    <message>
+        <source>The text on the accent color does not stand out enough (4.5:1 needed).</source>
+        <translation>El texto sobre el color de acento no destaca lo suficiente (se necesita 4,5:1).</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ui::UpdateChecker</name>
+    <message>
+        <source>The update server sent an answer Quarry does not understand.</source>
+        <translation>El servidor de actualizaciones envió una respuesta que Quarry no entiende.</translation>
+    </message>
+    <message>
+        <source>The latest release has no valid version number.</source>
+        <translation>La última versión publicada no tiene un número de versión válido.</translation>
+    </message>
+    <message>
+        <source>Quarry could not reach the update server. Check your connection and try again.</source>
+        <translation>Quarry no pudo conectar con el servidor de actualizaciones. Comprueba tu conexión e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>Quarry could not create the folder for the update.</source>
+        <translation>Quarry no pudo crear la carpeta para la actualización.</translation>
+    </message>
+    <message>
+        <source>Quarry could not save the update to disk.</source>
+        <translation>Quarry no pudo guardar la actualización en el disco.</translation>
+    </message>
+    <message>
+        <source>The download of the update failed. Try again later.</source>
+        <translation>La descarga de la actualización falló. Inténtalo más tarde.</translation>
+    </message>
+    <message>
+        <source>The downloaded update does not match its checksum, so it was discarded.</source>
+        <translation>La actualización descargada no coincide con su suma de verificación, así que se descartó.</translation>
+    </message>
+    <message>
+        <source>Quarry could not start the update. The file is at %1.</source>
+        <translation>Quarry no pudo iniciar la actualización. El archivo está en %1.</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ui::ValueViewer</name>
+    <message>
+        <source>%1 more characters not shown. Copy takes the whole value.</source>
+        <translation>%1 caracteres más sin mostrar. Copiar toma el valor completo.</translation>
+    </message>
+    <message>
+        <source>Too large to format. Showing the first %1 characters as they are.</source>
+        <translation>Demasiado grande para darle formato. Se muestran los primeros %1 caracteres tal cual.</translation>
+    </message>
+    <message>
+        <source>This is not valid JSON (%1). Showing the text as it is.</source>
+        <translation>Esto no es JSON válido (%1). Se muestra el texto tal cual.</translation>
+    </message>
+    <message>
+        <source>This is not well-formed XML (%1). Showing the text as it is.</source>
+        <translation>Esto no es XML bien formado (%1). Se muestra el texto tal cual.</translation>
+    </message>
+    <message>
+        <source>1 byte</source>
+        <translation>1 byte</translation>
+    </message>
+    <message>
+        <source>%1 bytes</source>
+        <translation>%1 bytes</translation>
+    </message>
+    <message>
+        <source>%1 more bytes not shown. Copy takes the whole value.</source>
+        <translation>%1 bytes más sin mostrar. Copiar toma el valor completo.</translation>
+    </message>
+</context>
+<context>
+    <name>quarry::ui::properties_export</name>
+    <message>
+        <source>Field</source>
+        <translation>Campo</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Tipo</translation>
+    </message>
+    <message>
+        <source>Comment</source>
+        <translation>Comentario</translation>
+    </message>
+    <message>
+        <source>Nullability</source>
+        <translation>Admite nulos</translation>
     </message>
 </context>
 </TS>
