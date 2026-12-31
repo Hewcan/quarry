@@ -48,8 +48,8 @@ struct CredentialBackend
 // recordHistory (false = no query history for this connection), acceptsDataFiles (an
 // Excel/CSV connection: SQLite, in a file Quarry chooses when a new one names none), passwordMode
 // (0 none, 1 saved, 2 ask every time), password, passwordTouched, sshSecret, sshSecretTouched (the
-// SSH password or key passphrase; whether it is kept follows form.sshSecretMode), folderId ("" = the
-// top level).
+// SSH password or key passphrase; whether it is kept follows form.sshSecretMode), folderId ("" =
+// the top level).
 class ConnectionController : public QObject
 {
     Q_OBJECT

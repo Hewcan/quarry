@@ -740,9 +740,9 @@ void ConnectionController::saveFolder(const QString &id, const QString &name)
     else
         return;
     folder.name = name.trimmed();
-    m_folderTexts.insert(folder.id,
-                         (id.isEmpty() ? tr("Folder “%1” created") : tr("Folder renamed to “%1”"))
-                             .arg(folder.name));
+    m_folderTexts.insert(
+        folder.id,
+        (id.isEmpty() ? tr("Folder “%1” created") : tr("Folder renamed to “%1”")).arg(folder.name));
     connectStore();
     m_model.store()->saveFolder(folder);
 }

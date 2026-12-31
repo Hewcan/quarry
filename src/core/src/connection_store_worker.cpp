@@ -357,9 +357,8 @@ void ConnectionStoreWorker::moveToFolder(const QUuid &connectionId, const QUuid 
         return;
     }
     sqlite3_stmt *raw = nullptr;
-    int rc = sqlite3_prepare_v2(m_database.handle(),
-                                "UPDATE connections SET folder_id=?2 WHERE id=?1", -1, &raw,
-                                nullptr);
+    int rc = sqlite3_prepare_v2(
+        m_database.handle(), "UPDATE connections SET folder_id=?2 WHERE id=?1", -1, &raw, nullptr);
     Stmt stmt(raw, &sqlite3_finalize);
     if (rc == SQLITE_OK) {
         bindId(stmt.get(), 1, connectionId);

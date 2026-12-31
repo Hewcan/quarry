@@ -2249,9 +2249,9 @@ void TstSchemaTreeModel::foldersComeFirstAndHoldTheirConnections()
     c.moveToFolder(alpha, {});
     QTRY_VERIFY(!m->indexOfConnection(alpha).parent().isValid());
     c.removeFolder(work);
-    QTRY_COMPARE(names(m, {}),
-                 (QStringList { QStringLiteral("Home"), QStringLiteral("Alpha"),
-                                QStringLiteral("Bravo") }));
+    QTRY_COMPARE(
+        names(m, {}),
+        (QStringList { QStringLiteral("Home"), QStringLiteral("Alpha"), QStringLiteral("Bravo") }));
     QVERIFY(!m->indexOfFolder(work).isValid());
     c.removeFolder(home);
     QTRY_COMPARE(m->rowCount(), 2);
