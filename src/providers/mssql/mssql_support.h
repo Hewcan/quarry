@@ -20,8 +20,8 @@ enum class EncryptMode { Mandatory, Optional, Strict };
 struct ConnSettings
 {
     QString host;
-    QString instance; // empty: the default instance, found by port
-    int port = 1433; // ignored when there is an instance
+    QString instance; // empty: the default instance
+    int port = 1433; // with an instance, 1433 leaves it to the SQL Server Browser
     QString database; // empty: the default database of the login
     QString user;
     QString password;
@@ -43,7 +43,7 @@ std::optional<QString> pickDriver(const QString &requested, const QStringList &i
 // Whether the driver understands Encrypt=strict: its name carries a version of 18 or more.
 bool supportsStrictEncryption(const QString &driver);
 
-// "host,port" or "host\instance".
+// "host,port", or "host\instance" when there is an instance and no port other than 1433.
 QString serverSpec(const ConnSettings &settings);
 
 // "Driver={...};Server=...;Database=...;UID=...;PWD={...};Encrypt=...;..." (PWD always braced,
