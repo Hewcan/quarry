@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.24)
 # Before project(): exports QT_ROOT_DIR for the vcpkg manifest install (Qt shim ports).
 include(cmake/QtLocate.cmake)
 
-project(quarry VERSION 0.1.0 LANGUAGES CXX)
+project(quarry VERSION 0.1.1 LANGUAGES CXX)
 if(WIN32)
     enable_language(RC) # quarry.rc: icon and file version
 endif()
