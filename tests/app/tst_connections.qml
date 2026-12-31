@@ -1715,6 +1715,68 @@ TestCase {
         verify(tree.isExpanded(0));
     }
 
+    function test_anOpenConnectionStaysOpenAfterASearch() {
+        const id = addProduction("Shop", newFile());
+        const folder = addFolder("Work");
+        const tree = shell.sidebar.tree;
+        tryVerify(() => rowNames().join() === "Work,Shop");
+        tree.expandRow(1);
+        tryVerify(() => rowNames().includes("Triggers"), 20000);
+        const inside = rowNames().slice(2).join();
+        const changes = [
+            {
+                "change": () => shell.connections.moveToFolder(id, folder),
+                "rows": "Work,Shop," + inside
+            },
+            {
+                "change": () => shell.connections.removeFolder(folder),
+                "rows": "Shop," + inside
+            }
+        ];
+        for (const c of changes) {
+            shell.sidebar.filterField.text = "shop";
+            tryVerify(() => shell.connections.tree.filterActive);
+            wait(50);
+            c.change();
+            wait(200);
+            shell.sidebar.filterField.text = "";
+            waitForRows(c.rows);
+        }
+    }
+
+    function test_draggingARowThatCannotMoveScrolls() {
+        // Enough rows for the tree to scroll.
+        for (let i = 10; i < 30; ++i)
+            addProduction("C" + i, newFile());
+        tryCompare(model(), "count", 20);
+        const tree = shell.sidebar.tree;
+        const drag = name => {
+            tree.positionViewAtRow(0, TableView.AlignTop);
+            tree.forceLayout();
+            const item = rowItem(name);
+            const from = item.mapToItem(tree, item.width / 2, item.height / 2);
+            mousePress(tree, from.x, from.y);
+            for (let step = 1; step <= 5; ++step)
+                mouseMove(tree, from.x, from.y - step * 20, 20, Qt.LeftButton);
+            compare(shell.sidebar.dragId, "", name);
+            // The view has the drag, so it is scrolling. Not contentY: it also moves as the view
+            // re-estimates the height of its rows.
+            verify(tree.dragging, "dragging " + name + " did not scroll");
+            mouseRelease(tree, from.x, from.y - 100);
+            tree.cancelFlick();
+        };
+        tree.forceLayout();
+        verify(tree.contentHeight > tree.height + 100);
+        drag("C11"); // there is no folder to move it to
+        for (const name of ["F1", "F2", "F3", "F4"])
+            addFolder(name);
+        tryVerify(() => rowNames()[3] === "F4");
+        drag("F4"); // low enough for the pointer to stay in the tree
+        tree.expandRow(4); // C10
+        tryVerify(() => rowNames().includes("Triggers"), 20000);
+        drag("Triggers");
+    }
+
     function test_theDialogChoosesTheFolder() {
         const work = addFolder("Work");
         const home = addFolder("Home");

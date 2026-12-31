@@ -428,9 +428,9 @@ Item {
             for (let r = tree.rows - 1; r >= 0; --r)
                 if (tree.isExpanded(r) && !open.has(t.keyOf(tree.index(r, 0))))
                     tree.collapse(r);
+            openFolders(); // first: what was open may now be inside one of them
             reopen(savedExpansion, chain);
             savedExpansion = [];
-            openFolders();
             const current = tree.selectionModel.currentIndex;
             const row = current.valid ? tree.rowAtIndex(current) : -1;
             if (row >= 0)
@@ -1093,29 +1093,43 @@ Item {
 
                 // Drags a connection to a folder, or out of it. On the view and not on the row: a row
                 // that scrolls away is recycled. Not with a finger, which scrolls.
-                DragHandler {
-                    id: rowDrag
-
-                    parent: treeView
-                    target: null
-                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
-                    grabPermissions: PointerHandler.CanTakeOverFromAnything
-                    onCanceled: root.endDrag(false)
-                    onActiveChanged: {
-                        if (!active) {
-                            root.endDrag(true);
-                            return;
+                Item {
+                    parent: treeView // not the flickable's content item
+                    anchors.fill: parent
+                    // The handler takes the mouse from the view, so it only sees the presses on a
+                    // row that can move: a drag anywhere else scrolls.
+                    containmentMask: QtObject {
+                        function contains(point: point): bool {
+                            if (point.x < 0 || point.y < 0 || point.x >= treeView.width || point.y >= treeView.height || root.connections.model.folders.length === 0)
+                                return false;
+                            const row = treeView.cellAtPosition(treeView.contentItem.mapFromItem(treeView, point), true).y;
+                            return row >= 0 && treeView.roleAt(row, SchemaTreeModel.KindRole) === "connection";
                         }
-                        const row = treeView.cellAtPosition(treeView.contentItem.mapFromItem(null, centroid.scenePressPosition), true).y;
-                        if (row < 0 || treeView.roleAt(row, SchemaTreeModel.KindRole) !== "connection")
-                            return;
-                        treeView.goTo(row);
-                        treeView.forceActiveFocus(Qt.MouseFocusReason); // Esc cancels
-                        root.dragId = treeView.roleAt(row, SchemaTreeModel.ConnectionIdRole);
                     }
-                    onCentroidChanged: {
-                        if (active && root.dragId !== "")
-                            root.dropFolder = root.dropFolderAt(centroid.scenePosition);
+
+                    DragHandler {
+                        id: rowDrag
+
+                        target: null
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
+                        grabPermissions: PointerHandler.CanTakeOverFromAnything
+                        onCanceled: root.endDrag(false)
+                        onActiveChanged: {
+                            if (!active) {
+                                root.endDrag(true);
+                                return;
+                            }
+                            const row = treeView.cellAtPosition(treeView.contentItem.mapFromItem(null, centroid.scenePressPosition), true).y;
+                            if (row < 0 || treeView.roleAt(row, SchemaTreeModel.KindRole) !== "connection")
+                                return;
+                            treeView.goTo(row);
+                            treeView.forceActiveFocus(Qt.MouseFocusReason); // Esc cancels
+                            root.dragId = treeView.roleAt(row, SchemaTreeModel.ConnectionIdRole);
+                        }
+                        onCentroidChanged: {
+                            if (active && root.dragId !== "")
+                                root.dropFolder = root.dropFolderAt(centroid.scenePosition);
+                        }
                     }
                 }
 
