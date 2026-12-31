@@ -55,6 +55,11 @@ private slots:
     void corruptFileFailsCleanly();
     void callsAreAsynchronous();
     void queuedWorkSurvivesDestruction();
+    void version13DatabaseKeepsItsConnectionsAtTheTopLevel();
+    void foldersPersistWithTheirConnectionsAndFold();
+    void folderNamesAreNeitherEmptyNorRepeated();
+    void removingAFolderKeepsItsConnections();
+    void movingToAMissingFolderFails();
 };
 
 void TstConnectionStore::defaultPathEndsWithQuarryDb()
@@ -356,7 +361,7 @@ void TstConnectionStore::migrationIsIdempotentAcrossReopen()
     sqlite3_stmt *stmt = nullptr;
     QCOMPARE(sqlite3_prepare_v2(db, "PRAGMA user_version", -1, &stmt, nullptr), SQLITE_OK);
     QCOMPARE(sqlite3_step(stmt), SQLITE_ROW);
-    QCOMPARE(sqlite3_column_int(stmt, 0), 13);
+    QCOMPARE(sqlite3_column_int(stmt, 0), 14);
     sqlite3_finalize(stmt);
     sqlite3_close(db);
 }
@@ -441,6 +446,165 @@ void TstConnectionStore::queuedWorkSurvivesDestruction()
     again.load();
     QTRY_COMPARE(loaded.count(), 1);
     QCOMPARE(loaded.at(0).at(0).value<QList<ConnectionProfile>>().size(), 1);
+}
+
+void TstConnectionStore::version13DatabaseKeepsItsConnectionsAtTheTopLevel()
+{
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("quarry.db"));
+    ConnectionProfile before;
+    {
+        ConnectionStore store(path);
+        QSignalSpy saved(&store, &ConnectionStore::saved);
+        store.save(makeProfile());
+        QTRY_COMPARE(saved.count(), 1);
+        before = saved.at(0).at(0).value<ConnectionProfile>();
+    }
+    // Back to what version 13 left on disk.
+    sqlite3 *db = nullptr;
+    QCOMPARE(sqlite3_open_v2(path.toUtf8().constData(), &db, SQLITE_OPEN_READWRITE, nullptr),
+             SQLITE_OK);
+    QCOMPARE(sqlite3_exec(db,
+                          "ALTER TABLE connections DROP COLUMN folder_id;"
+                          "DROP TABLE connection_folders; PRAGMA user_version=13",
+                          nullptr, nullptr, nullptr),
+             SQLITE_OK);
+    sqlite3_close(db);
+
+    ConnectionStore store(path);
+    QSignalSpy loaded(&store, &ConnectionStore::loaded);
+    QSignalSpy failed(&store, &ConnectionStore::failed);
+    store.load();
+    QTRY_COMPARE(loaded.count(), 1);
+    QCOMPARE(failed.count(), 0);
+    const auto all = loaded.at(0).at(0).value<QList<ConnectionProfile>>();
+    QCOMPARE(all.size(), 1);
+    // The keychain entry is found by the id, and asked for because of the mode.
+    QCOMPARE(all.at(0).id, before.id);
+    QCOMPARE(all.at(0).passwordMode, PasswordMode::Saved);
+    QCOMPARE(all.at(0).name, before.name);
+    QCOMPARE(all.at(0).values, before.values);
+    QVERIFY(all.at(0).folderId.isNull());
+    QVERIFY(loaded.at(0).at(1).value<QList<ConnectionFolder>>().isEmpty());
+}
+
+void TstConnectionStore::foldersPersistWithTheirConnectionsAndFold()
+{
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("quarry.db"));
+    ConnectionFolder folder;
+    QUuid connection;
+    {
+        ConnectionStore store(path);
+        QSignalSpy folderSaved(&store, &ConnectionStore::folderSaved);
+        QSignalSpy saved(&store, &ConnectionStore::saved);
+        store.saveFolder({ {}, QStringLiteral("  Clients "), false });
+        QTRY_COMPARE(folderSaved.count(), 1);
+        folder = folderSaved.at(0).at(0).value<ConnectionFolder>();
+        QVERIFY(!folder.id.isNull());
+        QCOMPARE(folder.name, QStringLiteral("Clients"));
+
+        store.save(makeProfile());
+        QTRY_COMPARE(saved.count(), 1);
+        connection = saved.at(0).at(0).value<ConnectionProfile>().id;
+        store.moveToFolder(connection, folder.id);
+        QTRY_COMPARE(saved.count(), 2);
+        QCOMPARE(saved.at(1).at(0).value<ConnectionProfile>().folderId, folder.id);
+
+        folder.name = QStringLiteral("Customers");
+        folder.collapsed = true;
+        store.saveFolder(folder);
+        QTRY_COMPARE(folderSaved.count(), 2);
+    }
+    ConnectionStore store(path);
+    QSignalSpy loaded(&store, &ConnectionStore::loaded);
+    store.load();
+    QTRY_COMPARE(loaded.count(), 1);
+    const auto folders = loaded.at(0).at(1).value<QList<ConnectionFolder>>();
+    QCOMPARE(folders.size(), 1);
+    QCOMPARE(folders.at(0).id, folder.id);
+    QCOMPARE(folders.at(0).name, QStringLiteral("Customers"));
+    QVERIFY(folders.at(0).collapsed);
+    auto profile = loaded.at(0).at(0).value<QList<ConnectionProfile>>().at(0);
+    QCOMPARE(profile.folderId, folder.id);
+
+    // The dialog saves the whole profile: that moves it too.
+    QSignalSpy saved(&store, &ConnectionStore::saved);
+    profile.folderId = {};
+    store.save(profile);
+    QTRY_COMPARE(saved.count(), 1);
+    QVERIFY(saved.at(0).at(0).value<ConnectionProfile>().folderId.isNull());
+}
+
+void TstConnectionStore::folderNamesAreNeitherEmptyNorRepeated()
+{
+    QTemporaryDir dir;
+    ConnectionStore store(dir.filePath(QStringLiteral("quarry.db")));
+    QSignalSpy folderSaved(&store, &ConnectionStore::folderSaved);
+    QSignalSpy folderFailed(&store, &ConnectionStore::folderFailed);
+
+    store.saveFolder({ {}, QStringLiteral("   "), false });
+    QTRY_COMPARE(folderFailed.count(), 1);
+    QCOMPARE(folderFailed.at(0).at(0).value<Error>().kind, ErrorKind::Constraint);
+
+    store.saveFolder({ {}, QStringLiteral("Año"), false });
+    QTRY_COMPARE(folderSaved.count(), 1);
+    store.saveFolder({ {}, QStringLiteral(" AÑO "), false });
+    QTRY_COMPARE(folderFailed.count(), 2);
+    QCOMPARE(folderFailed.at(1).at(0).value<Error>().kind, ErrorKind::Constraint);
+
+    // Its own name is not a repeated one.
+    auto folder = folderSaved.at(0).at(0).value<ConnectionFolder>();
+    folder.name = QStringLiteral("AÑO");
+    store.saveFolder(folder);
+    QTRY_COMPARE(folderSaved.count(), 2);
+}
+
+void TstConnectionStore::removingAFolderKeepsItsConnections()
+{
+    QTemporaryDir dir;
+    ConnectionStore store(dir.filePath(QStringLiteral("quarry.db")));
+    QSignalSpy saved(&store, &ConnectionStore::saved);
+    QSignalSpy folderSaved(&store, &ConnectionStore::folderSaved);
+    QSignalSpy folderRemoved(&store, &ConnectionStore::folderRemoved);
+    QSignalSpy loaded(&store, &ConnectionStore::loaded);
+
+    const ConnectionFolder folder { QUuid::createUuid(), QStringLiteral("Clients"), false };
+    store.saveFolder(folder);
+    auto profile = makeProfile();
+    profile.folderId = folder.id;
+    store.save(profile);
+    QTRY_COMPARE(saved.count(), 1);
+    QCOMPARE(saved.at(0).at(0).value<ConnectionProfile>().folderId, folder.id);
+
+    store.removeFolder(folder.id);
+    QTRY_COMPARE(folderRemoved.count(), 1);
+    QCOMPARE(folderRemoved.at(0).at(0).toUuid(), folder.id);
+    store.load();
+    QTRY_COMPARE(loaded.count(), 1);
+    const auto all = loaded.at(0).at(0).value<QList<ConnectionProfile>>();
+    QCOMPARE(all.size(), 1);
+    QVERIFY(all.at(0).folderId.isNull());
+    QCOMPARE(all.at(0).passwordMode, PasswordMode::Saved);
+    QVERIFY(loaded.at(0).at(1).value<QList<ConnectionFolder>>().isEmpty());
+}
+
+void TstConnectionStore::movingToAMissingFolderFails()
+{
+    QTemporaryDir dir;
+    ConnectionStore store(dir.filePath(QStringLiteral("quarry.db")));
+    QSignalSpy saved(&store, &ConnectionStore::saved);
+    QSignalSpy folderFailed(&store, &ConnectionStore::folderFailed);
+    store.save(makeProfile());
+    QTRY_COMPARE(saved.count(), 1);
+    const QUuid id = saved.at(0).at(0).value<ConnectionProfile>().id;
+
+    store.moveToFolder(id, QUuid::createUuid());
+    QTRY_COMPARE(folderFailed.count(), 1);
+    QCOMPARE(folderFailed.at(0).at(0).value<Error>().kind, ErrorKind::NotFound);
+    store.moveToFolder(QUuid::createUuid(), {}); // no such connection
+    QTRY_COMPARE(folderFailed.count(), 2);
+    QCOMPARE(saved.count(), 1);
 }
 
 QTEST_MAIN(TstConnectionStore)

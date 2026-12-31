@@ -19,6 +19,8 @@ ConnectionStore::ConnectionStore(QString databasePath, QObject *parent)
     qRegisterMetaType<quarry::Error>();
     qRegisterMetaType<quarry::ConnectionProfile>();
     qRegisterMetaType<QList<quarry::ConnectionProfile>>();
+    qRegisterMetaType<quarry::ConnectionFolder>();
+    qRegisterMetaType<QList<quarry::ConnectionFolder>>();
 
     m_worker = new ConnectionStoreWorker(std::move(databasePath));
     m_worker->moveToThread(m_thread);
@@ -29,6 +31,11 @@ ConnectionStore::ConnectionStore(QString databasePath, QObject *parent)
     connect(m_worker, &ConnectionStoreWorker::saved, this, &ConnectionStore::saved, q);
     connect(m_worker, &ConnectionStoreWorker::removed, this, &ConnectionStore::removed, q);
     connect(m_worker, &ConnectionStoreWorker::failed, this, &ConnectionStore::failed, q);
+    connect(m_worker, &ConnectionStoreWorker::folderSaved, this, &ConnectionStore::folderSaved, q);
+    connect(m_worker, &ConnectionStoreWorker::folderRemoved, this, &ConnectionStore::folderRemoved,
+            q);
+    connect(m_worker, &ConnectionStoreWorker::folderFailed, this, &ConnectionStore::folderFailed,
+            q);
     m_thread->start();
 }
 
@@ -79,6 +86,21 @@ void ConnectionStore::remove(QUuid id)
 void ConnectionStore::touch(QUuid id)
 {
     post([w = m_worker, id] { w->touch(id); });
+}
+
+void ConnectionStore::saveFolder(ConnectionFolder folder)
+{
+    post([w = m_worker, folder = std::move(folder)] { w->saveFolder(folder); });
+}
+
+void ConnectionStore::removeFolder(QUuid id)
+{
+    post([w = m_worker, id] { w->removeFolder(id); });
+}
+
+void ConnectionStore::moveToFolder(QUuid connectionId, QUuid folderId)
+{
+    post([w = m_worker, connectionId, folderId] { w->moveToFolder(connectionId, folderId); });
 }
 
 } // namespace quarry

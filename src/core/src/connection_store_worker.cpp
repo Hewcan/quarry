@@ -5,6 +5,7 @@
 
 #include <memory>
 #include <sqlite3.h>
+#include <utility>
 
 namespace quarry {
 
@@ -12,7 +13,7 @@ namespace {
 
 constexpr const char *kColumns = "id, name, provider_id, values_json, color_index, production,"
                                  " password_mode, created_at, updated_at, last_used_at,"
-                                 " record_history, accepts_data_files";
+                                 " record_history, accepts_data_files, folder_id";
 
 using Stmt = std::unique_ptr<sqlite3_stmt, decltype(&sqlite3_finalize)>;
 
@@ -27,6 +28,15 @@ void bindText(sqlite3_stmt *stmt, int index, const QString &text)
     const QByteArray utf8 = text.toUtf8();
     sqlite3_bind_text(stmt, index, utf8.constData(), static_cast<int>(utf8.size()),
                       SQLITE_TRANSIENT);
+}
+
+// Same text format as connection_folders.id, or the foreign key would never match.
+void bindId(sqlite3_stmt *stmt, int index, const QUuid &id)
+{
+    if (id.isNull())
+        sqlite3_bind_null(stmt, index);
+    else
+        bindText(stmt, index, id.toString(QUuid::WithoutBraces));
 }
 
 QString toIso(const QDateTime &time)
@@ -59,6 +69,7 @@ ConnectionProfile readRow(sqlite3_stmt *stmt)
         p.lastUsedAt = fromIso(columnText(stmt, 9));
     p.recordHistory = sqlite3_column_int(stmt, 10) != 0;
     p.acceptsDataFiles = sqlite3_column_int(stmt, 11) != 0;
+    p.folderId = QUuid::fromString(columnText(stmt, 12)); // NULL reads as the null id
     return p;
 }
 
@@ -117,7 +128,12 @@ void ConnectionStoreWorker::load()
         emit failed(m_database.error(rc, QStringLiteral("load")));
         return;
     }
-    emit loaded(list);
+    QList<ConnectionFolder> folders;
+    if (!selectFolders(folders, error)) {
+        emit failed(error);
+        return;
+    }
+    emit loaded(list, folders);
 }
 
 void ConnectionStoreWorker::save(const ConnectionProfile &input, const QStringList &secretKeys)
@@ -152,13 +168,13 @@ void ConnectionStoreWorker::save(const ConnectionProfile &input, const QStringLi
         QJsonDocument(QJsonObject::fromVariantMap(p.values)).toJson(QJsonDocument::Compact));
     constexpr const char *kUpsert
         = "INSERT INTO connections(id, name, provider_id, values_json, color_index, production,"
-          " password_mode, created_at, updated_at, record_history, accepts_data_files)"
-          " VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?8,?9,?10)"
+          " password_mode, created_at, updated_at, record_history, accepts_data_files,"
+          " folder_id) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?8,?9,?10,?11)"
           " ON CONFLICT(id) DO UPDATE SET name=excluded.name, provider_id=excluded.provider_id,"
           " values_json=excluded.values_json, color_index=excluded.color_index,"
           " production=excluded.production, password_mode=excluded.password_mode,"
           " updated_at=excluded.updated_at, record_history=excluded.record_history,"
-          " accepts_data_files=excluded.accepts_data_files";
+          " accepts_data_files=excluded.accepts_data_files, folder_id=excluded.folder_id";
     sqlite3_stmt *raw = nullptr;
     int rc = sqlite3_prepare_v2(m_database.handle(), kUpsert, -1, &raw, nullptr);
     Stmt stmt(raw, &sqlite3_finalize);
@@ -173,6 +189,7 @@ void ConnectionStoreWorker::save(const ConnectionProfile &input, const QStringLi
         bindText(stmt.get(), 8, now);
         sqlite3_bind_int(stmt.get(), 9, p.recordHistory ? 1 : 0);
         sqlite3_bind_int(stmt.get(), 10, p.acceptsDataFiles ? 1 : 0);
+        bindId(stmt.get(), 11, p.folderId);
         rc = sqlite3_step(stmt.get());
     }
     if (rc != SQLITE_DONE) {
@@ -235,6 +252,135 @@ void ConnectionStoreWorker::touch(const QUuid &id)
     ConnectionProfile stored;
     if (!selectOne(id, stored, error)) { // also covers "no such row"
         emit failed(error);
+        return;
+    }
+    emit saved(stored);
+}
+
+// ---- folders -----------------------------------------------------------------------------------
+
+bool ConnectionStoreWorker::selectFolders(QList<ConnectionFolder> &out, Error &error)
+{
+    sqlite3_stmt *raw = nullptr;
+    int rc = sqlite3_prepare_v2(m_database.handle(),
+                                "SELECT id, name, collapsed FROM connection_folders", -1, &raw,
+                                nullptr);
+    Stmt stmt(raw, &sqlite3_finalize);
+    if (rc == SQLITE_OK) {
+        while ((rc = sqlite3_step(stmt.get())) == SQLITE_ROW)
+            out.append({ QUuid::fromString(columnText(stmt.get(), 0)), columnText(stmt.get(), 1),
+                         sqlite3_column_int(stmt.get(), 2) != 0 });
+    }
+    if (rc != SQLITE_DONE) {
+        error = m_database.error(rc, QStringLiteral("selectFolders"));
+        return false;
+    }
+    return true;
+}
+
+void ConnectionStoreWorker::saveFolder(const ConnectionFolder &input)
+{
+    ConnectionFolder f = input;
+    f.name = f.name.trimmed();
+    if (f.name.isEmpty()) {
+        emit folderFailed(
+            { ErrorKind::Constraint, tr("Enter a name for the folder."), {}, {}, {} });
+        return;
+    }
+    if (f.id.isNull())
+        f.id = QUuid::createUuid();
+    Error error;
+    QList<ConnectionFolder> all;
+    if (!m_database.open(error) || !selectFolders(all, error)) {
+        emit folderFailed(error);
+        return;
+    }
+    // Here and not as a UNIQUE index: SQLite's NOCASE only knows ASCII.
+    for (const ConnectionFolder &other : std::as_const(all)) {
+        if (other.id != f.id && other.name.compare(f.name, Qt::CaseInsensitive) == 0) {
+            emit folderFailed({ ErrorKind::Constraint,
+                                tr("There is already a folder with that name."),
+                                {},
+                                {},
+                                {} });
+            return;
+        }
+    }
+    sqlite3_stmt *raw = nullptr;
+    int rc = sqlite3_prepare_v2(m_database.handle(),
+                                "INSERT INTO connection_folders(id, name, collapsed)"
+                                " VALUES(?1,?2,?3) ON CONFLICT(id) DO UPDATE SET"
+                                " name=excluded.name, collapsed=excluded.collapsed",
+                                -1, &raw, nullptr);
+    Stmt stmt(raw, &sqlite3_finalize);
+    if (rc == SQLITE_OK) {
+        bindId(stmt.get(), 1, f.id);
+        bindText(stmt.get(), 2, f.name);
+        sqlite3_bind_int(stmt.get(), 3, f.collapsed ? 1 : 0);
+        rc = sqlite3_step(stmt.get());
+    }
+    if (rc != SQLITE_DONE) {
+        emit folderFailed(m_database.error(rc, QStringLiteral("saveFolder")));
+        return;
+    }
+    emit folderSaved(f);
+}
+
+void ConnectionStoreWorker::removeFolder(const QUuid &id)
+{
+    Error error;
+    if (!m_database.open(error)) {
+        emit folderFailed(error);
+        return;
+    }
+    // ON DELETE SET NULL takes its connections to the top level, in the same statement.
+    sqlite3_stmt *raw = nullptr;
+    int rc = sqlite3_prepare_v2(m_database.handle(), "DELETE FROM connection_folders WHERE id=?1",
+                                -1, &raw, nullptr);
+    Stmt stmt(raw, &sqlite3_finalize);
+    if (rc == SQLITE_OK) {
+        bindId(stmt.get(), 1, id);
+        rc = sqlite3_step(stmt.get());
+    }
+    if (rc != SQLITE_DONE) {
+        emit folderFailed(m_database.error(rc, QStringLiteral("removeFolder")));
+        return;
+    }
+    emit folderRemoved(id);
+}
+
+void ConnectionStoreWorker::moveToFolder(const QUuid &connectionId, const QUuid &folderId)
+{
+    Error error;
+    if (!m_database.open(error)) {
+        emit folderFailed(error);
+        return;
+    }
+    sqlite3_stmt *raw = nullptr;
+    int rc = sqlite3_prepare_v2(m_database.handle(),
+                                "UPDATE connections SET folder_id=?2 WHERE id=?1", -1, &raw,
+                                nullptr);
+    Stmt stmt(raw, &sqlite3_finalize);
+    if (rc == SQLITE_OK) {
+        bindId(stmt.get(), 1, connectionId);
+        bindId(stmt.get(), 2, folderId);
+        rc = sqlite3_step(stmt.get());
+    }
+    if ((rc & 0xff) == SQLITE_CONSTRAINT) {
+        emit folderFailed({ ErrorKind::NotFound,
+                            tr("The folder no longer exists."),
+                            folderId.toString(QUuid::WithoutBraces),
+                            {},
+                            {} });
+        return;
+    }
+    if (rc != SQLITE_DONE) {
+        emit folderFailed(m_database.error(rc, QStringLiteral("moveToFolder")));
+        return;
+    }
+    ConnectionProfile stored;
+    if (!selectOne(connectionId, stored, error)) { // also covers "no such row"
+        emit folderFailed(error);
         return;
     }
     emit saved(stored);

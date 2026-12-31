@@ -26,6 +26,7 @@ struct ConnectionProfile
     PasswordMode passwordMode = PasswordMode::None;
     // An Excel/CSV connection: a SQLite database that CSV/XLSX files are imported into.
     bool acceptsDataFiles = false;
+    QUuid folderId; // the ConnectionFolder it is in; null = the top level
     QDateTime createdAt, updatedAt; // UTC, set by ConnectionStore
     std::optional<QDateTime> lastUsedAt;
 };

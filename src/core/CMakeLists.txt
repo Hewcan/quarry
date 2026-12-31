@@ -34,6 +34,7 @@ qt_add_library(quarry_core STATIC
     include/quarry/cell_formatter.h
     include/quarry/change_set.h
     include/quarry/ai_settings.h
+    include/quarry/connection_folder.h
     include/quarry/connection_profile.h
     include/quarry/connection_store.h
     include/quarry/connection_tester.h

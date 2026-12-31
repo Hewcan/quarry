@@ -935,17 +935,23 @@ struct ConnectionProfile {
     int colorIndex = -1;            // -1 = sin color; 0..7 = paleta de UX §6
     bool production = false;
     PasswordMode passwordMode = PasswordMode::None;
+    QUuid folderId;                 // ConnectionFolder en la que está; nulo = nivel superior
     QDateTime createdAt, updatedAt; // UTC, los fija ConnectionStore
     std::optional<QDateTime> lastUsedAt;
 };
 
-class ConnectionStore : public QObject {          // tabla `connections`, migraciones con user_version
+struct ConnectionFolder { QUuid id; QString name; bool collapsed = false; };
+
+class ConnectionStore : public QObject {          // tablas `connections` y `connection_folders`, migraciones con user_version
     explicit ConnectionStore(QString databasePath, QObject *parent = nullptr);
-    void load();                                   // -> loaded(QList<ConnectionProfile>) | failed(Error)
+    void load();                                   // -> loaded(QList<ConnectionProfile>, QList<ConnectionFolder>) | failed(Error)
     void save(ConnectionProfile profile, const QStringList &secretFieldKeys = {}); // inserta o actualiza -> saved(ConnectionProfile) | failed(Error)
                                                    // secretFieldKeys = claves de los campos Kind::Secret del provider; se eliminan (y siempre "password")
     void remove(QUuid id);                         // -> removed(QUuid) | failed(Error). La app borra también la credencial.
     void touch(QUuid id);                          // actualiza lastUsedAt -> saved(...)
+    void saveFolder(ConnectionFolder folder);      // crea, renombra o pliega -> folderSaved(ConnectionFolder) | folderFailed(Error)
+    void removeFolder(QUuid id);                   // sus conexiones pasan al nivel superior -> folderRemoved(QUuid) | folderFailed(Error)
+    void moveToFolder(QUuid connectionId, QUuid folderId); // -> saved(...) | folderFailed(Error)
     static QString defaultDatabasePath();          // QStandardPaths::AppDataLocation/quarry.db
 };
 
@@ -975,7 +981,8 @@ Reglas:
 - Guardar con `Saved`: primero se escribe en el llavero y después en `quarry.db`. Si el llavero falla, no se guarda nada y el diálogo ofrece cambiar a "Ask every time".
 - Duplicar conserva el modo de contraseña pero no copia la contraseña. Abrir un archivo SQLite que ya está guardado selecciona esa conexión en vez de crear otra.
 - Implementación (H1.3): `failed(Error)` de `ConnectionStore` no indica la operación; `load()` ordena por nombre; `lastUsedAt` solo lo cambia `touch()`. `ConnectionTester` emite siempre desde el event loop, nunca dentro de `test()`. Tras recargar, los números de `values` pueden ser `double`/`qint64`: usa `toInt()`.
-- Fuera de H1.3: carpetas de conexiones, modo de solo lectura e importar/exportar conexiones.
+- **Carpetas de conexiones (QUA-91, migración 14).** `connection_folders(id, name, collapsed)` y `connections.folder_id REFERENCES connection_folders(id) ON DELETE SET NULL`; la migración solo añade, así que las conexiones existentes quedan en el nivel superior y sus contraseñas (en el llavero, por id) no se tocan. Un solo nivel. El nombre se recorta y no puede ser vacío ni repetido sin distinguir mayúsculas; lo comprueba el worker y no un índice `UNIQUE`, porque `NOCASE` de SQLite solo conoce ASCII. Una versión anterior de Quarry no abre la base ya migrada (como en cualquier migración).
+- Fuera de H1.3: modo de solo lectura e importar/exportar conexiones.
 
 ### 11.2 Contrato de pestañas del editor (H1.5)
 
