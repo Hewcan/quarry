@@ -52,9 +52,11 @@ struct SchemaCredentials
     std::function<void(QUuid)> forget;
 };
 
-// The sidebar tree. Top level = the saved connections (mirrors ConnectionListModel, which stays
-// the single source of truth for name, color, production...). Expanding a connection opens its
-// metadata Session and lists its children; every other node loads its children when expanded
+// The sidebar tree. Top level = the folders of connections, then the saved connections in none
+// (mirrors ConnectionListModel, which stays the single source of truth for name, color,
+// production, folder...). A folder holds only connections and is always loaded. Expanding a
+// connection opens its metadata Session and lists its children; every other node loads its
+// children when expanded
 // (canFetchMore/fetchMore -> Session::children). While a request is pending the node has one
 // synthetic "Loading…" child; on failure one synthetic error child (name = message, detail =
 // technical text); a node that answers with no children gets one synthetic "(empty)" child, so
@@ -97,7 +99,8 @@ class SchemaTreeModel : public QAbstractItemModel
 public:
     enum Role {
         NameRole = Qt::UserRole + 1,
-        KindRole, // "connection", "database", "table"... or "loading", "error", "empty"
+        // "connectionFolder", "connection", "database", "table"... or "loading", "error", "empty"
+        KindRole,
         DetailRole,
         ConnectionIdRole,
         ProviderNameRole,
@@ -114,6 +117,8 @@ public:
         DisplayNameRole, // what the row shows: the name, or a migration's name without its date
         FilterMatchesRole, // under a search: how many results are below this node (else 0)
         ConnectionColorRole, // color index of the connection the node belongs to, -1 = none
+        FolderIdRole, // folders of connections and the connections in one: its id, else ""
+        FolderCollapsedRole, // folders of connections: how the user left it
     };
     Q_ENUM(Role)
 
@@ -145,8 +150,11 @@ public:
 
     // The tree and the controller are cheap to ask: row of a connection node, or -1.
     Q_INVOKABLE QModelIndex indexOfConnection(const QString &connectionId) const;
-    // The connection node at the top of `index`'s branch (invalid for an invalid index).
+    // The connection node of `index`'s branch (invalid for an invalid index or a folder of
+    // connections; connectionIdOf() is "" then).
     Q_INVOKABLE QModelIndex connectionOf(const QModelIndex &index) const;
+    // The row of a folder of connections, or invalid.
+    Q_INVOKABLE QModelIndex indexOfFolder(const QString &folderId) const;
     Q_INVOKABLE QString connectionIdOf(const QModelIndex &index) const;
     Q_INVOKABLE bool isConnected(const QString &connectionId) const;
     // What "Open data" and "Show structure" need from a node: {openable, hasDdl, connectionId,
@@ -220,10 +228,12 @@ public:
     bool filterActive() const { return m_filter.active; }
     int filterCount() const { return m_filter.count; }
     bool filterIncomplete() const { return m_filter.incomplete; }
-    // A node's identity across model resets and filter changes ("" for an invalid index).
+    // A node's identity across model resets, filter changes and moves between folders of
+    // connections ("" for an invalid index).
     Q_INVOKABLE QString keyOf(const QModelIndex &index) const;
-    // The nodes of `keys` that exist and are shown, top first. Only looks inside nodes whose own
-    // key is in `keys`, so give it the expanded nodes plus the one to select.
+    // The nodes of `keys` that exist and are shown, top first. Only looks inside folders of
+    // connections and nodes whose own key is in `keys`, so give it the expanded nodes plus the
+    // one to select.
     Q_INVOKABLE QVariantList indexesOfKeys(const QStringList &keys) const;
     // The first node the search itself matched (not just an ancestor of one), or invalid.
     Q_INVOKABLE QModelIndex firstMatch() const;
@@ -290,6 +300,20 @@ private:
     bool attached(const Node *root) const;
     void renumberRoots();
     std::unique_ptr<Node> makeRoot(const QUuid &id) const;
+
+    // ---- folders of connections ----
+    std::unique_ptr<Node> makeGroup(const quarry::ConnectionFolder &folder) const;
+    Node *groupById(const QUuid &folderId) const;
+    // The group ConnectionListModel puts the connection in, null = the top level.
+    Node *groupOf(const Node *root) const;
+    // The rows of the top level (null) or of a group: folders first, then connections.
+    std::vector<Node *> &topRows(Node *group);
+    void takeRow(Node *n); // out of the rows it is in, with its signals
+    void moveRow(Node *n, Node *group); // to its place there; the same group = after a rename
+    void arrangeTop(); // fills m_nextRoots and the groups' `next` from `keep`
+    void resetTop(); // the rows from scratch, inside a model reset
+    void syncTop(); // brings the rows to what the list and the search say
+    void onFoldersChanged();
 
     void fillRoots();
     void onSourceInserted(int first, int last);
@@ -410,8 +434,9 @@ private:
     };
     Filter m_filter;
     QHash<QUuid, QHash<QString, MigrationFeed>> m_feeds; // connection -> database key -> feed
-    std::vector<Node *> m_shownRoots; // the roots that pass the filter, in order
-    std::vector<Node *> m_nextRoots; // the roots the running recompute wants
+    std::vector<std::unique_ptr<Node>> m_groups; // the folders of connections, by name
+    std::vector<Node *> m_shownRoots; // the top level on show, in order (always up to date)
+    std::vector<Node *> m_nextRoots; // the top level the running recompute wants
 };
 
 } // namespace quarry::ui

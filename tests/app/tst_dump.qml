@@ -222,7 +222,7 @@ TestCase {
         compare(texts[texts.length - 1], "Delete");
         // Even without dump tools, the separator before Delete stays visible.
         compare(shell.sidebar.menu.itemAt(12).visible, true);
-        compare(shell.sidebar.menu.itemAt(13).text, "Delete");
+        compare(shell.sidebar.menu.itemAt(14).text, "Delete");
         shell.sidebar.menu.close();
         tryVerify(() => !shell.sidebar.menu.opened);
     }

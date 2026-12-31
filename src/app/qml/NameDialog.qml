@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import Quarry.Controls
 
 // Asks for one name: a saved query or a folder, new or renamed. Confirm stays disabled while the
-// name is empty, with the reason written under the field. Enter in the field confirms.
+// name is not valid, with the reason written under the field. Enter in the field confirms.
 QDialog {
     id: root
 
@@ -15,7 +15,10 @@ QDialog {
     readonly property alias field: nameField
     readonly property alias cancelButton: cancelBtn
     readonly property alias confirmButton: confirmBtn
-    readonly property bool valid: nameField.text.trim() !== ""
+    // Why a name is not valid, "" when it is.
+    property var nameError: name => name.trim() === "" ? qsTr("Enter a name to continue.") : ""
+    readonly property string problem: nameError(nameField.text)
+    readonly property bool valid: problem === ""
 
     signal named(string name)
 
@@ -59,13 +62,14 @@ QDialog {
 
             Layout.fillWidth: true
             accessibleName: root.fieldLabel
+            Accessible.description: root.problem
             onAccepted: root.submit()
         }
 
         Text {
             Layout.fillWidth: true
             visible: !root.valid
-            text: qsTr("Enter a name to continue.")
+            text: root.problem
             font.pointSize: Theme.fontSize
             color: Theme.fgMuted
             wrapMode: Text.WordWrap
@@ -102,7 +106,7 @@ QDialog {
                 text: root.confirmText
                 variant: "primary"
                 enabled: root.valid
-                Accessible.description: root.valid ? "" : qsTr("Enter a name to continue.")
+                Accessible.description: root.problem
                 onClicked: root.submit()
             }
         }

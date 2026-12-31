@@ -67,6 +67,8 @@ QMenu {
                     list.restoreRequested(id, db);
                 else if (what === "sessions")
                     list.sessionsRequested(id);
+                else if (what === "move")
+                    list.folderTools().askMove(id);
                 else
                     list.deleteRequested(id);
             });
@@ -156,6 +158,16 @@ QMenu {
     }
 
     QMenuSeparator {}
+
+    // The keyboard's way to do what dragging the connection does.
+    QMenuItem {
+        text: qsTr("Move to folder…")
+        visible: actionMenu.isConnection
+        height: visible ? implicitHeight : 0
+        enabled: list.connections.model.folders.length > 0
+        disabledReason: qsTr("There are no folders yet")
+        onTriggered: actionMenu.action = "move"
+    }
 
     QMenuItem {
         text: qsTr("Delete")

@@ -704,6 +704,10 @@ Release, `--bench-startup`, datos de usuario aislados, VM KVM de 4 núcleos en r
 - [x] "Connect by" con URL por motor, puerto a la derecha del servidor y diálogo de conexión más grande (UX, "Conectar por Host o URL").
 - Pendiente: pasada manual con lectores de pantalla.
 
+## Carpetas de conexiones (tarjeta QUA-91, 2026-12-31; pendiente de revisión)
+- [x] Crear, renombrar, eliminar y plegar carpetas; mover conexiones arrastrando o desde el menú; elegir carpeta en el diálogo de conexión (UX, "Carpetas de conexiones"; ARCHITECTURE §11.1).
+- Pendiente: pasada manual con lectores de pantalla y arrastre con un ratón real.
+
 ## Abrir CSV y Excel como tablas (2026-12-24, pedido por el usuario; pendiente de revisión)
 - Importación a SQLite con arrastrar y soltar (ARCHITECTURE §18, UX §3).
 - [x] Conexiones Excel/CSV (2026-12-29): se crean vacías desde "Select database" y son el destino de las importaciones; sustituyen a la casilla por conexión.

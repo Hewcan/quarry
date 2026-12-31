@@ -60,30 +60,23 @@ void SchemaTreeModel::commitFilter(const QString &text, int scope)
     if (!wasActive && !nowActive)
         return;
     if (!wasActive) { // same visible rows, now read from the lists of the search
-        m_shownRoots.clear();
-        for (auto &r : m_roots) {
+        for (auto &r : m_roots)
             showAll(r.get());
-            m_shownRoots.push_back(r.get());
-        }
         m_filter.active = true;
     }
     if (nowActive) {
         m_filter.folded = fold(text);
         applyFilter();
     } else {
-        m_nextRoots.clear();
-        for (auto &r : m_roots) {
-            wantAll(r.get());
-            m_nextRoots.push_back(r.get());
-        }
+        for (auto *list : { &m_groups, &m_roots })
+            for (auto &n : *list)
+                wantAll(n.get());
+        arrangeTop();
         syncRows(nullptr);
         m_filter.active = false;
         for (auto *list : { &m_roots, &m_parked })
             for (auto &r : *list)
                 restoreRows(r.get());
-        for (size_t i = 0; i < m_roots.size(); ++i)
-            m_roots[i]->row = static_cast<int>(i);
-        m_shownRoots.clear();
         m_filter.count = 0;
         m_filter.incomplete = false;
     }
@@ -123,19 +116,27 @@ void SchemaTreeModel::wantAll(Node *n)
 }
 
 // Fills `keep` and `next` with what the search wants to show; signals nothing. The connections
-// stay in the tree whatever is searched, except in a search for connections.
+// and their folders stay in the tree whatever is searched, except in a search for connections: then
+// a folder stays when it matches, with all its connections, or when one of them does.
 void SchemaTreeModel::computeFilter(FilterCtx &ctx)
 {
     ctx.needle = m_filter.folded;
     ctx.ascii = isAscii(ctx.needle);
     ctx.scope = m_filter.scope;
-    m_nextRoots.clear();
-    for (auto &r : m_roots) {
-        const bool found = filterWalk(r.get(), ctx, false);
-        r->keep = found || ctx.scope != Connections;
-        if (r->keep)
-            m_nextRoots.push_back(r.get());
+    for (auto &g : m_groups) {
+        g->matched = matches(g.get(), ctx);
+        g->keep = g->matched || ctx.scope != Connections;
+        ctx.count += g->matched ? 1 : 0;
     }
+    for (auto &r : m_roots) {
+        r->keep = filterWalk(r.get(), ctx, false) || ctx.scope != Connections;
+        if (r->parent == nullptr)
+            continue;
+        if (!r->keep && r->parent->matched)
+            r->keep = filterWalk(r.get(), ctx, true);
+        r->parent->keep = r->parent->keep || r->keep;
+    }
+    arrangeTop();
     m_filter.count = ctx.count;
     m_filter.incomplete = ctx.incomplete;
 }
@@ -192,8 +193,15 @@ void SchemaTreeModel::syncRows(Node *parent)
         while (begin > 0 && !list[begin - 1]->keep)
             --begin;
         beginRemoveRows(at, static_cast<int>(begin), static_cast<int>(end - 1));
-        for (size_t i = begin; i < end; ++i)
+        for (size_t i = begin; i < end; ++i) {
             list[i]->hidden = true;
+            // A folder does not own its connections: left in `shown`, they would pass for rows.
+            if (list[i]->type == Node::Type::Group) {
+                for (Node *n : list[i]->shown)
+                    n->hidden = true;
+                list[i]->shown.clear();
+            }
+        }
         list.erase(list.begin() + static_cast<std::ptrdiff_t>(begin),
                    list.begin() + static_cast<std::ptrdiff_t>(end));
         renumber(begin);
@@ -225,12 +233,14 @@ void SchemaTreeModel::syncRows(Node *parent)
         syncRows(n);
     if (!kept.empty())
         emit dataChanged(index(0, 0, at), index(static_cast<int>(list.size()) - 1, 0, at),
-                         { PositionRole, SetSizeRole, FilterMatchesRole });
+                         { PositionRole, SetSizeRole, FilterMatchesRole, DetailRole });
 }
 
 bool SchemaTreeModel::matches(const Node *n, const FilterCtx &ctx) const
 {
     const auto named = [&](const QString &s) { return containsFolded(s, ctx.needle, ctx.ascii); };
+    if (n->type == Node::Type::Group)
+        return (ctx.scope == Everything || ctx.scope == Connections) && named(n->name);
     if (n->type == Node::Type::Connection) {
         if (ctx.scope != Everything && ctx.scope != Connections)
             return false;
@@ -334,6 +344,8 @@ template<typename N> QString keyPart(const N *n)
 {
     if (n->conn != nullptr)
         return QLatin1Char('c') + toId(n->conn->id);
+    if (!n->folderId.isNull())
+        return QLatin1Char('f') + toId(n->folderId);
     return QString::number(static_cast<int>(n->type)) + QLatin1Char('.')
         + QString::number(static_cast<int>(n->kind)) + QLatin1Char('.')
         + QString::number(static_cast<int>(n->flavor)) + QLatin1Char('.')
@@ -346,7 +358,9 @@ QString SchemaTreeModel::keyOf(const QModelIndex &index) const
     if (!index.isValid() || index.model() != this)
         return {};
     QStringList parts;
-    for (const Node *n = node(index); n != nullptr; n = n->parent)
+    // A connection's key does not name its folder: it keeps it when it moves to another one.
+    for (const Node *n = node(index); n != nullptr;
+         n = n->type == Node::Type::Connection ? nullptr : n->parent)
         parts.prepend(keyPart(n));
     return parts.join(QLatin1Char('\x1f'));
 }
@@ -359,12 +373,14 @@ QVariantList SchemaTreeModel::indexesOfKeys(const QStringList &keys) const
         const int count = visibleCount(parent);
         for (int r = 0; r < count; ++r) {
             const Node *c = visibleAt(parent, r);
-            const QString key
-                = prefix.isEmpty() ? keyPart(c) : prefix + QLatin1Char('\x1f') + keyPart(c);
-            if (!wanted.contains(key))
-                continue;
-            out.append(QVariant::fromValue(createIndex(c->row, 0, const_cast<Node *>(c))));
-            self(self, c, key);
+            const bool top = prefix.isEmpty() || c->type == Node::Type::Connection;
+            const QString key = top ? keyPart(c) : prefix + QLatin1Char('\x1f') + keyPart(c);
+            const bool found = wanted.contains(key);
+            if (found)
+                out.append(QVariant::fromValue(createIndex(c->row, 0, const_cast<Node *>(c))));
+            // A folder is looked into anyway: the keys of its connections do not name it.
+            if (found || c->type == Node::Type::Group)
+                self(self, c, key);
         }
     };
     visit(visit, nullptr, QString());

@@ -69,7 +69,9 @@ SchemaTreeModel::SchemaTreeModel(ConnectionListModel *connections,
                 onSourceChanged(first.row(), last.row());
             });
     connect(m_list, &QAbstractItemModel::modelReset, this, [this] { onSourceReset(); });
+    connect(m_list, &ConnectionListModel::foldersChanged, this, &SchemaTreeModel::onFoldersChanged);
     fillRoots();
+    resetTop();
 }
 
 SchemaTreeModel::~SchemaTreeModel()
@@ -93,9 +95,10 @@ SchemaTreeModel::Node *SchemaTreeModel::node(const QModelIndex &index) const
     return static_cast<Node *>(index.internalPointer());
 }
 
+// The connection of the branch; a folder of connections is its own root (without `conn`).
 SchemaTreeModel::Node *SchemaTreeModel::rootOf(Node *n) const
 {
-    while (n->parent != nullptr)
+    while (n->conn == nullptr && n->parent != nullptr)
         n = n->parent;
     return n;
 }
@@ -115,11 +118,8 @@ QModelIndex SchemaTreeModel::indexFor(const Node *n) const
 
 void SchemaTreeModel::renumberRoots()
 {
-    for (size_t i = 0; i < m_roots.size(); ++i) {
-        if (!m_filter.active) // under a search `row` is the place among the visible ones
-            m_roots[i]->row = static_cast<int>(i);
+    for (size_t i = 0; i < m_roots.size(); ++i)
         m_roots[i]->sourceRow = static_cast<int>(i);
-    }
 }
 
 SchemaTreeModel::Node *SchemaTreeModel::rootById(const QUuid &id) const
@@ -156,6 +156,173 @@ QStringList SchemaTreeModel::connectedIds() const
     return out;
 }
 
+// ---- folders of connections --------------------------------------------------------------------
+
+std::unique_ptr<SchemaTreeModel::Node>
+SchemaTreeModel::makeGroup(const ConnectionFolder &folder) const
+{
+    auto g = std::make_unique<Node>();
+    g->type = Node::Type::Group;
+    g->state = Loaded;
+    g->hidden = true; // until its row is inserted
+    g->folderId = folder.id;
+    g->name = folder.name;
+    return g;
+}
+
+SchemaTreeModel::Node *SchemaTreeModel::groupById(const QUuid &folderId) const
+{
+    const auto it
+        = std::ranges::find_if(m_groups, [&](const auto &g) { return g->folderId == folderId; });
+    return it == m_groups.end() ? nullptr : it->get();
+}
+
+SchemaTreeModel::Node *SchemaTreeModel::groupOf(const Node *root) const
+{
+    const auto profile = m_list->profile(root->conn->id);
+    return profile && !profile->folderId.isNull() ? groupById(profile->folderId) : nullptr;
+}
+
+std::vector<SchemaTreeModel::Node *> &SchemaTreeModel::topRows(Node *group)
+{
+    return group != nullptr ? group->shown : m_shownRoots;
+}
+
+namespace {
+template<typename N> void numberRows(const std::vector<N *> &rows)
+{
+    for (size_t i = 0; i < rows.size(); ++i)
+        rows[i]->row = static_cast<int>(i);
+}
+} // namespace
+
+void SchemaTreeModel::takeRow(Node *n)
+{
+    std::vector<Node *> &rows = topRows(n->parent);
+    const auto it = std::ranges::find(rows, n);
+    if (it == rows.end())
+        return; // hidden by the search
+    const auto at = static_cast<int>(it - rows.begin());
+    beginRemoveRows(n->parent != nullptr ? indexFor(n->parent) : QModelIndex(), at, at);
+    n->hidden = true;
+    rows.erase(it);
+    numberRows(rows);
+    endRemoveRows();
+}
+
+// A real move, not a removal and an insertion: the view keeps what is open under the node.
+void SchemaTreeModel::moveRow(Node *n, Node *group)
+{
+    std::vector<Node *> &from = topRows(n->parent);
+    const auto it = std::ranges::find(from, n);
+    if (it == from.end() || (group != nullptr && group->hidden)) {
+        takeRow(n); // one of the two ends is hidden by the search: syncTop() places it
+        n->parent = group;
+        return;
+    }
+    std::vector<Node *> &to = topRows(group);
+    const auto before = [n](const Node *other) {
+        const bool folder = other->type == Node::Type::Group;
+        return other != n
+            && (folder != (n->type == Node::Type::Group) ? folder
+                                                         : other->sourceRow < n->sourceRow);
+    };
+    const auto old = static_cast<int>(it - from.begin());
+    const auto at = static_cast<int>(std::ranges::count_if(to, before)); // without counting `n`
+    const bool same = group == n->parent;
+    if (same && at == old)
+        return;
+    const int target = same && at > old ? at + 1 : at; // Qt counts `n` where it still is
+    beginMoveRows(n->parent != nullptr ? indexFor(n->parent) : QModelIndex(), old, old,
+                  group != nullptr ? indexFor(group) : QModelIndex(), target);
+    from.erase(it);
+    to.insert(to.begin() + at, n);
+    n->parent = group;
+    numberRows(from);
+    numberRows(to);
+    endMoveRows();
+}
+
+void SchemaTreeModel::arrangeTop()
+{
+    m_nextRoots.clear();
+    for (auto &g : m_groups) {
+        g->next.clear();
+        if (g->keep)
+            m_nextRoots.push_back(g.get());
+    }
+    for (auto &r : m_roots)
+        if (r->keep)
+            (r->parent != nullptr ? r->parent->next : m_nextRoots).push_back(r.get());
+}
+
+void SchemaTreeModel::resetTop()
+{
+    for (auto &r : m_roots)
+        r->parent = groupOf(r.get());
+    if (m_filter.active) {
+        FilterCtx ctx;
+        computeFilter(ctx);
+    } else {
+        for (auto *nodes : { &m_groups, &m_roots })
+            for (auto &n : *nodes)
+                n->keep = true;
+        arrangeTop();
+    }
+    m_shownRoots = m_nextRoots;
+    numberRows(m_shownRoots);
+    for (Node *n : m_shownRoots)
+        commitRows(n);
+}
+
+void SchemaTreeModel::syncTop()
+{
+    if (m_filter.active) {
+        applyFilter();
+        emit filterChanged();
+        return;
+    }
+    for (auto *nodes : { &m_groups, &m_roots })
+        for (auto &n : *nodes)
+            n->keep = true;
+    arrangeTop();
+    syncRows(nullptr);
+}
+
+void SchemaTreeModel::onFoldersChanged()
+{
+    const auto &folders = m_list->folderList();
+    // Gone: the list has already sent its connections to the top level.
+    for (auto it = m_groups.begin(); it != m_groups.end();) {
+        if (m_list->folder((*it)->folderId)) {
+            ++it;
+            continue;
+        }
+        takeRow(it->get());
+        it = m_groups.erase(it);
+    }
+    std::vector<std::unique_ptr<Node>> ordered;
+    std::vector<Node *> renamed;
+    for (const ConnectionFolder &folder : folders) {
+        const auto known = std::ranges::find_if(
+            m_groups, [&](const auto &g) { return g != nullptr && g->folderId == folder.id; });
+        ordered.push_back(known != m_groups.end() ? std::move(*known) : makeGroup(folder));
+        Node *g = ordered.back().get();
+        g->sourceRow = static_cast<int>(ordered.size()) - 1;
+        if (g->name != folder.name) {
+            g->name = folder.name;
+            renamed.push_back(g);
+        }
+    }
+    m_groups = std::move(ordered);
+    for (Node *g : renamed) {
+        moveRow(g, nullptr);
+        if (!g->hidden)
+            emit dataChanged(indexFor(g), indexFor(g), { NameRole, DisplayNameRole });
+    }
+    syncTop();
+}
+
 // ---- mirroring the saved connections -----------------------------------------------------------
 
 void SchemaTreeModel::fillRoots()
@@ -164,6 +331,10 @@ void SchemaTreeModel::fillRoots()
         m_roots.push_back(makeRoot(QUuid::fromString(
             m_list->data(m_list->index(r), ConnectionListModel::IdRole).toString())));
     renumberRoots();
+    for (const ConnectionFolder &folder : m_list->folderList()) {
+        m_groups.push_back(makeGroup(folder));
+        m_groups.back()->sourceRow = static_cast<int>(m_groups.size()) - 1;
+    }
 }
 
 void SchemaTreeModel::onSourceInserted(int first, int last)
@@ -183,57 +354,33 @@ void SchemaTreeModel::onSourceInserted(int first, int last)
             fresh.push_back(makeRoot(id));
         }
     }
-    if (m_filter.active) { // the visible rows are not the source rows: the search places them
-        for (auto &r : fresh)
-            r->hidden = true;
-        m_roots.insert(m_roots.begin() + first, std::make_move_iterator(fresh.begin()),
-                       std::make_move_iterator(fresh.end()));
-        renumberRoots();
-        applyFilter();
-        emit connectedChanged();
-        emit filterChanged();
-        return;
+    for (auto &r : fresh) {
+        r->hidden = true;
+        r->parent = groupOf(r.get());
     }
-    beginInsertRows({}, first, last);
     m_roots.insert(m_roots.begin() + first, std::make_move_iterator(fresh.begin()),
                    std::make_move_iterator(fresh.end()));
     renumberRoots();
-    endInsertRows();
-    emit dataChanged(index(0, 0), index(rowCount() - 1, 0), { PositionRole, SetSizeRole });
+    syncTop();
     emit connectedChanged();
 }
 
 void SchemaTreeModel::onSourceRemoved(int first, int last)
 {
-    const bool filtering = m_filter.active;
-    if (filtering) {
-        for (int r = first; r <= last; ++r) {
-            const auto it = std::ranges::find(m_shownRoots, m_roots[static_cast<size_t>(r)].get());
-            if (it == m_shownRoots.end())
-                continue;
-            const auto pos = static_cast<int>(it - m_shownRoots.begin());
-            beginRemoveRows({}, pos, pos);
-            (*it)->hidden = true;
-            m_shownRoots.erase(it);
-            for (size_t i = 0; i < m_shownRoots.size(); ++i)
-                m_shownRoots[i]->row = static_cast<int>(i);
-            endRemoveRows();
-        }
-    } else {
-        beginRemoveRows({}, first, last);
-    }
-    for (int r = first; r <= last; ++r)
+    // The list has lost these rows already: the others get their new place before any signal.
+    std::vector<Node *> gone;
+    for (int r = first; r <= last; ++r) {
+        gone.push_back(m_roots[static_cast<size_t>(r)].get());
+        gone.back()->sourceRow = -1;
         m_parked.push_back(std::move(m_roots[static_cast<size_t>(r)]));
+    }
     m_roots.erase(m_roots.begin() + first, m_roots.begin() + last + 1);
     renumberRoots();
-    if (filtering) {
-        applyFilter();
-        emit filterChanged();
-    } else {
-        endRemoveRows();
-        if (!m_roots.empty())
-            emit dataChanged(index(0, 0), index(rowCount() - 1, 0), { PositionRole, SetSizeRole });
+    for (Node *n : gone) {
+        takeRow(n);
+        n->parent = nullptr; // the folder may go before the node does
     }
+    syncTop();
     emit connectedChanged();
     QTimer::singleShot(0, this, &SchemaTreeModel::flushParked);
 }
@@ -242,15 +389,18 @@ void SchemaTreeModel::onSourceChanged(int first, int last)
 {
     if (first < 0 || last >= static_cast<int>(m_roots.size()))
         return;
-    if (m_filter.active) {
-        for (Node *r : m_shownRoots)
-            if (r->sourceRow >= first && r->sourceRow <= last)
-                emit dataChanged(indexFor(r), indexFor(r));
-        applyFilter(); // a rename can change what matches
-        emit filterChanged();
-        return;
+    bool moved = false;
+    for (int i = first; i <= last; ++i) {
+        Node *r = m_roots[static_cast<size_t>(i)].get();
+        if (Node *group = groupOf(r); group != r->parent) {
+            moveRow(r, group);
+            moved = true;
+        }
+        if (const QModelIndex at = indexFor(r); at.isValid())
+            emit dataChanged(at, at); // all roles: the language may have changed
     }
-    emit dataChanged(index(first, 0), index(last, 0)); // all roles: the language may have changed
+    if (moved || m_filter.active) // a rename can change what matches
+        syncTop();
 }
 
 void SchemaTreeModel::onSourceReset()
@@ -263,16 +413,9 @@ void SchemaTreeModel::onSourceReset()
     m_roots.clear();
     m_parked.clear();
     m_shownRoots.clear();
+    m_groups.clear();
     fillRoots();
-    if (m_filter.active) { // inside a reset: no row signals
-        FilterCtx ctx;
-        computeFilter(ctx);
-        m_shownRoots = m_nextRoots;
-        for (size_t i = 0; i < m_shownRoots.size(); ++i) {
-            m_shownRoots[i]->row = static_cast<int>(i);
-            commitRows(m_shownRoots[i]);
-        }
-    }
+    resetTop();
     endResetModel();
     emit connectedChanged();
     if (m_filter.active)
@@ -297,20 +440,24 @@ QModelIndex SchemaTreeModel::index(int row, int column, const QModelIndex &paren
     return n != nullptr ? createIndex(row, 0, const_cast<Node *>(n)) : QModelIndex();
 }
 
-// Without a search every child is visible and the lists are the same.
+// The top level and the folders of connections always have their list; without a search, every
+// child of any other node is visible.
 int SchemaTreeModel::visibleCount(const Node *parent) const
 {
-    if (m_filter.active)
-        return static_cast<int>(parent != nullptr ? parent->shown.size() : m_shownRoots.size());
-    return static_cast<int>(parent != nullptr ? parent->children.size() : m_roots.size());
+    if (parent == nullptr)
+        return static_cast<int>(m_shownRoots.size());
+    return static_cast<int>(m_filter.active || parent->type == Node::Type::Group
+                                ? parent->shown.size()
+                                : parent->children.size());
 }
 
 SchemaTreeModel::Node *SchemaTreeModel::visibleAt(const Node *parent, int row) const
 {
     const auto r = static_cast<size_t>(row);
-    if (m_filter.active)
-        return parent != nullptr ? parent->shown[r] : m_shownRoots[r];
-    return parent != nullptr ? parent->children[r].get() : m_roots[r].get();
+    if (parent == nullptr)
+        return m_shownRoots[r];
+    return m_filter.active || parent->type == Node::Type::Group ? parent->shown[r]
+                                                                : parent->children[r].get();
 }
 
 bool SchemaTreeModel::isShown(const Node *n) const
@@ -346,6 +493,8 @@ bool SchemaTreeModel::hasChildren(const QModelIndex &parent) const
     if (!parent.isValid())
         return visibleCount(nullptr) > 0;
     const Node *n = node(parent);
+    if (n->type == Node::Type::Group)
+        return !n->shown.empty();
     if (n->type != Node::Type::Connection && n->type != Node::Type::Object)
         return false;
     if (m_filter.active) // an unloaded node stays expandable: expanding it is how to search more
@@ -407,7 +556,10 @@ QVariant SchemaTreeModel::rootData(const Node *root, int role) const
         { ColorIndexRole, ConnectionListModel::ColorIndexRole },
         { ColorNameRole, ConnectionListModel::ColorNameRole },
         { ProductionRole, ConnectionListModel::ProductionRole },
+        { FolderIdRole, ConnectionListModel::FolderIdRole },
     };
+    if (root->sourceRow < 0) // being removed
+        return {};
     return m_list->data(m_list->index(root->sourceRow), map.value(role));
 }
 
@@ -430,6 +582,8 @@ QVariant SchemaTreeModel::data(const QModelIndex &index, int role) const
             return QStringLiteral("error");
         case Node::Type::Empty:
             return QStringLiteral("empty");
+        case Node::Type::Group:
+            return QStringLiteral("connectionFolder");
         case Node::Type::Object:
             if (n->kind == ObjectKind::Folder) {
                 switch (n->flavor) {
@@ -471,12 +625,16 @@ QVariant SchemaTreeModel::data(const QModelIndex &index, int role) const
         }
         return {};
     case DetailRole:
-        return n->detail;
-    case ConnectionIdRole: {
-        const Node *r = n;
-        while (r->parent != nullptr)
-            r = r->parent;
-        return toId(r->conn->id);
+        return n->type == Node::Type::Group ? QString::number(n->shown.size()) : n->detail;
+    case ConnectionIdRole:
+        return connectionIdOf(index);
+    case FolderIdRole:
+        return n->type == Node::Type::Group ? QVariant(toId(n->folderId))
+            : isRoot                        ? rootData(n, role)
+                                            : QVariant(QString());
+    case FolderCollapsedRole: {
+        const auto folder = m_list->folder(n->folderId);
+        return folder && folder->collapsed;
     }
     case ProviderNameRole:
     case SummaryRole:
@@ -507,10 +665,8 @@ QVariant SchemaTreeModel::data(const QModelIndex &index, int role) const
     case FilterMatchesRole:
         return m_filter.active ? matchesBelow(n) : 0;
     case ConnectionColorRole: {
-        const Node *top = n;
-        while (top->parent != nullptr)
-            top = top->parent;
-        const QVariant color = rootData(top, ColorIndexRole);
+        const Node *top = rootOf(node(index));
+        const QVariant color = top->conn != nullptr ? rootData(top, ColorIndexRole) : QVariant();
         return color.isValid() ? color.toInt() : -1;
     }
     default:
@@ -539,6 +695,8 @@ QHash<int, QByteArray> SchemaTreeModel::roleNames() const
         { DisplayNameRole, "displayName" },
         { FilterMatchesRole, "filterMatches" },
         { ConnectionColorRole, "connectionColor" },
+        { FolderIdRole, "folderId" },
+        { FolderCollapsedRole, "folderCollapsed" },
     };
 }
 
@@ -550,15 +708,26 @@ QModelIndex SchemaTreeModel::indexOfConnection(const QString &connectionId) cons
     return r == nullptr ? QModelIndex() : indexFor(r);
 }
 
+QModelIndex SchemaTreeModel::indexOfFolder(const QString &folderId) const
+{
+    const Node *g = groupById(QUuid::fromString(folderId));
+    return g == nullptr ? QModelIndex() : indexFor(g);
+}
+
 QModelIndex SchemaTreeModel::connectionOf(const QModelIndex &index) const
 {
-    return index.isValid() && index.model() == this ? indexFor(rootOf(node(index))) : QModelIndex();
+    if (!index.isValid() || index.model() != this)
+        return {};
+    const Node *root = rootOf(node(index));
+    return root->conn != nullptr ? indexFor(root) : QModelIndex();
 }
 
 QString SchemaTreeModel::connectionIdOf(const QModelIndex &index) const
 {
-    return index.isValid() && index.model() == this ? toId(rootOf(node(index))->conn->id)
-                                                    : QString();
+    if (!index.isValid() || index.model() != this)
+        return {};
+    const Node *root = rootOf(node(index));
+    return root->conn != nullptr ? toId(root->conn->id) : QString();
 }
 
 QVariantMap SchemaTreeModel::objectOf(const QModelIndex &index) const
@@ -612,6 +781,8 @@ QVariantMap SchemaTreeModel::migrationScopeOf(const QModelIndex &index) const
         return out;
     const Node *n = node(index);
     const Node *root = rootOf(node(index));
+    if (root->conn == nullptr)
+        return out;
     const auto profile = m_list->profile(root->conn->id);
     if (!profile)
         return out;

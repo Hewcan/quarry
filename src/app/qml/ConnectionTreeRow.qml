@@ -37,6 +37,7 @@ Item {
     required property int batch
     required property int filterMatches
     required property int connectionColor
+    required property string folderId
 
     readonly property bool isConnection: kind === "connection"
     // Folders of the object tree: the secondary text is how many items they hold.
@@ -78,6 +79,7 @@ Item {
         case "schema":
             return Icons.layers;
         case "folder":
+        case "connectionFolder":
         case "otherFolder":
             return expanded ? Icons.folderOpen : Icons.folder;
         case "databasesFolder":
@@ -238,6 +240,16 @@ Item {
             radius: parent.radius
             visible: node.tinted && hover.hovered && !node.current
             color: Qt.alpha(tint.ink, 0.16)
+        }
+
+        // Where a dragged connection would land (the label by the pointer says it in words).
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            visible: node.kind === "connectionFolder" && list.dragId !== "" && list.dropFolder === node.folderId
+            color: Qt.alpha(Theme.accent, 0)
+            border.width: Theme.focusRingWidth
+            border.color: Theme.accent
         }
 
         // The color of the connection the row belongs to (the bar of its row, as in DBeaver).

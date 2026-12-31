@@ -6,6 +6,7 @@
 #include <QAbstractListModel>
 #include <QString>
 #include <QUuid>
+#include <QVariantList>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
@@ -32,6 +33,8 @@ class ConnectionListModel : public QAbstractListModel
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged FINAL)
     Q_PROPERTY(QString lastErrorDetail READ lastErrorDetail NOTIFY lastErrorChanged FINAL)
     Q_PROPERTY(int count READ count NOTIFY countChanged FINAL)
+    // The folders connections can be in, by name: [{id, name}].
+    Q_PROPERTY(QVariantList folders READ folders NOTIFY foldersChanged FINAL)
 
 public:
     enum Role {
@@ -47,6 +50,7 @@ public:
         RecordHistoryRole, // false = no query history for this connection
         SshSecretSavedRole, // the SSH tunnel's password or passphrase is kept in the keychain
         AcceptsDataFilesRole, // data files can be imported into it (SQLite only)
+        FolderIdRole, // the folder it is in, "" = the top level
     };
 
     // Empty path = ConnectionStore::defaultDatabasePath(). Tests inject a temporary one.
@@ -59,12 +63,18 @@ public:
     // later connection to the store's signals sees the model already updated.
     quarry::ConnectionStore *store();
     // Creates the store if needed and asks it to load; the list fills in asynchronously.
-    void start();
+    // Invokable for "Try again".
+    Q_INVOKABLE void start();
 
     bool loading() const { return m_loading; }
     QString lastError() const { return m_lastError; }
     QString lastErrorDetail() const { return m_lastErrorDetail; }
     int count() const { return static_cast<int>(m_rows.size()); }
+
+    // Sorted by name.
+    const std::vector<quarry::ConnectionFolder> &folderList() const { return m_folders; }
+    std::optional<quarry::ConnectionFolder> folder(const QUuid &id) const;
+    QVariantList folders() const;
 
     std::optional<quarry::ConnectionProfile> profile(const QUuid &id) const;
     Q_INVOKABLE int indexOf(const QString &id) const;
@@ -82,12 +92,18 @@ signals:
     void loadingChanged();
     void lastErrorChanged();
     void countChanged();
+    // After the rows whose folder went are at the top level (dataChanged).
+    void foldersChanged();
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
-    void onLoaded(const QList<quarry::ConnectionProfile> &profiles);
+    void onLoaded(const QList<quarry::ConnectionProfile> &profiles,
+                  const QList<quarry::ConnectionFolder> &folders);
+    void onFolderSaved(const quarry::ConnectionFolder &folder);
+    void onFolderRemoved(const QUuid &id);
+    void sortFolders();
     void onSaved(const quarry::ConnectionProfile &profile);
     void onRemoved(const QUuid &id);
     void onFailed(const quarry::Error &error);
@@ -99,6 +115,7 @@ private:
     quarry::ConnectionStore *m_store = nullptr;
     const quarry::ProviderRegistry *m_registry = nullptr;
     std::vector<quarry::ConnectionProfile> m_rows;
+    std::vector<quarry::ConnectionFolder> m_folders;
     bool m_loading = true; // until the first load ends, so the first frame is not "empty"
     QString m_lastError;
     QString m_lastErrorDetail;
