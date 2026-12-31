@@ -105,7 +105,9 @@ bool supportsStrictEncryption(const QString &driver)
 
 QString serverSpec(const ConnSettings &settings)
 {
-    if (!settings.instance.isEmpty())
+    // A port of its own reaches the instance directly, without the SQL Server Browser. The default
+    // one is what the form fills in, so with an instance it says nothing.
+    if (!settings.instance.isEmpty() && settings.port == kDefaultPort)
         return settings.host + QLatin1Char('\\') + settings.instance;
     return QStringLiteral("%1,%2").arg(settings.host).arg(settings.port);
 }

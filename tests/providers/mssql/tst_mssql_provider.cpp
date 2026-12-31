@@ -442,7 +442,7 @@ void TstMssqlProvider::connSettingsFromForm()
     QVERIFY(full.trustServerCertificate);
     QCOMPARE(full.driver, QStringLiteral("My Driver"));
 
-    // The port may come as text; a named instance ignores it later, when the string is built.
+    // The port may come as text. A named instance with its own port is reached by the port.
     const auto instance
         = settingsFor(form({ { QStringLiteral("server"), QStringLiteral("host\\SQLEXPRESS") },
                              { QStringLiteral("port"), QStringLiteral("1500") },
@@ -450,7 +450,7 @@ void TstMssqlProvider::connSettingsFromForm()
     QCOMPARE(instance.host, QStringLiteral("host"));
     QCOMPARE(instance.instance, QStringLiteral("SQLEXPRESS"));
     QCOMPARE(instance.port, 1500);
-    QCOMPARE(mssql::serverSpec(instance), QStringLiteral("host\\SQLEXPRESS"));
+    QCOMPARE(mssql::serverSpec(instance), QStringLiteral("host,1500"));
     QCOMPARE(mssql::serverSpec(m), QStringLiteral("localhost,1433"));
     QCOMPARE(mssql::serverSpec(full), QStringLiteral("db.example.com,14330"));
 
@@ -519,16 +519,18 @@ void TstMssqlProvider::connectionStringIsBuilt()
                             "Database=sales;UID=ann;PWD={x};Encrypt=no;"
                             "TrustServerCertificate=yes;Application Name=Quarry;LoginTimeout=15;"));
 
-    // A named instance replaces the port.
-    auto instance = mssql::buildConnectionString(
-        settingsFor(form({ { QStringLiteral("server"), QStringLiteral("host\\inst") },
-                           { QStringLiteral("port"), 1444 },
-                           { QStringLiteral("user"), QStringLiteral("sa") } })),
-        driver);
-    QVERIFY(instance);
-    QVERIFY2(instance.value().contains(QLatin1String(";Server=host\\inst;")),
-             qPrintable(instance.value()));
-    QVERIFY(!instance.value().contains(QLatin1String("1444")));
+    // A named instance with the default port is left to the SQL Server Browser; with any other
+    // port it is reached directly.
+    for (const auto &[port, server] :
+         { std::pair(1433, ";Server=host\\inst;"), std::pair(1444, ";Server=host,1444;") }) {
+        auto instance = mssql::buildConnectionString(
+            settingsFor(form({ { QStringLiteral("server"), QStringLiteral("host\\inst") },
+                               { QStringLiteral("port"), port },
+                               { QStringLiteral("user"), QStringLiteral("sa") } })),
+            driver);
+        QVERIFY(instance);
+        QVERIFY2(instance.value().contains(QLatin1String(server)), qPrintable(instance.value()));
+    }
 
     // Windows authentication: a trusted connection, no user and no password.
     auto windows = mssql::buildConnectionString(
