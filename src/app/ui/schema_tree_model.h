@@ -228,10 +228,12 @@ public:
     bool filterActive() const { return m_filter.active; }
     int filterCount() const { return m_filter.count; }
     bool filterIncomplete() const { return m_filter.incomplete; }
-    // A node's identity across model resets and filter changes ("" for an invalid index).
+    // A node's identity across model resets, filter changes and moves between folders of
+    // connections ("" for an invalid index).
     Q_INVOKABLE QString keyOf(const QModelIndex &index) const;
-    // The nodes of `keys` that exist and are shown, top first. Only looks inside nodes whose own
-    // key is in `keys`, so give it the expanded nodes plus the one to select.
+    // The nodes of `keys` that exist and are shown, top first. Only looks inside folders of
+    // connections and nodes whose own key is in `keys`, so give it the expanded nodes plus the
+    // one to select.
     Q_INVOKABLE QVariantList indexesOfKeys(const QStringList &keys) const;
     // The first node the search itself matched (not just an ancestor of one), or invalid.
     Q_INVOKABLE QModelIndex firstMatch() const;

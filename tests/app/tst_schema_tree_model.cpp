@@ -267,6 +267,8 @@ private slots:
     void movingAConnectionKeepsItOpenAndLoaded();
     void searchFindsConnectionsInFolders();
     void testerSurvivesFolderChanges();
+    void connectionsOfAHiddenFolderCanBeMovedAndDeleted();
+    void sameNamedConnectionsStayOpenWhenMoved();
 };
 
 void TstSchemaTreeModel::testerSeesRootsAddedRenamedRemovedWhileEverythingLoads()
@@ -2360,6 +2362,59 @@ void TstSchemaTreeModel::testerSurvivesFolderChanges()
     c.removeFolder(third);
     QTRY_COMPARE(m->rowCount(), 2);
     QTest::qWait(200); // let the tester walk what is left
+}
+
+void TstSchemaTreeModel::connectionsOfAHiddenFolderCanBeMovedAndDeleted()
+{
+    ConnectionController c;
+    SchemaTreeModel *m = c.tree();
+    const auto tester = attachTester(m);
+    startController(c);
+    const QString shop = addConnection(c, QStringLiteral("Shop"), newFile(1));
+    const QString store = addConnection(c, QStringLiteral("Store"), newFile(1));
+    addConnection(c, QStringLiteral("Blog"), newFile(1));
+    const QString work = addFolder(c, QStringLiteral("Work"));
+    c.moveToFolder(shop, work);
+    c.moveToFolder(store, work);
+    QTRY_COMPARE(m->rowCount(m->indexOfFolder(work)), 2);
+
+    // Only Blog matches: the folder leaves with its connections, which then change under it.
+    m->setFilter(QStringLiteral("blog"), SchemaTreeModel::Connections);
+    QCOMPARE(names(m, {}), QStringList { QStringLiteral("Blog") });
+    c.moveToFolder(shop, {});
+    QTRY_VERIFY(c.model()
+                    ->profile(QUuid::fromString(shop))
+                    .value_or(ConnectionProfile {})
+                    .folderId.isNull());
+    c.remove(store);
+    QTRY_COMPARE(c.model()->count(), 2);
+    QCOMPARE(names(m, {}), QStringList { QStringLiteral("Blog") });
+
+    m->clearFilter();
+    QCOMPARE(
+        names(m, {}),
+        (QStringList { QStringLiteral("Work"), QStringLiteral("Blog"), QStringLiteral("Shop") }));
+    QCOMPARE(m->rowCount(m->indexOfFolder(work)), 0);
+}
+
+void TstSchemaTreeModel::sameNamedConnectionsStayOpenWhenMoved()
+{
+    ConnectionController c;
+    SchemaTreeModel *m = c.tree();
+    startController(c);
+    const QString first = addConnection(c, QStringLiteral("Shop"), newFile(1));
+    const QString second = addConnection(c, QStringLiteral("Shop"), newFile(1));
+    const QString work = addFolder(c, QStringLiteral("Work"));
+    for (const QString &id : { first, second })
+        expand(m, m->indexOfConnection(id));
+    // The one listed first: its place is still right when it moves, although its name ties.
+    const QString id = c.model()->get(0).value(QStringLiteral("connectionId")).toString();
+    const QPersistentModelIndex tables
+        = child(m, m->indexOfConnection(id), QStringLiteral("Tables"));
+    QVERIFY(tables.isValid());
+    c.moveToFolder(id, work);
+    QTRY_VERIFY(m->indexOfConnection(id).parent().isValid());
+    QVERIFY(tables.isValid());
 }
 
 QTEST_MAIN(TstSchemaTreeModel)

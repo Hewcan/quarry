@@ -68,7 +68,7 @@ void TstConnectionListModel::foldersAreSortedAndLeaveTheirConnections()
         return out;
     };
     QCOMPARE(folderNames(), (QStringList { QStringLiteral("Home"), QStringLiteral("work") }));
-    QVERIFY(model.folder(work.id)->collapsed);
+    QVERIFY(model.folder(work.id).value_or(ConnectionFolder {}).collapsed);
     const QModelIndex row = model.index(0);
     QCOMPARE(model.data(row, ConnectionListModel::FolderIdRole).toString(),
              work.id.toString(QUuid::WithoutBraces));

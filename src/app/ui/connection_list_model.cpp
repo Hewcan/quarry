@@ -160,16 +160,15 @@ void ConnectionListModel::onSaved(const ConnectionProfile &profile)
 {
     const int old = rowOf(profile.id);
     if (old >= 0) {
-        // Same neighbours in the same order: update in place, otherwise move the row.
-        std::vector<ConnectionProfile> without;
-        for (const auto &p : m_rows)
-            if (p.id != profile.id)
-                without.push_back(p);
-        const auto target = std::ranges::find_if(without, [&](const ConnectionProfile &p) {
-            return QString::compare(p.name, profile.name, Qt::CaseInsensitive) > 0;
-        });
-        if (target - without.begin() == old) {
-            m_rows[static_cast<size_t>(old)] = profile;
+        // Still in order between its neighbours (equal names included): update in place,
+        // otherwise move the row.
+        const auto at = static_cast<size_t>(old);
+        const auto sorted = [](const QString &a, const QString &b) {
+            return QString::compare(a, b, Qt::CaseInsensitive) <= 0;
+        };
+        if ((at == 0 || sorted(m_rows[at - 1].name, profile.name))
+            && (at + 1 == m_rows.size() || sorted(profile.name, m_rows[at + 1].name))) {
+            m_rows[at] = profile;
             emit dataChanged(index(old), index(old));
             return;
         }

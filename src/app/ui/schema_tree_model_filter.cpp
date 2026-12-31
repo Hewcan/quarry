@@ -193,8 +193,15 @@ void SchemaTreeModel::syncRows(Node *parent)
         while (begin > 0 && !list[begin - 1]->keep)
             --begin;
         beginRemoveRows(at, static_cast<int>(begin), static_cast<int>(end - 1));
-        for (size_t i = begin; i < end; ++i)
+        for (size_t i = begin; i < end; ++i) {
             list[i]->hidden = true;
+            // A folder does not own its connections: left in `shown`, they would pass for rows.
+            if (list[i]->type == Node::Type::Group) {
+                for (Node *n : list[i]->shown)
+                    n->hidden = true;
+                list[i]->shown.clear();
+            }
+        }
         list.erase(list.begin() + static_cast<std::ptrdiff_t>(begin),
                    list.begin() + static_cast<std::ptrdiff_t>(end));
         renumber(begin);
@@ -351,7 +358,9 @@ QString SchemaTreeModel::keyOf(const QModelIndex &index) const
     if (!index.isValid() || index.model() != this)
         return {};
     QStringList parts;
-    for (const Node *n = node(index); n != nullptr; n = n->parent)
+    // A connection's key does not name its folder: it keeps it when it moves to another one.
+    for (const Node *n = node(index); n != nullptr;
+         n = n->type == Node::Type::Connection ? nullptr : n->parent)
         parts.prepend(keyPart(n));
     return parts.join(QLatin1Char('\x1f'));
 }
@@ -364,12 +373,14 @@ QVariantList SchemaTreeModel::indexesOfKeys(const QStringList &keys) const
         const int count = visibleCount(parent);
         for (int r = 0; r < count; ++r) {
             const Node *c = visibleAt(parent, r);
-            const QString key
-                = prefix.isEmpty() ? keyPart(c) : prefix + QLatin1Char('\x1f') + keyPart(c);
-            if (!wanted.contains(key))
-                continue;
-            out.append(QVariant::fromValue(createIndex(c->row, 0, const_cast<Node *>(c))));
-            self(self, c, key);
+            const bool top = prefix.isEmpty() || c->type == Node::Type::Connection;
+            const QString key = top ? keyPart(c) : prefix + QLatin1Char('\x1f') + keyPart(c);
+            const bool found = wanted.contains(key);
+            if (found)
+                out.append(QVariant::fromValue(createIndex(c->row, 0, const_cast<Node *>(c))));
+            // A folder is looked into anyway: the keys of its connections do not name it.
+            if (found || c->type == Node::Type::Group)
+                self(self, c, key);
         }
     };
     visit(visit, nullptr, QString());
