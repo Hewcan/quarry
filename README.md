@@ -64,16 +64,7 @@ Packages are on the [releases page](https://github.com/Hewcan/quarry/releases). 
 
 The packages are not signed, so Windows SmartScreen will warn you. macOS builds are paused.
 
-See the [code signing policy](#code-signing-policy) and the [privacy policy](PRIVACY.md).
-
-## Code signing policy
-
-> Application pending: current releases are **not signed yet**.
-
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-
-- **Authors, reviewers and approvers:** [@Kilamper](https://github.com/Kilamper)
-- **Privacy policy:** [PRIVACY.md](PRIVACY.md)
+See the [privacy policy](PRIVACY.md).
 
 ## Development
 

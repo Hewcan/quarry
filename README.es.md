@@ -64,16 +64,7 @@ Los paquetes están en la [página de releases](https://github.com/Hewcan/quarry
 
 Los paquetes no van firmados, así que SmartScreen de Windows mostrará un aviso. Las compilaciones para macOS están en pausa.
 
-Consulta la [política de firma de código](#code-signing-policy) y la [de privacidad](PRIVACY.md).
-
-## Code signing policy
-
-> Solicitud pendiente: las versiones actuales **todavía no van firmadas**.
-
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-
-- **Autores, revisores y aprobadores:** [@Kilamper](https://github.com/Kilamper)
-- **Política de privacidad (en inglés):** [PRIVACY.md](PRIVACY.md)
+Consulta la [política de privacidad](PRIVACY.md).
 
 ## Desarrollo
 
